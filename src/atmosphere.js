@@ -437,6 +437,7 @@ export function atmosphere(scene, map, name, room) {
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value)
     breath?.(dressed.windowRead, t, reduced)
+    fx.dinner?.(dressed.tableRead, t, reduced)
     landing?.(clock.value, p, reduced)
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)

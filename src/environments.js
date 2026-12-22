@@ -1,3 +1,4 @@
+import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
 import { mailTubes } from './cues.js'
@@ -404,7 +405,8 @@ export const environments = {
     glint(373, 407, 116, 72, gold, 0.17, 0.56, -19)
     glint(255, 469, 155, 36, 0x72bfba, 0.15, 0.39, 33)
   },
-  apartment({ patch, rect, rain, shaft, lamp, strip, plume, glint, scatter }) {
+  apartment(fx) {
+    const { patch, rect, rain, shaft, lamp, strip, plume, glint, scatter } = fx
     rain([56, 352, 153, 310, 153, 392, 56, 426], 0.62)
     rain([156, 298, 287, 246, 287, 322, 156, 383], 0.68)
     shaft(164, 315, 391, 493, 72, 208, ice, 0.165, 0.48)
@@ -412,7 +414,7 @@ export const environments = {
     shaft(336, 562, 359, 728, 25, 197, gold, 0.21)
     strip(320, 569, 351, 569, 18, red, 0.51, 1.7)
     lamp(352, 669, 244, 0xff802d, 0.15, 'fire')
-    plume(347, 676, 46, 79, sun, 0.53, 0.83, 0.32)
+    fx.dinner = dinnerTable(patch, rect)
     plume(876, 645, 65, 123, ice, 0.54, 1.34, -0.23)
     glint(430, 756, 310, 129, gold, 0.135, 0.58, -41)
     glint(749, 735, 135, 43, sun, 0.35, 0.58, -33)
