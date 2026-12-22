@@ -340,6 +340,62 @@ test('Her name goes on a saucer, and the saucer goes on the crate', () => {
   assert.equal(room.find('Saucer').parent, room.find('Pear crate'))
 })
 
+test('The moustache follows Bengt’s smile and leaves the moving chin clear in both rooms', () => {
+  for (const id of ['harvest', 'beekeeper']) {
+    const room = studio(id, 'bengt')
+    const head = room.find('Eyelids').parent
+    const { position: p, finishKind } = head.geometry.attributes
+    const smile = head.geometry.morphAttributes.position.find((shape) => shape.name === 'smile')
+    const corners = new Set()
+    for (let i = 0; i < p.count; i++) {
+      if (finishKind.getY(i) !== -1 || p.getZ(i) < 5.7 || p.getY(i) > 3.2) continue
+      const x = p.getX(i)
+      assert.ok(p.getY(i) > 0.3, 'no hair hangs in front of the chin')
+      if (Math.abs(x) > 1.8 && smile.getY(i) > 0.3) corners.add(Math.sign(x))
+    }
+    assert.equal(corners.size, 2, 'both sides rise with the corners of the mouth')
+  }
+})
+
+test('The pencil meets the plaster and returns to the same place behind Bengt’s ear', () => {
+  const room = studio('harvest', 'bengt')
+  room.run(1)
+  const pencil = room.find('Pencil')
+  const parked = room.find('Pencil behind his ear')
+  const strip = room.find('Sticking plaster')
+  const name = room.find('Pencilled name')
+  let changes = 0, samples = 0, previous = parked
+  room.run(11, { saucer: 'lindholm' }, () => {
+    const active = pencil.visible ? pencil : parked
+    if (active !== previous) {
+      for (const end of [-4.4, 4.8]) {
+        const at = (mesh) => mesh.localToWorld(new Vector3(0, 0, end))
+        assert.ok(at(pencil).distanceTo(at(parked)) / room.scale < 0.25, 'pencil jumps during transfer')
+      }
+      previous = active
+      changes++
+    }
+    if (!name.visible || name.scale.x >= 1 || name.scale.x <= 0.02) return
+    const tip = strip.worldToLocal(pencil.localToWorld(new Vector3(0, 0, 4.8)))
+    const edge = name.position.x + 4.1 * name.scale.x
+    assert.ok(Math.abs(tip.x - edge) < 0.12 && Math.abs(tip.z) < 0.65)
+    assert.ok(tip.y >= 0.12 && tip.y < 0.28, 'lead stays on the paper')
+    samples++
+  })
+  assert.equal(changes, 2)
+  assert.ok(samples > 170)
+})
+
+test('Bengt keeps the finished name and a single parked pencil with reduced motion', () => {
+  const room = studio('harvest', 'bengt')
+  room.run(1)
+  room.run(0.5, { saucer: 'lindholm' }, () => {
+    assert.ok(room.seen('Pencil behind his ear') && !room.seen('Pencil'))
+    assert.ok(room.seen('Pencilled name'))
+    assert.equal(room.find('Saucer').parent, room.find('Pear crate'))
+  }, { reduced: true, most: Infinity })
+})
+
 test('He takes his apron off, folds it, and goes out by the green doors', () => {
   const room = studio('harvest', 'bengt')
   room.run(7, { pear: 'struck' })

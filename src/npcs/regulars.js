@@ -1,3 +1,4 @@
+import { graderCap, whiskers } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
 import { yoke, ponytail, popcorn, boothKey } from './cinema.js'
@@ -303,7 +304,9 @@ export function granlund(scene, person, scale, o) {
     shoe: 0x452820,
     build: 1.18,
     shoulder: 15,
-    jaw: 6.11,
+    jaw: 6.53,
+    browSize: 0.93,
+    nape: { burn: 3.94, spread: 2.04 },
     cheek: 7.51,
     nose: 1.52,
     ...o,
@@ -336,17 +339,14 @@ export function granlund(scene, person, scale, o) {
       1.54,
     )
     if (!o.washed) body.oval(gold, s * 7.3, 11, 14.61, 0.95, 0.95, 0.76)
-    else head.oval(hair, s * 6.35, 6.6, 0.9, 1.05, 3.4, 2.7)
     if (o.short) for (let j = 0; j < 4; j++) stripe(upper, 0x325047, -12 + j * 3, 6.03, 5.73, 0.68)
-    head.oval(hair, s * 6.11, 2.44, 2.6, 1.61, 5.19, 3.78)
-    head.oval(0x542b22, s * 2.61, 2, 7.7, 3.18, 1.17, 1, -s * 0.32)
   }
-  head.oval(hair, 0, -1, 4, 6.42, 5.81, 3.69)
+  whiskers(head, hair, o.washed)
   // Wet, and with a comb through it.
   if (o.washed) hairline(head, hair, 7, 1, 1.129)
   return made
 }
-export const graderCap = (m) => cap(m, 0xae6433, 0x653b27, 7.69)
+export { graderCap }
 
 // The empty floor of the lift, once there is no pear going up.
 const liftLight = falloff([1130, 120], [2430, 90], [[-1.168, -0.444, 0.889, 0.109, 0.286, -0.347], [-1.464, -0.513, 1.027, 0.133, 0.284, -0.405], [-2.213, -0.635, 1.265, 0.159, 0.282, -0.502]])
@@ -373,7 +373,7 @@ const emptyLift = (scene) => {
 }
 
 export function basil(scene, person, scale) {
-  const made = granlund(scene, person, scale, { yaw: 0.84, shirt: 0x668252, hair: 0x68341f, short: true })
+  const made = granlund(scene, person, scale, { yaw: 0.84, shirt: 0x668252, hair: 0x48271c, short: true })
   const { root, body, head, part, fixture, pose, settleBody, finish } = made
   graderCap(head)
   // The apron comes off, so it is a thing of its own: the one he has on, and the
@@ -477,7 +477,7 @@ export function basil(scene, person, scale) {
   // Behind his ear. On a good night there is a stalk there as well.
   const pencil = (m) => {
     m.stroke(
-      0xb3472c,
+      0xe49926,
       [
         [0, 0, -4.4],
         [0, 0, 3.6],
@@ -488,16 +488,20 @@ export function basil(scene, person, scale) {
       0xe6c793,
       [
         [0, 0, 3.6],
-        [0, 0, 4.8, 0.2],
+        [0, 0, 4.5, 0.29],
       ],
       0.4,
     )
+    m.stroke(0x302622, [[0, 0, 4.39], [0, 0, 4.8, 0.22]], 0.14)
   }
-  const behind = part(head, 'Pencil behind his ear', 8.5, 7, 0.4)
-  behind.rotation.x = 0.24
+  const behind = part(head, 'Pencil behind his ear', 8.05, 7.47, 0.4)
+  behind.rotation.set(-0.28, -0.18, 0)
   pencil(behind)
   const writing = part(root, 'Pencil')
   pencil(writing)
+  const lead = new T.Vector3(-0.44, -0.83, -0.34).normalize()
+  const heldPencil = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), lead)
+  const unitScale = new T.Vector3(1, 1, 1)
   const stalk = part(head, 'Stalk behind his ear', 9, 7.9, 0.8)
   stalk.stroke(
     0x613720,
@@ -787,17 +791,30 @@ export function basil(scene, person, scale) {
     // Right hand: the pear, the pencil, and the other corner.
     let rh = blend(reach, idle(1), Math.max(windowed(w, 0.85, 1.6, 11.6, 12.3), ease(o, 0.85, 1.6)))
     const ear = onHead(10.4, 6.4, 4)
-    const u2 = Math.max(0, Math.min(1, (w - 5.1) / 3.1))
-    const nib = w < 11 ? grip(saucer, -3.4 + 7.4 * u2, 2.6 + 0.3 * sin(19 * w), 4.6 + 0.7 * sin(26 * w)) : ear
     rh = blend(rh, ear, windowed(w, 3.6, 4.35, 4.5, 5.05))
-    rh = blend(rh, nib, windowed(w, 4.5, 5.05, 8.2, 8.7))
+    if (penned) {
+      // The point traces the strip of plaster in saucer space. The pinch
+      // sits part way up the shaft, with the thumb clear of the lettering.
+      const u2 = Math.max(0, Math.min(1, (w - 5.1) / 3.1))
+      const point = grip(saucer, ...grip(plaster, -4.4 + 8.5 * u2, 0.22, 0.51 * sin(26 * w)))
+      const nib = new T.Vector3(...point).addScaledVector(lead, -3.2).toArray()
+      rh = blend(rh, nib, windowed(w, 4.5, 5.05, 8.2, 8.7))
+    }
     rh = blend(rh, ear, windowed(w, 8.8, 9.45, 9.6, 10.2))
     rh = blend(rh, back(1), untying)
     if (sheet) rh = blend(rh, sheet(lerp(corner - Math.sign(corner), -1, ease(o, 5.45, 5.8)), lerp(-1, -7, ease(o, 5.45, 5.8))), holding)
     else if (holding > 0) rh = blend(rh, fromCrate(-2, crown + 0.4, 0.5), holding)
     rh = blend(rh, together(1), wring)
-    writing.position.set(rh[0] - 0.6, rh[1] + 0.4, rh[2] + 1.4)
-    writing.rotation.set(0.95, 0.5, 0)
+    if (penned) {
+      // Match both ends of the pencil when the pencil leaves or returns to his ear.
+      const lifted = windowed(w, 4.45, 4.95, 9.05, 9.55)
+      const parked = behind.position.clone().multiply(head.scale)
+      writing.position.set(...onHead(...parked.toArray()))
+      writing.position.lerp(new T.Vector3(...rh).addScaledVector(lead, -1.6), lifted)
+      writing.quaternion.copy(body.quaternion).multiply(head.quaternion).multiply(behind.quaternion)
+      writing.quaternion.slerp(heldPencil, lifted)
+      writing.scale.copy(head.scale).lerp(unitScale, lifted)
+    }
     const elbow = (s) => blend([s * 0.75, -1, -0.64], [s * 1.2, -0.1, -0.9], untying)
     pose(-1, step.foot(-1), lh, elbow(-1))
     const raised = windowed(w, 3.5, 4.2, 4.6, 5.1) + windowed(w, 8.7, 9.3, 9.7, 10.3)

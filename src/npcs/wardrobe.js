@@ -139,10 +139,10 @@ export function details(body, head, limbs, { shirt, build = 1 }) {
         )
       }
   }
-  if (['Basil', 'Olaf', 'Gus'].includes(name)) {
-    const c = { Basil: 0x5c301e, Olaf: 0xcaa279, Gus: 0xb85122 }[name]
+  if (['Olaf', 'Gus'].includes(name)) {
+    const c = { Olaf: 0xcaa279, Gus: 0xb85122 }[name]
     // Overlapping locks follow the jaw, from the cheek down to the chin.
-    const drop = { Olaf: 6.47, Basil: 6.93, Gus: 4.64 }[name]
+    const drop = { Olaf: 6.47, Gus: 4.64 }[name]
     for (let j = -14; j <= 14; j++) {
       const a = j * 0.115,
         x = sin(a),
