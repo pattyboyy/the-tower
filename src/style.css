@@ -3,6 +3,7 @@
 @import '@fontsource/alegreya/latin-400-italic.css';
 @import '@fontsource/barlow-condensed/latin-500.css';
 @import '@fontsource/barlow-condensed/latin-600.css';
+@import './waybook.css';
 
 :root {
   --portrait: clamp(82px, 7.4vw, 124px);
@@ -104,27 +105,6 @@ button.passage {
   touch-action: none;
   outline: none;
   filter: none;
-}
-.route-list {
-  color: #c1e4da;
-  margin: 18px 0;
-}
-.route-list summary {
-  cursor: pointer;
-  font: 600 16px var(--small);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.route-row {
-  padding: 10px 0;
-  border-bottom: 1px solid #e8c27a36;
-  font: 17px var(--small);
-}
-.route-row strong {
-  color: var(--paper);
-  font:
-    18px 'Alegreya',
-    serif;
 }
 .atmosphere,
 #markers {
@@ -988,9 +968,46 @@ p i {
     height: 4px;
   }
 }
+@media (max-width: 530px) {
+  .location {
+    right: 157px;
+    overflow-wrap: anywhere;
+  }
+  .tower {
+    flex: none;
+  }
+}
 @media (max-width: 379px) {
-  .actions #routes {
+  .location {
+    gap: 6px;
+  }
+  .tower {
+    width: 25px;
+  }
+  .level:before {
     display: none;
+  }
+  #character {
+    --portrait: 52px;
+    gap: 8px;
+  }
+  .bar {
+    gap: 2px;
+  }
+  .actions {
+    gap: 3px;
+  }
+  .actions button {
+    width: 45px;
+    gap: 11px;
+  }
+  .actions span {
+    width: 27px;
+    height: 27px;
+    outline-offset: 2px;
+  }
+  .actions svg {
+    width: 19px;
   }
 }
 @media (min-width: 981px) and (max-width: 1150px) {

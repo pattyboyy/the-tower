@@ -1,0 +1,213 @@
+/* The porter's punched pass. The clue and crossing list share a scroll
+   area so the local action and Resume remain available on long lists. */
+#panel[data-mode='ledger'] {
+  --gutter: clamp(16px, 5vw, 28px);
+  --sea: #aed7cb;
+  width: min(458px, 92vw);
+  padding: 0;
+  background:
+    radial-gradient(ellipse at top right, #31525270, transparent 62%),
+    linear-gradient(130deg, #1d3233, #10191c 68%);
+  border-color: #c29b64;
+}
+#panel[data-mode='ledger'] #close {
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+#panel[data-mode='ledger'] #paper {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 4px);
+}
+#panel[data-mode='ledger'] .label {
+  padding: 20px 50px 0 var(--gutter);
+}
+#panel[data-mode='ledger'] h2 {
+  font-size: clamp(25px, 7.8vw, 36px);
+  margin: 7px var(--gutter) 14px;
+}
+.route-punches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 var(--gutter) 10px;
+}
+.route-punches i {
+  flex: 1;
+  height: 7px;
+  border: 1px solid #94c2b481;
+}
+.route-punches i:nth-child(5n + 1):not(:first-child) {
+  margin-left: 6px;
+}
+.route-punches i.marked {
+  background: linear-gradient(#f2d297, #ce9054);
+  border-color: #eac07c;
+}
+.route-sheet {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #a78a5d transparent;
+}
+.route-note {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  padding: 11px 0 6px;
+}
+.route-note svg {
+  width: 42px;
+  grid-row: 1 / span 2;
+  margin: 2px 0 10px;
+  color: var(--gold);
+}
+.route-note h3 {
+  margin: 0 0 5px;
+  line-height: 1.14;
+  font-size: 24px;
+  color: #f6cc8b;
+}
+.route-note p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+  line-height: 1.31;
+}
+.route-note p + p {
+  grid-column: 1 / -1;
+  color: var(--sea);
+  font-size: 17px;
+}
+.route-list summary {
+  border-block: 1px solid #9ac2b85e;
+  color: var(--sea);
+  background: #83cbb512;
+  padding: 12px;
+  cursor: pointer;
+  font: 600 16px var(--small);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.route-list summary:hover,
+.route-list summary:focus-visible {
+  color: var(--paper);
+  outline: 1px solid var(--gold);
+}
+.route-row {
+  padding: 10px 0 12px;
+}
+.route-row + .route-row {
+  border-top: 1px dashed #d6c09a55;
+}
+.route-row strong {
+  font-weight: 500;
+  font-size: 19px;
+}
+.route-row > div {
+  display: grid;
+  grid-template-columns: 1fr 25px 1fr;
+  align-items: center;
+  margin-top: 6px;
+}
+.route-arrow {
+  color: #d8b580;
+  text-align: center;
+}
+.route-stop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 17px/1.08 var(--small);
+  color: #c2dad5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.route-stop b {
+  min-width: 32px;
+  padding: 3px;
+  text-align: center;
+  border: 1px solid #7a9b92;
+  color: var(--sea);
+  font: 600 15px var(--small);
+  overflow-wrap: normal;
+}
+.route-stop[aria-current] {
+  color: #ffdda5;
+}
+.route-stop[aria-current] b {
+  color: #142226;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+#panel[data-mode='ledger'] .choice {
+  flex: none;
+  padding: 11px var(--gutter);
+  min-height: 48px;
+  gap: 12px;
+  background: #090c0c50;
+}
+#panel[data-mode='ledger'] .choice:not(:last-child) {
+  background: #cda5681f;
+  border-color: #cfac777f;
+}
+#panel[data-mode='ledger'] .choice:focus-visible {
+  outline-offset: -4px;
+}
+#panel[data-mode='ledger'] .choice em {
+  border: 1px solid #d0b18388;
+  min-width: 24px;
+  line-height: 22px;
+  text-align: center;
+}
+@media (max-width: 630px) {
+  #panel[data-mode='ledger'] #paper {
+    max-height: calc(81dvh - 4px);
+  }
+}
+@media (max-width: 420px) {
+  .route-note {
+    column-gap: 10px;
+  }
+  .route-note svg {
+    width: 30px;
+    grid-row: 1;
+    margin: 0 0 8px;
+  }
+  .route-note h3,
+  .route-note svg + p {
+    align-self: center;
+  }
+  .route-note h3 + p {
+    grid-column: 1 / -1;
+  }
+  .route-note h3 {
+    font-size: 21px;
+  }
+  .route-note p {
+    font-size: 17px;
+  }
+  .route-row > div {
+    grid-template-columns: 1fr 21px 1fr;
+  }
+  .route-stop {
+    gap: 5px;
+    font-size: 16px;
+  }
+  .route-stop b {
+    min-width: 26px;
+  }
+}
+@media (max-height: 500px) {
+  #panel[data-mode='ledger'] #paper {
+    max-height: none;
+  }
+  .route-sheet {
+    overflow: visible;
+  }
+}

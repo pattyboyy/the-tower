@@ -1,3 +1,4 @@
+import { waybook } from './waybook.js'
 import { velvetTray } from './pledge.js'
 import { keepsake } from './keepsakes.js'
 import { cast, peopleIn, stance } from './npcs/index.js'
@@ -780,7 +781,6 @@ export function gameUI(view, walk, callCat) {
     const clue = nearestSecret()
     const local = here.doors.find((d) => d.link)
     const signed = crossings.filter(known)
-    const end = ([key]) => locations[key].floor + ' · ' + locations[key].title
     const advice = clue
       ? '<h3>' +
         clue.link.title +
@@ -798,18 +798,6 @@ export function gameUI(view, walk, callCat) {
         (waiting === 1 ? 'One way through that you have found is' : waiting + ' ways through that you have found are') +
         ' shut to you for now. Each said what it wanted.</p>'
       : ''
-    const rows = signed
-      .map(
-        (link) =>
-          '<section class="route-row"><strong>' +
-          link.title +
-          '</strong><div>' +
-          end(link.a) +
-          ' ↔ ' +
-          end(link.b) +
-          '</div></section>',
-      )
-      .join('')
     const actions = []
     if (local)
       actions.push([
@@ -824,13 +812,7 @@ export function gameUI(view, walk, callCat) {
       'ledger',
       ledgerTitle(),
       'Floor ' + here.floor + '  /  ' + here.title,
-      advice +
-        shutNote +
-        '<details class="route-list"><summary>Known crossings (' +
-        signed.length +
-        ')</summary>' +
-        rows +
-        '</details>',
+      waybook(signed, crossings.length, locations, room, advice + shutNote),
       actions,
     )
   }
