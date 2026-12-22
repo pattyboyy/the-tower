@@ -533,7 +533,73 @@
     flex: 1 0 92px;
     container: portrait / size;
   }
-  @container portrait (min-height: 186px) {
+  /* Container height excludes the header padding. Grow the miniature
+     with the space above the transcript until a half-length crop fits. */
+  @container portrait (height < 116px) {
+    #panel.conversation #paper header img {
+      width: clamp(58px, 100cqh - 4px, 29cqw);
+      flex: none;
+      outline-color: #c5a66b9c;
+    }
+    .conversation header > div {
+      padding-right: 30px;
+    }
+  }
+  @container portrait (116px <= height < 236px) {
+    #panel.conversation #paper header img {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: min(55%, 100cqh + 64px);
+      height: 100%;
+      object-fit: cover;
+      object-position: 52% 36%;
+      mask-image: linear-gradient(90deg, #000 62%, transparent 100%), linear-gradient(#000 78%, transparent);
+      mask-composite: intersect;
+      outline: none;
+    }
+    .conversation header > div {
+      position: relative;
+      margin-left: min(47cqw, 87cqh + 29px);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      text-wrap: balance;
+    }
+    .conversation header h2 {
+      font-size: clamp(22px, 6.5cqw, 28px);
+      margin: 5px 0 0;
+      text-shadow: 0 1px 4px #080c0e;
+    }
+    .conversation #paper header .label {
+      order: -1;
+      padding-right: 30px;
+      line-height: 1.22;
+      letter-spacing: .12em;
+    }
+    .conversation .topic {
+      font-size: 16px;
+      color: #e0ceb2;
+      margin-left: 0;
+      line-height: 1.16;
+    }
+    .conversation .topic::before {
+      content: '';
+      display: block;
+      width: 58px;
+      height: 1px;
+      margin: 10px 0;
+      background: linear-gradient(to right, #d3a258, #d3a25822);
+    }
+  }
+  @container portrait (116px <= height < 142px) {
+    .conversation header h2 {
+      padding-right: 30px;
+    }
+    .conversation .topic::before {
+      margin: 6px 0;
+    }
+  }
+  @container portrait (min-height: 236px) {
     #panel.conversation #paper header img {
       position: absolute;
       inset: 0;
@@ -580,8 +646,15 @@
     padding-bottom: 14px;
   }
   .conversation header {
-    padding: 10px var(--gutter) 12px;
-    gap: 12px;
+    padding: 10px 47px 12px min(var(--gutter), 4vw);
+    gap: 10px;
+  }
+  #panel.conversation #close {
+    right: 12px;
+  }
+  #panel.conversation #paper header .topic {
+    margin-left: 5px;
+    line-height: 1.15;
   }
   #panel.conversation #paper img {
     width: 44px;
@@ -602,6 +675,27 @@
     padding: 5px 7px;
   }
 }
+/* Stack short captions on small phones so the topic doesn't break
+   around the close button or steal another line from the transcript. */
+@media (max-width: 359px) {
+  .conversation header:has(> img) {
+    padding-block: 8px 10px;
+  }
+  .conversation header:has(> img) h2 {
+    margin-bottom: 2px;
+    font-size: 18px;
+  }
+  #panel.conversation #paper header:has(> img) .label {
+    display: block;
+    font-size: 11px;
+    line-height: 1.14;
+  }
+  #panel.conversation #paper header:has(> img) .topic {
+    display: block;
+    margin: 1px 0 0;
+    font-size: 13px;
+  }
+}
 @media (max-height: 530px) and (max-width: 580px) {
   #game #panel.conversation {
     max-height: 73%;
@@ -609,7 +703,7 @@
 }
 @media (min-width: 581px) and (max-height: 530px) {
   .conversation header {
-    padding: 9px 42px 10px 16px;
+    padding: 9px 51px 10px 16px;
     gap: 10px;
   }
   #panel.conversation #paper img { width: 40px; }
