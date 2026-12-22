@@ -364,6 +364,71 @@ test('Coming back in finds it done, with or without motion', () => {
   }
 })
 
+test('Reducing motion resolves the current stage of the pour, including a live handoff', () => {
+  const poured = { barrel: 'poured' }
+  const quiet = { reduced: true, most: Infinity }
+  const approach = vault()
+  approach.run(2)
+  approach.run(9, { barrel: 'broached' })
+  approach.run(1 / 60, { barrel: 'broached' }, undefined, quiet)
+  assert.ok(near(approach.person, 621.4, 153.4))
+  assert.ok(approach.seen('Spigot') && approach.seen('Glass on the firkin 1'))
+  for (const elapsed of [0, 2.7, 14]) {
+    const room = vault()
+    room.run(0.1, { barrel: 'broached' }, undefined, { reduced: !elapsed })
+    if (elapsed) room.run(elapsed, poured)
+    const atBooth = () => {
+      assert.ok(near(room.person, 258, 335))
+      assert.deepEqual(room.person.stand, { x: 292, y: 364, h: 0 })
+      assert.ok(room.seen('Glass of strike cider 3') && room.seen('Second glass in the booth'))
+      assert.ok(!room.seen('Cider running') && !room.seen('Glass of strike cider 2'))
+    }
+    room.run(1 / 60, poured, atBooth, quiet)
+    const glass = room.at('Glass of strike cider 3')
+    room.run(0.1, poured, atBooth, { reduced: true })
+    assert.deepEqual(room.at('Glass of strike cider 3'), glass)
+    room.run(0.2, poured, atBooth)
+  }
+})
+
+test('Olaf drinks at the rim with the cider level and contained in the tilted tumbler', () => {
+  const room = vault()
+  const glass = room.find('Glass of strike cider 3')
+  const liquid = glass.getObjectByName('Strike cider')
+  const head = room.find('Torso').getObjectByName('Olaf Brandt')
+  const rim = new Vector3()
+  const lip = new Vector3()
+  const vertex = new Vector3()
+  let samples = 0
+  let contact = 0
+  room.run(0.1, { barrel: 'broached' })
+  room.run(43, { barrel: 'poured' }, () => {
+    if (!glass.visible || glass.rotation.x > -0.05) return
+    samples++
+    const points = liquid.geometry.attributes.position
+    let high = 0
+    for (let i = 0; i < points.count; i++) {
+      vertex.fromBufferAttribute(points, i)
+      assert.ok(vertex.y >= 0 && vertex.y <= 8.2)
+      assert.ok(Math.hypot(vertex.x, vertex.z) <= 2.42 + (0.58 * vertex.y) / 8.2)
+      high = Math.max(high, vertex.y)
+    }
+    // The last cap is the flat centre of the surface, below the meniscus.
+    const surface = []
+    for (let i = points.count - 20; i < points.count; i++) {
+      surface.push(liquid.localToWorld(vertex.fromBufferAttribute(points, i)).y)
+    }
+    assert.ok(Math.max(...surface) - Math.min(...surface) < 0.001)
+    if (high > 8.08) {
+      glass.localToWorld(rim.set(0, 9, -3))
+      head.localToWorld(lip.fromBufferAttribute(head.geometry.attributes.position, head.userData.lips.inside + 13))
+      assert.ok(rim.distanceTo(lip) < 0.2)
+      contact++
+    }
+  })
+  assert.ok(samples > 150 && contact > 65)
+})
+
 test('The porter goes where he goes, and there is a way there', () => {
   const { navigation, exits } = locations.barrels
   const room = vault()

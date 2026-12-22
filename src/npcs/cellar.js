@@ -23,6 +23,77 @@ import { jacket, stations, workBoot, moustache } from './rounds.js'
 
 const { sqrt } = Math
 
+// Keep the liquid horizontal in the tapered tumbler. Measured from the
+// cone's apex, the height of an equal-volume oblique cut contracts by
+// sqrt(1 - (taper * slope)^2). Stop just shy of the rim for the meniscus.
+const base = 2.28,
+  taper = 0.068,
+  apex = base / taper
+function sipAngle(level) {
+  const ratio = (apex + 6.8 * level) / (apex + 7.97)
+  return Math.atan((1 - ratio * ratio) / (taper * (1 + ratio * ratio)))
+}
+
+function fillCider(cider) {
+  const count = 20
+  const sides = Array.from({ length: count }, (_, i) => {
+    const a = (i * 2 * PI) / count
+    return [sin(a), cos(a)]
+  })
+  // Amber deepens at the foot. Leave a narrow light-catching lip
+  // around the darker centre of the surface, all in the same mesh.
+  const colours = [0x8d350d, 0xd5690d, 0xffa019, 0xffcf62, 0xffedb8, 0xffb932, 0xf09312]
+  cider.fabric = [0.25, 0, 0.06]
+  cider.grid(
+    colours.length,
+    count,
+    (row, i, a) => cider.vertex(colours[row], base * sin(a), row, base * cos(a), 1.35 + 0.42 * cos(3 * a) ** 4),
+    true,
+    true,
+  )
+  cider.visible = false
+  let previous, angle, ripple
+  return (level, foam = 0) => {
+    cider.visible = level > 0.02
+    const tilt = -cider.parent.rotation.x
+    if (!cider.visible || (level === previous && angle === tilt && ripple === foam)) return
+    previous = level
+    angle = tilt
+    ripple = foam
+    const slope = Math.tan(tilt)
+    const h = (apex + 6.8 * level) * sqrt(1 - (taper * slope) ** 2) - apex
+    const edge = Math.min(1, 2 * h)
+    const geometry = cider.geometry
+    const vertices = geometry.attributes.position
+    const wall = (i, row, y) => {
+      const r = base + taper * y
+      vertices.setXYZ(row * count + i, r * sides[i][0], y, r * sides[i][1])
+    }
+    const surface = (i, row, r, lift) => {
+      const z = sides[i][1] * r
+      vertices.setXYZ(row * count + i, sides[i][0] * r, h - slope * z + lift, z)
+    }
+    for (let i = 0; i < count; i++) {
+      const z = sides[i][1]
+      // Intersect each generator of the sloping wall with the waterline.
+      const top = (h - base * slope * z) / (1 + taper * slope * z)
+      const cap = Math.min(edge, 2 * top)
+      wall(i, 1, top * 0.32)
+      wall(i, 2, top * 0.86)
+      wall(i, 3, top)
+      wall(i, 4, top + 0.12 * cap)
+      const radius = base + taper * top
+      surface(i, 5, 0.86 * radius, edge * (0.03 + 0.13 * foam))
+      surface(i, 6, 0.35 * radius, -edge * 0.19 * foam)
+      // The hard cap has separate normals from the curved sides.
+      vertices.copyAt(vertices.count - count + i, vertices, 6 * count + i)
+    }
+    vertices.needsUpdate = true
+    geometry.computeVertexNormals()
+    geometry.computeBoundingSphere()
+  }
+}
+
 // The Barrel Vault. He goes along the row knocking until he is told how the
 // strike ended, and then he has one barrel to open.
 export function olaf(scene, p, scale) {
@@ -323,22 +394,7 @@ export function olaf(scene, p, scale) {
     const wall = new T.Mesh(new T.CylinderGeometry(3, 2.42, 8.2, 20, 1, true), clear)
     wall.position.y = 4.9
     glass.add(wall)
-    const cider = part(glass, 'Strike cider', 0, 0.8, 0)
-    cider.loft(
-      0xf59a1c,
-      [
-        [0, 2.28, 2.28, 0, 1.5],
-        [3.5, 2.5, 2.5, 0, 2.2],
-        [6.8, 2.76, 2.76, 0, 2.7],
-      ],
-      18,
-    )
-    cider.oval(0xffe0a0, 0, 6.8, 0, 2.7, 0.16, 2.7)
-    glass.fill = (level) => {
-      cider.visible = level > 0.02
-      cider.scale.y = Math.max(0.02, level)
-    }
-    glass.fill(0)
+    glass.fill = fillCider(part(glass, 'Strike cider', 0, 0.8, 0))
     return glass
   }
   const waiting = spots.map((spot, i) => {
@@ -354,7 +410,6 @@ export function olaf(scene, p, scale) {
   const table = fixture(booth, 'The tasting booth')
   const second = tumbler(table, 'Second glass in the booth')
   second.position.set(...setting)
-  second.fill(0.86)
   const spigot = part(vault, 'Spigot')
   spigot.rotation.order = 'YXZ'
   spigot.stroke(
@@ -617,10 +672,10 @@ export function olaf(scene, p, scale) {
     spigot.visible = b > 4.2
     spigot.position.set(...(b < 4.85 ? blend(pocket, offered, ease(b, 4.2, 4.85)) : seated))
     spigot.rotation.set(0, Math.atan2(out[0], out[2]), 0)
-    const running = Math.max(...fills.map(([, a, z]) => windowed(q, a - 0.03, a + 0.05, z - 0.05, z + 0.03)))
+    const flow = fills.map(([, a, z]) => windowed(q, a - 0.03, a + 0.05, z - 0.05, z + 0.03))
+    const running = Math.max(...flow)
     key.rotation.y = 1.5 * running
     stream.visible = running > 0.1
-    stream.scale.set(0.6 + 0.4 * running, 1 - 0.32 * Math.max(...fills.map(([, a, z]) => windowed(q, a, z, z, z + 0.05))), 1)
     for (const [i, drop] of drops.entries()) {
       const f = (b - 5.35) / 0.62
       drop.visible = f > 0 && f < 1
@@ -634,6 +689,11 @@ export function olaf(scene, p, scale) {
     // Three glasses.
     const hand = [18.5 + 0.63 * shift, 50 + 0.8 * bob, 9 - 6 * sweep]
     const level = fills.map(([, a, z]) => 0.9 * ease(q, a + 0.02, z))
+    if (stream.visible) {
+      const filling = flow.indexOf(running)
+      const width = 0.63 + 0.37 * running + 0.05 * sin(28 * q)
+      stream.scale.set(width, (10.95 - 6.8 * level[filling]) / 11, width)
+    }
     for (const [i, glass] of waiting.entries()) glass.visible = q < fills[i][0]
     const lift = (i) => {
       const [a, z] = fills[i]
@@ -648,7 +708,6 @@ export function olaf(scene, p, scale) {
     }
     const flip = (i) => PI * (1 - ease(q, fills[i][0] + 0.05, fills[i][1] - 0.15))
     const carried = (s) => [s * 11.5 + 0.6 * shift, 56 + 0.6 * bob, 18.5]
-    const lips = [0.4, 84.6, 18.2]
     // One for him, held to the lamp and then held out.
     const first =
       q < fills[0][2]
@@ -687,18 +746,31 @@ export function olaf(scene, p, scale) {
     let own = q < fills[2][2] ? raised(2) : blend(under, carried(1), ease(q, fills[2][2] + 0.05, pouring - 0.1))
     own = blend(own, [0, 63, 23], salute)
     own = blend(own, [9, 66, 21], admire)
-    own = blend(own, lips, sipping)
-    own[2] += 5 * sin(PI * sipping)
     poured[2].visible = q >= fills[2][0]
     const drunk = e < 0 ? 0 : 0.34 * ease(e, 2, 3.3)
+    const tilt = sipping ? sipping * sipAngle(level[2] - drunk) : 0
+    if (sipping) {
+      // Follow the lower lip through the nod. Pivot about the near rim
+      // as the glass empties, then take the same arc away from his face.
+      const lip = mouth.clone().multiply(head.scale).applyQuaternion(head.quaternion).add(head.position)
+      lip.applyQuaternion(body.quaternion).add(body.position)
+      own = blend(own, [
+        lip.x,
+        lip.y - 9 * cos(tilt) + 3 * sin(tilt),
+        lip.z + 9 * sin(tilt) + 3 * cos(tilt),
+      ], sipping)
+      own[2] += 5 * sin(PI * sipping)
+    }
     for (const [i, p] of [first, other, own].entries()) {
       const glass = poured[i]
       if (!glass.visible) continue
       const f = flip(i)
       // Turned over about its middle, so that it leaves the wood where it stood.
       glass.position.set(p[0], p[1] + 4.6 - 4.6 * cos(f), p[2] - 4.6 * sin(f))
-      glass.rotation.set(f - (i === 2 ? 1.02 * sipping : 0), 0, 0)
-      glass.fill(level[i] - (i === 2 ? drunk : 0))
+      glass.rotation.set(f - (i === 2 ? tilt : 0), 0, 0)
+      const [, start, end] = fills[i]
+      const foam = windowed(q, start, start + 0.12, end, end + 0.36) * (0.76 + 0.24 * sin(24 * q))
+      glass.fill(level[i] - (i === 2 ? drunk : 0), foam)
     }
 
     // The hand with the mallet, and then with the glasses.
@@ -714,7 +786,11 @@ export function olaf(scene, p, scale) {
       else if (q < fills[1][0]) right = blend(add([19, 60, 31], hold), add(add(spots[1], [0, 0.1, 0]), hold), ease(q, 5.55, fills[1][0]))
       else if (q < 8.3) right = reach(1)
       else if (q < fills[2][0]) right = blend(add(swap, hold), add(add(spots[2], [0, 0.1, 0]), hold), ease(q, 8.3, fills[2][0]))
-      else right = add(own, [hold[0], hold[1] - 0.6 * sipping, hold[2] - 3.4 * sipping])
+      else right = add(own, [
+        hold[0],
+        hold[1] * cos(tilt) + hold[2] * sin(tilt),
+        hold[2] * cos(tilt) - hold[1] * sin(tilt),
+      ])
     }
     pose(1, foot(1), right, [1, -1, -0.72], 0.29 * tap)
 
@@ -757,7 +833,18 @@ export function olaf(scene, p, scale) {
       { curl: 0.66 + 0.23 * tap, bend: 0.2 * tap - 0.08 * listen },
     ]
   })
+  const mouth = new T.Vector3().fromBufferAttribute(
+    head.geometry.attributes.position,
+    head.userData.lips.inside + 13,
+  )
+  second.fill(0.86)
+  let quietStage
   return (time, dt, player, active, facts, reduced) => {
+    // Under reduced motion the rig clock stands still. Resolve each
+    // newly completed stage as on load and rebase time when motion resumes.
+    const stage = reduced ? facts?.barrel : undefined
+    if (stage !== quietStage) exit = null
+    quietStage = stage
     open = told(time, facts?.barrel === 'broached' || facts?.barrel === 'poured', reduced)
     full = filled(time, facts?.barrel === 'poured', reduced, arrived !== null && time - arrived > 6.8)
     if (full !== null && full > 500 && open !== null) open = 600
