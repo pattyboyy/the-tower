@@ -1,3 +1,4 @@
+import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
@@ -66,7 +67,7 @@ export const environments = {
     shaft(186, 246, 288, 386, 33, 113, sun, 0.19)
     scatter(216, 302, 88, 60, 7, gold, 'moth')
     scatter(605, 171, 55, 31, 5, gold, 'moth')
-    lamp(668, 254, 83, gold, 0.33, 'fire')
+    bedsideLamp(lamp)
     plume(418, 210, 16, 39, sun, 0.23, 0.86, 0.1)
   },
   cider: ciderPress,

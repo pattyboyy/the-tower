@@ -1,3 +1,4 @@
+import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
 import { napkin } from './paperkey.js'
 import { condensation } from './clef.js'
@@ -145,6 +146,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  wickGlass,
   recital: reflectedPicture,
   napkin,
   windowClue: condensation,

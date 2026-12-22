@@ -220,8 +220,8 @@ export function atmosphere(scene, map, name, room) {
       dy = (x - u) * k
     return [x - dx, y - dy, x + dx, y + dy, u + dx, v + dy, u - dx, v - dy]
   }
-  function lamp(x, y, size, color, power, style = 'warm') {
-    const mesh = patch('lamp', rect(x, y, size, size), color, power)
+  function lamp(x, y, size, color, power, style = 'warm', kind = 'lamp') {
+    const mesh = patch(kind, rect(x, y, size, size), color, power)
     lights.push({
       x,
       y,
