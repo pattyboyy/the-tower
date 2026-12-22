@@ -1,3 +1,4 @@
+import { fingerWaves, necklace } from './selma.js'
 import { Vector3, Quaternion, Euler, Float32BufferAttribute } from 'three'
 import {
   figure,
@@ -791,8 +792,8 @@ export function ivo(scene, person, scale) {
 
 export function selma(scene, person, scale) {
   const skin = 0xe1a579,
-    shirt = 0x266760,
-    hair = 0xb76126
+    shirt = 0x145c4b,
+    hair = 0x993e1e
   const { body, head, part, root, limbs, pose, finish, seatShadow } = figure(scene, person, scale, {
     hip: 30,
     yaw: 0.88,
@@ -826,18 +827,9 @@ export function selma(scene, person, scale) {
     fold,
   )
   stripe(body, gold, 8, 9.82, 7.69, 1.36)
-  for (let j = 0; j < 13; j++)
-    body.oval(
-      ivory,
-      8 * cos((j * PI) / 12),
-      31 - 7 * sin((j * PI) / 12),
-      6 + 5.31 * sin((j * PI) / 12),
-      0.57,
-      0.64,
-      0.64,
-    )
-  curls(head, hair, 13, 6.11, 8.91, 3.1)
-  head.oval(hair, 0, 11, -1, 7.6, 5.49, 8)
+  necklace(body, ivory, gold)
+  fingerWaves(head, hair)
+  head.oval(0x572d21, -3.96, 4.15, 5.96, 0.26, 0.24, 0.19, 0, 8)
   for (const s of sides) {
     const x = s * 7.08
     earring(head, x, 2.5, 1.64, () => {
@@ -849,7 +841,7 @@ export function selma(scene, person, scale) {
   }
   // A crescent of pearls follows the roll over her left ear.
   for (let i = -2; i <= 2; i++) {
-    const x = -9.42 + 0.23 * i * i
+    const x = -9.53 + 0.21 * i * i
     const y = 10.26 + 0.69 * i
     const z = 0.34 - 1.36 * i
     head.oval(gold, x, y, z, 0.67, 0.85, 0.89)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, Vector3 } from 'three'
+import { Raycaster, Scene, Texture, Vector3 } from 'three'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
 import { atmosphere } from '../src/atmosphere.js'
@@ -95,4 +95,26 @@ test('Reduced motion holds the folds, hand, shoe and illumination', () => {
   const rest = sample()
   step(26.5, true)
   assert.deepEqual(sample(), rest)
+})
+
+test("The singer's waves clear both eyes and the beauty mark sits against her cheek through the turn", () => {
+  const { step, fan } = club()
+  const head = fan.parent.getObjectByName('Eyelids').parent
+  const { faceCount } = head.userData
+  const trace = (x, y) => {
+    const start = head.localToWorld(new Vector3(x, y, 20))
+    const direction = new Vector3(0, 0, -1).transformDirection(head.matrixWorld)
+    return new Raycaster(start, direction).intersectObject(head, false)
+  }
+  for (const time of [15, 18.33, 20.4, 23]) {
+    step(time)
+    for (const side of [-1, 1]) {
+      assert.ok(trace(side * 2.7, 6.3)[0].face.a < faceCount)
+      assert.ok(trace(side * 3, 10.3)[0].face.a >= faceCount)
+    }
+    const [mark, cheek] = trace(-3.96, 4.15)
+    assert.ok(mark.face.a >= faceCount && cheek.face.a < faceCount)
+    const relief = (cheek.distance - mark.distance) / locations.jazz.playerScale
+    assert.ok(relief > 0 && relief < 0.25)
+  }
 })
