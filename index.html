@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Apartment 4B — Night Shift</title>
+  <meta name="theme-color" content="#19191a">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="game" aria-label="Apartment 4B">
+    <canvas id="scene" aria-label="Click a floor to walk, double-click to run. Hover over an opening to highlight it. Click a diamond to investigate."></canvas>
+    <div class="atmosphere"></div>
+    <div id="markers"></div>
+    <div id="destination"></div>
+    <div class="location">
+      <svg class="tower" viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M5 54V27L32 9l27 18v27L32 69z" opacity=".5" stroke-width=".8"/>
+        <path d="M11 49V33l10-6v27M24 55V17L36 10v51L24 55M36 10l7 7v39M46 52V25l8 6v17M29 14V5m4 7V1"/>
+        <path fill="currentColor" stroke="none" d="M27 21l6-3v35l-6-3zM14 35l4-2v15l-4-2zm34-4 4 3v12l-4 2z"/>
+        <path d="M1 49l31 17 31-17M4 55l28 16 28-16"/>
+      </svg>
+      <div><h1>Apartment 4B</h1><div class="level" id="level">Lower floor</div></div>
+    </div>
+    <div class="tools">
+      <div class="time">
+        <svg viewBox="0 0 32 32"><path d="M26 20A12 12 0 0 1 12 5a12 12 0 1 0 14 15Z" fill="currentColor" stroke="none"/><path d="M22 3v9m-4.5-4.5h9M28 13v4m-2-2h4"/></svg>
+        <time id="clock">22:17</time>
+      </div>
+      <i></i>
+      <button id="audio" aria-label="Enable sound" title="Enable sound">
+        <svg viewBox="0 0 28 28"><path d="M4 10h5l6-5v18l-6-5H4z"/><path class="off" d="m19 11 6 6m0-6-6 6"/><path class="on" d="M19 10q4 4 0 8m3-12q8 8 0 16"/></svg>
+      </button>
+      <button id="settings" aria-label="Settings and controls" title="Settings and controls (Esc)">
+        <svg viewBox="0 0 28 28"><path d="m11.5 3 .5-1h4l.9 3.1 2.3 1.2 3.1-.7 2.3 3.8-2.2 2.4v4.1l2.2 2.5-2.3 3.8-3.1-.8-2.3 1.3-.9 3.1h-4l-.9-3.1-2.4-1.3-3.1.8-2.3-3.8 2.2-2.5v-4.1L3.3 9.4l2.3-3.8 3.1.7 2.4-1.2z"/><circle cx="14" cy="14" r="4"/></svg>
+      </button>
+    </div>
+    <button id="character" aria-label="Elias Vale, character details" title="Elias Vale (C)">
+      <span class="portrait"><img src="/porter.png" alt="Elias Vale"></span>
+      <span class="vitals">
+        <span class="stat" id="health">
+          <svg viewBox="0 0 24 24"><path d="M12 21 3 12C-3 4 7-2 12 6c5-8 15-2 9 6z" fill="currentColor" stroke="none"/></svg>
+          <span class="bar"></span>
+        </span>
+        <span class="stat" id="morale">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 6l-2 8 7 8h6l7-8-2-8zM12 2v20M4 6l8 5 8-5M2 14l10 3 10-3"/></svg>
+          <span class="bar"></span>
+        </span>
+      </span>
+    </button>
+    <div class="actions">
+      <button id="eye" title="Highlight doors and objects (Tab)" aria-label="Highlight objects" aria-pressed="false">
+        <span><svg viewBox="0 0 36 36"><path d="M2 18Q18 1 34 18 18 35 2 18Z"/><circle cx="18" cy="18" r="6"/><circle fill="currentColor" cx="18" cy="18" r="2"/><path d="M18 2v4M8 5l2 3m18-3-2 3M18 30v4M8 31l2-3m18 3-2-3"/></svg></span>
+        <kbd>Tab</kbd>
+      </button>
+      <button id="routes" title="Porter’s routes (R)" aria-label="Porter’s routes">
+        <span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 9l10-5 10 5 10-5v23l-10 5-10-5-10 5ZM13 4v8m0 10v5m10-18v6m0 10v7"/><path d="M9 22c2-15 11 8 18-6" stroke-dasharray="2 3"/><circle cx="9" cy="23" r="2.1"/><circle cx="28" cy="14" r="2.1"/></svg></span>
+        <kbd>R</kbd>
+      </button>
+      <button id="pockets" title="What you have (I)" aria-label="What you are wearing, holding and keeping">
+        <span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 5 6 9v21h24V9l-6-4-6 5ZM18 10v20M9 19h6v6H9zm12 0h6v6h-6z"/></svg></span>
+        <kbd>I</kbd>
+      </button>
+      <button id="journal" title="Journal (J)" aria-label="Open journal">
+        <span><svg viewBox="0 0 36 36"><path d="M7 6 28 3v25L8 32q-3-.5-2-4V8q0-2 2-2Zm0 22 21-4M11 6v21m5-15 8-1m-8 5 6-.8M9 32l21-3V7"/></svg></span>
+        <kbd>J</kbd>
+      </button>
+    </div>
+    <div id="hints">
+      <span><svg viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 1v9H2V7Q3 1 9 1" fill="currentColor"/></svg>Click to move</span>
+      <b></b>
+      <span><svg viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 1v9H2V7Q3 1 9 1" fill="currentColor"/></svg>Double-click to run</span>
+      <b></b>
+      <span><svg viewBox="0 0 18 24"><rect x="2" y="1" width="14" height="22" rx="7"/><path d="M9 5v5" stroke-width="2.5"/></svg>Scroll to zoom</span>
+      <b></b>
+      <span><svg viewBox="0 0 20 24"><rect x="1" y="2" width="18" height="20" rx="3"/><rect x="7" y="7" width="6" height="10" rx="3"/></svg>Full room</span>
+    </div>
+    <div id="veil" hidden></div>
+    <section id="panel" role="dialog" aria-modal="true" aria-label="Details" hidden>
+      <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      <div id="paper"></div>
+    </section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+import * as T from 'three'
+import { Section, pigmentMap } from './porter-mesh.js'
+import { makeShadow } from './porter.js'
+import { world, clamp } from './navigation.js'
+
+// +Z along the nose. Ground contacts and the shoulders are independent,
+// so the spine can tilt when the cat folds its hind legs under itself.
+export function catModel(scene, scale, ginger) {
+  const coat = ginger ? 0xad592e : 0x353341
+  const dark = ginger ? 0x5f2814 : 0x130f18
+  const bib = 0xd7cab3
+  const material = new T.MeshStandardMaterial({
+    vertexColors: true,
+    map: pigmentMap(),
+    roughness: 0.93,
+    side: T.DoubleSide,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: T.ReplaceStencilOp,
+  })
+  const root = new T.Group()
+  root.name = ginger ? 'The library tabby' : 'The cat of 4B'
+  scene.add(root)
+  root.scale.setScalar(scale)
+  const joint = (parent, name, ...p) => new Section(parent, material, name, ...p)
+  const body = joint(root, 'Spine')
+  body.stroke(
+    coat,
+    [
+      [0, 0, -9, 0.6],
+      [0, 0, -6, 1.06],
+      [0, -0.35, 0, 0.92],
+      [0, 0.12, 5, 1],
+      [0, 1.3, 8, 0.71],
+    ],
+    4.63,
+    [1, 0, 0],
+    0.84,
+    16,
+  )
+  body.oval(coat, 0, 0.25, -7.15, 4.07, 4.38, 3.94, 0, 22)
+  body.oval(bib, 0, -1.32, 6.41, 2.86, 3.78, 2.41)
+  body.stroke(
+    coat,
+    [
+      // The neck starts inside the chest and swells as it leaves it. It
+      // began wider than the body, and its rim stood out as a hard band
+      // round the chest under the collar.
+      [0, -0.5, 5.4, 0.8],
+      [0, 0.6, 6.7, 0.98],
+      [0, 2.64, 8],
+      [0, 4.4, 9.71, 0.78],
+    ],
+    3.39,
+    undefined,
+    1,
+    16,
+  )
+  body.stroke(
+    bib,
+    [
+      [0, -1, 8.02],
+      [0, 1.37, 9.84, 0.82],
+      [0, 3.2, 11.45, 0.58],
+    ],
+    1.53,
+  )
+  // The collar circles the neck at the neck's own slant, joined at the
+  // nape, with the tag hanging from its lowest point under the chin.
+  body.stroke(
+    0x8f3220,
+    Array.from({ length: 19 }, (_, n) => {
+      const a = Math.PI / 2 + (n / 16) * 2 * Math.PI
+      return [3.42 * Math.cos(a), 3.07 + 2.38 * Math.sin(a), 8.26 - 2.45 * Math.sin(a)]
+    }),
+    0.5,
+    undefined,
+    1,
+    8,
+  )
+  body.oval(0xf3bb51, 0, 0.02, 11.22, 0.62, 0.82, 0.38)
+  if (ginger) {
+    // Tabby bars lie in the coat. Sample the barrel of the body closely
+    // and sink each bar so only its crest shows, or the ends stand out
+    // of the back like thorns.
+    const spine = [
+      [-9, 0, 0.6],
+      [-6, 0, 1.06],
+      [0, -0.35, 0.92],
+      [5, 0.12, 1],
+      [8, 1.3, 0.71],
+    ]
+    const barrel = (z) => {
+      const k = Math.max(1, spine.findIndex((v) => v[0] >= z))
+      const a = spine[k - 1],
+        b = spine[k],
+        u = clamp((z - a[0]) / (b[0] - a[0]), 0, 1)
+      return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
+    }
+    for (let i = -2; i <= 2; i++)
+      body.stroke(
+        dark,
+        Array.from({ length: 11 }, (_, n) => {
+          const a = (n / 5 - 1) * 1.2,
+            z = i * 2.72 + 0.5 * a * a - 0.2 * a
+          const [y, size] = barrel(z)
+          const r = 4.63 * size - 0.33
+          return [0.84 * r * Math.sin(a), y + r * Math.cos(a), z, Math.min(1, 0.12 + 0.55 * Math.min(n, 10 - n))]
+        }),
+        0.52,
+      )
+  }
+
+  const head = joint(body, 'Head', 0, 4.55, 9.86)
+  const eyes = joint(head, 'Blink', 0, 0.52, 0)
+  head.oval(coat, 0, 0.29, 0, 4.22, 3.73, 3.87, 0, 20)
+  head.oval(bib, 0, -1.86, 2.35, 1.66, 1.01, 1.68)
+  const ears = []
+  for (const side of [-1, 1]) {
+    const ear = joint(head, 'Ear', side * 2.5, 2.44, 0.12)
+    ear.loft(
+      coat,
+      [
+        [-0.9, 1.97, 1.41],
+        [0.52, 1.87, 1.19],
+        [3.84, 0.15, 0.25, -0.52, 1.4, side * 1.09],
+      ],
+      10,
+    )
+    ear.panel(0x91514a, [
+      [
+        [-1.2, 0.38, 1.19],
+        [1.2, 0.38, 1.19],
+      ],
+      [
+        [side * 0.8 - 0.06, 3.11, 0.12],
+        [side * 0.8 + 0.06, 3.11, 0.12],
+      ],
+    ])
+    ears.push(ear)
+    head.oval(coat, side * 2.05, -0.69, 1.67, 1.98, 1.72, 1.72)
+    head.oval(bib, side * 0.84, -1.2, 3.45, 1.31, 1.02, 1.19)
+    eyes.oval(dark, 1.76 * side, 0, 3.27, 1.05, 0.86, 0.61, side * 0.21)
+    eyes.oval(ginger ? 0xbfda81 : 0xffc445, 1.76 * side, 0, 3.52, 0.91, 0.76, 0.54, side * 0.21)
+    eyes.oval(0x141315, 1.68 * side, 0, 3.96, 0.43, 0.69, 0.18)
+    eyes.oval(0xffedcd, 1.68 * side + 0.19, 0.28, 4.15, 0.21, 0.21, 0.1)
+    for (let i = -1; i <= 1; i++)
+      head.stroke(
+        0xc0aa94,
+        [
+          [1.47 * side, -1.31 + i * 0.25, 4.12],
+          [3.8 * side, -1.03 + i * 0.61, 4],
+          [6.55 * side, -1.56 + i * 0.95, 3, 0.05],
+        ],
+        0.057,
+      )
+  }
+  // Let the forehead bars follow the dome all the way to the nape.
+  // The pale blaze on the apartment cat narrows between the eyes.
+  const brow = (side, path, color, radius) => {
+    const points = path.map(([x, a, width]) => {
+      const f = Math.sqrt(1 - (x / 4.22) ** 2)
+      return [
+        side * x,
+        0.29 + (ginger ? 3.53 : 3.65) * f * Math.sin(a),
+        (ginger ? 3.67 : 3.82) * f * Math.cos(a),
+        width,
+      ]
+    })
+    head.stroke(color, points, radius, undefined, 1, 5)
+  }
+  for (const side of [-1, 1]) {
+    if (ginger) {
+      brow(
+        side,
+        [
+          [0.02, 0.63, 0.85],
+          [0.58, 0.44, 0.84],
+          [0.76, 0.76, 1.15],
+          [0.68, 1.13, 1.18],
+          [0.55, 1.59, 0.91],
+          [0.37, 2.02, 0.84],
+          [0.35, 2.46, 0.26],
+        ],
+        0x783219,
+        0.33,
+      )
+      brow(
+        side,
+        [
+          [1.34, 0.36, 0.1],
+          [1.92, 0.56, 1.06],
+          [2.23, 1.04, 0.24],
+        ],
+        0x73341a,
+        0.32,
+      )
+    } else {
+      brow(
+        side,
+        [
+          [0.44, -0.15, 1],
+          [0.24, 0.15, 0.91],
+          [0.02, 0.57, 0.06],
+        ],
+        bib,
+        0.37,
+      )
+      brow(
+        side,
+        [
+          [1.1, 0.44, 0.09],
+          [1.92, 0.62, 0.91],
+          [2.69, 0.66, 0.12],
+        ],
+        0x574959,
+        0.24,
+      )
+    }
+    for (const y of [-0.32, -0.93]) {
+      head.stroke(
+        ginger ? dark : 0x514654,
+        [
+          [2.38 * side, y, 3.26, 0.08],
+          [3.35 * side, y - 0.17, 2.86, 1],
+          [3.99 * side, y + 0.04, 1.81, 0.13],
+        ],
+        0.22,
+        undefined,
+        1,
+        5,
+      )
+    }
+    head.stroke(
+      dark,
+      [
+        [0, -0.74, 4.62],
+        [0, -1.19, 4.46],
+        [0.47 * side, -1.52, 4.54, 0.27],
+      ],
+      0.085,
+    )
+  }
+  head.loft(
+    ginger ? 0xb2564a : 0xa65e56,
+    [
+      [-0.98, 0.13, 0.13, 4.69],
+      [-0.45, 0.66, 0.33, 4.57],
+      [-0.34, 0.54, 0.24, 4.53],
+    ],
+    10,
+  )
+  const tongue = joint(head, 'Grooming tongue', 0, -1.66, 4.13)
+  tongue.loft(
+    0xf19385,
+    [
+      [-1.7, 0.21, 0.13, 0.73],
+      [-1.45, 0.49, 0.22, 0.69],
+      [-0.58, 0.55, 0.22, 0.57],
+      [0, 0.36, 0.23, 0],
+    ],
+    8,
+  )
+  // Follow the original chain with one skin. Adjacent bends share a ring
+  // halfway between their orientations, including at the tight seated curl.
+  const plume = joint(body, 'Tail', 0, 1.3, -9.48)
+  const bends = Array.from({ length: 9 }, () => new T.Euler())
+  const sections = 10
+  const rings = Array.from({ length: 19 }, (_, i) => [1.1 * i, 1.32 - 0.028 * i])
+  rings.push([20.45, 0.65], [21.03, 0.4], [21.28, 0.06])
+  const circles = []
+  plume.grid(
+    rings.length,
+    sections,
+    (i, j, angle) => {
+      const [h, radius] = rings[i]
+      const r = radius * (1 + 0.053 * Math.cos(3 * angle + h * 0.68))
+      const x = r * Math.sin(angle),
+        z = r * Math.cos(angle)
+      const band = ginger && (i % 6 === 3 || i % 6 === 4 || i >= 18)
+      circles.push(new T.Vector3(x, 0, z))
+      return plume.vertex(band ? dark : coat, x, h, z, 1 + 0.16 * Math.sin(4 * angle + h * 0.34))
+    },
+    true,
+    true,
+  )
+  // The undeformed mesh points up. Include every direction of the curl.
+  plume.geometry.boundingSphere = new T.Sphere(new T.Vector3(), 22)
+  const centre = new T.Vector3(),
+    offset = new T.Vector3()
+  const facing = new T.Quaternion(),
+    ring = new T.Quaternion(),
+    delta = new T.Quaternion()
+  function bendTail() {
+    const geo = plume.geometry
+    const p = geo.attributes.position
+    centre.set(0, 0, 0)
+    facing.identity()
+    for (let i = 0; i < rings.length; i++) {
+      if (i > 0) centre.add(offset.set(0, rings[i][0] - rings[i - 1][0], 0).applyQuaternion(facing))
+      ring.copy(facing)
+      if (i % 2 === 0 && i < bends.length * 2) {
+        facing.multiply(delta.setFromEuler(bends[i / 2]))
+        ring.slerp(facing, i === 0 ? 1 : 0.5)
+      }
+      for (let j = 0; j < sections; j++) {
+        const k = i * sections + j
+        offset.copy(circles[k]).applyQuaternion(ring).add(centre)
+        p.setXYZ(k, offset.x, offset.y, offset.z)
+      }
+    }
+    p.needsUpdate = true
+    geo.computeVertexNormals()
+  }
+  const [pad, cast] = makeShadow(root)
+  pad.scale.set(0.34, 0.72, 1)
+  pad.material.opacity = 0.79
+  cast.scale.set(0.36, 0.87, 1)
+  cast.position.set(-3, 0.62, 4)
+  cast.material.opacity = 0.42
+  const legs = []
+  for (const front of [false, true])
+    for (const side of [-1, 1]) {
+      const upper = joint(root, front ? 'Shoulder' : 'Haunch')
+      const lower = joint(root, 'Shin')
+      const paw = joint(root, 'Sock')
+      // Round enough that the rump and thigh show no facets in outline.
+      upper.oval(coat, 0, -0.43, 0, front ? 1.54 : 2.13, 0.75, front ? 1.93 : 3.21, 0, 20)
+      // The shin swells to a rounded joint under the upper leg and
+      // narrows to a slim ankle above the paw. It was a plain tube whose
+      // open top showed as a cut rim.
+      const shin = [
+        [-1, 0.74, 0.82],
+        [-0.8, 0.8, 0.9],
+        [-0.45, 0.98, 1.12],
+        [-0.1, 1.24, 1.42],
+        [0.05, 1.3, 1.46],
+        [0.13, 0.95, 1.05],
+        [0.17, 0.3, 0.32],
+      ]
+      lower.loft(coat, shin, 14)
+      if (ginger)
+        for (const y of [-0.68, -0.4]) {
+          const k = shin.findIndex((v) => v[0] > y),
+            u = (y - shin[k - 1][0]) / (shin[k][0] - shin[k - 1][0])
+          const w = shin[k - 1][1] + (shin[k][1] - shin[k - 1][1]) * u + 0.035,
+            d = shin[k - 1][2] + (shin[k][2] - shin[k - 1][2]) * u + 0.035
+          lower.loft(
+            dark,
+            [
+              [y - 0.05, w - 0.06, d - 0.06],
+              [y - 0.03, w, d],
+              [y + 0.03, w, d],
+              [y + 0.05, w - 0.06, d - 0.06],
+            ],
+            14,
+          )
+        }
+      paw.oval(bib, 0, 0.88, 0.48, 1.19, 0.85, 1.84)
+      paw.oval(bib, 0, 1.63, -0.2, 0.99, 1.36, 1.06)
+      // Two clefts part the toes.
+      for (const x of [-0.42, 0.42])
+        paw.stroke(
+          0x9d917e,
+          [
+            [x * 0.8, 1.44, 1.52],
+            [x, 1.14, 2.03],
+            [x * 1.1, 0.7, 2.07],
+          ],
+          0.075,
+        )
+      const contact = pad.clone()
+      contact.material = pad.material.clone()
+      contact.scale.set(0.085, 0.131, 1)
+      root.add(contact)
+      legs.push({ front, side, upper, lower, paw, contact })
+    }
+  root.traverse((m) => {
+    if (m instanceof Section) m.finish()
+  })
+  // A bone hangs along its own -y. Only the washing forearm leaves the
+  // plane of its leg, to bring the paw in under the chin.
+  function bone(part, x, y, z, dy, dz, dx = 0) {
+    const length = Math.hypot(dx, dy, dz)
+    part.position.set(x, y, z)
+    part.rotation.x = Math.atan2(-dz, -dy)
+    part.rotation.z = Math.asin(dx / length)
+    part.scale.y = length
+  }
+  const pulse = (u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0)
+  return ({ position, yaw, stride, pace, sit, gaze, attention, time: t, wash = 0, washTime = 0, washSide = 1, stretch = 0 }) => {
+    root.position.set(...world(position))
+    root.rotation.y = yaw
+    // Washing: a run of licks at the lifted forepaw, then two passes of
+    // the paw over the cheek with the head pressed into each one.
+    const lick = wash * clamp(washTime / 0.3, 0, 1) * clamp((2.3 - washTime) / 0.3, 0, 1) * Math.sin(washTime * 11.4)
+    tongue.visible = lick > 0.08 && wash > 0.86
+    tongue.scale.y = 0.08 + 0.52 * Math.max(0, lick)
+    tongue.rotation.z = 0.53 * washSide
+    const wipe = wash * (pulse((washTime - 2.45) / 0.8) + pulse((washTime - 3.3) / 0.8))
+    // The bow: forepaws walked out in front, chest to the floor, rump and
+    // tail left high.
+    const bow = stretch * stretch * (3 - 2 * stretch)
+    body.position.set(
+      0.32 * pace * Math.sin(stride) - 0.34 * wash * washSide,
+      12.26 - 3.36 * sit - 1.5 * bow + 0.43 * pace * Math.cos(2 * stride) + 0.13 * Math.sin(t * 2.54),
+      0,
+    )
+    body.rotation.x = -0.47 * sit + 0.4 * bow + 0.033 * pace * Math.cos(stride)
+    body.scale.z = 1 + 0.05 * bow
+    body.rotation.y = 0.046 * Math.sin(stride) * pace
+    head.rotation.set(
+      -body.rotation.x + (0.077 * Math.sin(t * 2.36) - 0.36 * attention) * (1 - wash) + 0.26 * pace,
+      gaze * (1 - wash),
+      (0.057 * Math.sin(t * 1.31) + 0.14 * attention * Math.sin(2 * t)) * (1 - wash),
+    )
+    head.rotation.x += 0.5 * wash + 0.07 * lick + 0.12 * wipe - 0.22 * bow
+    head.rotation.y += washSide * (0.14 * wash + 0.2 * wipe)
+    head.rotation.z -= washSide * (0.1 * wash + 0.3 * wipe)
+    eyes.scale.y = (1 - 0.97 * Math.exp(-1 * (((t % 4.38) - 2.57) / 0.093) ** 2)) * (1 - 0.45 * wash - 0.5 * wipe - 0.55 * bow)
+    // Draw the ears forward on a call. Only the ear under the passing
+    // paw folds away, returning a little later than the cheek.
+    ears.forEach((ear, i) => {
+      const side = i ? 1 : -1
+      const twitch = Math.exp(-1 * ((((t + 0.18 * i) % 3.87) - 1.6) / 0.16) ** 2)
+      const fold = side === washSide ? wash * (pulse((washTime - 2.51) / 0.84) + pulse((washTime - 3.36) / 0.84)) : 0
+      const listen = attention * (1 - wash)
+      ear.rotation.set(
+        0.22 * listen - 0.42 * fold - 0.18 * twitch,
+        side * (0.28 + 0.81 * twitch - 0.25 * listen + 0.4 * fold) + 0.3 * gaze * listen,
+        side * (0.13 * listen - 0.51 * fold - 0.17 * bow - 0.15 * twitch)
+      )
+    })
+    // Seated, the tail drops to the floor behind the haunch, levels out
+    // over its first joints and then curls round the flank, with only
+    // its tip flicking now and then. The pitch comes first and the curl
+    // after, so the curl stays in the plane of the floor.
+    const still = 1 - 0.8 * sit
+    const flick = sit * Math.max(0, Math.sin(t * 1.3)) ** 6
+    bends.forEach((turn, i) => {
+      turn.x = i
+        ? 0.079 * (1 - sit) +
+          0.147 * still * Math.sin(t * 2 - i * 0.41) +
+          (i < 4 ? 0.34 * sit : 0) +
+          (i > 6 ? 0.3 * flick : 0)
+        : -0.92 + 0.48 * attention * (1 - sit) - 1.2 * sit + 0.55 * bow
+      turn.z = i
+        ? 0.144 * still * Math.sin(t * 2.14 - i * 0.44) + sit * (i < 3 ? 0 : i < 6 ? 0.9 : 0.1)
+        : 0.56 * (1 - sit) * Math.sin(t * 1.79)
+    })
+    bendTail()
+    for (const { front, side, upper, lower, paw, contact } of legs) {
+      // Four-beat lateral walk. Recover the lifted paw faster than stance.
+      const cycle = (stride / (2 * Math.PI) + (side > 0 ? 0.5 : 0) + (front ? 0.78 : 0)) % 1
+      const swing = clamp((cycle - 0.59) / 0.41, 0, 1)
+      const reach = cycle < 0.59 ? 0.5 - cycle / 0.59 : -0.5 + swing * swing * (3 - 2 * swing)
+      // The toes trail the wrist at lift-off and extend before touchdown.
+      const arc = Math.sin(Math.PI * swing)
+      const ankle = pace * 3.05 * arc ** 1.5
+      const roll = pace * arc * (front ? 0.43 : 0.34) * Math.cos(Math.PI * swing)
+      // Seated, the forepaws stand under the shoulders with the legs
+      // nearly straight, rather than braced out in front.
+      const z = (front ? 6.8 : -7) + pace * 13.5 * reach + sit * (front ? -1.1 : 3.42) + bow * (front ? 3.6 : -0.6)
+      const x = side * (front ? 2.05 : 2.58)
+      const y = body.position.y + (front ? 3.5 : -3.5) * sit + (front ? -2.3 : 2.3) * bow
+      const hip = front ? 5.9 : -6.6
+      const knee = (z + hip) * 0.5 + (front ? -1 : 1) * (1.7 + ankle * 0.57 + sit * (front ? -0.8 : 0.96))
+      const jointY = ankle + 1.44 + 0.48 * (y - ankle - 1.44)
+      // One forepaw washes. Its elbow stays by the chest
+      // while the forearm folds up, and the paw turns sole to the face.
+      const lift = front && side === washSide ? wash : 0
+      const mix = (a, b) => a + (b - a) * lift
+      const turn = mix(roll, -2.2 - 0.35 * wipe)
+      const px = mix(x, side * (0.75 + 1.75 * wipe)),
+        py = mix(ankle, 12.5 + 0.28 * lick + 2.5 * wipe),
+        pz = mix(z, 11.5 - 0.1 * lick - 0.5 * wipe)
+      const ey = mix(jointY, 8.4),
+        ez = mix(knee, 8.2)
+      bone(upper, x, y, hip, ey - y, ez - hip)
+      bone(lower, x, ey, ez, py + 1.32 * Math.cos(turn) - ey, pz + 1.32 * Math.sin(turn) - ez, px - x)
+      paw.position.set(px, py, pz)
+      paw.rotation.x = turn
+      const rise = ankle / 3.05
+      contact.position.set(x, 0.23, z + 0.42)
+      contact.visible = lift < 0.99
+      contact.material.opacity = 0.79 * (1 - lift) * (1 - 0.81 * rise)
+      contact.scale.set(0.085 + 0.036 * rise, 0.131 + 0.045 * rise, 1)
+    }
+  }
+}

@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Texture, Vector3 } from 'three'
+import { locations } from '../src/locations.js'
+import { residentsIn } from '../src/npcs/residents.js'
+import { atmosphere } from '../src/atmosphere.js'
+import { point } from '../src/navigation.js'
+
+function club() {
+  const room = locations.jazz
+  const scene = new Scene()
+  const original = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const animate = residentsIn('jazz').map((p) => p.model(scene, p, room.playerScale))
+    const draw = atmosphere(scene, new Texture(), 'jazz', room)
+    const visitor = point(515, 393, 62)
+    const step = (time, reduced = false) => {
+      for (const update of animate) update(time, 1 / 60, visitor, false, {}, reduced)
+      draw(time, visitor, { illuminate() {} }, 1, reduced)
+      scene.updateMatrixWorld(true)
+    }
+    const fan = scene.getObjectByName('Pleated ivory fan')
+    const heel = fan.parent.getObjectByName('Shoe')
+    const hand = fan.parent.getObjectsByProperty('name', 'Fingers')[1]
+    const silk = fan.getObjectByName('Painted silk')
+    const bell = scene.getObjectByName('Flare')
+    const stage = bell.material.uniforms.stage.value
+    return { step, fan, heel, hand, silk, bell, stage }
+  } finally {
+    if (original === undefined) delete globalThis.document
+    else globalThis.document = original
+  }
+}
+
+test('The bell rolls from a polished rim into a dark throat and catches moving light', () => {
+  const { step, bell, stage } = club()
+  const { bore, position } = bell.geometry.attributes
+  assert.equal(bore.count, position.count)
+  assert.equal(bore.getX(9 * 36), 0)
+  assert.ok(bore.getX(10 * 36) < 0.05)
+  assert.ok(bore.getX(12 * 36) > 0.3)
+  assert.equal(bore.getX(14 * 36), 1)
+  step(14)
+  const first = stage.clone()
+  step(16.2)
+  assert.ok(first.distanceTo(stage) > 0.015)
+})
+
+test('The fan turns in the grasp, its guard stays rigid and the heel stays planted on the beat', () => {
+  const { step, fan, heel, hand, silk } = club()
+  const a = new Vector3(),
+    b = new Vector3(),
+    pin = new Vector3(-1.81, -2.59, 1.21)
+  const measure = (mesh, i, j) => {
+    const attr = mesh.geometry.attributes.position
+    return a.fromBufferAttribute(attr, i).distanceTo(b.fromBufferAttribute(attr, j))
+  }
+  step(13.2)
+  const length = measure(fan, 0, 24)
+  const anchor = heel.localToWorld(new Vector3(0, -5.6, -6))
+  let min = Infinity,
+    max = 0,
+    lift = 0
+  for (let i = 0; i <= 180; i++) {
+    step(13.2 + i / 20)
+    assert.ok(Math.abs(length - measure(fan, 0, 24)) < 0.00001)
+    const fold = measure(silk, 0, 1)
+    assert.ok(fold > 0.55 && fold < 0.75)
+    const spread = measure(silk, 0, silk.geometry.attributes.position.count - 2)
+    min = Math.min(min, spread)
+    max = Math.max(max, spread)
+    assert.ok(hand.worldToLocal(fan.getWorldPosition(a)).distanceTo(pin) < 0.00001)
+    assert.ok(heel.localToWorld(a.set(0, -5.6, -6)).distanceTo(anchor) < 0.00001)
+    lift = Math.max(lift, heel.position.y - 5.6)
+  }
+  assert.ok(max - min > 6)
+  assert.ok(lift > 0.8)
+})
+
+test('Reduced motion holds the folds, hand, shoe and illumination', () => {
+  const { step, fan, heel, silk, stage } = club()
+  step(18.33)
+  step(18.35, true)
+  const sample = () => [
+    ...fan.matrixWorld.elements,
+    ...heel.matrixWorld.elements,
+    ...stage.toArray(),
+    ...silk.geometry.attributes.position.array,
+  ]
+  const rest = sample()
+  step(26.5, true)
+  assert.deepEqual(sample(), rest)
+})

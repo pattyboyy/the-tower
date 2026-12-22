@@ -1,0 +1,125 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, Mesh, MeshStandardMaterial, Scene, Texture, Vector3 } from 'three'
+import { atmosphere } from '../src/atmosphere.js'
+import { ground, world } from '../src/navigation.js'
+import { locations } from '../src/locations.js'
+import { wellProjection } from '../src/pendulum.js'
+
+function fixture(name = 'pendulum') {
+  const room = locations[name]
+  const scene = new Scene(),
+    root = new Group(),
+    coat = new Group(),
+    head = new Group()
+  scene.add(root)
+  root.add(coat)
+  coat.add(head)
+  head.name = 'Elias'
+  head.position.set(0, 40, 2)
+  coat.position.y = 55
+  root.scale.setScalar(room.playerScale)
+  const material = new MeshStandardMaterial()
+  material.userData.actorFinish = 'porter'
+  root.add(new Mesh(undefined, material))
+  const draw = atmosphere(scene, new Texture(), name, room)
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+  material.onBeforeCompile(shader)
+  const patch = (kind) => scene.getObjectByName('Atmosphere • ' + kind)
+  const update = (time, p = room.doors[0].arrival, reduced = false) => {
+    root.position.set(...world(p))
+    draw(time, p, { illuminate() {} }, 1.5, reduced)
+  }
+  return { room, head, update, shader, patch }
+}
+test('The bob, shadows, stair lighting and coat stop and resume on the same room clock', () => {
+  const { patch, shader, update } = fixture()
+  const bob = patch('brassBob')
+  const clock = bob.material.uniforms.time
+  assert.equal(shader.uniforms.wellTime, clock)
+  assert.ok(bob.material.vertexShader.includes(wellProjection))
+  for (const name of ['wellShadow', 'wellReturn', 'wellShaft', 'copperSteps', 'copperHatch']) {
+    const layer = patch(name)
+    assert.equal(layer.material.uniforms.time, clock)
+    assert.ok(layer.renderOrder < bob.renderOrder && layer.renderOrder > patch('well').renderOrder)
+    assert.equal(layer.material.stencilRef, 0)
+    if (name === 'wellShadow' || name === 'wellReturn')
+      assert.ok(layer.material.fragmentShader.includes(wellProjection))
+  }
+  update(0.44)
+  assert.equal(clock.value, 0.44)
+  update(1.67, undefined, true)
+  assert.equal(clock.value, 0.44)
+  update(2.2)
+  assert.equal(clock.value, 2.2)
+})
+test('The lamp follows the moving head to the upper hatch even if the swing is held', () => {
+  const { room, head, update, patch } = fixture()
+  const shade = patch('copperHatch').material.uniforms.silhouette.value
+  const door = room.doors.find((d) => d.to === 'twelve')
+  update(0.1, door.arrival, true)
+  const check = () => {
+    const p = ground(head.localToWorld(new Vector3(0, 6, 0)))
+    assert.ok(Math.hypot(p.x - shade[0].x, p.y - shade[0].y) < 1e-6)
+    assert.ok(shade[0].z > 0 && shade[0].z < shade[1].z)
+  }
+  check()
+  const before = shade[0].clone()
+  head.rotation.z = 0.35
+  update(2, door.arrival, true)
+  check()
+  assert.ok(before.distanceTo(shade[0]) > 1)
+})
+test('Watch Hospital, the well and the gallery retain their own lighting with the moving blinds', () => {
+  for (const [name, variant, p] of [
+    ['twelve', 'DIAL_LIGHTS', { x: 405, y: 285, h: 0 }],
+    ['watch', 'WORKBENCH_LIGHTS', { x: 410, y: 315, h: 0 }],
+    ['pendulum', 'WELL_LIGHTS', { x: 410, y: 430, h: 0 }],
+  ]) {
+    const { update, shader } = fixture(name)
+    assert.ok(shader.fragmentShader.includes('#define ' + variant + '\n'))
+    const { sources, sourceCount } = shader.uniforms
+    const phase = (t) => {
+      update(t, p)
+      for (let i = 0; i < 12 * sourceCount.value; i += 12)
+        if (sources.value[i + 7] === 3) return sources.value[i + 10]
+      assert.fail(name + ' is missing blinds')
+    }
+    assert.notEqual(phase(0), phase(1))
+  }
+})
+test('The reversed hand and its projected shadow tick together, clear of the wire and the visitor', () => {
+  const { patch, shader, update } = fixture('twelve')
+  const hand = patch('backwardsHand')
+  const clock = shader.uniforms.dialTime
+  const tick = hand.material.fragmentShader.match(/float snap=fract\(t\);[\s\S]*?vec2 axis=.*?;/)[0]
+  assert.ok(patch('dialShade').material.fragmentShader.includes(tick))
+  assert.ok(!patch('arborWire').material.fragmentShader.includes(tick))
+  assert.equal(patch('sweep').material.uniforms.phase.value, 3.46)
+  assert.equal(patch('blinds').material.uniforms.phase.value, 0)
+  for (const kind of ['backwardsHand', 'dialShade', 'arborWire']) {
+    const layer = patch(kind)
+    const { material } = layer
+    assert.equal(material.uniforms.phase.value, 0)
+    assert.equal(material.uniforms.time, clock)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.stencilFuncMask, 1)
+    if (layer !== hand) assert.ok(layer.renderOrder > patch('blinds').renderOrder)
+  }
+  update(59.94)
+  assert.equal(clock.value, 59.94)
+  update(60.05)
+  assert.equal(clock.value, 60.05)
+})
+test('The gallery shadow follows the visitor while reduced motion holds the clock', () => {
+  const { patch, update } = fixture('twelve')
+  const { time, contactPoint, silhouette } = patch('dialShade').material.uniforms
+  update(3.9, { x: 430, y: 305, h: 0 })
+  const head = silhouette.value[0].clone()
+  update(6.1, { x: 485, y: 311, h: 0 }, true)
+  assert.equal(time.value, 3.9)
+  assert.ok(silhouette.value[0].distanceTo(head) > 45)
+  assert.deepEqual(contactPoint.value.toArray(), [485, 311])
+  update(7.7)
+  assert.equal(time.value, 7.7)
+})

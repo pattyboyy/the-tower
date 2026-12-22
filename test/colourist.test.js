@@ -1,0 +1,103 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector3, Line3 } from 'three'
+import { locations } from '../src/locations.js'
+import { point, ground } from '../src/navigation.js'
+import { residentsIn } from '../src/npcs/residents.js'
+
+function painter() {
+  const scene = new Scene()
+  const original = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const person = residentsIn('colour').find((p) => p.name === 'Klara Lind')
+    const update = person.model(scene, person, locations.colour.playerScale)
+    function pose(t, reduced = false) {
+      update(t, 1 / 60, point(294, 348), false, {}, reduced)
+      scene.updateMatrixWorld(true)
+    }
+    const named = (name) => scene.getObjectByName(name)
+    const brush = named('Sable brush')
+    return { scene, pose, named, brush, tip: () => brush.localToWorld(new Vector3(0, -11.77, 0)) }
+  } finally {
+    if (original === undefined) delete globalThis.document
+    else globalThis.document = original
+  }
+}
+
+test('Klara keeps the point above the porcelain, rinses within the lip and holds the sample up to the print', () => {
+  const { scene, pose, named, brush, tip } = painter()
+  const cup = named('Blue rinse jar'),
+    dish = named('Porcelain mixing dish'),
+    ring = named('Water ring')
+  const shoulder = scene.getObjectsByProperty('name', 'Shoulder')[1]
+  const fingers = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const head = named('Torso').children.find((m) => m.name === 'Klara Lind')
+  const shaft = new Line3()
+  // A conservative head volume in local space, including clearance for the brim.
+  function scaled(v) {
+    head.worldToLocal(v)
+    v.y = (v.y - 6) * 0.72
+    v.z *= 0.82
+    return v
+  }
+  const origin = new Vector3()
+  let stirring = 0,
+    rinsing = 0,
+    showing = 0,
+    last
+  for (let i = 0; i <= 32 * 60; i++) {
+    const t = i / 60
+    pose(t)
+    shaft.set(scaled(tip()), scaled(brush.localToWorld(new Vector3(0, 9.45, 0))))
+    assert.ok(shaft.closestPointToPoint(origin, true, new Vector3()).length() > 10, 'face at ' + t)
+    const paint = dish.worldToLocal(tip())
+    const centre = (paint.x / 5) ** 2 + (paint.z / 3.68) ** 2
+    if (centre <= 1) assert.ok(paint.y > 0.23, 'well at ' + t)
+    if (centre > 1 && (paint.x / 10.63) ** 2 + (paint.z / 8) ** 2 < 1)
+      assert.ok(paint.y > 1.29, 'rim at ' + t)
+    if (centre < 1 && paint.y < 0.59) stirring++
+    const end = cup.worldToLocal(tip())
+    const wet = end.y < 3.3 && Math.hypot(end.x, end.z) < 3.7
+    if (wet) {
+      const hand = cup.worldToLocal(brush.getWorldPosition(new Vector3()))
+      const lip = end.clone().lerp(hand, (4.4 - end.y) / (hand.y - end.y))
+      assert.ok(Math.hypot(lip.x, lip.z) + 0.97 < 3.8)
+      assert.ok(ring.visible)
+      rinsing++
+    } else if (end.y > 3.33) assert.ok(!ring.visible)
+    if (t > 21.98 && t < 22.39) {
+      const p = ground(tip())
+      assert.ok(p.x > 349 && p.x < 357 && p.y > 170 && p.y < 181)
+      showing++
+    }
+    assert.ok(brush.position.distanceTo(fingers.position) < 0.001)
+    assert.ok(brush.position.distanceTo(shoulder.position) < 40.5)
+    if (last) assert.ok(brush.position.distanceTo(last) < 3)
+    last = brush.position.clone()
+  }
+  assert.ok(stirring > 700 && rinsing > 45 && showing > 20)
+})
+
+test('The brush crosses the marked side of the apron, then stays at the dish under reduced motion', () => {
+  const { pose, named, tip } = painter()
+  const body = named('Torso'),
+    colour = named('Wet pigment')
+  pose(23.28)
+  const start = body.worldToLocal(tip())
+  pose(23.56)
+  const end = body.worldToLocal(tip())
+  assert.ok(start.y - end.y > 6 && start.x > 10 && end.x > 13 && end.z < 3)
+  assert.ok(colour.scale.x < 0.3)
+  pose(0, true)
+  const rest = tip()
+  for (const t of [3, 6, 11.5, 22, 23.5, 31]) {
+    pose(t, true)
+    assert.ok(tip().distanceTo(rest) < 1e-6)
+    assert.equal(named('Water ring').visible, false)
+  }
+})

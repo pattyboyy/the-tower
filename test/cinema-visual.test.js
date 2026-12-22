@@ -1,0 +1,151 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, Scene, Texture, Vector3 } from 'three'
+import { world } from '../src/navigation.js'
+import { atmosphere } from '../src/atmosphere.js'
+import { beacon, leader } from '../src/cinema.js'
+import { placeContact } from '../src/contact-labels.js'
+import { locations } from '../src/locations.js'
+import { residentsIn } from '../src/npcs/residents.js'
+
+test('Vera’s name leaves the Neon Passage door clear at overview scale', () => {
+  const screen = { width: 920, height: 620 }
+  const vera = { x: 373, head: 321, feet: 358, width: 118, height: 34, aisle: [359, 274] }
+  const tag = placeContact(vera, screen, [])
+  assert.equal(tag.pointer, 'up')
+  assert.equal(tag.left + tag.tip, vera.x)
+  assert.ok(tag.top > vera.feet && tag.top > 334)
+  const hud = [{ top: 399, left: 310, right: 518, width: 208 }]
+  const tight = placeContact(vera, screen, hud)
+  assert.ok(tight.left > vera.aisle[0] && tight.top + vera.height < hud[0].top)
+  assert.equal(placeContact({ ...vera, aisle: undefined }, screen, []).pointer, 'down')
+})
+
+test('The lighthouse, booth and stage agree on the frame and pause together', () => {
+  const scene = new Scene()
+  const room = locations.cinema
+  const draw = atmosphere(scene, new Texture(), 'cinema', room)
+  const film = scene.getObjectByName('Atmosphere • film')
+  const reflected = scene.getObjectsByProperty('name', 'Atmosphere • reflectedFilm')
+  const shafts = scene.getObjectsByProperty('name', 'Atmosphere • shaft')
+  assert.equal(reflected.length, 2)
+  for (const surface of [film, ...reflected]) {
+    const u = surface.material.uniforms
+    assert.equal(u.phase.value, leader)
+    assert.equal(u.speed.value, 1)
+    assert.equal(surface.material.stencilFuncMask, 1)
+    assert.equal(u.time, film.material.uniforms.time)
+  }
+  function gain(t, reduce = false) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduce)
+    return shafts.map((m) => m.material.uniforms.amount.value)
+  }
+  const dim = gain(3.5)
+  const bright = gain(5.05)
+  assert.ok(beacon(5.05) > 0.98)
+  assert.equal(bright.length, 2)
+  for (const [i, value] of bright.entries()) assert.ok(value > dim[i] * 1.5)
+  assert.deepEqual(gain(8, true), bright)
+  assert.equal(film.material.uniforms.time.value, 5.05)
+  assert.deepEqual(gain(3.5), dim)
+})
+
+test('Only the stage interrupts the beam and the shadow tracks the moving head', () => {
+  const scene = new Scene()
+  const root = new Group(),
+    coat = new Group(),
+    head = new Group()
+  root.add(coat)
+  coat.add(head)
+  scene.add(root)
+  head.name = 'Elias'
+  coat.position.y = 56
+  head.position.set(0, 41.15, 2.63)
+  root.scale.setScalar(locations.cinema.playerScale)
+  const draw = atmosphere(scene, new Texture(), 'cinema', locations.cinema)
+  const spheres = scene.getObjectByName('Atmosphere • film').material.uniforms.obstruction.value
+  function step(p) {
+    root.position.set(...world(p))
+    draw(5.05, p, { illuminate() {} }, 1, false)
+    return spheres[0]
+  }
+  const stage = { x: 595, y: 451, h: 53 }
+  const first = step(stage).clone()
+  assert.ok(first.w > 0)
+  const center = head.localToWorld(new Vector3(0, 6, 0))
+  assert.ok(center.distanceTo(new Vector3(first.x, first.y, first.z)) < 1e-6)
+  head.rotation.z = -0.47
+  assert.ok(step(stage).x > first.x)
+  assert.equal(step({ x: 138, y: 381, h: 129 }).w, 0)
+  assert.equal(step({ x: 433, y: 464, h: 0 }).w, 0)
+  assert.ok(step(stage).w > 0)
+})
+
+test('Vera braces the carton through the laugh and reaches over its rim', () => {
+  const scene = new Scene()
+  const person = { ...residentsIn('cinema')[0] }
+  const old = globalThis.document
+  let update
+  try {
+    globalThis.document = {
+      createElement: () => ({
+        getContext: () => ({
+          canvas: {},
+          createRadialGradient: () => ({ addColorStop() {} }),
+          fillRect() {},
+        }),
+      }),
+    }
+    update = person.model(scene, person, locations.cinema.playerScale)
+  } finally {
+    if (old === undefined) delete globalThis.document
+    else globalThis.document = old
+  }
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  const tub = scene.getObjectByName('Striped carton')
+  const tail = scene.getObjectByName('Ponytail')
+  const vertex = new Vector3()
+  const sample = (time, reduce = false) => {
+    update(time, 1 / 30, { x: 433, y: 464, h: 0 }, false, {}, reduce)
+    scene.updateMatrixWorld(true)
+  }
+  let lift = 0,
+    sway = 0
+  const last = tail.quaternion.clone()
+  for (let i = 0; i <= 27 * 30; i++) {
+    sample(i / 30)
+    if (i) assert.ok(tail.quaternion.angleTo(last) < 0.21, 'sudden hair motion at ' + i)
+    last.copy(tail.quaternion)
+    lift = Math.max(lift, tub.position.y)
+    sway = Math.max(sway, tail.rotation.z)
+    for (const [side, hand] of hands.entries()) {
+      const local = tub.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+      const pos = hand.geometry.attributes.position
+      const distances = Array(6).fill(Infinity)
+      let digit = 0
+      for (let j = 0; j < pos.count; j++) {
+        if (j === hand.userData.digits[digit]) digit++
+        vertex.fromBufferAttribute(pos, j).applyMatrix4(local)
+        if (vertex.y < 0 || vertex.y > 14.62) continue
+        const gap = Math.hypot(vertex.x, vertex.z) - (5.1 + 0.219 * vertex.y)
+        distances[digit] = Math.min(distances[digit], side === 0 ? gap : Math.abs(gap))
+      }
+      if (side === 0)
+        assert.ok(
+          distances.every((n) => n > -0.18 && n < 0.29),
+          'support at ' + i,
+        )
+      else
+        assert.ok(
+          distances.every((n) => n > 0.34),
+          'rim at ' + i,
+        )
+    }
+  }
+  assert.ok(lift >= 54 && sway > 0.12)
+  const still = (time) => {
+    sample(time, true)
+    return [tub, tail].flatMap((m) => m.matrixWorld.toArray())
+  }
+  assert.deepEqual(still(2.53), still(6.49))
+})

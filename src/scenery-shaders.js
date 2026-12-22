@@ -1,0 +1,742 @@
+import { booth, handset } from './carrier.js'
+import { crossing } from './harbour.js'
+// Local coordinates on the illustrated surface. Each panel is rendered only
+// over its own bounds, in the same sRGB space as the original photograph.
+// The hand and the projected shadow use the same escapement.
+const reverseTick = `
+    float snap=fract(t);
+    float tick=floor(t)-1.+smoothstep(0.,.109,snap)+.065*bell((snap-.132)*39.);
+    float angle=tick*6.2831853/60.;
+    vec2 axis=-vec2(sin(angle),cos(angle));
+  `
+
+const parasolEdge = `
+    // The back of the ochre parasol stands in front of the breakers.
+    float dx=q.x-400.;
+    float crown=460.96+max(-.214*dx,.116*dx)+.69*max(0.,dx-12.4);
+    float side=abs(dx)-19.15+.58*max(0.,467.6-q.y);
+    float dry=max(side,crown-q.y);
+`
+
+export const scenery = {
+  compassRose: `
+    // The warm and cool reflections pick up the existing inlay. Read
+    // the brass from the plate to retain the green marble and its chips.
+    vec3 base=paint(q);
+    vec2 v=(q-vec2(291.4,271.3))*vec2(1.,2.24);
+    float r=length(v);
+    float bronze=smoothstep(.015,.092,base.r-base.g)*smoothstep(.03,.13,base.r-base.b);
+    float relief=lum(base)-lum(blurPaint(q,3.3));
+    float polished=clamp(.36+relief*2.95+.44*base.r,.06,1.);
+    float grit=noiseAt(q*vec2(1.27,3.3));
+    float lip=smoothstep(44.6,46.,r);
+    float turn=.2+.91*sin(.57*t+.31*sin(.92*t))+.28*sin(1.28*t);
+    vec2 axis=vec2(cos(turn),sin(turn));
+    float ridge=dot(v,axis);
+    float pane=dot(v,vec2(.82,-.42))-26.*sin(.78*t+.47*sin(.63*t));
+    float glint=bell(ridge*.087)+.47*bell((ridge-4.)*.42);
+    float warm=.16+.44*bell((pane+5.)*.047)+.58*bell((pane-2.)*.158);
+    float bars=bell((pane-8.)*.63)+.48*bell((pane+8.)*.44);
+    float flash=mix(warm+.47*bars,.24+.92*glint,lip);
+    float pale=bell((v.y+.58*v.x+21.-13.*cos(.78*t))*.156);
+    vec3 spec=vec3(1.,.66,.27)*flash+vec3(.22,.34,.41)*pale;
+    vec3 energy=spec*(.8+.27*grit)*polished;
+    rgb=base*(.91+.1*grit)+(1.-base)*(1.-exp(-energy));
+    a=bronze*(1.-smoothstep(49.,51.,r))*fade;
+  `,
+
+  condensation: `
+    // The last bead hangs from the galvanized lip before it breaks free.
+    float age=mod(t,2.1);
+    float fall=clamp((age-1.45)/.65,0.,1.);
+    float grow=smoothstep(.18,1.45,age);
+    float stretch=1.+1.45*grow+4.8*fall;
+    vec2 d=q-vec2(173.,191.7+2.2*grow+183.6*fall*fall);
+    vec2 bead=d/vec2(.39+.55*grow,stretch);
+    float mass=length(bead);
+    float edgeLight=bell((mass-.75)*4.);
+    float glint=bell(length((bead+vec2(.34,-.14))*vec2(2.8,1.76)));
+    float thread=bell(d.x*3.)*smoothstep(191.,193.,q.y)*step(q.y,194.)*(1.-smoothstep(.0,.11,fall));
+    rgb=mix(vec3(.025,.1,.12),vec3(.84,1.,1.),clamp(.38*edgeLight+.47*bead.y+glint+.24+thread,0.,1.));
+    a=max(.61*thread,.95*(1.-smoothstep(.66,1.24,mass)))*smoothstep(.0,.36,age);
+  `,
+  ductPool: `
+    // Project the painted pipes back into the dark water. Keep the dry
+    // islands between the cracks and the lip of the rubber mat intact.
+    vec2 v=q-vec2(173.,377.5);
+    vec2 u=v*vec2(1.,2.353);
+    float r=length(u);
+    float age=mod(t,2.1);
+    vec3 base=paint(q);
+    float wet=(1.-smoothstep(.20,.42,lum(base)))*smoothstep(158.7,161.1,q.x+1.35*abs(q.y-381.));
+    wet*=(1.-smoothstep(198.,200.,q.x))*smoothstep(146.,160.,q.x);
+    wet*=1.-smoothstep(390.,397.,q.y);
+    float wave=r+.46*noiseAt(q*.28)-42.*age/(1.+.32*age);
+    float wake=bell(.32*wave)+.63*bell(.37*(wave+6.));
+    float slope=sin(1.08*wave)*wake*(1.-smoothstep(.18,1.26,age));
+    float broken=noiseAt(q*vec2(.31,1.65));
+    float wobble=1.8*slope+.52*(broken-.5);
+    vec3 reflection=blurPaint(vec2(181.+v.x*.82+wobble,298.-v.y*3.4+wobble*3.),1.2);
+    vec3 pool=mix(base*.83,reflection*vec3(.8,1.,1.),.43);
+    float bar=bell((v.x+9.-.72*v.y+wobble*2.)*.17);
+    pool+=vec3(.15,.21,.21)*bar*(.44+.62*broken);
+    pool+=vec3(.52,.66,.64)*(.23+.72*broken)*max(slope,-slope*.16);
+    pool*=1.-.52*max(0.,-slope);
+    float f=clamp(age*4.1,0.,1.);
+    vec2 crown=v-vec2(0.,-18.*f*(1.-f));
+    float jet=bell(length(crown*vec2(.94,1.06)))*(1.-f);
+    for(int i=0;i<5;i++){
+      float j=float(i);
+      vec2 dir=vec2(cos(j*2.4),.43*sin(j*2.4));
+      vec2 z=v-dir*(1.+f*6.)+vec2(0.,(17.+1.5*j)*f*(1.-f));
+      jet+=bell(length(z*vec2(2.,1.53)))*(1.-f);
+    }
+    rgb=pool+vec3(.57,.72,.71)*jet;
+    a=fade*wet;
+  `,
+
+  // Reflected amber on the tops of the planks. Pick up the seams and
+  // the slivers of light already present in the original brushwork.
+  pierLight: `
+    vec2 r=c*vec2(46.,44.);
+    vec3 wood=paint(q);
+    float v=r.y-.308*r.x-13.6;
+    float edgeMask=smoothstep(-.5,1.,v)*(1.-smoothstep(21.,25.,v));
+    float grain=smoothstep(.04,.27,lum(wood));
+    float deck=edgeMask*smoothstep(.021,.086,lum(wood));
+    float lamp=length(r);
+    float halo=.2*bell(lamp/9.)+.31*bell(lamp/3.5)+.049*bell(lamp/19.);
+    halo*=1.-.86*smoothstep(1.4,2.7,-r.y)*bell(r.x/3.4)*bell((r.y+3.)/2.3);
+    float spread=bell((r.x+.35*v)/21.)*bell((v-4.)/18.);
+    float grainLine=noiseAt(vec2(.85*r.x,3.3*(r.y+.68*r.x)));
+    float glint=bell((r.x+.06*v+2.5*(grainLine-.5))/4.2)*bell((v-9.)/14.);
+    float ray=.88+.12*cos(5.*atan(r.x,max(.2,v)*2.35));
+    float illumination=spread*ray*(.36+.52*grain)+glint*(.13+.63*grain+.42*grainLine);
+    vec3 lit=expose(wood,tint*vec3(1.,.91,.69),2.32*illumination,.084);
+    float coverage=deck*(1.-smoothstep(.78,1.,abs(c.x)));
+    a=fade*(coverage*(1.-halo)+halo);
+    rgb=mix(lit*coverage,tint,halo)/max(.001,coverage*(1.-halo)+halo);
+  `,
+  // The projector traces a figure eight in the plane of the ice.
+  skateLight: `
+    float beat=t*6.2831853/18.;
+    float x=396.+126.*sin(beat);
+    float y=282.-.18*(x-396.)+22.*sin(2.*beat);
+    vec2 d=(q-vec2(x,y))/vec2(54.,23.);
+    float r=length(d);
+    vec3 base=paint(q);
+    float edgeLight=smoothstep(.02,.17,lum(base)-lum(blurPaint(q,3.2)));
+    float beam=iceBeam(r);
+    rgb=expose(base,tint,1.03+1.18*edgeLight,.18);
+    a=beam*(.74+.26*edgeLight);
+  `,
+  // Looking out from behind the glass reverses the second hand.
+  backwardsHand: `
+    vec2 delta=q-vec2(507.,222.);
+    vec2 face=vec2(delta.x/.84,delta.y-.36*delta.x);
+    ${reverseTick}
+    float along=dot(face,axis);
+    float side=dot(face,vec2(-axis.y,axis.x));
+    // Blued steel leaf with a pierced tip and a thin brass sight.
+    float width=1.72-.009*along+.72*bell((along-12.)*.11);
+    float ring=length(vec2(side,(along-91.)*.77));
+    float eye=abs(ring-3.34)-1.02;
+    float edge=min(max(abs(side)-width,3.23-ring),eye);
+    float hand=1.-smoothstep(-.4,.44,edge);
+    float shadow=bell((side-2.2)*.32)+.75*bell((ring-3.6)*.43);
+    float facet=bell((side+.48*width)*3.4);
+    vec3 iron=tint*vec3(.59,.83,1.28)+vec3(.21,.16,.115)*facet;
+    vec3 brass=vec3(.245,.108,.039)+vec3(.47,.41,.22)*bell((ring-3.1)*2.7);
+    float endBand=1.-smoothstep(.54,1.18,abs(along-103.));
+    vec3 steel=mix(iron,brass,max(endBand,1.-smoothstep(4.4,5.2,ring)));
+    steel*=.68+.32*smoothstep(0.,.53,-edge);
+    rgb=mix(paint(q)*vec3(.45,.41,.42),steel,hand);
+    a=max(hand,min(.62,shadow*.52))*smoothstep(12.,16.,along)*(1.-smoothstep(112.,115.,along));
+    a*=1.-smoothstep(-1.,5.,face.y);
+  `,
+  arborWire: `
+    // Collar across the shaft and a riveted eye just clear of the top rail.
+    vec2 r=q-vec2(496.9,228.1);
+    vec2 uv=vec2(.91*r.x-.414*r.y,.414*r.x+.91*r.y);
+    float u=uv.x+.073*uv.y*uv.y;
+    float collar=max(abs(u)-2.52,abs(uv.y)-3.53);
+    float ridge=bell((abs(u)-1.84)*4.3);
+    float lathe=bell((uv.y+1.43)*1.05);
+    float spoke=length(vec2(r.x+.28*r.y, r.y-clamp(r.y,-6.9,0.)))-.92;
+    vec2 hub=r-vec2(2.35,-8.4);
+    float eye=abs(length(hub)-1.81)-.73;
+    float metal=min(collar,min(spoke,eye));
+    float edge=1.-smoothstep(-.22,.26,metal);
+    float shadow=bell((u-2.7)*.47)*bell(uv.y*.31);
+    float shine=.25+.32*ridge+.51*lathe+.31*bell((uv.y+2.)*4.);
+    if(collar>0.)shine=.29+.41*bell((r.x+.28*r.y+.54)*3.)+.28*bell((hub.y+1.6)*3.);
+    shine+=.38*bell((length(hub)-1.61)*4.)*smoothstep(-1.4,1.3,-hub.y);
+    vec3 bronze=vec3(.12,.056,.024)+vec3(.91,.68,.29)*shine;
+    bronze*=.46+.54*smoothstep(-.1,.42,-metal);
+    // Soft sag between the eye and the gallery wall. The wire never follows the seconds hand.
+    float x=clamp((q.x-356.)/143.25,0.,1.);
+    float curve=170.1+49.6*x+13.*x*(1.-x);
+    float line=q.y-curve;
+    float aa=clamp(fwidth(line)*.53,.12,.65);
+    float wire=(1.-smoothstep(.39-aa,.39+aa,abs(line)))*step(356.,q.x)*step(q.x,499.25);
+    float glint=bell((line+.24)*7.)*(.45+.25*sin(.32*q.x)+.19*sin(2.6*q.x));
+    vec3 strand=vec3(.124,.067,.032)+vec3(.92,.65,.31)*glint;
+    vec2 mount=(q-vec2(356.,170.1))*vec2(1.32,1.);
+    float gasket=length(mount);
+    float disc=1.-smoothstep(3.7,4.2,gasket);
+    float rim=bell((gasket-3.1)*2.3)*(.44-.125*mount.y);
+    vec3 seat=vec3(.058,.034,.027)+vec3(.94,.62,.29)*rim;
+    float core=1.-smoothstep(.37,.71,length(hub-vec2(-1.5,0.)));
+    bronze=mix(bronze,vec3(.89,.56,.18),core);
+    edge=max(edge,core);
+    rgb=mix(paint(q)*(1.-.62*shadow),seat,disc);
+    rgb=mix(mix(rgb,strand,wire),bronze,edge);
+    a=max(max(disc,wire),max(edge,shadow*.75));
+  `,
+  dialShade: `
+    // Long penumbra falling away from the clock. Let the painted ironwork
+    // and floor texture show through, especially outside direct light.
+    vec2 foot=contactPoint;
+    float reach=1.-smoothstep(66.,202.,abs(foot.x-442.));
+    vec2 ray=vec2(-55.+.18*(foot.x-460.),17.);
+    vec2 d=q-foot;
+    float h=clamp(dot(d,ray)/dot(ray,ray),0.,1.);
+    float sway=silhouette[0].x-foot.x;
+    vec2 offset=d-h*ray-vec2(sway*h*h,0.);
+    float dist=length(offset*vec2(.75,1.38));
+    float radius=3.4+4.7*smoothstep(.09,.28,h)-2.6*smoothstep(.44,.62,h)+1.49*bell((h-.78)*8.)-3.*smoothstep(.8,.95,h);
+    float shade=1.-smoothstep(radius*.17,radius+3.+7.*h,dist);
+    vec3 ground=paint(q);
+    rgb=ground*vec3(.31,.39,.54);
+    // The projected seconds hand crosses only the lit stones. Use the same
+    // snap and recoil as the hand behind the dial.
+    vec2 stone=q-vec2(389.,263.);
+    vec2 screen=vec2(.61*stone.x+1.53*stone.y,.465*stone.x-1.24*stone.y);
+    ${reverseTick}
+    float along=dot(screen,axis);
+    float width=2.1+.015*along+1.4*bell((along-91.)*.21);
+    float blade=bell(dot(screen,vec2(-axis.y,axis.x))/max(1.,width));
+    float projection=blade*smoothstep(9.,24.,along)*(1.-smoothstep(103.,118.,along));
+    projection*=smoothstep(.13,.44,lum(ground))*(1.-smoothstep(-6.,4.,screen.y));
+    float slab=q.y-.379*q.x;
+    float floorMask=smoothstep(88.,99.,slab)*(1.-smoothstep(162.,172.,slab));
+    a=shade*reach*(.39+.51*smoothstep(.12,.54,lum(ground)))*(1.-.39*h);
+    a=floorMask*max(a,.58*projection);
+  `,
+  letter: `
+    float seconds=fract(t)/speed;
+    float seed=noiseAt(floor(p*vec2(104.,76.)));
+    float row=floor(12.*p.y);
+    float ink=bell((fract(p.y*12.)-.5)*5.)*step(.36,p.y)*step(p.y,.69)
+      *step(-.53,c.x)*step(c.x,.18+.26*hash(row))*smoothstep(.16,.7,seed);
+    vec2 st=vec2(1.47,1.)*(c-vec2(.67,-.57));
+    float stamp=1.-smoothstep(.19,.23,max(abs(st.x),abs(st.y)));
+    float mark=bell(39.*(length(st+vec2(.26,-.02))-.173));
+    float seam=bell(39.*(c.y+.78*abs(c.x)-.19));
+    vec3 stock=mix(tint,vec3(.48,.17,.094),stamp*(.57+.42*seed));
+    stock=gl_FrontFacing? stock*(1.-.51*ink-.49*mark):tint*(1.-.29*seam);
+    vec3 bounce=blurPaint(q,4.7);
+    rgb=stock*(.46+.33*facing+.11*seed)*(.67+.62*bounce);
+    a=smoothstep(0.,.17,seconds)*(1.-smoothstep(4.7,6.4,seconds));
+    if(param>0.){
+      rgb=vec3(.04,.02,.014);
+      a*=.69*exp(-height*.11)*smoothstep(0.,.1+.028*height,min(edge(p.x),edge(p.y)));
+    }
+  `,
+  // Light moves independently across the two windows. The lantern,
+  // cabin and wake all use one position in painting coordinates.
+  ferry: crossing,
+  aquarium: `
+    vec3 water=paint(q);
+    a=0.;
+    for(int i=0;i<3;i++){
+      float k=float(i);
+      float s=t*(.79-.11*k)+k*2.36;
+      float dir=cos(s);
+      vec2 center=vec2(.5+.33*sin(s),.26+.19*k+.094*sin(s*2.3+k));
+      vec2 uv=(p-center)*vec2(7.,9.);
+      uv.x*=dir<0.?-1.:1.;
+      uv.x/=.27+.73*abs(dir);
+      uv.y+=.19*uv.x+.12*sin(uv.x*3.-t*8.)*max(0.,-uv.x);
+      float body=1.-smoothstep(.9,1.05,length(uv*vec2(1.52,2.6)));
+      float tail=smoothstep(-1.08,-.9,uv.x)*(1.-smoothstep(-.51,-.38,uv.x))*
+        (1.-smoothstep(-.055,.055,abs(uv.y)+.76*uv.x+.31));
+      float eye=bell(14.*length(uv-vec2(.35,-.09)));
+      vec3 scale=mix(tint,vec3(.9,.94,.75),step(.9,k))*(.85-.64*uv.y-.78*eye);
+      float glitter=bell((uv.y-.091*uv.x)*13.)*.21;
+      scale=scale*(.81+.19*noiseAt(q*1.7))+.13*water+glitter;
+      rgb=mix(rgb,scale,max(body,.67*tail));
+      a=max(a,max(body,tail));
+    }
+    vec2 air=vec2(.067*sin(t*2.+q.y*.21)+.79-p.x,fract(p.y+t*.58)-.5);
+    float bubble=bell((length(air)-.031)*66.);
+    rgb=mix(rgb,vec3(1.),bubble)+.13*water;
+    a=fade*(.84*a+.49*bubble)*(1.-.58*smoothstep(.56,.91,lum(water)));
+  `,
+  // Shadows of long leaves cast down onto the promenade.
+  fronds: `
+    float x=c.x*.86+.46;
+    float silhouette=0.;
+    for(int i=0;i<5;i++){
+      float k=float(i)-2.;
+      float y=c.y-k*.37*x+.37*x*x-.08*x*sin(t*1.3+k);
+      float leaf=abs(y);
+      float n=x+leaf*.59;
+      float width=.24*sin(2.43*clamp(n,0.,1.29));
+      float blades=smoothstep(.18,.94,.5+.5*sin(n*62.+k));
+      silhouette=max(silhouette,smoothstep(-.03,.035,width-leaf)*(.39+.61*blades));
+    }
+    rgb=paint(q)*vec3(.37,.43,.4);
+    a=fade*silhouette*smoothstep(-.01,.27,x);
+  `,
+  arch: `
+    vec2 z=vec2(c.x,(p.y-.92)*1.14);
+    float index=floor(atan(z.x,-z.y)*7.+.5);
+    float u=index/7.;
+    vec2 d=(z-vec2(sin(u),-cos(u))*.91)*vec2(.62,1.);
+    float r=length(d);
+    float chase=pow(.5+.5*cos(index*.74-3.*t),3.);
+    float power=(.28+.72*chase)*(.78+.22*hash(index));
+    float halo=bell(14.*r);
+    float lens=1.-smoothstep(.016,.032,r);
+    vec3 base=paint(q);
+    rgb=mix(expose(base,tint,2.*power,.23),mix(tint,vec3(1.,.97,.83),power),lens);
+    a=fade*min(1.,(.42+.58*power)*lens+.71*halo);
+  `,
+  // A bell turns about the hook. Let the striker run ahead, hit the
+  // inside of the skirt and settle faster than the weighted cord.
+  chime: `
+    float age=mod(t,9.);
+    float high=step(.5,param);
+    float swing=mix(.38,-.345,high)*sin(mix(6.7,7.75,high)*age)*exp(-.68*age);
+    vec2 r=vec2(34.*c.x,104.*p.y-40.);
+    vec2 z=mat2(cos(swing),-sin(swing),sin(swing),cos(swing))*r;
+    float x=z.x*(1.+.19*high),y=(z.y-31.)*(1.+.12*high);
+    float aa=clamp(fwidth(y)*.58,.12,.85);
+    float stroke=1.-smoothstep(.32,.32+aa,abs(x));
+    float cord=stroke*step(0.,z.y)*(1.-step(-1.,y));
+    float wireTop=(1.-smoothstep(.38,.38+aa,abs(r.x)))*step(r.y,0.);
+    float eye=1.-smoothstep(.44,.44+aa,abs(length(r)-1.72));
+    float ring=abs(length(vec2(x,y+1.9))-1.67);
+    float shackle=1.-smoothstep(.45,.45+aa,ring);
+    float h=clamp(y/14.8,0.,1.);
+    float w=3.55+1.48*smoothstep(0.,.21,h)+2.91*h*h*h+1.13*smoothstep(.87,.99,h);
+    float u=x/w;
+    float arc=y+1.21*u*u;
+    float dome=y-1.65*pow(clamp(abs(u),0.,1.),3.);
+    float shell=(1.-smoothstep(w-aa,w+aa,abs(x)))*smoothstep(-aa,aa,dome)*(1.-smoothstep(15.-aa,15.+aa,arc));
+    vec2 rim=vec2(x/9.08,(y-14.1)/2.05);
+    float ellipse=length(rim);
+    float lip=1.-smoothstep(.96-aa*.3,1.02+aa*.27,ellipse);
+    float bore=1.-smoothstep(.74-aa*.23,.82+aa*.2,ellipse);
+    float seam=bell(2.5*(arc-4.))+bell(2.9*(arc-10.4));
+    float band=bell(1.8*(arc-3.36))+bell(2.*(arc-9.65));
+    float metal=.36+.19*(1.-u*u)-.15*u-.16*h+.13*band-.23*seam;
+    float gleam=bell(6.*(u+.41+swing*.64))+.37*bell(17.*(u-.74+swing*.5));
+    vec3 gold=tint*(metal+.51*gleam)+vec3(.18,.23,.22)*gleam;
+    gold+=.085*(noiseAt(floor(z*2.))-.5);
+    vec3 edgeTint=tint*(.66+.29*rim.y+.25*gleam)+.12*gleam;
+    vec3 inside=vec3(.087,.051,.036)+tint*.31*bell(6.*(ellipse-.66));
+    vec3 wire=mix(vec3(.11,.074,.058),tint,.32-.18*clamp(x,-1.,1.));
+    wire=mix(wire,tint*(.36-.11*r.x),max(wireTop,eye));
+    rgb=mix(wire,tint*(.6-.13*x),shackle);
+    rgb=mix(rgb,gold,shell);
+    rgb=mix(rgb,mix(edgeTint,inside,bore),lip);
+    float run=4.68*sin(14.6*age)*exp(-1.41*age);
+    vec2 bob=vec2(x-run,y-18.+.09*run*run);
+    float bead=1.-smoothstep(1.39-aa,1.39+aa,length(bob));
+    float stick=(1.-smoothstep(.37,.37+aa,abs(x-run*clamp((y-8.)/10.,0.,1.))))*step(13.4,y)*step(bob.y,0.);
+    float clapper=max(bead,stick);
+    rgb=mix(rgb,tint*(.38-.14*bob.x+.68*bell(length(bob+.56)*1.38)),clapper);
+    a=fade*max(max(max(wireTop,eye),max(cord,shackle)),max(shell,max(lip,clapper)));
+  `,
+  // A heel presses into the painted stones before the toe rolls off.
+  // Specks have separate flight times and a smaller second bounce.
+  gravelStep: `
+    float age=param;
+    vec2 v=c*vec2(23.,23.)+vec2(0.,-13.);
+    float kick=smoothstep(0.,.061,age)*(1.-smoothstep(.38,1.08,age));
+    float side=mod(phase,2.)*2.-1.;
+    vec2 scale=vec2(.93,.37*side);
+    vec2 sole=mat2(scale.x,-scale.y,scale.y,scale.x)*v;
+    float heel=length((sole+vec2(4.8,0.))*vec2(.26,.39));
+    float toe=length((sole-vec2(4.4,.11))*vec2(.16,.31));
+    float press=max(bell(heel*1.2),bell(toe*1.07)*smoothstep(.015,.13,age));
+    float imprint=press*kick;
+    vec3 grit=paint(q+vec2(.72,-1.4)*imprint);
+    vec2 drift=vec2(v.x-4.4*age*side,v.y+age*21.);
+    float n=softNoise(drift*.28+phase);
+    float plume=bell(length(drift*vec2(.88,1.18))/(4.8+age*11.))*(.35+.76*n)*kick;
+    float grey=0.,glow=0.,stone=0.;
+    for(int i=0;i<12;i++){
+      float key=phase*23.+float(i);
+      float f=hash(key+1.);
+      float g=hash(key+9.);
+      float u=clamp((age-.12*f)/(.27+.25*g),0.,1.5);
+      float life=smoothstep(0.,.074,u)*(1.-smoothstep(1.,1.5,u));
+      float fly=4.*u*max(0.,1.-u)+2.5*max(0.,u-1.)*(1.5-u);
+      vec2 dst=vec2((f-.5)*(13.+17.*min(1.18,u)),(g-.5)*8.*min(1.,u));
+      vec2 d=v-dst;
+      grey=max(grey,life*bell(length(d*vec2(.6,1.1)))*(.88-.53*fly));
+      d.y+=fly*(6.+17.*hash(key+4.));
+      float size=.47+.65*hash(key+7.);
+      d.x+=d.y*(g-.5)*1.27;
+      float facet=max(abs(d.x*.79-d.y*.93),length(d*vec2(.96,1.2)));
+      float hit=life*(1.-smoothstep(size-.25,size+.23,facet));
+      glow=max(glow,hit*(.18+.59*f-.44*d.y-.31*d.x));
+      stone=max(stone,hit);
+    }
+    vec3 under=grit*(1.-.68*imprint-.41*grey);
+    under=mix(under,vec3(.96,.82,.61),.51*plume);
+    rgb=mix(under,vec3(.09,.064,.046)+glow*mix(tint,vec3(.46,.62,.48),.66*step(2.5,phase)),stone);
+    a=fade*max(max(grey,stone),max(kick*min(1.,press*3.),min(1.,plume*2.5)));
+  `,
+  // Roller highlights and addressed letters with a stamp, seams and contact shadow.
+  conveyor: `
+    float cell=p.x*3.25+t*.67;
+    vec2 z=vec2((fract(cell)-.5)*3.1,c.y*1.56);
+    float id=floor(cell);
+    z.y+=.22*sin(id*19.)+.045*sin(45.*t+q.x);
+    z.x+=.07*z.y*sin(id*9.);
+    vec2 d=abs(z)-vec2(.88,.81);
+    float seam=max(d.x,d.y);
+    float shade=max(abs(z.x-.06)-.93,abs(z.y-.16)-.82);
+    vec3 stock=mix(vec3(.71,.43,.19),tint,step(.36,hash(id)));
+    vec2 uv=.5+.5*z;
+    float stamp=step(.51,z.x)*step(z.y,-.27);
+    float ink=step(abs(z.x+.06),.41)*step(.24,uv.y)*step(uv.y,.68)*step(.68,fract(uv.y*8.));
+    stock=mix(stock,vec3(.54,.105,.055),stamp)*(.91+.1*noiseAt(q*1.4)-.56*ink);
+    float rollers=.12*sin(2.8*q.x+q.y*3.4+17.*t);
+    rgb=mix(paint(q)*(1.+rollers),vec3(.055,.04,.023),.82*(1.-smoothstep(-.05,.17,shade)));
+    stock*=.64+.48*blurPaint(q,4.);
+    rgb=mix(rgb,stock,1.-smoothstep(-.02,.055,seam));
+    a=fade;
+  `,
+  boxes: `
+    vec2 grid=p*vec2(23.,6.);
+    vec2 slot=fract(grid);
+    float key=hash(dot(floor(grid),vec2(11.,31.)));
+    float pulse=mod(t+key*11.-p.x,11.);
+    float open=smoothstep(.1,.42,pulse)*(1.-smoothstep(1.66,2.2,pulse));
+    float line=bell((slot.y-.53)*8.)*smoothstep(.18,.56,edge(slot.x));
+    vec3 base=paint(q);
+    float seam=abs(lum(base)-lum(blurPaint(q,2.6)));
+    rgb=expose(base,tint,1.+line*2.1,.17);
+    a=fade*open*(.16*bell((slot.y-.53)*2.6)+.57*line+.39*smoothstep(.045,.21,seam));
+  `,
+  clock: `
+    float angle=6.283185*(floor(t)+smoothstep(.86,1.,fract(t)))/60.;
+    vec2 hand=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*c;
+    float aa=clamp(fwidth(hand.x),.021,.37);
+    float needle=(1.-smoothstep(.018,.029+aa*.58,abs(hand.x)))*smoothstep(-.92,-.8,hand.y)*(1.-smoothstep(.18,.24,hand.y));
+    float pin=bell(10.*length(c));
+    rgb=mix(tint,vec3(.4,.21,.079)+.38*bell(length(c+.035)*19.),pin);
+    a=max(needle,pin);
+  `,
+  dial: `
+    float needle=-.88+1.72*param;
+    vec2 delta=c-vec2(0.,.91);
+    float d=dot(delta,vec2(cos(needle),sin(needle)));
+    a=fade*(1.-smoothstep(.99,1.6,length(delta)))*bell(d*18.);
+  `,
+  // A row of individual lamps, in perspective along a rack or a soffit.
+  lamps: `
+    float i=floor(p.x*param);
+    vec2 z=vec2(fract(p.x*param)*2.-1.,c.y);
+    float wave=.5+.5*cos(i*.92-t*3.4);
+    float power=(.18+.82*pow(wave,3.))*(.82+.18*hash(i));
+    float halo=bell(length(z)*1.94);
+    float bulb=1.-smoothstep(.13,.34,length(z));
+    vec3 base=paint(q);
+    rgb=mix(expose(base,tint,2.*power,.26),mix(tint,vec3(1.,.96,.76),power),bulb);
+    a=min(1.,.91*halo+power*bulb);
+  `,
+  // Segmented signal meters have a slowly decaying peak lamp.
+  meter: `
+    float x=p.x*15.;
+    float peak=1.-smoothstep(.16,.75,abs(floor(x)-floor(param*14.)));
+    float level=1.-smoothstep(.0,.68,floor(x)-param*13.);
+    float led=bell((fract(x)-.5)*3.72)*bell(c.y*1.64);
+    float light=clamp(level+.72*peak+.02,0.,1.);
+    vec3 glass=paint(q);
+    vec3 signal=mix(tint,vec3(1.,.14,.037),smoothstep(.76,.98,p.x));
+    rgb=expose(glass,signal,1.41*light,.16)+light*signal*led*.79;
+    a=fade*(.41+.57*light);
+  `,
+  scope: `
+    float x=c.x*6.;
+    float wave=sin(x*1.8+t*6.)*.59+sin(x*4.4+t*9.)*.23+sin(x*8.-t*2.)*.17;
+    float y=c.y-wave*param;
+    float glow=bell(y*5.);
+    float scan=fract(t*1.35-p.x);
+    rgb=paint(q)*.32+tint*(.27+.2*scan+.44*glow+1.4*bell(y*20.));
+    a=fade;
+  `,
+  vinyl: `
+    float r=length(c);
+    float angle=atan(c.y,c.x);
+    float shine=pow(abs(cos(angle+.31+.15*sin(t))),13.);
+    vec3 grooves=paint(q)+vec3(.33,.28,.21)*shine*(.5+.4*sin(r*124.+sin(angle-t)));
+    vec2 uv=vec2(cos(angle-t),sin(angle-t))*r;
+    float label=bell(28.*(uv.y-.13))*step(abs(uv.x),.18);
+    rgb=mix(grooves,paint(q)*(.7+.35*uv.x-.62*label)+tint*.13,1.-smoothstep(.29,.33,r));
+    a=smoothstep(.035,.08,r)*(1.-smoothstep(.87,1.,r))*(1.-smoothstep(.38,.45,c.x));
+  `,
+  arc: `
+    float frame=floor(t*21.);
+    float u=p.x;
+    float n=softNoise(vec2(u*6.,frame))+.46*softNoise(vec2(u*15.,frame+18.));
+    float h=c.y+(n-.72)*sin(3.141593*u)+.036*(noiseAt(vec2(u*49.,frame))-.5);
+    float fork=h+max(0.,u-.36)*1.6+.07*sin(u*61.);
+    float w=clamp(fwidth(h),.033,.19);
+    float line=bell(h/w)+.43*bell(fork/w)*smoothstep(.34,.48,u);
+    vec3 base=paint(q);
+    rgb=expose(base,tint,2.7*bell(h*3.8),.27)+vec3(.77,.93,1.)*line;
+    a=fade*(.83+.17*hash(frame))*min(1.,1.4*bell(h*4.4)+1.8*line);
+  `,
+  // Stronger light on the upper surfaces, without washing out the black cutaway.
+  spill: `
+    vec3 base=paint(q);
+    float l=lum(base);
+    float fall=max(0.,1.-dot(c,c));
+    rgb=expose(base,tint,2.5,.13);
+    a=fall*fall*smoothstep(.016,.109,l);
+  `,
+  // A draft caught in a closed room. The uneven edges stay inside the cone.
+  haze: `
+    vec2 z=q*vec2(.018,.048);
+    vec2 wind=vec2(t*.44,.14*sin(.4*t));
+    float curl=cloud(z*.61-wind);
+    float veil=cloud(z+vec2(.63,1.76)*curl-wind);
+    vec3 base=paint(q);
+    vec3 light=blurPaint(q,5.1);
+    rgb=mix(base,tint,.43+.32*lum(light));
+    a=radial(c)*smoothstep(.29,.82,veil)*smoothstep(.03,.14,lum(light));
+  `,
+  // Moving shapes behind frosted glass. q is shared by the two panes so
+  // the shadow passes behind their mullion without starting over.
+  silhouette: booth,
+  handset,
+  // Ripples from individual falling drops. The accelerated drop reaches
+  // the surface at t=0, followed by a brief rebound and an expanding ring.
+  junctionDrop: `    // The junction drip hits the water on the existing sound cue.
+    float elapsed=fract(t)/speed;
+    float fall=clamp(1.+(elapsed-1./speed)/.46,0.,1.);
+    vec2 d=q-vec2(513.,386.);
+    vec2 bead=d+vec2(.48*(1.-fall),66.*(1.-fall*fall));
+    float drop=bell(length(bead/vec2(.61,.79+2.1*fall)))*smoothstep(0.,.16,fall);
+    // Measure radius on the floor, then project the spray back into the room.
+    vec2 water=d/vec2(1.,.425);
+    float r=length(water);
+    vec2 dir=water/max(.001,r);
+    float crest=0.,trough=0.,spark=0.;
+    if(elapsed<1.75){
+      float age=elapsed/1.75;
+      float chop=.14*sin(q.y*1.5+q.x*.68+elapsed*4.)+.31*sin(6.*dir.y+4.*dir.x);
+      float ring=r+chop-32.*(1.-pow(1.-age,1.86));
+      float decay=pow(1.-age,1.41);
+      float angle=dir.y*.94-dir.x*.33;
+      float broken=.5+.32*angle*angle+.18*cos(q.y*1.42-q.x*.97);
+      crest=(bell(ring*1.46)+.61*bell((ring+2.88)*1.9)+.25*bell((ring+5.21)*1.8))*decay*broken;
+      trough=(bell((ring-.86)*1.37)+.6*bell((ring+2.02)*1.62))*decay;
+      float lift=clamp(elapsed/.33,0.,1.);
+      float up=lift*(1.-lift);
+      spark=bell(d.x*1.65)*bell((d.y+16.*up)*.8)*(1.-lift);
+      for(int i=0;i<6;i++){
+        float j=float(i);
+        vec2 v=vec2(cos(2.4*j),.425*sin(2.4*j));
+        vec2 spray=v*(1.+lift*(6.+2.*sin(j*4.)));
+        spray.y-=(11.+10.*hash(j+1.))*up;
+        spark+=bell(length((d-spray)*vec2(2.85,2.41)))*(1.-lift*lift);
+      }
+    }
+    vec3 wet=paint(q+vec2(1.45,.75)*dir*(crest-trough));
+    rgb=expose(wet*(1.-.55*trough),tint,1.24*crest+2.*drop+2.5*spark,.36);
+    // The pier next to the impact stays dry.
+    float bank=smoothstep(507.1,508.,q.x);
+    a=fade*bank*min(1.,drop+spark+.91*(crest+trough));`,
+  drip: `
+    float seconds=fract(t)/speed;
+    float fall=clamp(1.+(seconds-1./speed)/.43,0.,1.);
+    vec2 drop=vec2(c.x,(p.y-.10-.60*fall*fall)*2.*param)*31.;
+    drop.y/=(1.4+2.1*fall);
+    float bead=bell(length(drop))*smoothstep(.01,.24,fall);
+    // Evaluate the splash in ground coordinates, independently of the fall.
+    vec2 impact=vec2(c.x,(p.y-.70)*2.*param/.425);
+    float age=clamp(seconds/1.21,0.,1.);
+    float wave=length(impact)-.93*sqrt(age)+.012*sin(q.x*.87);
+    float splash=bell(22.*impact.x)*bell(15.*(impact.y+4.*age*(1.-age*5.)))*step(age,.2);
+    float crest=bell(32.*wave)+.56*bell(42.*(wave+.18));
+    float trough=bell(31.*(wave-.062))+.44*bell(33.*(wave+.125));
+    vec3 base=paint(q);
+    vec3 refracted=paint(q+vec2(1.,.52)*impact*(crest-trough)*1.26);
+    float shine=.38+.58*abs(impact.x-.34*impact.y);
+    rgb=expose(refracted*(1.-.37*trough),tint,shine*crest+.95*bead+1.41*splash,.33);
+    a=fade*min(1.,bead+splash+(crest+trough)*pow(1.-age,1.22));
+  `,
+  // Fine reflected caustics slip across the wall above the pool.
+  caustics: `
+    vec2 z=q*vec2(.065,.087);
+    float f=cloud(z*.47-vec2(.16,.14)*t);
+    float g=cloud(z*.61+vec2(.16,-.24)*t+f);
+    float h=sin(z.x+5.*f+.52*t)+cos(z.y+4.*g-.46*t)+.23*sin(z.y*2.+t);
+    float ray=bell(h*6.)+.44*bell((h-.21)*11.);
+    vec3 base=paint(q);
+    rgb=expose(base,tint,1.6,.17);
+    a=radial(c)*ray*(.33+g);
+  `,
+  // Breaking wave follows the curved edge of the sand. The wet band
+  // stays behind for a moment when the white leading edge pulls back.
+  parasol: `
+    // Shape the hem round the foreshortened rim in the original print.
+    ${parasolEdge}
+    vec2 v=q-vec2(400.06,463.86);
+    float w=clamp(.74*fwidth(q.x),.105,.43);
+    float edge=470.46+9.41*sqrt(max(0.,1.-pow(abs(dx)*.05145,2.)));
+    float wind=.16*sin(.58*dx-.87*time)+.11*cos(.73*dx+1.67*time);
+    float hem=edge-q.y+wind;
+    float rim=hem-.26*cos(dx*1.55);
+    float visible=smoothstep(-w,w,min(dry*-1.,rim));
+    vec3 b=paint(q);
+
+    // Pinch the canvas at the hub and pick out the six raised ribs.
+    float seam=20., seamEdge=20.;
+    const vec2 tips[6]=vec2[6](vec2(-18.,9.3),vec2(-8.35,13.55),vec2(2.7,15.22),vec2(13.56,12.65),vec2(19.,5.53),vec2(12.3,-1.23));
+    for(int i=0;i<6;i++){
+      vec2 axis=tips[i];
+      float along=clamp(dot(v,axis)/dot(axis,axis),0.,1.);
+      vec2 offset=v-axis*along;
+      offset.y-=1.11*along*(1.-along);
+      seam=min(seam,length(offset));
+      seamEdge=min(seamEdge,length(offset-vec2(-.31,-.14)));
+    }
+    float shade=bell(seam/(.21+w));
+    float stitch=bell(seamEdge/(.106+w));
+    float gauze=softNoise(q*vec2(3.,5.));
+    vec3 canvas=b*vec3(1.09,1.08,1.03)+vec3(.08,.041,.011)*(.37+.63*gauze);
+    canvas*=1.-.56*shade;
+    canvas+=vec3(.58,.39,.15)*stitch*(.55+.45*gauze);
+    float drop=.48+.89*smoothstep(-14.,-3.,dx);
+    float band=1.-smoothstep(.52-w,.66+w,abs(hem-1.87*drop));
+    vec3 dye=mix(vec3(.34,.065,.037),vec3(.92,.26,.063),smoothstep(.12,.64,lum(b)));
+    canvas=mix(canvas,dye*(.74+.32*gauze),.87*band);
+    float piping=bell((rim-.19)/(.13+w))+.72*bell((hem-2.86*drop)/(.11+w));
+    canvas+=vec3(.54,.39,.14)*piping*(.62+.38*gauze);
+    // Brass button and the dark underside of its turned foot.
+    vec2 hub=q-vec2(400.18,462.93);
+    float stud=length(hub*vec2(1.,.82));
+    float foot=length((hub-vec2(.0,.91))*vec2(.69,1.61));
+    canvas*=1.-.63*bell(length((hub-vec2(.85,1.84))*vec2(.89,.65)));
+    canvas=mix(canvas,vec3(.43,.20,.046),1.-smoothstep(.93-w,1.13+w,foot));
+    vec3 brass=mix(vec3(.24,.089,.027),vec3(.99,.69,.23),smoothstep(-.43,.9,-hub.x-hub.y));
+    brass+=.68*bell(2.69*length(hub+vec2(.31,.57)));
+    rgb=mix(canvas,brass,1.-smoothstep(1.-w,1.+w,stud));
+    a=visible;
+  `,
+  shoreFloat: `
+    // Keep the little red float rigid while waves refract its reflection.
+    // Its centre of buoyancy follows the swell just beyond the breaking edge.
+    float swell=sin(1.12*time-.84)+.4*sin(2.23*time+.48);
+    vec2 d=q-vec2(339.4,442.7);
+    d.y+=.69*swell;
+    d.x-=.38*cos(1.12*time);
+    float roll=.092*sin(1.12*time+.8)+.023*sin(time*2.4);
+    vec2 local=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*d;
+    vec2 box=abs(local+vec2(.0,3.32))-vec2(4.3,4.23);
+    float hull=length(max(box,0.))+min(max(box.x,box.y),0.);
+    float surface=softNoise(q*vec2(.77,1.71)+vec2(.2,-.61)*time);
+    float waterline=local.y-.71+.39*(surface-.5);
+    float body=(1.-smoothstep(.34,1.11,hull))*(1.-smoothstep(.12,.61,waterline));
+    vec3 color=paint(local+vec2(339.4,442.7));
+    color*=1.+.09*swell;
+    float edge=length(d*vec2(1.,2.49))-5.16+.68*(surface-.5);
+    float pocket=bell(max(0.,edge)*.38);
+    float wake=bell(1.9*(edge-.31))+.32*bell(1.32*(edge-2.16+.5*swell));
+    float milk=clamp(wake*smoothstep(.09,.9,surface)*.81,0.,1.);
+    float floorShadow=.55*bell(length((d-vec2(-1.4,2.1))*vec2(.19,.52)));
+    vec2 under=vec2(local.x+1.68*(surface-.54),-local.y*(.97+surface));
+    vec3 broken=paint(under+vec2(339.4,443.4))*vec3(.82,.86,.69);
+    vec3 bounce=mix(vec3(.13,.25,.21),broken,.69);
+    vec3 water=mix(bounce,vec3(.99,.95,.72),milk);
+    float opacity=clamp(.75*pocket+floorShadow+milk,0.,1.);
+    // Cover the baked high-water position with adjacent sky reflection
+    // wherever the moving silhouette exposes it.
+    vec2 high=abs(q-vec2(339.4,438.6))-vec2(4.85,4.46);
+    float exposed=(1.-smoothstep(.14,1.43,max(high.x,high.y)))*(1.-smoothstep(439.,443.,q.y));
+    vec3 sky=paint(q+vec2(11.9+.3*surface,-3.24+.5*swell));
+    float total=mix(opacity,1.,exposed);
+    water=mix(water*opacity,sky,exposed)/max(.0001,total);
+    opacity=total;
+    a=fade*mix(opacity,1.,body);
+    rgb=mix(water*opacity,color,body)/max(.0001,mix(opacity,1.,body));
+  `,
+  wash: `
+    float x=q.x-405.;
+    float shore=457.-.00119*x*x-.000000026*x*x*x*x;
+    // Outside the highest crest, wet band and cast shadow, the plate
+    // is untouched. Skip both layers of moving surface detail.
+    if (q.y<shore-21. || q.y>shore+11.) {
+      gl_FragColor=vec4(0.);
+      return;
+    }
+    float rough=cloud(q*.16+vec2(.1*t,-.23*t));
+    float swell=sin(t+.012*x)+.23*sin(t*2.-.05*x);
+    float crest=shore+5.4*swell+1.23*sin(x*.15+t)+5.2*(rough-.5);
+    // Split the leading edge round the toes. Leave a narrow scallop
+    // of bubbles on the seaward side as the water recedes.
+    float eddy=0., apron=0.;
+    for(int i=0;i<4;i++){
+      vec2 delta=(q-soles[i].xy)*vec2(1.,1./.425);
+      if (abs(delta.x)>12. || abs(delta.y)>12.) continue;
+      vec2 shoe=mat2(soles[i].w,soles[i].z,-soles[i].z,soles[i].w)*delta;
+      float r=length(shoe*vec2(.48,.235));
+      float depth=smoothstep(-4.,2.,crest-soles[i].y);
+      float arc=1.-smoothstep(-2.,5.,delta.y);
+      apron=max(apron,depth*arc*(1.-smoothstep(.4,2.3,r)));
+      eddy=max(eddy,depth*arc*bell((r-1.34+.32*(rough-.5))*3.5));
+    }
+    crest-=1.48*apron;
+    float d=q.y-crest;
+    float froth=cloud(vec2(q.x*.87,d*.57)+vec2(.27*t,.44*t));
+    float rim=bell((d+.35)*1.32);
+    float foam=rim*.69+bell((d+2.4)*.36)*smoothstep(.28,.71,froth)+1.23*eddy;
+    float wet=smoothstep(shore-4.,shore+1.,q.y)*(1.-smoothstep(shore+3.,shore+10.,q.y));
+    vec3 base=paint(q);
+    vec3 sea=paint(q+vec2(rough-.54,froth-.41)*2.7);
+    rgb=mix(base*vec3(.69,.71,.77),sea*vec3(.61,.89,.87)+vec3(.04,.13,.12),1.-smoothstep(-5.,0.,d));
+    rgb=mix(rgb,tint,min(.96,foam*(.38+froth)));
+    float coverage=min(1.,.74*foam+.32*wet+.61*bell((d+3.)*.19));
+    // The ball casts a soft ellipse on the shore. Its umbra shrinks on
+    // the ascent and breaks up over the foam, then sharpens at the catch.
+    float height=ballOverSand.z;
+    vec2 offset=q-ballOverSand.xy-vec2(.09,-.092)*height;
+    offset.y+=.74*(rough-.5)*(1.-smoothstep(0.,4.,d));
+    float blur=height*.16;
+    if (abs(offset.x)<4.2+blur && abs(offset.y)<.425*(4.2+blur)) {
+      float distanceToBall=length(offset*vec2(1.,1./.425));
+      float shade=(1.-smoothstep(max(0.,4.2-blur),4.2+blur,distanceToBall))*
+                  (1.-.009*height)*(.68-.27*min(foam,1.));
+      float total=coverage+(1.-coverage)*shade;
+      vec3 shadowTint=mix(vec3(.095,.176,.159),vec3(.25,.142,.091),smoothstep(-2.,3.,d));
+      rgb=mix(rgb*coverage,shadowTint,shade)/max(.0001,total);
+      coverage=total;
+    }
+    ${parasolEdge}
+    // The wash is interrupted by the near umbrella, even as the
+    // tide crests over the sand behind it.
+    float shadeEdge=mix(1.,smoothstep(-.18,.34,dry),step(458.,q.y));
+    a=fade*coverage*shadeEdge;
+  `,
+  footprint: `
+    vec2 uv=mat2(cos(param),sin(param),-sin(param),cos(param))*c;
+    float sand=noiseAt(q*2.);
+    float toe=length((uv-vec2(0.,.21))*vec2(3.58,2.09));
+    float heel=length((uv+vec2(0.,.49))*vec2(4.24,4.56));
+    float d=min(heel,toe)+.17*(sand-.5);
+    float rim=bell((d-1.)*5.);
+    float tread=.5+.5*cos(41.*(uv.y+.39*abs(uv.x)));
+    vec3 base=paint(q);
+    rgb=base*(.51+.14*sand+.19*tread)+tint*.47*rim*smoothstep(-.34,.42,c.y-.49*c.x);
+    a=.9*(1.-smoothstep(.83,1.23,d));
+  `,
+}

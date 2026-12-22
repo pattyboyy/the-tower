@@ -1,0 +1,286 @@
+const wool = 0xc48a4a,
+  leather = 0x492b23,
+  brass = 0xeab566,
+  blue = 0x30434a
+// Slant the ridges and darken the valleys where the fabric bunches.
+function crease(v, a, i) {
+  v[1] += 0.6 * Math.sin(2 * a + i * 0.76)
+  v[3] *= 0.94 + 0.12 * Math.cos(5 * a + 0.66 * i) + 0.07 * Math.sin(7 * a - i)
+}
+
+export function sleeve(arm, wrist, s) {
+  arm.loft(
+    wool,
+    [
+      [-21, 3.72, 4.2, -0.35, 0.57],
+      [-19, 4.85, 5.02, -0.25, 0.81],
+      [-17.56, 5.24, 5.37, -0.44, 1.1],
+      [-15.6, 4.66, 4.55, -0.37, 0.67],
+      [-14, 4.94, 5.08, -0.34],
+      [-12, 4.65, 4.93, -0.18, 0.76],
+      [-8, 5.26, 5.6, 0, 0.92],
+      [-4, 5.33, 6.23],
+      [-1, 5.4, 6.42],
+      [1.5, 4.86, 5.62, 0, 1.1],
+      [3.7, 3.54, 4.31, 0, 1.1, -0.83 * s],
+      [4.6, 1.26, 2, 0, 0.92, -1.4 * s],
+    ],
+    24,
+    crease,
+  )
+  arm.stroke(
+    0x976039,
+    [
+      [s * 4.5, -17, -2.29, 0.1],
+      [s * 4.8, -11, -2.41],
+      [s * 4.97, -4, -2.46],
+      [s * 4.63, 1, -2.45, 0.25],
+    ],
+    0.19,
+  )
+  wrist.loft(
+    wool,
+    [
+      [-17.2, 3.57, 4, 0, 0.53],
+      [-16.53, 3.89, 4.1],
+      [-13, 4.05, 4.36, 0, 0.65],
+      [-11, 4.28, 4.66, 0, 1.14],
+      [-7.42, 4.36, 4.83],
+      [-5.36, 4.65, 5.09, 0, 1.15],
+      [-3.91, 4.56, 4.64, 0, 0.67],
+      [-2.51, 5.09, 5.1],
+      [0.1, 4.52, 4.78, 0, 0.88],
+      [2.68, 3.73, 4.09, 0, 0.62],
+    ],
+    24,
+    crease,
+  )
+  wrist.loft(0x945830, [
+    [-15.91, 4.13, 4.49, 0, 0.61],
+    [-15.24, 4.21, 4.56],
+    [-13.27, 4.36, 4.62, 0, 1.06],
+    [-12.82, 4.3, 4.74, 0, 1.63],
+  ])
+  wrist.oval(leather, s * 4.25, -14.22, 0, 0.4, 1, 1)
+  wrist.oval(brass, s * 4.58, -14.22, 0, 0.31, 0.71, 0.71)
+  wrist.loft(0x1b3036, [
+    [-18.24, 2.91, 3.42],
+    [-15.73, 3, 3.57],
+  ])
+}
+
+// Work in the palm frame. Each finger bends through three joints and
+// keeps its own segment lengths as the wrist turns. One mesh per hand.
+export function fingers(hand, s) {
+  hand.loft(0xbf7656, [
+    [-4.93, 1.39, 2.69, 0, 0.74],
+    [-4.25, 1.85, 3.06, 0.02],
+    [-3.35, 2.07, 3.22, 0.06],
+    [-1.86, 1.92, 2.97, 0.21, 1.14],
+    [0, 1.84, 2.55, 0, 0.72],
+    [2, 2, 2.44, 0, 0.58],
+  ])
+  if (s > 0) {
+    hand.loft(leather, [
+      [-1.39, 2.07, 3.05, 0.14, 0.74],
+      [-1.19, 2.17, 3.13, 0.14],
+      [-0.38, 2.14, 2.95, 0.07],
+      [0.5, 2.03, 2.72, 0.02, 0.8],
+    ])
+    hand.oval(0x442722, 2.04, -0.64, 0.1, 0.44, 1.68, 1.68)
+    hand.oval(brass, 2.33, -0.64, 0.1, 0.41, 1.55, 1.55)
+    hand.oval(0x734123, 2.53, -0.64, 0.1, 0.33, 1.29, 1.29)
+    hand.oval(0xffedcf, 2.68, -0.64, 0.1, 0.25, 1.13, 1.13)
+    hand.stroke(
+      0x31212a,
+      [
+        [2.86, 0.08, 0.4],
+        [2.98, -0.64, 0.1],
+        [2.85, -0.97, -0.8],
+      ],
+      0.13,
+    )
+    hand.oval(brass, 2.35, -0.64, 1.69, 0.26, 0.32, 0.22, 0, 6)
+  }
+  // Reuse the existing hand buffer, including on the ladder and cup handoff.
+  const cols = 8
+  const profile = [0.94, 1, 0.92, 0.86, 0.94, 0.88, 0.8, 0.82, 0.76, 0.72, 0.57, 0.19]
+  const roots = []
+  for (let f = 0; f < 5; f++) {
+    roots.push(hand.vertices.length / 3)
+    hand.grid(
+      profile.length,
+      cols,
+      (j, i, a) => {
+        const shade = (0.91 + 0.11 * Math.cos(a)) * (j === 5 || j === 8 ? 0.83 : 1)
+        return hand.vertex(f === 4 ? 0xd78a64 : 0xce805e, s * Math.cos(a), -j, s * Math.sin(a), shade)
+      },
+      true,
+      true,
+    )
+  }
+  const cosine = [],
+    sine = []
+  for (let i = 0; i < cols; i++) {
+    cosine.push(Math.cos((2 * Math.PI * i) / cols))
+    sine.push(Math.sin((2 * Math.PI * i) / cols))
+  }
+  let previousGrip, previousPoint, previousRest
+  return (grip, point, rest) => {
+    if (previousGrip === grip && previousPoint === point && previousRest === rest) return
+    previousGrip = grip
+    previousPoint = point
+    previousRest = rest
+    const { position } = hand.geometry.attributes
+    for (let f = 0; f < 5; f++) {
+      const thumb = f === 4
+      const length = [1, 1.045, 0.975, 0.82, 0.86][f]
+      const width = [0.78, 0.82, 0.773, 0.677, 1.06][f]
+      const aim = f === 0 ? point : 0
+      const bend = grip * (1 - aim)
+      // The outer fingers curl farther. The index can straighten independently.
+      const curl = bend + (1 - bend) * (1 - aim) * rest
+      const a = thumb ? 0.62 - 0.42 * curl : 0.09 + 0.067 * f + 0.56 * curl - 0.21 * aim
+      const b = thumb ? 0.16 + 0.11 * curl : 0.57 + 0.07 * f + 1.39 * curl - 0.54 * aim
+      const c = thumb ? -0.18 + 0.12 * curl : 1.06 + 0.084 * f + 2.16 * curl - 0.96 * aim
+      let x = thumb ? -0.43 : 1.02
+      let y = thumb ? -1.41 : -3.73 + 0.11 * Math.abs(f - 1)
+      let z = thumb ? 1.91 : 2.14 - 1.427 * f
+      let angle = a
+      for (let j = 0; j < profile.length; j++) {
+        const next = j < 4 ? a : j === 4 ? (a + b) * 0.5 : j < 7 ? b : j === 7 ? (b + c) * 0.5 : c
+        if (j) {
+          const arc = (angle + next) * 0.5
+          const step = length * (j <= 4 ? 0.657 : j <= 7 ? 0.534 : j <= 9 ? 0.5 : j === 10 ? 0.36 : 0.28)
+          x -= step * Math.sin(arc)
+          y -= step * Math.cos(arc)
+          z += thumb ? (j <= 4 ? 0.19 : -(0.107 + 0.204 * curl)) : (1.44 - f) * 0.036 * (1 - curl) + 0.044 * aim
+        }
+        angle = next
+        const size = width * profile[j]
+        const dx = Math.cos(angle) * size,
+          dy = -Math.sin(angle) * size
+        for (let i = 0; i < cols; i++)
+          position.setXYZ(
+            roots[f] + j * cols + i,
+            s * (x + cosine[i] * dx),
+            y + cosine[i] * dy,
+            z + s * sine[i] * size,
+          )
+      }
+    }
+    position.needsUpdate = true
+    hand.geometry.computeVertexNormals()
+  }
+}
+
+export function trousers(hip, knee) {
+  hip.loft(
+    blue,
+    [
+      [-28, 4.13, 4.49],
+      [-25, 4.67, 5.12],
+      [-21, 4.81, 5.44, 0, 0.82],
+      [-15, 5.12, 5.46, 0, 0.74],
+      [-10, 4.08, 4.43, 0, 0.52],
+      [-6, 2.71, 2.73, 0, 0.43],
+      [-1, 2.3, 2.47, 0, 0.37],
+    ],
+    20,
+    crease,
+  )
+  knee.loft(
+    blue,
+    [
+      [-25.4, 2.68, 2.54, 0, 0.38],
+      [-23.2, 3.48, 3.74, 0, 0.55],
+      [-21.36, 4.89, 4.91, 0, 1.16],
+      [-19, 4.17, 4.51, 0, 0.76],
+      [-17, 4.51, 4.84, 0, 1.18],
+      [-15, 4.12, 4.39, -0.54, 0.92],
+      [-8, 4.71, 5.11, -0.75],
+      [-5.31, 4.57, 4.67, -0.28, 0.79],
+      [-3.67, 4.86, 5.02, 0.2, 1.05],
+      [-1.64, 4.53, 5.11, 0.32, 0.81],
+      [0.64, 4.77, 5.12, 0.18],
+      [3, 4.38, 4.2],
+    ],
+    20,
+    crease,
+  )
+  knee.stroke(
+    0x526264,
+    [
+      [0, -19, 4.54, 0.1],
+      [0, -12, 4.05],
+      [0, -6, 4.16, 0.2],
+    ],
+    0.19,
+  )
+}
+
+export function boot(foot) {
+  foot.loft(0x211b1c, [
+    [-6, 4.01, 4.31, -1.71],
+    [-4.54, 4.11, 4.56, -1.71],
+  ])
+  foot.loft(0x211b1c, [
+    [-6, 4.43, 5.22, 8.14],
+    [-4.37, 4.52, 5.61, 8.14],
+  ])
+  foot.loft(
+    0x24191a,
+    [
+      [-5.21, 4.47, 9.74, 3.86, 0.48],
+      [-4.19, 4.78, 10.07, 3.93],
+      [-3.72, 4.81, 10.1, 3.94, 1.6],
+    ],
+    28,
+  )
+  foot.loft(
+    0x835334,
+    [
+      [-3.87, 4.82, 10.14, 3.94],
+      [-3.26, 4.77, 10.12, 3.95],
+    ],
+    28,
+  )
+  foot.loft(
+    leather,
+    [
+      [-3.53, 4.48, 9.86, 3.91, 0.78],
+      [-2.31, 4.61, 9.79, 3.94],
+      [-0.72, 4.43, 9.05, 3.78, 1.28],
+      [0.11, 4.19, 7.44, 2.59, 1.32],
+      [0.46, 4, 6.04, 1, 1.1],
+      [2.6, 3.94, 5.19, -0.26],
+      [3.49, 3.91, 4.38, -0.24, 0.77],
+      [4.75, 2.91, 3.44, -0.18, 0.68],
+    ],
+    28,
+  )
+  foot.stroke(
+    0x291a1b,
+    [
+      [-4, -3, 9.52],
+      [-3, -0.54, 9],
+      [0, 0.24, 8.74],
+      [3, -0.54, 9],
+      [4, -3, 9.52],
+    ],
+    0.24,
+  )
+  for (let i = 0; i < 3; i++) {
+    const y = 0.37 + i * 1.24,
+      z = 6.49 - i * 0.74
+    foot.stroke(
+      0x936743,
+      [
+        [-2.28, y, z - 0.57],
+        [0, y + 0.34, z + 0.38],
+        [2.28, y, z - 0.57],
+      ],
+      0.21,
+    )
+  }
+}

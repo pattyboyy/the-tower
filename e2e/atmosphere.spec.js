@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test'
+
+test('Motion follows the device until overridden and saves independently of sound', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const speaker = page.locator('#audio')
+  const motion = page.locator('.choice').filter({ hasText: 'ambient motion' })
+  await expect(page.locator('#passage')).toBeVisible()
+  await speaker.click()
+  await page.keyboard.press('Escape')
+  await expect(motion).toContainText('Enable ambient motion')
+  await motion.click()
+  await expect(motion).toContainText('Reduce ambient motion')
+  await page.reload()
+  await expect(page.locator('#passage')).toBeVisible()
+  await expect(speaker).toHaveAccessibleName('Mute sound')
+  await speaker.click()
+  await page.keyboard.press('Escape')
+  await expect(motion).toContainText('Reduce ambient motion')
+  await motion.click()
+  await expect(motion).toContainText('Enable ambient motion')
+  await expect(speaker).toHaveAccessibleName('Enable sound')
+  expect(errors).toEqual([])
+})

@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector3 } from 'three'
+import { residentsIn } from '../src/npcs/residents.js'
+import { locations } from '../src/locations.js'
+
+function shift(room, visitor) {
+  const scene = new Scene()
+  const person = { ...residentsIn(room)[0] }
+  const old = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const update = person.model(scene, person, locations[room].playerScale)
+    return {
+      scene,
+      frame(t, reduced = false, speaking = false) {
+        update(t, 1 / 60, visitor, speaking, {}, reduced)
+        scene.updateMatrixWorld(true)
+      },
+    }
+  } finally {
+    if (old === undefined) delete globalThis.document
+    else globalThis.document = old
+  }
+}
+
+test('The plate bends between finger and thumb and settles without a jump', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const page = scene.getObjectByName('Unbound plate')
+  const book = page.parent
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  const moving = hands[1]
+  const sleeves = scene.getObjectsByProperty('name', 'Forearm')
+  const point = new Vector3(),
+    corner = new Vector3(),
+    last = new Vector3()
+  const positions = page.geometry.attributes.position
+  const wrist = moving.position.clone()
+  const elbow = sleeves[1].position.clone()
+  let turned = 0,
+    visible = false
+  for (let i = 0; i <= 1926; i++) {
+    const t = i / 60
+    frame(t)
+    corner.set(11.9, 7.8, 0).applyMatrix4(page.matrixWorld)
+    if (i) {
+      assert.ok(last.distanceTo(corner) < 1.6, 'sheet at ' + t)
+      assert.ok(wrist.distanceTo(moving.position) < 2.5, 'wrist at ' + t)
+      assert.ok(elbow.distanceTo(sleeves[1].position) < 2.5, 'elbow at ' + t)
+    }
+    last.copy(corner)
+    wrist.copy(moving.position)
+    elbow.copy(sleeves[1].position)
+    if (!visible && page.visible) turned++
+    visible = page.visible
+    const inverse = book.matrixWorld.clone().invert()
+    for (const part of [...hands, ...sleeves]) {
+      const m = inverse.clone().multiply(part.matrixWorld)
+      const v = part.geometry.attributes.position
+      for (let j = 0; j < v.count; j++) {
+        point.fromBufferAttribute(v, j).applyMatrix4(m)
+        if (Math.abs(point.x) < 12.5 && Math.abs(point.y) < 8.5 && point.z > -1.63 && point.z < 1.06)
+          assert.fail(part.name + ' crosses the atlas at ' + t)
+      }
+    }
+    if (!visible) continue
+    const u = t % 10.7
+    if (u < 6.59 || u > 6.98) continue
+    // Interpolate the top and bottom rows of the visible sheet in
+    // page coordinates. Include the outer margin but exclude the air
+    // beyond the edge where the two fingers meet.
+    const m = page.matrixWorld.clone().invert().multiply(moving.matrixWorld)
+    const v = moving.geometry.attributes.position
+    const thumb = moving.userData.digits[4]
+    let front = -Infinity,
+      back = Infinity
+    const width = positions.getX(12)
+    assert.ok(positions.getZ(6) > 0.3)
+    for (let j = 0; j < v.count; j++) {
+      const { x, y, z } = point.fromBufferAttribute(v, j).applyMatrix4(m)
+      if (x < 0 || x >= width || Math.abs(y) >= 7.8) continue
+      const col = (12 * x) / width
+      const k = Math.floor(col)
+      const row = (n) => positions.getZ(n + k) * (k + 1 - col) + positions.getZ(n + k + 1) * (col - k)
+      const center = (row(0) * (7.8 + y) + row(13) * (7.8 - y)) / 15.6 - 0.015
+      if (j >= thumb) front = Math.max(front, z - center)
+      else back = Math.min(back, z - center)
+    }
+    assert.ok(front < -0.015 && front > -0.55, 'thumb at ' + t)
+    assert.ok(back > 0.015 && back < 0.17, 'index at ' + t)
+  }
+  assert.equal(turned, 3)
+})
+
+test('With motion reduced the pad stays over the route even after a page turn', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const page = scene.getObjectByName('Unbound plate')
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  frame(6.91)
+  assert.ok(page.visible)
+  function tip(t) {
+    frame(t, true)
+    assert.equal(page.visible, false)
+    const matrix = page.parent.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    const v = hand.geometry.attributes.position
+    const center = new Vector3()
+    for (let j = 0; j < 9; j++)
+      center.addScaledVector(
+        new Vector3().fromBufferAttribute(v, hand.userData.tips[3] + j).applyMatrix4(matrix),
+        1 / 9,
+      )
+    assert.ok(
+      center.x > 0 && center.x < 9 && Math.abs(center.y + 0.67) < 0.2 && Math.abs(center.z + 2.18) < 0.2,
+    )
+    return center
+  }
+  assert.ok(tip(8).distanceTo(tip(38)) < 1e-6)
+})
+
+test('Mira turns over her shoulder to the visitor and returns to the page without losing her grip', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const torso = scene.getObjectByName('Torso')
+  const head = torso.children.find((part) => part.name.includes('Mira'))
+  const book = scene.getObjectByName('The municipal atlas')
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[0]
+  const last = new Vector3()
+  const gaze = new Vector3()
+  const pad = new Vector3()
+  const grip = new Vector3()
+  let greeted = false,
+    reading = false
+  for (let i = 0; i <= 650; i++) {
+    frame(7.95 + i / 60, false, true)
+    head.getWorldDirection(gaze)
+    if (i) assert.ok(last.angleTo(gaze) < 0.13, 'head turn at frame ' + i)
+    last.copy(gaze)
+    book.worldToLocal(hand.getWorldPosition(pad))
+    if (i === 0) grip.copy(pad)
+    assert.ok(pad.distanceTo(grip) < 0.08, 'book support at ' + i)
+    if (i > 535 && i < 610 && gaze.y < -0.4) reading = true
+    if (i > 48 && i < 115 && gaze.x < -0.73 && gaze.y > 0.19) greeted = true
+  }
+  assert.ok(greeted && reading)
+  frame(14, true, true)
+  const fixed = head.matrixWorld.clone()
+  frame(18, true, true)
+  assert.deepEqual(head.matrixWorld.elements, fixed.elements)
+})

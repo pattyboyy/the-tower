@@ -1,0 +1,628 @@
+import { cloakroom } from './cloakroom.js'
+import { tankLamp, tankWater } from './tank-light.js'
+import { neighbors } from './cues.js'
+import * as T from 'three'
+import { world, point, clamp } from './navigation.js'
+import { hallSize } from './hallway.js'
+import { vertexShader, fragmentShader } from './weather-shaders.js'
+import { environments, hasWetFloor, wetFloor } from './environments.js'
+import { stageEffects } from './stage-effects.js'
+import { particles } from './particles.js'
+import { curtains } from './curtains.js'
+import { pendulum } from './pendulum.js'
+import { nightShift } from './night-shift.js'
+import { platformLights } from './platform-lights.js'
+import { characterLighting } from './character-light.js'
+import { bindShore } from './shore.js'
+import { beacon, bindProjector } from './cinema.js'
+import { boardwalkLights } from './boardwalk.js'
+import { studioFlash } from './flash.js'
+import { inspectionLight, vaultLights } from './lantern.js'
+import { cabinLights, cabinFixture, motorLights } from './crosswind-shaders.js'
+import { bindDoorGlass, lightCandles } from './votive.js'
+import { bindPinsetter } from './pinsetter.js'
+import { stageBrass } from './npcs/brass.js'
+import { passageLights } from './marquee.js'
+
+const originalLights = {
+  pool: [
+    [336, 389, 196, 0x99ecff, 0.16],
+    [491, 457, 82, 0xffae60, 0.21],
+    [748, 305, 154, 0xbcefff, 0.15],
+    [386, 682, 213, 0x51d9ff, 0.18],
+    [687, 721, 195, 0x76ffef, 0.17],
+    [868, 548, 106, 0xffcb86, 0.18],
+  ],
+  locker: [
+    [295, 466, 80, 0xb5ebff, 0.12],
+    [580, 297, 75, 0x79eeff, 0.12],
+    [772, 373, 184, 0x73efff, 0.15],
+    [103, 554, 90, 0xffc182, 0.18],
+  ],
+  library: [
+    [341, 610, 115, 0x88ebff, 0.15],
+    [712, 634, 115, 0xffbe67, 0.18],
+    [861, 418, 311, 0xff8c3a, 0.11],
+    [334, 251, 130, 0xadd9ff, 0.09],
+  ],
+  bowling: [
+    [192, 528, 102, 0xffb759, 0.2],
+    [275, 422, 106, 0xffc970, 0.16],
+    [431, 352, 190, 0x52cbef, 0.1],
+    [672, 356, 93, 0xff8951, 0.15],
+    [907, 534, 100, 0xffbc64, 0.2],
+  ],
+  hall: [
+    [115, 411, 94, 0xff9e48, 0.18],
+    [289, 330, 102, 0xff952d, 0.19],
+    [422, 265, 92, 0xffda88, 0.15],
+    [595, 187, 109, 0xff9a38, 0.18],
+  ],
+  apartment: [
+    [336, 568, 140, 0xff6226, 0.21],
+    [617, 200, 100, 0xff973a, 0.24],
+    [698, 229, 63, 0xff9428, 0.2],
+    [445, 218, 65, 0xff8725, 0.16],
+    [804, 589, 119, 0xffb967, 0.16],
+    [248, 407, 189, 0xbad7f3, 0.08],
+  ],
+}
+
+// Repeatable texture for fluid eddies, surface normals and projector grain.
+// Shared by every patch and room without a per-frame texture upload.
+let grain
+function noiseTexture() {
+  if (!grain) {
+    let seed = 2345
+    const bytes = new Uint8Array(128 * 128 * 4)
+    for (let i = 0; i < bytes.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      bytes[i] = seed >>> 24
+    }
+    grain = new T.DataTexture(bytes, 128, 128)
+    grain.wrapS = grain.wrapT = T.RepeatWrapping
+    grain.magFilter = grain.minFilter = T.LinearFilter
+    grain.needsUpdate = true
+  }
+  return grain
+}
+
+export function atmosphere(scene, map, name, room) {
+  const width = room.height ? 800 : name === 'hall' ? hallSize.width : 1024
+  const dimensions = new T.Vector2(width, room.height ?? (name === 'hall' ? hallSize.height : 1024))
+  const clock = { value: 2.7 }
+  const lights = []
+  const clouds = []
+  const spots = []
+  const beams = []
+  const projections = []
+  const wakes = []
+  let flood
+  let sequence = 0
+  let updateShore
+  let updateProjector
+  let updateDoorGlass, dialFoot
+  const projectorBeams = []
+  // UVs are local to a pane, screen or pool. q in the shader is the original
+  // painting coordinate. Use the stencil of the visible actor to protect him
+  // even when a patch crosses two floors at different elevations.
+  function patch(kind, coords, color, amount, speed = 1, param = 0, phase = sequence * 1.73) {
+    const points = []
+    for (let i = 0; i < coords.length; i += 2) points.push(new T.Vector2(coords[i], coords[i + 1]))
+    const geo = new T.BufferGeometry()
+    geo.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        points.flatMap(({ x, y }) => world(point(x, y))),
+        3,
+      ),
+    )
+    geo.setAttribute(
+      'uv',
+      new T.Float32BufferAttribute(
+        points.length === 4 ? [0, 0, 1, 0, 1, 1, 0, 1] : new Float32Array(coords.length),
+        2,
+      ),
+    )
+    geo.setIndex(T.ShapeUtils.triangulateShape(points, []).flat())
+    const material = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      side: T.DoubleSide,
+      stencilWrite: true,
+      stencilWriteMask: 0,
+      stencilFuncMask: 1,
+      stencilFunc: T.EqualStencilFunc,
+      stencilRef: 0,
+      uniforms: {
+        grain: { value: noiseTexture() },
+        plate: { value: map },
+        dimensions: { value: dimensions },
+        tint: { value: new T.Color(color).convertLinearToSRGB() },
+        amount: { value: amount },
+        time: clock,
+        speed: { value: speed },
+        param: { value: param },
+        phase: { value: phase },
+      },
+      vertexShader,
+      fragmentShader: (name === 'pool' && kind === 'water' ? '#define INDOOR_POOL\n' : '') + fragmentShader(kind),
+    })
+    if (kind === 'water' && name === 'storage') {
+      material.fragmentShader = '#define FLOOD_EDGE\nuniform vec3 ankles[2];\n' + material.fragmentShader
+      flood = storageWater(scene, coords, material.uniforms, clock)
+    }
+    if (kind === 'wash') updateShore = bindShore(scene, material.uniforms)
+    if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
+    if (kind === 'dialShade') {
+      dialFoot = new T.Vector2()
+      material.uniforms.contactPoint = { value: dialFoot }
+    }
+    if (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') updateDoorGlass = bindDoorGlass(scene, material.uniforms, room.playerScale)
+    if (kind === 'shaft' && name === 'cinema') projectorBeams.push([material.uniforms.amount, amount])
+    if (kind === 'crt')
+      Object.assign(material.uniforms, {
+        replay: { value: null },
+        reelSize: { value: 0 },
+        first: { value: 0 },
+      })
+    // Bit zero protects the character. Bit one clips wakes to water.
+    if (kind === 'water')
+      Object.assign(material, {
+        stencilRef: 2,
+        stencilWriteMask: 2,
+        stencilZPass: T.ReplaceStencilOp,
+      })
+    if (['blinds', 'dance', 'scurry', 'headlights', 'fronds', 'playroom', 'stained', 'lancets'].includes(kind))
+      Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
+    if (kind === 'letter' && param === 1) Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
+    if (['skateLight', 'dance', 'blinds', 'headlights', 'stained', 'lancets'].includes(kind)) {
+      const [x, y, u, v, , , , z] = coords
+      const pattern = {
+        kind,
+        ice: kind === 'skateLight',
+        cx: (x + u) / 2,
+        cy: (v + z) / 2,
+        width: (u - x) / 2,
+        height: (z - y) / 2,
+        slope: (v - y) / 2,
+        speed,
+        phase,
+        amount,
+        color: new T.Color(color),
+      }
+      if (kind === 'skateLight' || kind === 'dance') spots.push(pattern)
+      else projections.push(pattern)
+    }
+    material.forceSinglePass = true
+    const mesh = new T.Mesh(geo, material)
+    mesh.name = 'Atmosphere • ' + kind
+    mesh.renderOrder = -100 + sequence++
+    scene.add(mesh)
+    return mesh
+  }
+  function rect(x, y, w, h, slant = 0) {
+    const a = x - w / 2,
+      b = x + w / 2,
+      u = y - h / 2,
+      v = y + h / 2
+    return [a, u - slant, b, u + slant, b, v + slant, a, v - slant]
+  }
+  function axis(x, y, u, v, width) {
+    const k = (0.5 * width) / Math.hypot(u - x, v - y)
+    const dx = (v - y) * k,
+      dy = (x - u) * k
+    return [x - dx, y - dy, x + dx, y + dy, u + dx, v + dy, u - dx, v - dy]
+  }
+  function lamp(x, y, size, color, power, style = 'warm') {
+    const mesh = patch('lamp', rect(x, y, size, size), color, power)
+    lights.push({
+      x,
+      y,
+      size,
+      power,
+      color: new T.Color(color),
+      style,
+      intensity: mesh.material.uniforms.amount,
+      exposure: name === 'clocking' && typeof style === 'function' ? mesh : null, // Light-box bulbs
+    })
+    return mesh.material.uniforms.amount
+  }
+  function scatter(x, y, w, h, count, color, mode = 'dust') {
+    clouds.push({ x, y, w, h, count, color, mode })
+  }
+  function shaft(x, y, u, v, start, end, color, power, speed = 0.65) {
+    const moving = name === 'jazz'
+    const mesh = patch(
+      'shaft',
+      axis(x, y, u, v, moving ? end * 2 : end),
+      color,
+      power,
+      speed,
+      ((moving ? -1 : 1) * start) / end,
+    )
+    beams.push({
+      x,
+      y,
+      u,
+      v,
+      start,
+      end,
+      power,
+      color: new T.Color(color),
+      moving,
+      speed,
+      phase: mesh.material.uniforms.phase.value,
+    })
+    scatter((x + u) / 2, (y + v) / 2, Math.abs(u - x) + start, Math.abs(v - y) + start, 42, color)
+  }
+  const sweep = name === 'horizon' ? { value: new T.Vector3() } : null
+  const fx = {
+    patch,
+    rect,
+    shaft,
+    // The reflection already exists in the painting. Only moving figures
+    // and their floor shadows need to receive this light.
+    windowLight(x, y, u, v, start, end, color, power) {
+      beams.push({ x, y, u, v, start, end, color: new T.Color(color), power, moving: false })
+    },
+    scatter,
+    lamp,
+    rain: (corners, strength = 0.5) => patch('rain', corners, 0xc2eaff, strength),
+    glint: (x, y, w, h, color, power, speed = 0.6, slant = 0) =>
+      patch('sweep', rect(x, y, w, h, slant), color, power, speed),
+    plume: (x, y, w, h, color, power, speed = 1, drift = 0) =>
+      patch('vapor', rect(x, y - h / 2, w, h), color, power, speed, drift),
+    strip: (x, y, u, v, width, color, power, speed = 1, shadow = false) => {
+      const visitor = shadow && neighbors[name]?.find(([at]) => at === x)
+      return patch(
+        name === 'neon' ? 'roseTube' : 'strip',
+        axis(x, y, u, v, width),
+        color,
+        power,
+        visitor ? 1 : speed,
+        Number(shadow),
+        visitor ? -visitor[1] : undefined,
+      )
+    },
+    water: (outline, power = 1) => patch('water', outline, 0x95edfc, 0.94, 0.88, power),
+    ripple: (x, y, w, speed = 0.42) => patch('ring', rect(x, y, w, w * 0.43), 0xbff4ff, 0.6, speed),
+    fire: (x, y, w, h) => {
+      patch('flame', rect(x, y - h / 2, w, h), 0xff761c, 0.88, 2)
+      lamp(x, y - h * 0.33, w * 4.5, 0xff922a, 0.37, 'fire')
+      if (w > 10) scatter(x, y - h * 0.85, w * 1.5, h * 1.7, 21, 0xffb54c, 'ember')
+    },
+  }
+  if (sweep) fx.tankWater = (outline, power) => tankWater(fx.water(outline, power), sweep)
+  environments[name](fx)
+  const island = sweep && tankLamp(fx, beams, sweep)
+  const updateStage = stageEffects(name, fx)
+  const dress = nightShift(name, room, fx)
+  const rack = name === 'cloakroom' ? cloakroom(patch) : null
+  const hemLight = name === 'minute' ? { value: 0 } : null
+  const moveCurtains = hemLight ? curtains(fx, hemLight) : null
+  const fixtures = room.lights ?? originalLights[name]
+  for (const [x, y, size, color, power] of fixtures) {
+    lamp(x, y, size * 1.32, color, power * 1.24, name === 'gondola' ? cabinFixture(x) : undefined)
+    scatter(x, y + size * 0.13, size * 1.16, size, 27, color)
+  }
+  if (name === 'hall') {
+    // Register after the hallway lamps so their phases stay put. Lay the
+    // weave beneath the moving light and keep the actors in front.
+    const runner = patch('hallRunner', [94, 565, 818, 226, 882, 256, 158, 595], 0xffd289, 0.84, 0, 0, 0)
+    runner.renderOrder = -101
+  }
+  if (name === 'lobby') {
+    // The sockets are painted on the front of the glass. Draw all fourteen
+    // quads together just after the transparent basket, retaining actor stencil.
+    const sockets = [
+      [340.8, 301.8], [354.8, 299.7], [421, 299.8], [433.3, 305.3], [441, 311.8], [444.4, 318.1],
+      [325.4, 321.8], [339, 330.5], [351.6, 337.8], [367.5, 340.7], [386.3, 342.5],
+      [404.25, 340.1], [418.7, 334.8], [431.7, 330.9],
+    ]
+    const bulb = ([x, y]) => rect(x, y - 1.12, 26, 30)
+    const rim = patch('opalBulb', bulb(sockets[0]), 0xffab56, 0.97, 1.43, 0, 0)
+    const geo = rim.geometry
+    const positions = [], uv = [], indices = []
+    for (const socket of sockets) {
+      const start = positions.length / 3
+      const corners = bulb(socket)
+      for (let i = 0; i < 8; i += 2) positions.push(...world(point(corners[i], corners[i + 1])))
+      uv.push(...geo.attributes.uv.array)
+      for (const index of geo.index.array) indices.push(start + index)
+    }
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.setIndex(indices)
+    rim.renderOrder = 3
+    const marble = patch('inlaidStone', rect(381, 522, 191, 101), 0xffbd69, 0.89, 0.7, 0, 0)
+    Object.assign(marble.material, { stencilFuncMask: 5, stencilRef: 4 })
+  }
+  if (hemLight) {
+    patch('teaRings', rect(490, 228, 40, 26), 0x984521, 0.99, 1, 0, 0)
+    const morning = patch('breakfastWindow', [308, 344, 379, 298, 526, 380, 455, 426], 0xffe6b4, 0.89, 1, 0, 0)
+    morning.material.uniforms.ginghamEdge = hemLight
+  }
+  if (name === 'twelve') {
+    // Keep the phases of the original lamps and sweep by adding these last.
+    patch('arborWire', rect(426, 201, 158, 76), 0xffbd6b, 0.99, 1, 0, 0)
+    patch('dialShade', [124, 226, 200, 151, 632, 311, 561, 393], 0x190f14, 0.89, 1, 0, 0)
+  }
+  if (name === 'pendulum') pendulum(fx)
+  const signals = name === 'platform' && platformLights(scene, fx)
+  if (name === 'beach') boardwalkLights(fx)
+  if (name === 'gondola') cabinLights(fx)
+  if (name === 'winding') motorLights(fx)
+  if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
+  const candles = name === 'chapel' ? lightCandles(fx, lights) : null
+  const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
+  const brass = name === 'jazz' ? stageBrass(scene, beams) : null
+  const marquee = name === 'neon' ? passageLights(scene, fx, lights) : null
+  const flash = name === 'lighting' ? studioFlash(scene, fx) : null
+  const torchPass = name === 'security' ? inspectionBeam(scene, patch, rect) : null
+  const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
+  const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
+  Object.assign(optics.material, {
+    blending: T.CustomBlending,
+    blendEquation: T.AddEquation,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcColorFactor,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneFactor,
+  })
+  const updateDust = particles(scene, clouds, room.playerScale, map, dimensions)
+  const wet = hasWetFloor(name)
+  const flooded = name === 'storage' || name === 'junction'
+  if (wet)
+    for (let i = 0; i < 4; i++) {
+      const mesh = patch(
+        name === 'bathhouse' || flooded ? 'shoeWake' : 'ring',
+        rect(512, 700, 52, 22), 0xccfaff, flooded ? 0.48 : 0.64, 0, flood ? 1 : 0, 0,
+      )
+      mesh.material.stencilFuncMask = 3
+      mesh.material.stencilRef = 2
+      mesh.visible = false
+      wakes.push({ mesh, start: -10 })
+    }
+  let lastContact,
+    next = 0
+  // Each touchdown supplies a new position. Never replay one after a pause.
+  function stepRipples(contact, reduced) {
+    if (!contact || contact === lastContact) return
+    lastContact = contact
+    if (reduced || !wetFloor(name, contact)) return
+    const wake = wakes[next]
+    wake.mesh.position.set(...world(contact))
+    // Lift the centre from the tread to the flood surface.
+    if (flood) wake.mesh.position.y += flood.depth(contact)
+    wake.start = clock.value
+    next = (next + 1) % wakes.length
+  }
+  const illuminate = characterLighting(scene, map, dimensions, room.playerScale, {
+    lights: lantern ? vaultLights(lights) : lights,
+    beams,
+    spots,
+    projections,
+    grain: noiseTexture(),
+    gallery: name === 'gallery',
+    kitchen: hemLight,
+    lobby: name === 'lobby',
+    playroom: name === 'daycare' ? clock : null,
+    baggage: name === 'luggage',
+    dialClock: name === 'twelve' ? clock : null,
+    wellClock: name === 'pendulum' ? clock : null,
+    watchBench: name === 'watch',
+    bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
+    flood,
+    stairClock: name === 'stairs' ? clock : null,
+    orchardClock: name === 'pears' ? clock : null,
+    trimLamps: name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
+    basicLights: ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
+    trimPerActor: name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
+      ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
+    flash,
+    lantern: signals?.lamp ?? lantern,
+  })
+  const color = new T.Color()
+  return (t, p, player, zoom, reduced, dressed = {}, air) => {
+    if (!reduced) clock.value = t
+    dress(dressed, reduced, clock.value)
+    rack?.(!!dressed.scarf, reduced, clock.value)
+    fx.panorama?.(dressed, clock.value, reduced)
+    island?.(clock.value, !!dressed.islandLamp, reduced)
+    if (signals) signals.update(dressed.greenLamp)
+    flash?.update(reduced)
+    lantern?.update()
+    torchPass?.()
+    moveCurtains?.(clock.value)
+    candles?.(clock.value, p, reduced)
+    pinsetter?.()
+    brass?.(clock.value)
+    marquee?.(clock.value, p, reduced)
+    updateStage(clock.value, player.footfall, reduced, p)
+    updateShore?.()
+    updateDoorGlass?.()
+    dialFoot?.set(p.x, p.y)
+    if (updateProjector) {
+      updateProjector(p)
+      const gain = 0.88 + 0.63 * beacon(clock.value)
+      for (const [amount, base] of projectorBeams) amount.value = base * gain
+    }
+    flood?.update(p)
+    if (wet) stepRipples(player.footfall, reduced)
+    for (const { mesh, start } of wakes) {
+      const age = clock.value - start
+      mesh.visible = !reduced && age >= 0 && age < 1
+      mesh.material.uniforms.phase.value = age
+    }
+    updateDust(clock.value, zoom, p, reduced)
+    // Blend all nearby sources in projected space so that the key light
+    // changes continuously as the player crosses the room or climbs stairs.
+    color.setRGB(0.13, 0.11, 0.11)
+    let total = 0.16,
+      dx = 0,
+      dy = 0
+    const head = p.y - 76 * room.playerScale
+    // Use the window direction through the full length of a shaft, including
+    // regions where the bulb is too far away for a local point light.
+    for (const beam of beams) {
+      const { x, y, u, v, end, power, color: tone } = beam
+      const ds = ((u - p.x) ** 2 + ((v - head) * 0.68) ** 2) / (end + 55) ** 2
+      const w = power * 1.58 * Math.exp(-2 * ds)
+      total += w
+      color.setRGB(color.r + w * tone.r, color.g + w * tone.g, color.b + w * tone.b)
+      dx += (0.87 * w * (x - u)) / Math.hypot(u - x, v - y)
+      dy += (0.43 * w * (y - v)) / Math.hypot(u - x, v - y)
+    }
+    // Match the follow-spot on the ice and the slower lamps on the parquet.
+    for (const spot of spots) {
+      const { ice, cx, cy, width, height, slope, speed, phase, amount, color: tone } = spot
+      const beat = clock.value * speed + phase
+      const angle = (beat * Math.PI) / 9
+      const offset = 0.59 * Math.cos(beat)
+      const x = ice ? 396 + 126 * Math.sin(angle) : cx + width * offset
+      const y = ice
+        ? 282 - 0.18 * (x - 396) + 22 * Math.sin(2 * angle)
+        : cy + slope * offset + height * 0.27 * Math.sin(beat * 1.71)
+      const u = (x - p.x) / (ice ? 54 : width * 0.36)
+      spot.x = x
+      spot.y = y
+      const v = (y - p.y) / (ice ? 23 : height * 0.49)
+      const w = amount * Math.exp(-u * u - v * v)
+      total += w
+      color.r += tone.r * w
+      color.g += tone.g * w
+      color.b += tone.b * w
+      dx += 0.26 * w * u
+      dy -= 0.37 * w
+    }
+    for (const [i, light] of lights.entries()) {
+      const { x, y, size, power, style } = light
+      const s = clock.value + i * 2.37
+      let strength = 0.87 + 0.064 * Math.sin(0.79 * s) + 0.036 * Math.sin(s * 2.16 + 0.3 * Math.sin(0.81 * s))
+      if (typeof style === 'function') strength = style(clock.value)
+      if (style === 'fire') strength += 0.29 * Math.sin(7 * s) + 0.23 * Math.sin(12.44 * s)
+      if (style === 'neon') strength = 1 + 0.21 * Math.sin(1.25 * s) + 0.076 * Math.sin(4.7 * s)
+      // Both the glass and its halo follow the same desk relay, including
+      // when animation is reduced or the visitor leaves the microphone.
+      if (style === 'broadcast') strength = air === 'live' ? 1.94 : air === 'mark' ? 0.69 : -1.64
+      if (style === 'alarm') strength = 0.19 + 1.14 * Math.pow(0.5 + 0.5 * Math.cos(s * 2.8), 3)
+      if (style === 'tube')
+        strength = 1 - 1.87 * Math.pow(0.5 + 0.5 * Math.sin(s * 0.91), 54) * (0.79 + 0.21 * Math.cos(17 * s))
+      if (style === 'passing') strength = 1.8 * Math.pow(0.5 + 0.5 * Math.sin(s * 0.55), 13)
+      light.intensity.value = power * strength
+      if (light.exposure) light.exposure.visible = strength > 0.0001
+      const u = x - p.x,
+        v = y - head
+      const radius = size * 0.55 + room.playerScale * 95
+      const w = Math.exp(-(u * u + v * v) / (radius * radius)) * power * Math.max(0, strength) * (light.transmission ?? 1)
+      total += w
+      color.r += w * light.color.r
+      color.g += w * light.color.g
+      color.b += w * light.color.b
+      dx += (w * u) / radius
+      dy += (w * v) / radius
+    }
+    // Include both stationary players, the entire throw and the porter
+    // with room for arms, hems and turns on the long approach.
+    if (name === 'beach') {
+      illuminate(clock.value,
+        Math.min(374, p.x) - 44, Math.max(481, p.x) + 44,
+        Math.min(449, p.y) - 66, Math.max(462, p.y) + 28,
+      )
+    } else if (flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
+      // Only the porter crosses the long landing. Include his raised
+      // arms, the step above and the coat trailing behind on descent.
+      illuminate(clock.value, p.x - 46, p.x + 46, p.y - 99, p.y + 36)
+    } else illuminate(clock.value)
+    // The porter's floor shadow and the secondary scenery lights still
+    // use the weighted direction at his position.
+    player.illuminate(
+      color.multiplyScalar(1 / total),
+      clamp(total - 0.16, 0, 1),
+      (dx + 0.034) / total,
+      dy / total,
+    )
+  }
+}
+
+// Sample the same boundary as water refraction, sound and the footstep
+// stencil. Feather across the last few units of floor before the dry ledge.
+function storageWater(scene, outline, uniforms, clock) {
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const ankles = [new T.Vector3(), new T.Vector3()]
+  const knee = new T.Vector3()
+  const level = { value: 0 }
+  uniforms.ankles = { value: ankles }
+  function depth(p) {
+    if (!wetFloor('storage', p)) return 0
+    let d2 = 64
+    for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
+      const x = p.x - outline[j],
+        y = (p.y - outline[j + 1]) / 0.425
+      const dx = outline[i] - outline[j],
+        dy = (outline[i + 1] - outline[j + 1]) / 0.425
+      const t = clamp((x * dx + y * dy) / (dx * dx + dy * dy), 0, 1)
+      d2 = Math.min(d2, (x - t * dx) ** 2 + (y - t * dy) ** 2)
+    }
+    const u = Math.sqrt(d2) / 8
+    return 7.18 * u * u * (3 - 2 * u)
+  }
+  function update(p) {
+    const h = depth(p)
+    level.value = h
+    scene.userData.floodLevel = h
+    for (let i = 0; i < ankles.length; i++) {
+      const boot = boots[i],
+        at = ankles[i]
+      if (!boot || h < 0.1) {
+        at.set(0, 0, 0)
+        continue
+      }
+      // Track the shin where it crosses the surface as the heel rises.
+      boot.getWorldPosition(at)
+      boot.parent.getWorldPosition(knee)
+      const wet = clamp((h - at.y + 2.2) / 3.4, 0, 1) * Math.min(1, h / 3)
+      at.lerp(knee, clamp((h - at.y) / Math.max(0.01, knee.y - at.y), 0, 1))
+      at.set(at.x + 512, 700 + at.z * 0.425 - h * 0.905, wet)
+    }
+  }
+  return { depth, level, clock, update }
+}
+
+// Keep the recorded feeds under the spot. Both screen layers use the
+// actor stencil, so a hand between the lens and the wall stays opaque.
+function inspectionBeam(scene, patch, rect) {
+  const searchlight = scene.getObjectByName('Inspection torch')
+  if (!searchlight) return null
+
+  const spot = patch('torchPool', rect(512, 700, 94, 78), 0xffbc63, 0)
+  const lens = patch('torchPool', rect(512, 700, 28, 24), 0xffdb80, 0)
+  const shade = patch('knock', rect(512, 700, 26, 19, 6), 0x0c0b09, 0.85)
+  for (const mesh of [spot, lens]) {
+    mesh.renderOrder = -2
+    Object.assign(mesh.material, {
+      blending: T.CustomBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneMinusSrcColorFactor,
+      blendSrcAlpha: T.ZeroFactor,
+      blendDstAlpha: T.OneFactor,
+    })
+  }
+  return () => {
+    const power = searchlight.userData.glow ?? 0
+    const lift = searchlight.userData.lift ?? 0
+    shade.visible = lift < 0.92
+    if (shade.visible) {
+      searchlight.parent.localToWorld(shade.position.set(25, 54.52, 39))
+      shade.material.uniforms.amount.value = 0.94 * (1 - lift)
+    }
+    spot.visible = lens.visible = power > 0
+    if (!spot.visible) return
+    searchlight.localToWorld(spot.position.set(0, 68, 0))
+    searchlight.localToWorld(lens.position.set(0, 7, 0))
+    spot.material.uniforms.amount.value = 1.02 * power
+    lens.material.uniforms.amount.value = 0.86 * power
+  }
+}

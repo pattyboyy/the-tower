@@ -1,0 +1,1421 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector3, Line3, Raycaster, Texture } from 'three'
+import { beachVolley } from '../src/npcs/stage.js'
+import { pairedWalk } from '../src/npcs/rounds.js'
+import { bindShore } from '../src/shore.js'
+import { towerRoom } from '../src/room.js'
+import { residents, residentsIn } from '../src/npcs/residents.js'
+import { cast, personAt } from '../src/npcs/index.js'
+import { locations } from '../src/locations.js'
+import { surfaces } from '../src/receivers.js'
+import { walkSurface } from '../src/walk-surface.js'
+import { world, ground, sin, cos } from '../src/navigation.js'
+
+// Only the soft contact shadow needs canvas when building a model.
+function model(person) {
+  const scene = new Scene()
+  const original = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const update = person.model(scene, person, locations[person.room].playerScale)
+    const pose = (t, reduced = false, visitor = person.look, speaking = false) => {
+      update(t, 1 / 30, visitor, speaking, {}, reduced)
+      scene.updateMatrixWorld(true)
+    }
+    return { scene, pose }
+  } finally {
+    if (original === undefined) delete globalThis.document
+    else globalThis.document = original
+  }
+}
+const everyone = [...new Set([...residents, ...cast])]
+
+test('Magnus writes in two strokes, lifts the nib and holds the page still with reduced motion', () => {
+  const { scene, pose } = model(residentsIn('lobby').find((p) => p.profile === 'Marcel'))
+  const pen = scene.getObjectByName('Fountain pen')
+  const pad = scene.getObjectByName('Message pad')
+  const tip = () => pad.worldToLocal(pen.localToWorld(new Vector3(0, -5, 1)))
+  const at = (t, reduced = false) => {
+    pose(t, reduced)
+    return pad.geometry.drawRange.count
+  }
+  const blank = at(2)
+  const half = at(3.86)
+  assert.ok(half > blank)
+  assert.equal(at(4.24), half)
+  assert.ok(tip().y > 1.5)
+  assert.equal(at(6), pad.geometry.index.count)
+  for (const time of [2.98, 3.43, 3.77, 4.86, 5.43, 5.9]) {
+    const drawn = at(time)
+    const end = pad.geometry.index.getX(drawn - 1)
+    const ink = new Vector3().fromBufferAttribute(pad.geometry.attributes.position, end)
+    assert.ok(tip().distanceTo(ink) < 0.92)
+  }
+  assert.equal(at(14), pad.geometry.index.count)
+  assert.ok(tip().y > 4)
+  assert.equal(at(24), blank)
+  assert.equal(at(5.9, true), blank)
+  assert.equal(at(28, true), blank)
+})
+
+test('Changing a resident’s display name preserves the portrait and timing', () => {
+  assert.equal(new Set(residents.map((p) => p.profile)).size, residents.length)
+  // Eight residents can be spoken to. They are the same people in both lists.
+  assert.equal(new Set(everyone.map((p) => p.name)).size, everyone.length)
+  // Signe, and the Collector on the landing, are nobody's residents.
+  assert.equal(everyone.length, residents.length + 2)
+  const skater = residentsIn('rink')[0]
+  const original = model(skater),
+    renamed = model({ ...skater, name: 'Åsa Norén' })
+  function sample({ scene, pose }, t) {
+    pose(t)
+    const eyes = scene.getObjectByName('Eyelids')
+    return [
+      eyes.parent.geometry.attributes.position.count,
+      eyes.parent.morphTargetInfluences.slice(),
+      eyes.geometry.attributes.position.array.slice(),
+      scene.getObjectByName('Torso').geometry.attributes.position.array.slice(),
+      scene.getObjectByName('Shoe').matrixWorld.toArray(),
+    ]
+  }
+  for (const t of [1.2, 1.24, 4.6]) assert.deepEqual(sample(renamed, t), sample(original, t))
+})
+
+test('Ambient residents have individual models, no dialogue targets and clear floor space', () => {
+  assert.equal(new Set(residents.map((p) => p.model)).size, residents.length)
+  const xyz = (p) => new Vector3(...world(p))
+  // A partner who dances on someone else's pivot answers in that conversation.
+  const partners = new Set(residents.map((p) => p.partner).filter(Boolean))
+  for (const { room, name, look, nodes } of residents) {
+    if (!nodes && !partners.has(name)) assert.equal(personAt(room, look.x, look.y), undefined, name)
+    const location = locations[room]
+    const clearance = 38 * location.playerScale
+    const anchor = xyz(look)
+    for (const { boundary, obstacles, h } of surfaces(room, location)) {
+      if (Math.abs(look.h - h) > clearance) continue
+      assert.equal(walkSurface(boundary, 0, obstacles).walkable(look), false, name)
+      for (const ring of [boundary, ...obstacles])
+        for (const [i, a] of ring.entries()) {
+          const edge = new Line3(xyz(a), xyz(ring.at(i - 1)))
+          const nearest = edge.closestPointToPoint(anchor, true, new Vector3())
+          assert.ok(nearest.distanceTo(anchor) >= clearance, name)
+        }
+    }
+  }
+})
+
+test('Residents animate within reach and hold a stable pose with reduced motion', () => {
+  const bones = new Set(['Shoulder', 'Forearm', 'Thigh', 'Shin'])
+  for (const person of residents) {
+    const { scene, pose } = model(person)
+    const parts = []
+    scene.traverse((m) => {
+      if (!m.geometry) return
+      assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), person.name)
+      parts.push(m)
+    })
+    const snapshot = () => parts.flatMap((m) => m.matrixWorld.toArray())
+    pose(0)
+    const start = snapshot()
+    for (let i = 1; i <= 540; i++) {
+      pose(i / 30)
+      for (const m of parts) {
+        assert.ok(m.matrixWorld.elements.every(Number.isFinite), person.name)
+        if (bones.has(m.name)) assert.ok(m.scale.y < 1.05, person.name + ' ' + m.name + ' at ' + i / 30)
+      }
+    }
+    assert.notDeepEqual(snapshot(), start, person.name)
+    pose(1, true)
+    const rest = snapshot()
+    pose(11, true)
+    assert.deepEqual(snapshot(), rest, person.name)
+  }
+})
+
+test('Every fitted costume and portrait has complete mesh data after posing', () => {
+  for (const person of everyone) {
+    const { scene, pose } = model(person)
+    pose(2.74)
+    const body = scene.getObjectByName('Torso') ?? scene.getObjectByName('Peacoat')
+    assert.ok(body.pattern, person.name)
+    const head = body.children.find((m) => m.children.some((c) => c.name.startsWith('Eye')))
+    assert.ok(
+      head?.scale.toArray().every((n) => Number.isFinite(n) && n > 0),
+      person.name,
+    )
+    scene.traverse((m) => {
+      if (!m.geometry?.attributes.finishKind) return
+      const attrs = m.geometry.attributes
+      for (const key of ['position', 'normal', 'color', 'uv', 'finishKind']) {
+        const label = person.name + ' / ' + m.name + ' / ' + key
+        assert.equal(attrs[key].count, attrs.position.count, label)
+        assert.ok(attrs[key].array.every(Number.isFinite), label)
+      }
+      assert.ok(
+        m.geometry.index.array.every((i) => i < attrs.position.count),
+        person.name,
+      )
+    })
+  }
+})
+
+test('The delivery crosses the pin rack at the sound cue and returns before pickup', () => {
+  const { scene, pose } = model(residentsIn('bowling')[0])
+  const ball = scene.getObjectByName('Sea glass • drilled resin')
+  function at(t) {
+    pose(t)
+    assert.ok(ball.visible)
+    return ball.getWorldPosition(new Vector3())
+  }
+  const release = at(0)
+  const { x, y, z } = at(2.99)
+  assert.ok(Math.hypot(x + 512 - 269, 700 + sin * z - cos * y - 424) < 8)
+  pose(3)
+  assert.equal(ball.visible, false)
+  assert.ok(at(5.8).distanceTo(at(6.22)) < 0.1)
+  assert.ok(at(8).y > at(6.22).y + 25)
+  assert.ok(at(11.999).distanceTo(release) < 0.2)
+})
+
+test('Moving residents stay clear of the player for their whole round', () => {
+  for (const room of [
+    'greenhouse',
+    'reception',
+    'archive',
+    'skates',
+    'cocoa',
+    'sorting',
+    'rotunda',
+    'barrels',
+    'lighting',
+    'linen',
+    'restaurant',
+    'ballroom',
+    'rink',
+  ]) {
+    const r = locations[room]
+    const xyz = (p) => new Vector3(...world(p))
+    const { boundary, obstacles } = surfaces(room, r)[0]
+    const area = walkSurface(boundary, 0, obstacles)
+    const edges = [boundary, ...obstacles].flatMap((ring) =>
+      ring.map((a, i) => new Line3(xyz(a), xyz(ring.at(i - 1)))),
+    )
+    let excursion = 0
+    for (const person of residentsIn(room)) {
+      const { scene, pose } = model(person)
+      const root = scene.getObjectByName(person.name)
+      const start = xyz(person.look)
+      const nearest = new Vector3()
+      // Include the longer multi-stop shifts as well as short paired scenes.
+      const seconds = root.userData.gait ? 180 : 34
+      for (let i = 0; i <= seconds * 12; i++) {
+        pose(i / 12)
+        const pos = root.position
+        excursion = Math.max(excursion, pos.distanceTo(start) / r.playerScale)
+        assert.equal(
+          area.walkable({ x: pos.x + 512, y: 700 + sin * pos.z - cos * pos.y }),
+          false,
+          person.name,
+        )
+        for (const edge of edges) {
+          edge.closestPointToPoint(pos, true, nearest)
+          assert.ok(pos.distanceTo(nearest) >= 38 * r.playerScale, person.name + ' at ' + i / 12)
+        }
+      }
+    }
+    const minimum = { ballroom: 25, reception: 40, archive: 43 }
+    assert.ok(excursion > (minimum[room] ?? 80), room + ' needs a moving resident')
+  }
+})
+
+test('The dancers stay connected throughout a turn', () => {
+  const couple = residentsIn('ballroom').map(model)
+  for (let i = 0; i <= 4 * 168; i++) {
+    const hands = couple.map(({ scene, pose }, j) => {
+      pose(i / 20)
+      return scene.getObjectsByProperty('name', 'Fingers')[1 - j].getWorldPosition(new Vector3())
+    })
+    assert.ok(hands[0].distanceTo(hands[1]) < 0.01)
+  }
+})
+
+test('Postal stamp and ticket punch meet their targets at the strike', () => {
+  for (const [room, time, target, offset, tool, tip] of [
+    ['sorting', 8.58, 'Postal seal', [0, 0, 0], 'Cancellation stamp', [0, -6, 0]],
+    ['rotunda', 10.13, 'One-way ticket', [0, 0, 4], 'Brass ticket punch', [0, -3.5, 1]],
+  ]) {
+    const pair = residentsIn(room).map(model)
+    function gap(t, reduced = false) {
+      for (const { pose } of pair) pose(t, reduced)
+      const a = pair[0].scene.getObjectByName(target).localToWorld(new Vector3(...offset))
+      const b = pair[1].scene.getObjectByName(tool).localToWorld(new Vector3(...tip))
+      return a.distanceTo(b) / locations[room].playerScale
+    }
+    assert.ok(gap(time - 0.2) > 2, room)
+    assert.ok(gap(time) < 0.2, room)
+    assert.ok(gap(time + 0.4) > 2, room)
+    assert.ok(gap(0, true) < 0.2, room)
+  }
+})
+
+test('The working edge of the steel pin seats in the ticket on successive visits', () => {
+  const [traveller, inspector] = residentsIn('rotunda').map(model)
+  const card = traveller.scene.getObjectByName('One-way ticket')
+  const disc = card.getObjectByName('Ticket disc')
+  const pin = inspector.scene.getObjectByName('Steel punch pin')
+  const tool = inspector.scene.getObjectByName('Brass ticket punch')
+  const rim = pin.geometry.attributes.position
+  const target = new Vector3(0, 0, 4)
+  const at = (t, reduced = false) => {
+    traveller.pose(t, reduced)
+    inspector.pose(t, reduced)
+    // Measure the circular end of the moving pin, independently of the
+    // registration mark on the tool housing.
+    const edge = new Vector3()
+    for (let i = 0; i < 12; i++) edge.add(new Vector3().fromBufferAttribute(rim, i))
+    return card.worldToLocal(pin.localToWorld(edge.divideScalar(12)))
+  }
+  for (const strike of [10.13, 36.43, 66.6]) {
+    assert.ok(at(strike - 0.12).y > 2)
+    assert.ok(disc.visible)
+    assert.ok(at(strike).distanceTo(target) < 0.02)
+    assert.ok(!disc.visible)
+    const die = card.worldToLocal(tool.localToWorld(new Vector3(0, -3.78, 1)))
+    assert.ok(die.y < -0.21 && die.y > -0.34)
+    assert.ok(at(strike + 0.19).y > 2)
+    assert.ok(!disc.visible)
+  }
+  assert.ok(at(0, true).distanceTo(target) < 0.02)
+  assert.ok(at(140, true).distanceTo(target) < 0.02)
+})
+
+test('Cloth deforms continuously and returns to the same reduced pose', () => {
+  for (const person of residents) {
+    const { scene, pose } = model(person)
+    const sleeve = scene.getObjectByName('Shoulder').geometry
+    const rest = () => {
+      pose(0, true)
+      return sleeve.attributes.position.array.slice()
+    }
+    const fixed = rest()
+    let changed = false
+    for (const t of [0.65, 2.22, 5.32, 7.11, 9.02, 11.59]) {
+      pose(t)
+      if (sleeve.attributes.position.array.some((x, i) => Math.abs(x - fixed[i]) > 0.001)) changed = true
+      scene.traverse((m) => {
+        if (!m.geometry?.attributes.finishKind) return
+        const { position, normal, finishKind } = m.geometry.attributes
+        assert.equal(position.count, finishKind.count, person.name)
+        if (['Shoulder', 'Thigh', 'Torso', 'Eyelids'].includes(m.name)) {
+          assert.ok(position.array.every(Number.isFinite), person.name)
+          assert.ok(normal.array.every(Number.isFinite), person.name)
+        }
+      })
+    }
+    assert.ok(changed, person.name)
+    assert.deepEqual(rest(), fixed, person.name)
+  }
+})
+
+test('Asta holds the rolled brim through the second flash and both shutter cues stay dark with motion reduced', () => {
+  const [asta, frank] = residentsIn('lighting').map(model)
+  const light = frank.scene.getObjectByName('Camera flash')
+  const head = asta.scene.getObjectByName('Eyelids').parent
+  const hand = asta.scene.getObjectByName('Fingers')
+  const tip = hand.userData.tips[1]
+  for (let f = 320; f <= 400; f += 2) {
+    asta.pose(f / 60)
+    const finger = new Vector3().fromBufferAttribute(hand.geometry.attributes.position, tip)
+    const local = head.worldToLocal(hand.localToWorld(finger))
+    assert.ok(Math.abs(Math.hypot(local.x, local.z) - 14.43) < 0.9, 'radius at ' + f)
+    assert.ok(Math.abs(local.y - 12.45) < 0.7, 'height at ' + f)
+  }
+  for (const f of [235, 373]) {
+    frank.pose(f / 60)
+    assert.ok(light.intensity > 1100)
+    frank.pose(f / 60, true)
+    assert.equal(light.intensity, 0)
+    frank.pose((f + 20) / 60)
+    assert.equal(light.intensity, 0)
+  }
+})
+
+test('No elbow or hand jumps through the hat tip, pen reset or backswing', () => {
+  for (const [room, start, end] of [
+    ['lighting', 4.45, 7.5],
+    ['lobby', 10.87, 11.16],
+    ['bowling', 10.47, 10.91],
+  ]) {
+    const { scene, pose } = model(residentsIn(room)[0])
+    const joints = []
+    scene.traverse((m) => {
+      if (['Forearm', 'Fingers'].includes(m.name)) joints.push(m)
+    })
+    pose(start)
+    const prev = joints.map((m) => m.position.clone())
+    for (let t = start + 0.02; t <= end; t += 0.02) {
+      pose(t)
+      joints.forEach((m, i) => {
+        assert.ok(prev[i].distanceTo(m.position) < 5, room + ' at ' + t)
+        prev[i].copy(m.position)
+      })
+    }
+  }
+})
+
+test('All eleven walkers plant at least one shoe through strides, service turns and reversals', () => {
+  for (const [room, period, index = 0] of [
+    ['linen', 32],
+    ['greenhouse', 55],
+    ['reception', 39],
+    ['archive', 42],
+    ['cocoa', 41],
+    ['skates', 48],
+    ['lighting', 14.4, 1],
+    ['barrels', 71],
+    ['restaurant', 48],
+    ['sorting', 21.37],
+    ['rotunda', 26.3],
+  ]) {
+    const person = residentsIn(room)[index]
+    const { scene, pose } = model(person)
+    const shoes = scene.getObjectsByProperty('name', 'Shoe')
+    const last = new Map()
+    let steps = 0
+    for (let i = 0; i < period * 30; i++) {
+      const t = i / 30
+      pose(t)
+      let grounded = 0
+      for (const shoe of shoes) {
+        const toe = shoe.localToWorld(new Vector3(0, -5.6, 13.18)),
+          heel = shoe.localToWorld(new Vector3(0, -5.6, -5.88))
+        assert.ok(Math.min(toe.y, heel.y) > -1e-6, person.name + ' floor ' + t)
+        if (Math.max(toe.y, heel.y) < 1e-7) {
+          grounded++
+          const prev = last.get(shoe)
+          if (prev) {
+            assert.ok(
+              prev.toe.distanceTo(toe) < 1e-5 && prev.heel.distanceTo(heel) < 1e-5,
+              person.name + ' sliding at ' + t,
+            )
+          } else steps++
+          last.set(shoe, { toe, heel })
+        } else last.delete(shoe)
+      }
+      assert.ok(grounded, person.name + ' airborne at ' + t)
+    }
+    assert.ok(steps >= 14, person.name)
+  }
+})
+
+test('Nina’s plaits swing through the catch, clear her back and settle when motion is reduced', () => {
+  const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Nini'))
+  const plaits = scene.getObjectsByProperty('name', 'Plait')
+  const chest = scene.getObjectByName('Torso')
+  assert.equal(plaits.length, 2)
+  const ties = () => plaits.map((strand) => chest.worldToLocal(strand.localToWorld(new Vector3(0, -16.3, -2.5))))
+  let travel = 0
+  pose(0)
+  const start = ties()
+  for (let i = 1; i <= 378; i++) {
+    pose(i / 60)
+    const tips = ties()
+    for (const [index, tip] of tips.entries()) {
+      assert.ok(tip.z < -8.2, 'ribbon at ' + i / 60)
+      travel = Math.max(travel, tip.distanceTo(start[index]))
+    }
+    assert.ok(tips[1].distanceTo(tips[0]) > 9, 'ribbons at ' + i / 60)
+  }
+  assert.ok(travel > 2)
+  pose(1.7, true)
+  const still = plaits.map((s) => s.quaternion.clone())
+  pose(4.83, true)
+  plaits.forEach((s, i) => assert.ok(s.quaternion.equals(still[i])))
+})
+
+test('Frank and Malte carry the name tag along their route without changing the conversation mark', () => {
+  for (const profile of ['Frank', 'Milo']) {
+    const person = { ...residents.find((p) => p.profile === profile) }
+    const { scene, pose } = model(person)
+    const root = scene.getObjectByName(person.name)
+    const mark = { ...person.spot }
+    const first = { ...person.look }
+    let travel = 0
+    for (let i = 0; i <= 30; i++) {
+      pose(i / 4)
+      assert.deepEqual(person.labelAt, ground(root.position))
+      travel = Math.max(travel, Math.abs(person.labelAt.x - first.x))
+    }
+    assert.ok(travel > 45)
+    pose(1, true)
+    const still = { ...person.labelAt }
+    pose(6, true)
+    assert.deepEqual(person.labelAt, still)
+    assert.deepEqual(person.spot, mark)
+    assert.deepEqual(person.look, first)
+    assert.equal(person.now, undefined)
+  }
+})
+
+test('Nina gathers the pass on her opening line and lets it go again after a quick exit', () => {
+  const pair = residentsIn('beach').map(model)
+  const nina = pair[0].scene
+  const clock = beachVolley(nina)
+  const cue = nina.userData.volley
+  pair[1].scene.userData.volley = cue
+  const ball = nina.getObjectByName('Beach ball')
+  const hands = nina.getObjectsByProperty('name', 'Fingers')
+  const hello = { id: 'nina', beat: 'hello' }
+  // Upper half of a throw to Gustav. The greeting must wait for the return.
+  clock(2, hello, false)
+  clock(5.9, hello, false)
+  assert.equal(cue.owner, null)
+  assert.equal(cue.at, 5.9)
+  for (let i = 0; i < 93; i++) {
+    const t = 5.9 + i / 60
+    clock(t, hello, false)
+    pair.forEach((m) => m.pose(t))
+    if (i < 25) continue
+    const palms = hands[0].getWorldPosition(new Vector3()).lerp(hands[1].getWorldPosition(new Vector3()), 0.5)
+    assert.ok(palms.distanceTo(ball.getWorldPosition(new Vector3())) < 1e-5)
+  }
+  assert.equal(cue.owner, 'nina')
+  assert.ok(cue.mix > 0 && cue.mix < 1)
+  for (let i = 93; i <= 140; i++) clock(5.9 + i / 60, null, false)
+  assert.equal(cue.owner, null)
+  assert.ok(cue.at > 7.11)
+  clock(13.6, { id: 'nina', beat: 'answer' }, false)
+  assert.equal(cue.owner, null)
+})
+
+test('Gustav rolls a caught ball onto one fingertip, retaining its spin through release', () => {
+  const [a, b] = residentsIn('beach').map(model)
+  const clock = beachVolley(a.scene)
+  const cue = a.scene.userData.volley
+  b.scene.userData.volley = cue
+  const hand = b.scene.getObjectByName('Fingers')
+  const ball = a.scene.getObjectByName('Beach ball')
+  const hello = { id: 'gustav', beat: 'hello' }
+  const contact = () => {
+    const tip = hand.userData.tips[3]
+    const pad = new Vector3()
+    for (let i = tip; i < tip + 9; i++)
+      pad.addScaledVector(new Vector3().fromBufferAttribute(hand.geometry.attributes.position, i), 1 / 9)
+    return ball.worldToLocal(hand.localToWorld(pad))
+  }
+  function sample(t, line, reduced = false) {
+    clock(t, line, reduced)
+    a.pose(t, reduced)
+    b.pose(t, reduced)
+  }
+  // Arrive late in the gather. Never rewind to the default pose.
+  sample(4.22, hello)
+  let rotation = ball.quaternion.clone()
+  for (let i = 1; i < 214; i++) {
+    sample(4.22 + i / 60, i < 121 ? hello : null)
+    const angle = rotation.angleTo(ball.quaternion)
+    assert.ok(angle < 0.1, 'panel jump at ' + i)
+    if (i >= 53 && i <= 120) {
+      assert.equal(cue.at, 4.22)
+      assert.ok(angle > 0.08)
+      assert.ok(contact().distanceTo(new Vector3(0, -11.51, 0)) < 0.001)
+    }
+    rotation.copy(ball.quaternion)
+  }
+  assert.equal(cue.owner, null)
+  assert.ok(cue.at > 4.82)
+  sample(9, hello, true)
+  rotation.copy(ball.quaternion)
+  const held = ball.position.clone()
+  sample(19, hello, true)
+  assert.ok(ball.position.equals(held) && ball.quaternion.equals(rotation))
+  assert.ok(contact().distanceTo(new Vector3(0, -11.51, 0)) < 0.001)
+  sample(21, null, true)
+  assert.equal(cue.at, 0)
+})
+
+test('A beach catch and its return pass match palm position and velocity', () => {
+  const pair = residentsIn('beach').map(model)
+  const ball = pair[0].scene.getObjectByName('Beach ball')
+  const at = (t) => {
+    pair.forEach((m) => m.pose(t))
+    return ball.getWorldPosition(new Vector3())
+  }
+  for (let i = 0; i < 8; i++) {
+    const { scene } = pair[i % 2]
+    const hands = scene.getObjectsByProperty('name', 'Fingers')
+    for (let n = 0; n <= 60; n++) {
+      const t = i * 3.15 + (1.67 * n) / 60
+      const center = at(t)
+      const palms = hands[0]
+        .getWorldPosition(new Vector3())
+        .lerp(hands[1].getWorldPosition(new Vector3()), 0.5)
+      assert.ok(center.distanceTo(palms) < 1e-5, 'contact at ' + t)
+    }
+    for (const t of [i * 3.15 + 1.67, (i + 1) * 3.15]) {
+      const dt = 0.0001
+      const before = at(t)
+        .sub(at(t - dt))
+        .divideScalar(dt)
+      const after = at(t + dt)
+        .sub(at(t))
+        .divideScalar(dt)
+      assert.ok(before.distanceTo(after) < 0.25, 'speed at ' + t)
+    }
+  }
+})
+
+test('The beach ball rolls through both catches and the wash follows the held pose', () => {
+  const pair = residentsIn('beach').map(model)
+  const beach = new Scene()
+  for (const m of pair) beach.add(m.scene)
+  const ball = beach.getObjectByName('Beach ball')
+  const uniforms = {}
+  const wash = bindShore(beach, uniforms)
+  const sample = (time, reduced = false) => {
+    pair.forEach(m => m.pose(time, reduced))
+    wash()
+    const center = ball.getWorldPosition(new Vector3())
+    const shadow = uniforms.ballOverSand.value
+    assert.ok(shadow.distanceTo(new Vector3(center.x + 512, 700 + center.z * sin, center.y)) < 1e-6)
+    return new Vector3(0, 1, 0).applyQuaternion(ball.quaternion)
+  }
+  for (const time of [1.67, 3.15, 4.82, 6.3]) {
+    const dt = 0.0001
+    const before = sample(time - dt)
+    const at = sample(time)
+    const after = sample(time + dt)
+    const incoming = at.clone().sub(before).divideScalar(dt)
+    const outgoing = after.sub(at).divideScalar(dt)
+    assert.ok(incoming.length() > 2)
+    assert.ok(incoming.distanceTo(outgoing) < 0.02, 'continuous spin at ' + time)
+  }
+  const still = sample(2, true)
+  const position = uniforms.ballOverSand.value.clone()
+  assert.deepEqual(sample(9, true), still)
+  assert.deepEqual(uniforms.ballOverSand.value, position)
+  for (const [i, sole] of uniforms.soles.value.entries()) {
+    const anchor = residentsIn('beach')[Math.floor(i / 2)].look
+    assert.ok(Math.hypot(sole.x - anchor.x, sole.y - anchor.y) < 4)
+    assert.ok(Math.abs(Math.hypot(sole.z, sole.w) - 1) < 1e-6)
+  }
+})
+
+test('Station visits cover distinct work areas and leave their equipment behind', () => {
+  for (const [room, fixture, marks] of [
+    [
+      'reception',
+      'Desk bell',
+      [
+        [401, 238],
+        [382, 245],
+        [424, 223],
+      ],
+    ],
+    [
+      'archive',
+      'Card catalogue',
+      [
+        [365, 327],
+        [352, 330],
+        [388, 319],
+      ],
+    ],
+    [
+      'greenhouse',
+      'Planter',
+      [
+        [435, 542],
+        [431, 517],
+        [391, 510],
+        [360, 513],
+      ],
+    ],
+    [
+      'cocoa',
+      'Milk station',
+      [
+        [441, 318],
+        [410, 306],
+        [483, 334],
+      ],
+    ],
+    [
+      'skates',
+      null,
+      [
+        [306, 241],
+        [367, 262],
+        [229, 212],
+      ],
+    ],
+    [
+      'restaurant',
+      null,
+      [
+        [320, 234],
+        [586, 314],
+        [454, 233],
+        [350, 203],
+      ],
+    ],
+    [
+      'barrels',
+      null,
+      [
+        [325, 305],
+        [588, 186],
+        [451, 247],
+        [370, 283],
+      ],
+    ],
+    [
+      'linen',
+      null,
+      [
+        [354, 319],
+        [459, 336],
+        [442, 281],
+        [396, 296],
+      ],
+    ],
+  ]) {
+    const person = residentsIn(room)[0],
+      { scene, pose } = model(person)
+    const root = scene.getObjectByName(person.name)
+    const fixed = fixture ? scene.getObjectByName(fixture) : null
+    pose(0)
+    const before = fixed?.matrixWorld.clone()
+    const counts = marks.map(() => 0)
+    for (let i = 0; i < 180; i++) {
+      pose(i / 4)
+      if (fixture) assert.ok(fixed.matrixWorld.equals(before), room)
+      marks.forEach(([x, y], j) => {
+        if (root.position.distanceTo(new Vector3(...world({ x, y, h: 0 }))) < 0.001) counts[j]++
+      })
+    }
+    assert.ok(
+      counts.every((n) => n >= 8),
+      room + ' ' + counts,
+    )
+  }
+})
+
+test('A visitor gets a wave on arrival, with no repeated greeting while waiting or on another floor', () => {
+  const person = residentsIn('reception')[0],
+    { scene, pose } = model(person)
+  const wrist = scene.getObjectsByProperty('name', 'Fingers')[0]
+  const here = { x: 363, y: 279, h: 0 },
+    far = { x: 592, y: 349, h: 0 }
+  const visit = (p, frames) => {
+    let peak = 0
+    // Hold the station time fixed to isolate the response from the work pose.
+    for (let i = 0; i < frames; i++) {
+      pose(0.12, false, p)
+      peak = Math.max(peak, wrist.position.y)
+    }
+    return peak
+  }
+  assert.ok(visit({ ...here, h: 88 }, 60) < 60)
+  assert.ok(visit(here, 45) > 86)
+  visit(here, 100)
+  assert.ok(visit(here, 210) < 60)
+  visit(far, 100)
+  assert.ok(visit(here, 45) > 86)
+  pose(2, true, here)
+  assert.ok(wrist.position.y < 60)
+})
+
+test('The parcel can be checked without stamping, then stamped on a later visit', () => {
+  const pair = residentsIn('sorting').map(model)
+  const seal = pair[0].scene.getObjectByName('Postal seal'),
+    stamp = pair[1].scene.getObjectByName('Cancellation stamp')
+  for (const [t, stamped] of [
+    [8.58, true],
+    [8.58 + 21.368, false],
+    [8.58 + 2 * 21.368 + 3.87, true],
+  ]) {
+    for (const { pose } of pair) pose(t)
+    assert.equal(seal.visible, stamped)
+    const gap = seal.getWorldPosition(new Vector3()).distanceTo(stamp.localToWorld(new Vector3(0, -6, 0)))
+    assert.equal(gap < 0.2, stamped)
+  }
+})
+
+test('Every resident and Signe articulate both hands and face, then settle in reduced motion', () => {
+  const far = { x: -900, y: 900, h: 500 }
+  for (const person of everyone) {
+    const { scene, pose } = model(person)
+    const hands = [],
+      faces = []
+    scene.traverse((m) => {
+      if (m.userData.digits) hands.push(m)
+      if (m.morphTargetDictionary?.smile !== undefined) faces.push(m)
+    })
+    assert.equal(hands.length, 2, person.name)
+    assert.equal(faces.length, 1, person.name)
+    function sample(t, reduced = false) {
+      pose(t, reduced, far)
+      const face = faces[0]
+      const eyes = face.children.find((m) => m.name.startsWith('Eye'))
+      const result = [
+        ...hands.map((h) =>
+          h.userData.tips.flatMap((k) =>
+            new Vector3().fromBufferAttribute(h.geometry.attributes.position, k).toArray(),
+          ),
+        ),
+        face.morphTargetInfluences.slice(),
+        Array.from(eyes.geometry.attributes.position.array),
+      ]
+      for (const section of result) assert.ok(section.every(Number.isFinite), person.name)
+      return result
+    }
+    const start = sample(0.45)
+    const frames = [1.5, 3.97, 6.3, 9.06, 13.73, 17.64, 23.86].map((t) => sample(t))
+    start.forEach((section, i) =>
+      assert.ok(
+        frames.some((frame) => frame[i].some((v, k) => Math.abs(v - section[k]) > 0.001)),
+        person.name + ' section ' + i,
+      ),
+    )
+    const rest = sample(2, true)
+    sample(4.5)
+    assert.deepEqual(sample(19, true), rest, person.name)
+  }
+})
+
+test('Ivar keeps three fingertips on their individual pistons through the solo', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
+  const hand = scene.getObjectByName('Fingers')
+  const keys = scene.getObjectsByProperty('name', 'Piston')
+  assert.equal(keys.length, 3)
+  for (let frame = 0; frame < 180; frame++) {
+    pose(13.75 + frame / 30)
+    keys.forEach((key, j) => {
+      const k = hand.userData.tips[3 - j]
+      const center = new Vector3()
+      for (let i = k; i < k + 9; i++)
+        center.add(new Vector3().fromBufferAttribute(hand.geometry.attributes.position, i))
+      const pad = key.worldToLocal(hand.localToWorld(center.divideScalar(9)))
+      assert.ok(pad.distanceTo(new Vector3(0, 0.94, 0)) < 0.01, 'valve ' + j + ' frame ' + frame)
+    })
+  }
+})
+
+test('Vera keeps hold of the cord and leaves the booth key flat on the armrest', () => {
+  const person = residents.find((p) => p.profile === 'Vera')
+  const { scene, pose } = model(person)
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const key = scene.getObjectByName('Booth key')
+  const cord = scene.getObjectByName('Booth key cord')
+  const rest = scene.getObjectByName('Cinema armrest')
+  function ring(j) {
+    const center = new Vector3()
+    for (let i = 0; i < 5; i++)
+      center.add(new Vector3().fromBufferAttribute(cord.geometry.attributes.position, j * 5 + i))
+    return center.multiplyScalar(0.2)
+  }
+  for (const start of [1.9, 9.3]) {
+    scene.userData.boothKeyAt = start
+    scene.userData.offer = 1
+    pose(start)
+    const prev = hand.quaternion.clone(),
+      pt = hand.position.clone(),
+      k = key.position.clone()
+    let peak = 0
+    for (let f = 1; f <= 300; f++) {
+      scene.userData.offer = Math.max(0, 1 - f / 40)
+      pose(start + f / 60)
+      assert.ok(hand.position.distanceTo(pt) < 2 && hand.quaternion.angleTo(prev) < 0.15, 'wrist at ' + f)
+      assert.ok(key.position.distanceTo(k) < 1.4, 'key at ' + f)
+      prev.copy(hand.quaternion)
+      pt.copy(hand.position)
+      k.copy(key.position)
+      peak = Math.max(peak, ring(20).y)
+      if (f >= 44 && f <= 224) {
+        const pinch = new Vector3(-2.25, -4.54, 1.65).applyQuaternion(hand.quaternion).add(hand.position)
+        assert.ok(ring(20).distanceTo(pinch) < 0.001, 'cord slips at ' + f)
+        assert.equal(scene.getObjectByName('Kernel').visible, false)
+      }
+      assert.ok(ring(40).distanceTo(k) < 0.001 && ring(0).distanceTo(k) < 0.001)
+    }
+    assert.ok(peak > 92)
+  }
+  const bow = rest.worldToLocal(key.getWorldPosition(new Vector3()))
+  const tip = rest.worldToLocal(key.localToWorld(new Vector3(0, -12, 0)))
+  assert.ok(Math.abs(bow.y - tip.y) < 0.001 && bow.y > 4 && bow.y < 4.4)
+  assert.ok(Math.abs(bow.x) < 1 && Math.abs(tip.z) < 14)
+  const saved = model(person)
+  saved.scene.userData.boothKeyAt = -Infinity
+  for (const reduced of [false, true]) {
+    saved.pose(3, reduced)
+    const placed = saved.scene.getObjectByName('Booth key')
+    assert.ok(placed.position.distanceTo(key.position) < 0.001)
+    assert.ok(placed.quaternion.angleTo(key.quaternion) < 0.001)
+    assert.deepEqual(
+      saved.scene.getObjectByName('Booth key cord').geometry.attributes.position.array,
+      cord.geometry.attributes.position.array,
+    )
+  }
+})
+
+test('Vera lifts a kernel to her moving lips and lowers her hand without flipping her wrist', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Vera'))
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const head = scene.getObjectByName('Eyelids').parent
+  const corn = scene.getObjectByName('Kernel')
+  pose(0)
+  const prev = hand.quaternion.clone()
+  for (let f = 1; f <= 490; f++) {
+    pose(f / 30)
+    assert.ok(hand.quaternion.angleTo(prev) < 0.25, 'wrist frame ' + f)
+    prev.copy(hand.quaternion)
+    if (f === 120) {
+      assert.equal(corn.visible, true)
+      const local = head.worldToLocal(corn.getWorldPosition(new Vector3()))
+      assert.ok(Math.abs(local.x) < 0.6 && Math.abs(local.y - 1.5) < 0.55 && Math.abs(local.z - 8.5) < 0.25)
+    }
+    if (f === 124 || f === 408) assert.equal(corn.visible, false)
+  }
+})
+
+test('Liv transfers edges without sinking, skating through a shin or snapping at the loop', () => {
+  const { scene, pose } = model(residentsIn('rink')[0])
+  const boots = scene.getObjectsByProperty('name', 'Shoe')
+  const knees = scene.getObjectsByProperty('name', 'Shin')
+  const wrists = scene.getObjectsByProperty('name', 'Fingers')
+  const axes = [...boots, ...wrists]
+  const previous = axes.map((m) => m.quaternion.clone())
+  const tips = boots.map((boot) => {
+    const p = boot.geometry.attributes.position
+    const vertices = []
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < -6) vertices.push(new Vector3().fromBufferAttribute(p, i))
+    }
+    return vertices
+  })
+  const local = new Vector3()
+  const place = (v, boot) => local.copy(v).applyQuaternion(boot.quaternion).add(boot.position)
+  const samples = [
+    [0, 0, 0],
+    [0, -5, -6],
+    [0, 0, 9],
+    [0, -9, -7],
+    [0, -9, 10],
+  ].map((a) => new Vector3(...a))
+  const near = new Vector3()
+  const crossed = []
+  for (let i = 0; i <= 54 * 60; i++) {
+    const t = i / 60
+    pose(t, false, { x: -900, y: 900, h: 500 })
+    const heights = boots.map((boot, j) => {
+      const other = new Line3(boots[1 - j].position, knees[1 - j].position)
+      for (const vertex of samples) {
+        const point = place(vertex, boot)
+        other.closestPointToPoint(point, true, near)
+        assert.ok(near.distanceTo(point) > 7.5, 'shin clearance at ' + t)
+      }
+      let min = Infinity
+      for (const point of tips[j]) min = Math.min(min, place(point, boot).y)
+      return min
+    })
+    assert.ok(Math.abs(Math.min(...heights)) < 0.001, 'blade contact at ' + t)
+    if (boots[0].position.x > boots[1].position.x + 6 && boots[0].position.z > boots[1].position.z + 22)
+      crossed.push(t)
+    axes.forEach((m, j) => {
+      if (i) assert.ok(previous[j].angleTo(m.quaternion) < 0.27, m.name + ' rotation at ' + t)
+      previous[j].copy(m.quaternion)
+    })
+  }
+  for (const corner of [2, 5.75, 12.5, 16.25]) assert.ok(crossed.some((t) => Math.abs(t - corner) < 0.46))
+  const marks = scene.getObjectByName('Blade tracings')
+  assert.equal(marks.visible, true)
+  pose(4, true)
+  assert.equal(marks.visible, false)
+})
+
+test('Liv holds the spiral, centres the spin and draws her arms in', () => {
+  const { scene, pose } = model(residentsIn('rink')[0])
+  const boots = scene.getObjectsByProperty('name', 'Shoe')
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  const body = scene.getObjectByName('Torso')
+  const span = () => hands[0].position.distanceTo(hands[1].position)
+  pose(3.8)
+  assert.ok(boots[0].position.y > body.position.y && boots[0].position.z < -43)
+  assert.ok(body.rotation.x > 0.88)
+  pose(7.77)
+  const start = scene.children[0].rotation.y
+  pose(8)
+  const pivot = boots[0].getWorldPosition(new Vector3())
+  const open = span()
+  for (let i = 0; i <= 120; i++) {
+    pose(8 + i / 60)
+    assert.ok(boots[0].getWorldPosition(new Vector3()).distanceTo(pivot) < 0.001)
+    if (i === 60) assert.ok(span() < open * 0.4)
+  }
+  pose(10.23)
+  assert.ok(Math.abs(scene.children[0].rotation.y - start - 6 * Math.PI) < 0.001)
+})
+
+test('Oona stays behind the padded arm and its upright throughout her studio routine', () => {
+  const { scene, pose } = model(residentsIn('studio')[0])
+  const chair = new Scene()
+  towerRoom(chair, new Texture(), 'studio', locations.studio)
+  chair.updateMatrixWorld(true)
+  // Sample both edges of the upholstery from the camera. Compare against
+  // the animated mesh, including the flared hem and the headphone cable.
+  const rays = []
+  for (let x = 410; x <= 440; x += 5) {
+    const y = 321 - (x - 410) * 0.25
+    rays.push([x, y + 1.5], [x, y + 5])
+  }
+  rays.push([442, 322], [441.5, 327], [441, 332])
+  const probes = rays.map(([x, y]) => {
+    const ray = new Raycaster(new Vector3(...world({ x, y, h: 200 })), new Vector3(0, -sin, -cos))
+    const hit = ray.intersectObjects(chair.children)[0]
+    assert.ok(hit?.object.name.endsWith('foreground'), 'missing armrest at ' + x + ',' + y)
+    ray.far = hit.distance
+    return { x, y, ray }
+  })
+  for (let i = 0; i <= 270; i++) {
+    pose(i / 10, false, { x: 425, y: 438, h: 0 })
+    for (const { x, y, ray } of probes) {
+      const overlap = ray.intersectObjects(scene.children).find((hit) => !hit.object.material.transparent)
+      assert.ok(
+        !overlap,
+        overlap?.object.name + ' covered the armrest at ' + x + ',' + y + ' at ' + i / 10 + 's',
+      )
+    }
+  }
+})
+
+test('Upper garments follow the shoulders and settle back into their own fitted shapes', () => {
+  for (const person of everyone) {
+    const { scene, pose } = model(person)
+    const body = scene.getObjectByName('Torso') ?? scene.getObjectByName('Peacoat')
+    const { position, finishKind } = body.geometry.attributes
+    pose(0, true)
+    const fixed = position.array.slice()
+    const moves = [false, false]
+    for (const t of [1, 3, 7.2]) {
+      pose(t)
+      for (let i = 0; i < position.count; i++) {
+        const k = 3 * i
+        if (fixed[k + 1] < 25 || fixed[k + 1] > 30 || Math.abs(fixed[k]) < 9 || finishKind.getZ(i) < 0.74)
+          continue
+        if (Math.abs(fixed[k + 2] - position.getZ(i)) > 0.03) moves[Number(fixed[k] > 0)] = true
+      }
+    }
+    assert.ok(moves.every(Boolean), person.name)
+    pose(5, true)
+    assert.deepEqual(position.array, fixed, person.name)
+  }
+})
+
+test('Counters hide hips and shoes during service turns and keep work above the surface', () => {
+  // Independent samples along the painted rear lips. Ignore the narrow
+  // antialiased edge, and cast from actual vertices toward the room camera.
+  const counters = [
+    [
+      'reception',
+      [
+        [365, 223],
+        [402, 210],
+        [425, 202],
+        [428, 193],
+        [445, 200],
+      ],
+      (x) => 36.5 + Math.min(8, Math.max(0, (416 - x) * 0.46)),
+    ],
+    [
+      'cocoa',
+      [
+        [310, 242],
+        [358, 256],
+        [485, 305],
+        [520, 318],
+      ],
+      () => 47,
+    ],
+    [
+      'skates',
+      [
+        [208, 184],
+        // Rear lip sampled on the 800-unit print, between the standing cards.
+        [222, 176.9],
+        [270, 195.74],
+        [302, 208.24],
+        [334, 220.74],
+        [374, 235.94],
+        [414, 251.28],
+        [434, 258.9],
+      ],
+      () => 44.5,
+    ],
+    [
+      'archive',
+      [
+        [333, 321],
+        [383, 297],
+        [412, 309],
+      ],
+      () => 35,
+    ],
+    [
+      'lobby',
+      [
+        [490, 520],
+        [522, 535],
+        [550, 548],
+      ],
+      () => 33.4,
+    ],
+  ]
+  const grips = [
+    'Fingers',
+    'Room keys',
+    'Brass key',
+    'Rental no. 26',
+    'Cocoa mug',
+    'Enamel milk jug',
+    'Fountain pen',
+    'Message pad',
+  ]
+  const ray = new Raycaster(new Vector3(), new Vector3(0, sin, cos), 0.001)
+  for (const [room, edges, height] of counters) {
+    const { scene, pose } = model(residentsIn(room)[0])
+    const desk = new Scene()
+    towerRoom(desk, new Texture(), room, locations[room])
+    desk.updateMatrixWorld(true)
+    const masks = desk.children.filter((m) => m.name.endsWith('foreground'))
+    const parts = scene.children[0].children.filter((m) =>
+      ['Torso', 'Thigh', 'Shoe', ...grips].includes(m.name),
+    )
+    for (let tick = 0; tick < 208; tick++) {
+      const t = tick * 0.25
+      pose(t)
+      for (const mesh of parts) {
+        const work = grips.includes(mesh.name)
+        const position = mesh.geometry.attributes.position
+        for (let i = tick % 53; i < position.count; i += 53) {
+          const v = ray.ray.origin.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)
+          const x = 512 + v.x,
+            y = 700 + sin * v.z - cos * v.y
+          if (work && v.y > height(x)) continue
+          const j = edges.findIndex((p) => p[0] > x)
+          if (j <= 0) continue
+          const [a, b] = edges[j - 1],
+            [c, d] = edges[j]
+          if (y < b + ((d - b) * (x - a)) / (c - a) + 1.35) continue
+          const hidden = ray.intersectObjects(masks).length > 0
+          assert.equal(hidden, !work, room + ' ' + mesh.name + ' at ' + t + 's and ' + x + ', ' + y)
+        }
+      }
+    }
+  }
+})
+
+test('Fingers and carried objects clear the face and coat during handling and turns', () => {
+  // Work in the moving body's coordinates. Check the inner surface,
+  // allowing for compression at contact and folds in the actual cloth.
+  const cases = [
+    ['Nadia', 'Room keys', 0, 17],
+    ['Maris', 'Swim goggles', 0, 14],
+    ['Raoul', 'Silver tray', 0, 23],
+    ['Nini', 'Beach ball', 0, 14],
+    ['Noor', 'Index tray', 8, 14],
+    ['Marcel', 'Bakelite handset', 0, 11],
+    ['Tom', 'Open escapement', 10, 16],
+    ['Mira', 'The municipal atlas', 4, 9],
+    ['Mira', 'The municipal atlas', 23, 28],
+    ['Oona', null, 1, 23],
+  ]
+  const v = new Vector3()
+  for (const [profile, prop, start, end] of cases) {
+    const person = residents.find((p) => p.profile === profile)
+    const { name } = person
+    const { scene, pose } = model(person)
+    const body = scene.getObjectByName('Torso'),
+      head = body.getObjectByName(name)
+    const parts = body.parent.children.filter((m) => m.name === 'Fingers')
+    if (prop) parts.push(scene.getObjectByName(prop))
+    assert.equal(parts.length, prop ? 3 : 2)
+    for (let frame = start * 8; frame <= end * 8; frame++) {
+      pose(frame / 8)
+      for (const target of [head, body]) {
+        const inverse = target.matrixWorld.clone().invert()
+        for (const part of parts) {
+          if (!part.visible) continue
+          const local = inverse.clone().multiply(part.matrixWorld)
+          const p = part.geometry.attributes.position
+          let depth = 0
+          for (let i = 0; i < p.count; i++) {
+            const { x, y, z } = v.fromBufferAttribute(p, i).applyMatrix4(local)
+            if (target === head) {
+              depth = Math.max(depth, 6.7 - Math.hypot(x, (y - 6) * 0.82, z * 0.92))
+            } else if (y > 0 && y < 32) {
+              const k = body.pattern.findIndex((row) => row[0] >= y)
+              if (k < 1) continue
+              const a = body.pattern[k - 1],
+                b = body.pattern[k],
+                u = (y - a[0]) / (b[0] - a[0])
+              const w = a[1] * (1 - u) + b[1] * u,
+                d = a[2] * (1 - u) + b[2] * u
+              const offset = (a[3] ?? 0) * (1 - u) + (b[3] ?? 0) * u
+              depth = Math.max(depth, d - Math.hypot((x * d) / w, z - offset))
+            }
+          }
+          assert.ok(
+            depth < (part.name === 'Fingers' ? 1 : 0.7),
+            name + ' ' + part.name + ' into ' + target.name + ' by ' + depth + ' at ' + frame / 8,
+          )
+        }
+      }
+    }
+  }
+})
+
+test('Oona finds the earcup through the cue and Tom holds his watch beside his ear', () => {
+  for (const [profile, prop, times, anchor, limit] of [
+    ['Oona', 'Fingers', [2.5, 3.8, 14, 16, 39], [-11.3, 5, 0.14], 2.1],
+    ['Tom', 'Open escapement', [12, 13.5], [-7.3, 4.2, 0.2], 2.1],
+  ]) {
+    const person = residents.find((p) => p.profile === profile)
+    const { name } = person
+    const { scene, pose } = model(person)
+    const head = scene.getObjectByName('Torso').getObjectByName(name)
+    const item = scene.getObjectByName(prop),
+      p = item.geometry.attributes.position
+    const v = new Vector3(),
+      ear = new Vector3(...anchor)
+    for (const t of times) {
+      pose(t)
+      const matrix = head.matrixWorld.clone().invert().multiply(item.matrixWorld)
+      let gap = Infinity
+      for (let i = 0; i < p.count; i++)
+        gap = Math.min(gap, v.fromBufferAttribute(p, i).applyMatrix4(matrix).distanceTo(ear))
+      assert.ok(gap < limit, name + ' misses ear by ' + gap + ' at ' + t)
+    }
+  }
+})
+
+test('Sara clears both Cocoa Bar counters during every pivot, refill and service pass', () => {
+  const { scene, pose } = model(residentsIn('cocoa')[0])
+  const parts = scene.children[0].children.filter((m) =>
+    ['Thigh', 'Shoe', 'Torso', 'Forearm', 'Fingers', 'Cocoa mug', 'Enamel milk jug'].includes(m.name),
+  )
+  const v = new Vector3()
+  // Compare full lower-body geometry in floor space, including vertices
+  // that the painted counter would hide even if a knee entered the cabinet.
+  const worktop = 47
+  for (let i = 0; i < 90 * 12; i++) {
+    pose(i / 12)
+    for (const part of parts) {
+      const pos = part.geometry.attributes.position
+      for (let j = 0; j < pos.count; j++) {
+        v.fromBufferAttribute(pos, j).applyMatrix4(part.matrixWorld)
+        if (v.y >= worktop) continue
+        const x = v.x + 512,
+          y = 700 + sin * v.z - cos * worktop
+        const rear = 245 + 0.382 * (x - 392)
+        const front =
+          x < 420
+            ? 280 + ((x - 420) * 24) / 62
+            : x < 485
+              ? 280 + ((x - 420) * 25) / 65
+              : 305 + ((x - 485) * 16) / 45
+        if (x < 389 || x > 510 || y < rear + 0.5 || y > front - 0.5)
+          assert.fail(part.name + ' outside the service aisle at ' + i / 12 + 's')
+      }
+    }
+  }
+})
+
+test('Return trips vary their line but keep the same arrival and partner cues', () => {
+  const root = new Scene()
+  root.userData.profile = 'Milo'
+  const route = pairedWalk([208, 208], [374, 277], 0.43, 4.5, 3.5)
+  const scale = locations.rotunda.playerScale
+  root.scale.setScalar(scale)
+  const walker = route(scale, root),
+    partner = route(scale)
+  const first = walker.run(0)
+  const home = root.position.clone()
+  walker.run(walker.trip)
+  const destination = root.position.clone()
+  const line = new Line3(home, destination)
+  const offsets = []
+  for (const start of [0, first.period]) {
+    for (const time of [start + walker.trip / 2, start + walker.trip * 1.5 + 4.5 + 0.98]) {
+      const cue = walker.run(time)
+      assert.equal(cue.visit, partner.run(time).visit)
+      assert.equal(cue.away, partner.run(time).away)
+      const nearest = line.closestPointToPoint(root.position, true, new Vector3())
+      offsets.push(root.position.clone().sub(nearest).divideScalar(scale))
+    }
+    walker.run(start + walker.trip)
+    assert.ok(root.position.distanceTo(destination) < 1e-6)
+    walker.run(start + walker.trip * 2 + 4.5 + 0.98)
+    assert.ok(root.position.distanceTo(home) < 1e-6)
+  }
+  assert.ok(offsets[0].distanceTo(offsets[1]) > 3)
+  assert.ok(offsets[0].distanceTo(offsets[2]) > 3)
+  assert.ok(offsets.every((offset) => offset.length() <= 10.001))
+})
+
+test('Mira traces a line across the atlas without pushing her hand through the page', () => {
+  const { scene, pose } = model(residentsIn('library')[0])
+  const book = scene.getObjectByName('The municipal atlas')
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const tip = hand.userData.tips[3]
+  const vertices = hand.geometry.attributes.position
+  const point = new Vector3()
+  let left = Infinity,
+    right = -Infinity
+  for (let i = 0; i <= 32; i++) {
+    pose(24.62 + i / 15)
+    const local = book.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    const center = new Vector3()
+    for (let k = 0; k < vertices.count; k++) {
+      point.fromBufferAttribute(vertices, k).applyMatrix4(local)
+      if (k >= tip && k < tip + 9) center.addScaledVector(point, 1 / 9)
+      if (Math.abs(point.x) < 12 && Math.abs(point.y) < 8) assert.ok(point.z < -1.6)
+    }
+    assert.ok(Math.abs(center.y + 0.67) < 0.2 && Math.abs(center.z + 2.18) < 0.2)
+    left = Math.min(left, center.x)
+    right = Math.max(right, center.x)
+  }
+  assert.ok(right - left > 14)
+})
+
+test('The loupe pivots at the temple through an interrupted greeting and a second approach', () => {
+  const person = residentsIn('watch').find((p) => p.profile === 'Tom')
+  const { scene, pose } = model(person)
+  const head = scene.getObjectByName('Torso').getObjectByName(person.name)
+  const lens = scene.getObjectByName('Eye loupe')
+  const watch = scene.getObjectByName('Open escapement')
+  const tool = scene.getObjectByName('Pin vise')
+  const hinge = new Vector3(7.44, 8.25, 2.3)
+  const ear = new Vector3(-10.85, 4.2, 0.2)
+  let last = 0
+  for (let i = 0; i < 159; i++) {
+    pose(i / 30, false, { x: 348, y: 304, h: 0 }, i < 22 || (i >= 35 && i < 100))
+    const wire = head.worldToLocal(lens.localToWorld(new Vector3(4.44, -5.1, -1.95)))
+    assert.ok(wire.distanceTo(hinge) < 1e-5)
+    if (i > 0) assert.ok(Math.abs(last - lens.position.y) < 0.45)
+    last = lens.position.y
+    if (i >= 88 && i < 100) {
+      assert.ok(lens.position.y > 11)
+      assert.ok(head.worldToLocal(watch.getWorldPosition(new Vector3())).distanceTo(ear) < 1e-5)
+      assert.ok(tool.position.y < 50)
+    }
+  }
+  assert.ok(Math.abs(last - 6.3) < 1e-5)
+})
+test('The vise turns on the movement, lifting off before the watch reaches the loupe', () => {
+  const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
+  const tool = scene.getObjectByName('Pin vise'),
+    watch = scene.getObjectByName('Open escapement')
+  const jewel = new Vector3(1.72, 1.08, -1.93)
+  const gap = () => watch.worldToLocal(tool.localToWorld(new Vector3(0, -6, 0))).distanceTo(jewel)
+  const angles = []
+  for (const t of [1.1, 1.5, 2, 2.5, 3, 3.6]) {
+    pose(t)
+    angles.push(tool.rotation.y)
+    assert.ok(gap() < 1e-5)
+  }
+  assert.ok(Math.max(...angles) - Math.min(...angles) > 1)
+  pose(6.4)
+  assert.ok(gap() > 14)
+})
+test('Reduced motion holds the balance wheel, vise, case and loupe through a conversation', () => {
+  const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
+  const parts = ['Balance', 'Pin vise', 'Open escapement', 'Eye loupe'].map((s) => scene.getObjectByName(s))
+  let previous
+  pose(12)
+  for (const time of [1, 2, 5, 11, 14, 21]) {
+    pose(time, true, undefined, time <= 13)
+    const current = parts.map((m) => m.matrixWorld.toArray())
+    if (previous) assert.deepEqual(current, previous)
+    previous = current
+  }
+})
+
+test('Nora lifts the loose card clear of the tabs and exposes the catalogue file only as she pulls', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const tray = scene.getObjectByName('Index tray')
+  const slip = scene.getObjectByName('Misfiled index card')
+  const drawer = scene.getObjectByName('Sliding card drawer')
+  const files = scene.getObjectByName('Cards inside drawer')
+  const opening = scene.getObjectByName('Catalogue opening')
+  const back = new Vector3()
+  const tip = new Vector3()
+  let raised = 0,
+    open = 0,
+    lower = 0
+  for (let i = 0; i <= 1200; i++) {
+    pose(i / 60)
+    const local = tray.matrixWorld.clone().invert().multiply(slip.matrixWorld)
+    for (const x of [-7.5, 7.5]) {
+      tip.set(x, -4, 0).applyMatrix4(local)
+      if (tip.y < 7) {
+        assert.ok(Math.abs(tip.z - 1) < 0.01)
+        lower++
+      }
+      if (tip.y > 14) raised++
+    }
+    opening.worldToLocal(files.localToWorld(back.set(0, 0, 8)))
+    assert.ok(Math.abs(back.z) < 0.12)
+    if (drawer.position.z < 30) open++
+  }
+  assert.ok(raised > 60 && lower > 360 && open > 20)
+  pose(10, true)
+  const held = slip.matrixWorld.clone(),
+    closed = drawer.matrixWorld.clone()
+  pose(17.8, true)
+  assert.deepEqual(slip.matrixWorld.elements, held.elements)
+  assert.deepEqual(drawer.matrixWorld.elements, closed.elements)
+})
+
+test('Ines keeps the green flag under her case arm through the signal and lamp inspection', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const flag = scene.getObjectByName('Rolled green flag')
+  const bag = scene.getObjectByName('Leather inspection case')
+  const lantern = scene.getObjectByName('Departure signal')
+  const [left, right] = scene.getObjectsByProperty('name', 'Fingers')
+  const arm = scene.getObjectByName('Shoulder')
+  const elbow = scene.getObjectByName('Forearm')
+  const root = bag.parent
+  const local = (part, y = 0) => root.worldToLocal(part.localToWorld(new Vector3(0, y, 0)))
+  let minimum = Infinity, maximum = 0, high = 0, low = Infinity, delta = 0
+  let previous
+  for (let i = 0; i <= 36 * 12; i++) {
+    pose(i / 12, false, { x: 344, y: 233, h: 0 })
+    assert.ok(local(bag, 12).distanceTo(left.position) < 0.001)
+    assert.ok(local(lantern, 12).distanceTo(right.position) < 0.001)
+    const centre = local(flag)
+    const axis = new Line3(local(flag, -26), local(flag, 18))
+    const crook = arm.position.clone().lerp(elbow.position, 0.86)
+    const nearest = axis.closestPointToPoint(crook, true, new Vector3())
+    const gap = crook.distanceTo(nearest)
+    minimum = Math.min(minimum, gap)
+    maximum = Math.max(maximum, gap)
+    high = Math.max(high, right.position.y)
+    low = Math.min(low, right.position.y)
+    if (previous) delta = Math.max(delta, centre.distanceTo(previous))
+    previous = centre
+  }
+  // Measure in model space. The cloth roll and upper sleeve are both soft.
+  assert.ok(minimum > 5 && maximum < 7.8)
+  assert.ok(delta < 0.7)
+  assert.ok(high >= 87 && low < 46)
+  pose(4, true)
+  const rest = [local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)]
+  pose(29, true)
+  assert.deepEqual([local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)], rest)
+})

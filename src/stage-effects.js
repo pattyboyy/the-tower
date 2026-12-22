@@ -1,0 +1,239 @@
+import { phoneRelay } from './carrier.js'
+import { dryingLine } from './lather.js'
+import { panorama } from './harbour.js'
+import { windfall } from './pear-gallery.js'
+import { scenicLoft } from './scenic-loft.js'
+import { dawnWorks } from './dawn-works.js'
+import { transmission } from './transmission.js'
+import { world, sin } from './navigation.js'
+import { flyingLetter } from './paper.js'
+import { pulse, mailTubes, drops, signal, sand } from './cues.js'
+
+const amber = 0xffbc59,
+  ivory = 0xfff1c7,
+  red = 0xff3216,
+  mint = 0x86ffe5,
+  blue = 0x90dcff
+
+// Pool the prints. Each touchdown is consumed once, even across pauses.
+function beachTracks({ patch, rect }) {
+  const pool = Array.from({ length: 22 }, () => {
+    const mesh = patch('footprint', rect(512, 700, 11, 11 * sin), ivory, 0, 0)
+    mesh.visible = false
+    return { mesh, start: -20 }
+  })
+  let previous,
+    index = 0
+  return (t, contact, reduced) => {
+    if (contact !== previous) {
+      previous = contact
+      if (!reduced && sand(contact)) {
+        const print = pool[index]
+        index = (index + 1) % pool.length
+        print.start = t
+        print.mesh.position.set(...world(contact))
+        print.mesh.material.uniforms.param.value = contact.yaw ?? 0
+      }
+    }
+    for (const { mesh, start } of pool) {
+      const age = t - start
+      mesh.visible = age >= 0 && age < 13
+      if (mesh.visible) mesh.material.uniforms.amount.value = 0.85 * (1 - (age / 13) ** 2)
+    }
+  }
+}
+
+export function stageEffects(name, fx) {
+  const { patch, rect, lamp, plume, scatter } = fx
+  const tracks = []
+  function animate(mesh, uniform, value) {
+    const target = mesh.material.uniforms[uniform]
+    tracks.push((t) => {
+      target.value = value(t)
+    })
+  }
+  function spill(x, y, w, h, color, value, slope = 0) {
+    animate(patch('spill', rect(x, y, w, h, slope), color, 0), 'amount', value)
+  }
+  function dial(x, y, w, h, tilt, value) {
+    animate(patch('dial', rect(x, y, w, h, tilt), 0x32100b, 0.96), 'param', value)
+  }
+  function meter(x, y, w, h, tilt, color) {
+    animate(patch('meter', rect(x, y, w, h, tilt), color, 0.98), 'param', signal)
+  }
+  switch (name) {
+    case 'pears':
+      return windfall(fx)
+    case 'backdrop':
+      return scenicLoft(fx)
+    case 'clocking':
+      return dawnWorks(fx)
+    case 'lighting': {
+      const arc = (t) => pulse(t % 16, 1.02, 0.36) * 0.57 + pulse(t % 16, 1.49, 12.31)
+      lamp(185, 212, 136, amber, 0.53, arc)
+      spill(198, 216, 91, 136, ivory, (t) => 0.38 * arc(t), -22)
+      spill(271, 305, 204, 89, amber, (t) => 0.34 * arc(t), -45)
+      break
+    }
+    case 'rotunda':
+      flyingLetter(patch, [282, 163], [311, 211], 17, 9, 14, -0.19)
+      break
+    case 'platform':
+    case 'gondola': {
+      // The boarding bell and light stay in sync across both doors.
+      const ding = (t) => pulse(t % 18, 2.94, 0.48) + pulse(t % 18, 3.54, 0.48)
+      if (name === 'platform') {
+        lamp(554, 207, 40, amber, 0.61, ding)
+        lamp(649, 236, 40, amber, 0.61, ding)
+        spill(587, 331, 127, 46, amber, (t) => ding(t) * 0.29, 29)
+      } else {
+        lamp(550, 182, 36, amber, 0.45, ding)
+        spill(477, 312, 113, 43, amber, (t) => ding(t) * 0.24, -45)
+      }
+      break
+    }
+    case 'linen':
+      return dryingLine(fx)
+    case 'postal':
+      patch('boxes', [222, 49, 417, 133, 417, 172, 222, 89], amber, 0.59, 0.9, 0, 0)
+      patch('clock', rect(539, 159, 17, 20, 3.7), red, 0.93, 1, 0, 0)
+      patch('haze', rect(184, 144, 180, 65, 21), mint, 0.086, 0.52)
+      spill(385, 233, 240, 74, amber, (t) => 0.1 + 0.09 * Math.sin(t * 1.6), 49)
+      // The draft carries a loose slip out from under the mailboxes.
+      flyingLetter(patch, [290, 146], [214, 181], 44, 16, 10, 0.13)
+      break
+    case 'sorting':
+      patch('conveyor', [275, 345, 348, 306, 359, 312, 284, 352], ivory, 0.97, 1, 0, 0)
+      flyingLetter(patch, [358, 333], [408, 394], 25, 13, 7, 0.52)
+      patch('haze', rect(508, 268, 226, 91, -51), ivory, 0.17, 0.69)
+      spill(648, 113, 182, 90, ivory, (t) => 0.3 * pulse(t % 14, 2, 5), 41)
+      spill(433, 327, 299, 132, ivory, (t) => 0.21 * pulse(t % 14, 2, 5), -53)
+      break
+    case 'dispatch': {
+      const cycle = (t) => t % 5
+      // Pre-charge, thump, pressure release. Staggered by the receiver cycle.
+      for (const { x, lampY: y, phase: offset } of mailTubes) {
+        const flash = (t) => pulse((t + offset) % 15, 0.21, 0.98)
+        lamp(x, y, 79, mint, 0.57, flash)
+        spill(x, y + 26, 100, 62, mint, (t) => flash(t) * 0.38)
+        animate(
+          patch('vapor', rect(x, y - 9, 44, 62), ivory, 0, 1.6, 0.21),
+          'amount',
+          (t) => 0.65 * pulse((t + offset) % 15, 2.79, 1.7),
+        )
+      }
+      for (let i = 0; i < 8; i++)
+        dial(374 + i * 9.45, 316 - i * 4.3, 4.7, 5.4, -1, (t) => 0.24 + 0.59 * pulse(cycle(t), i * 0.11, 2.8))
+      dial(586.5, 325.5, 11, 13, 2, (t) => 0.21 + 0.69 * pulse(cycle(t), 0.12, 3.1))
+      patch('lamps', rect(389, 203, 48, 5, -11), mint, 0.93, 1, 9)
+      patch('lamps', rect(441, 219, 41, 6, -9), mint, 0.95, 1, 8)
+      spill(531, 415, 188, 81, mint, (t) => 0.32 * pulse(cycle(t), 0.42, 1.1))
+      break
+    }
+    case 'archive': {
+      // The lamp struggles as the typewriter starts. A page slips free.
+      const failure = (t) => pulse(t % 14, 1.8, 0.32) + pulse(t % 14, 2.22, 0.58)
+      lamp(377, 287, 122, amber, 0.34, (t) => 0.82 - 2.8 * failure(t))
+      spill(374, 403, 103, 56, amber, (t) => 0.19 * (1 - failure(t)), -22)
+      flyingLetter(patch, [382, 371], [403, 426], 82, 16, 14, -4.2 / 14)
+      patch('haze', rect(420, 176, 324, 196), mint, 0.097, 0.41)
+      plume(396, 303, 21, 36, ivory, 0.43, 0.8, 0.26)
+      break
+    }
+    case 'promenade':
+      patch('arch', rect(276, 142, 84, 93, -19), amber, 1, 1, 0, 0)
+      for (const [x, y] of [
+        [425.5, 278],
+        [498, 318],
+      ]) {
+        patch('lamps', rect(x, y, 44, 5, 11.5), amber, 0.96, 1, 9, 0)
+        spill(x - 10, y + 71, 105, 46, amber, (t) => 0.19 + 0.1 * Math.sin(t * 3.4), 19)
+      }
+      patch('fronds', rect(276, 307, 199, 64, 43), ivory, 0.69, 0.96)
+      patch('fronds', rect(179, 255, 136, 48, 25), ivory, 0.56, 0.74)
+      plume(524, 370, 58, 41, blue, 0.3, 0.73, -0.28)
+      lamp(278, 118, 121, amber, 0.12, (t) => 1 + 0.64 * Math.sin(t * 3.4))
+      break
+    case 'beach':
+      patch('wash', rect(404, 447, 253, 45), ivory, 0.85, Math.PI / 3, 0, -0.33)
+      // Draw the canopy over footprints and ground shadows, respecting the actor stencil.
+      patch('parasol', rect(400, 471, 44, 25), ivory, 1, 1, 0, 0).renderOrder = 2
+      patch('shoreFloat', rect(339.4, 442, 26, 24), ivory, 1, 1, 0, 0)
+      patch('caustics', rect(474, 259, 297, 159, 38), mint, 0.28, 0.67)
+      patch('caustics', rect(171, 274, 86, 143, 13), mint, 0.26, 0.83)
+      patch('fronds', rect(167, 450, 113, 52, 9), amber, 0.52, 0.89)
+      patch('haze', rect(415, 361, 256, 73, -12), mint, 0.1, 0.42)
+      lamp(483, 325, 130, mint, 0.23, (t) => 1 + 0.66 * Math.cos(2.3 * t))
+      tracks.push(beachTracks(fx))
+      break
+    case 'bathhouse': {
+      for (const [x, y, hit, period] of drops) {
+        const height = (hit - y) / 0.6
+        patch('drip', rect(x, y + 0.4 * height, 36, height), ivory, 0.87, 1 / period, height / 36, 0)
+      }
+      const stutter = (t) => pulse(t % 12, 4, 0.37) + pulse(t % 12, 4.48, 0.69)
+      fx.bathTube = lamp(571, 193, 157, blue, 0.32, (t) => 0.65 - 2.5 * stutter(t))
+      lamp(559, 294, 132, mint, 0.19, (t) => 1 - 2 * stutter(t))
+      patch('caustics', rect(403, 216, 216, 79, 37), mint, 0.19, 1.2)
+      patch('haze', rect(320, 233, 273, 80, 39), blue, 0.2, 0.73)
+      break
+    }
+    case 'restaurant':
+      fx.panorama = panorama(patch)
+      patch('aquarium', [679, 268, 716, 284, 716, 307, 679, 289], 0xff8615, 0.98)
+      patch('caustics', rect(704, 250, 80, 159, 19), blue, 0.4, 0.9)
+      patch('caustics', rect(362, 243, 262, 99, -39), blue, 0.14, 0.7)
+      spill(446, 103, 173, 101, amber, (t) => 0.12 + 0.1 * Math.sin(0.64 * t))
+      break
+    case 'radio':
+      for (const pane of [
+        [330, 122, 391, 142, 391, 181, 330, 163],
+        [403, 146, 454, 162, 454, 201, 403, 186],
+      ]) {
+        animate(patch('silhouette', pane, 0x010006, 0.91, 1, 0, 0), 'param', signal)
+      }
+      meter(279, 90, 25, 5, 4, red)
+      meter(509, 163, 26, 5, 4, red)
+      tracks.push(phoneRelay(fx, 0), phoneRelay(fx, 1))
+      spill(286, 196, 149, 81, red, (t) => signal(t) * 0.38, 21)
+      break
+    case 'studio':
+      patch('clock', rect(621.7, 110.7, 29, 35, 6.4), red, 0.96, 1, 0, 0)
+      patch('vinyl', rect(348.5, 233, 43, 19), ivory, 0.88, (Math.PI * 10) / 9, 0, 0)
+      patch('vinyl', rect(238.5, 271, 41, 18), ivory, 0.83, (Math.PI * 10) / 9, 0, 0)
+      for (const [i, [x, y]] of [
+        [487, 219],
+        [507, 225],
+        [584, 239],
+        [601, 247],
+      ].entries())
+        dial(x, y, 14, 10, 2, (t) => signal(t + i * 0.027))
+      meter(365, 253, 29, 4, -1, amber)
+      lamp(464, 95, 107, red, 0.29, 'broadcast')
+      spill(482, 256, 136, 61, amber, (t) => signal(t) * 0.26)
+      plume(401, 255, 22, 53, ivory, 0.37, 0.73, -0.26)
+      break
+    case 'foley':
+      patch('chime', rect(511, 177, 68, 104), amber, 1, 1, 0, 0)
+      patch('chime', rect(596, 154, 68, 104), ivory, 1, 1, 1, 8.56)
+      scatter(595, 180, 31, 73, 7, amber)
+      patch('haze', rect(384, 296, 272, 142, -81), ivory, 0.17, 0.73)
+      // The steps cross the three trays on the existing four gravel cues.
+      for (const [i, x] of [505, 528, 548, 578].entries()) {
+        const y = [272, 278, 261, 283][i]
+        const grains = patch('gravelStep', rect(x, y - 13, 46, 46), ivory, 1, 1, 0, i)
+        tracks.push((t, contact, reduced) => {
+          const age = (t % 9) - (3 + i * 0.61)
+          grains.visible = !reduced && age > 0 && age < 1.08
+          if (grains.visible) grains.material.uniforms.param.value = age
+        })
+      }
+      spill(347, 319, 227, 126, ivory, (t) => 0.27 * pulse(t % 9, 2.3, 5), -64)
+      break
+    case 'transmitter':
+      return transmission(fx)
+  }
+  return (time, contact, reduced) => {
+    for (const track of tracks) track(time, contact, reduced)
+  }
+}

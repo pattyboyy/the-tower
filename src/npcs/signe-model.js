@@ -1,0 +1,681 @@
+import { handMotion } from './performance.js'
+import { sleeve, fingers, shoulderMotion } from './tailoring.js'
+import * as T from 'three'
+import { world, depth, clamp } from '../navigation.js'
+import { makeShadow } from '../porter.js'
+import { Tailored as Section, costume } from './atelier.js'
+import { portrait, eyeMotion } from './portrait.js'
+import { keyring } from '../porter-coat.js'
+import { boot } from '../porter-limbs.js'
+
+const navy = 0x233751,
+  lapel = 0x384d64,
+  seam = 0x101c2c,
+  silk = 0xffba29,
+  gold = 0xf4c573,
+  hair = 0xd2a764,
+  flax = 0xffdf9d,
+  skin = 0xe7a580
+
+function sculptHead(head, eyes) {
+  portrait(head, eyes, { skin, hair, brow: 0x734432 })
+  for (const s of [-1, 1]) head.oval(gold, s * 6.48, 2.61, 0.8, 0.5, 0.55, 0.5)
+  head.oval(0xa77f46, 0, 6.85, -2.15, 7.29, 7.44, 6.62)
+  head.oval(hair, 0, 2.5, -8.8, 5.78, 4.67, 4.4)
+  // Hair combed back from under the cap and gathered into the bun.
+  const shades = [hair, 0xb18a50, 0xe9c684, hair, 0xc3995a]
+  for (let k = -5; k <= 5; k++) {
+    const side = 0.29 * k + 0.04 * Math.sin(k * 2.3)
+    head.stroke(
+      shades[(k + 5) % 5],
+      [0, 0.34, 0.68, 1].map((t, n) => {
+        const y = 11.5 - 8.1 * t + 0.5 * Math.cos(k * 1.7) * t,
+          turn = side * (1 - 0.72 * t * t),
+          r = 1.025 * Math.sqrt(1 - ((y - 6.85) / 7.44) ** 2)
+        return [7.29 * r * Math.sin(turn), y, -2.15 - 6.62 * r * Math.cos(turn), n === 3 ? 0.45 : 1]
+      }),
+      1.02,
+      [Math.sin(side), 0.25, -Math.cos(side)],
+      0.3,
+    )
+  }
+  // The bun is wound from the same strands, tucked in at both sides.
+  for (let i = -3; i <= 3; i++) {
+    head.stroke(
+      shades[(i + 4) % 5],
+      [-4.5, -2.5, 0, 2.5, 4.5].map((x, n) => {
+        const y = 2.5 + 1.2 * i * (1 - 0.4 * (x / 4.5) ** 2) + 0.16 * Math.sin(1.9 * i + x)
+        // Both ends sink below the surface so no strand stands off the side.
+        const z =
+          -8.8 - (n % 4 ? 4.55 : 3.7) * Math.sqrt(Math.max(0.02, 1 - (x / 5.78) ** 2 - ((y - 2.5) / 4.67) ** 2))
+        return [x, y, z, n % 4 ? 1 : 0.3]
+      }),
+      0.64,
+      [0, 0, 1],
+      0.42,
+    )
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 5; j++) {
+      const q = j * 0.64
+      head.stroke(
+        [hair, flax, 0xb18a50, 0xf1c981, hair][j],
+        [
+          [2, 10.41 + q * 0.72, 6.27, 0.72],
+          [s * 4.82, 9.84 + q * 0.74, 5.53],
+          [s * 6.41, 7.86 + q, 3.64 - q],
+          [s * 7, 5.46 + q, -1.5 - q],
+          [s * 5.65, 3.4 + q, -5.52],
+          [s * 2.3, 3, -9, 0.55],
+        ],
+        1.36,
+        [s, 0, 1],
+        0.58,
+      )
+    }
+    // A loose lock in front of each ear, fine enough to read as hair.
+    head.stroke(
+      0xe9c684,
+      [
+        [s * 5.3, 9.4, 4.28],
+        [s * 6.5, 6.75, 3.3, 0.9],
+        [s * 6.02, 4.1, 3.82, 0.55],
+        [s * 6.34, 2.2, 3.58, 0.12],
+      ],
+      0.4,
+    )
+  }
+  const tilt = (v) => {
+    v[1] += 0.16 * v[0]
+  }
+  head.loft(
+    navy,
+    [
+      [10.4, 7.45, 7.9, -0.18, 0.68],
+      [11, 8.28, 8.65, -0.34],
+      [14.6, 8.52, 8.94, -0.89],
+      [15.3, 7.79, 8.5, -1.1],
+      [15.4, 6.9, 7.94, -1.1, 0.67],
+      [15.25, 1, 1, -1],
+    ],
+    30,
+    tilt,
+  )
+  head.loft(
+    gold,
+    [
+      [13.95, 8.58, 9.05, -0.86],
+      [14.29, 8.58, 9.05, -0.86],
+    ],
+    30,
+    tilt,
+  )
+  // A twin line of braid around the crown and an embroidered anchor.
+  for (const y of [11.04, 14.84]) {
+    head.loft(
+      y < 12 ? seam : 0xbb8c4c,
+      [
+        [y, 8.39, 8.85, -0.55],
+        [y + 0.21, 8.41, 8.87, -0.55],
+      ],
+      40,
+      tilt,
+    )
+  }
+  for (let j = 0; j < 9; j++) {
+    const a = (2 * Math.PI * j) / 9
+    head.stroke(
+      lapel,
+      [
+        [7.54 * Math.sin(a), 15.25 + 1.19 * Math.sin(a), 8.19 * Math.cos(a) - 1],
+        [5.33 * Math.sin(a), 15.37 + 0.86 * Math.sin(a), 6.04 * Math.cos(a) - 1],
+        [0, 15.39, -1, 0.08],
+      ],
+      0.106,
+    )
+  }
+  head.oval(gold, 0, 15.53, -1, 0.87, 0.33, 0.81)
+  head.stroke(
+    gold,
+    [
+      [0, 14.54, 8.35],
+      [0, 11.23, 8.57],
+    ],
+    0.23,
+  )
+  head.stroke(
+    gold,
+    [
+      [-1.63, 12.19, 8.48],
+      [0, 11.26, 8.6],
+      [1.63, 12.19, 8.48],
+    ],
+    0.25,
+  )
+  head.oval(gold, 0, 14.44, 8.34, 0.42, 0.42, 0.34)
+}
+
+const cut = [
+  [-18, 14.3, 10.03, 0, 0.65],
+  [-17, 14.34, 10.03],
+  [-6, 12.6, 9.31],
+  [4, 10.6, 8.1],
+  [10, 10.3, 7.95],
+  [18, 11.45, 9.21, 0.58],
+  [22, 12.8, 10.18, 0.51],
+  [28, 13.79, 8.24],
+  [31, 12.75, 7.18],
+  [34, 5.68, 5.4],
+]
+// Depth of the coat front under a point, for pieces sewn onto it.
+function front(x, y) {
+  const i = Math.max(
+    1,
+    Math.min(
+      cut.length - 1,
+      cut.findIndex((r) => r[0] >= y),
+    ),
+  )
+  const a = cut[i - 1],
+    b = cut[i],
+    u = T.MathUtils.clamp((y - a[0]) / (b[0] - a[0]), 0, 1)
+  const w = T.MathUtils.lerp(a[1], b[1], u),
+    d = T.MathUtils.lerp(a[2], b[2], u)
+  return T.MathUtils.lerp(a[3] ?? 0, b[3] ?? 0, u) + d * Math.sqrt(Math.max(0.06, 1 - (x / w) ** 2))
+}
+
+function jacket(coat) {
+  coat.loft(navy, cut, 32, (v, a, i) => {
+    v[3] *= 0.93 + 0.07 * Math.cos(a * 9 + i * 0.24)
+  })
+  coat.loft(skin, [
+    [31, 4.3, 4.6, 1],
+    [41, 3.75, 3.94, 1, 0.71],
+  ])
+  coat.loft(seam, [
+    [4.24, 10.85, 8.45],
+    [7.53, 10.97, 8.49],
+  ])
+  coat.oval(gold, 0, 5.83, 8.47, 2.26, 1.44, 0.32)
+  coat.oval(seam, 0, 5.83, 8.78, 1.73, 1.09, 0.23)
+  coat.stroke(
+    seam,
+    [
+      [4.1, -17, 9.82],
+      [4, 3, 7.82],
+      [4, 16, 9.08],
+      [4, 19, 9.87],
+    ],
+    0.26,
+  )
+  for (const s of [-1, 1]) {
+    // Peaked lapels rolled back from the double-breasted front, with a
+    // collar leaf lying on the shoulders. Both follow the coat beneath.
+    const outline = [
+      [32.4, 4.3, 7.2],
+      [31.2, 4.55, 8.7],
+      [29.6, 4.3, 10.7],
+      [28.7, 4.05, 11.5],
+      [28.1, 3.85, 8.9],
+      [25.5, 3.1, 7.5],
+      [22.5, 2.3, 6],
+      [19.5, 1.6, 4.2],
+      [17, 1, 2.6],
+    ]
+    const row = (y, a, b, u) => {
+      const x = s * T.MathUtils.lerp(a, b, u)
+      return [x, y, front(x, y) + 0.34 + 0.5 * (1 - u) + 0.24 * Math.sin(Math.PI * u), 1.06 - 0.24 * u]
+    }
+    coat.panel(
+      lapel,
+      outline.map((r) => [0, 0.2, 0.5, 0.8, 1].map((u) => row(...r, u))),
+    )
+    coat.stroke(
+      0x5c7184,
+      outline.map((r) => row(...r, 0.97)),
+      0.13,
+    )
+    const leaf = []
+    for (let k = 0; k <= 12; k++) {
+      const t = T.MathUtils.lerp(0.62, Math.PI, k / 12)
+      leaf.push(
+        [0, 0.3, 0.65, 1].map((u) => [
+          s * T.MathUtils.lerp(5.5, 9.3, u) * Math.sin(t),
+          T.MathUtils.lerp(35.1, 32.55, u) + 0.5 * Math.sin(Math.PI * u),
+          0.8 + T.MathUtils.lerp(5.4, 7.3, u) * Math.cos(t),
+          1.1 - 0.2 * u,
+        ]),
+      )
+    }
+    coat.panel(0x3f546b, leaf)
+    coat.stroke(
+      0x5c7184,
+      leaf.map((r) => r[3].slice(0, 3)),
+      0.13,
+    )
+    for (const [y, z] of [
+      [-9, 9.17],
+      [0.3, 8.16],
+      [12.3, 8.19],
+      [19.6, 9.62],
+    ])
+      coat.oval(gold, s * 4.44, y, z, 0.94, 0.96, 0.57)
+    // Slanted pocket welt, laid on the coat so its end does not stand
+    // off the hip when she is seen from behind.
+    coat.stroke(
+      seam,
+      [0, 0.35, 0.7, 1].map((u) => {
+        const x = s * T.MathUtils.lerp(7.43, 10.9, u),
+          y = T.MathUtils.lerp(-10, -4, u)
+        return [x, y, front(x, y) + 0.12, u % 1 ? 1 : 0.6]
+      }),
+      0.7,
+      [s * 0.6, 0, 1],
+      0.4,
+    )
+    coat.stroke(
+      0x101c2c,
+      [
+        [s * 5, 12.33, 7.94],
+        [s * 6.49, 17.76, 8.35],
+        [s * 7.93, 23.3, 8.61],
+      ],
+      0.18,
+    )
+    coat.oval(lapel, s * 10, 31.55, 0, 5.59, 1.27, 3.06, -s * 0.2)
+    coat.oval(gold, s * 7.36, 32.75, 1, 0.89, 0.41, 0.86)
+  }
+  coat.loft(silk, [
+    [25, 1.3, 1.4, 9.41],
+    [29, 4.91, 4.7, 5.35, 0.8],
+    [32, 6.25, 6.76, 2.73],
+    [35.32, 6.45, 6.63, 1.41, 0.81],
+    [36.41, 5.41, 5.36, 1.55],
+  ])
+  for (const y of [32, 34])
+    coat.stroke(
+      0xffdb86,
+      [
+        [-6.1, y + 0.35, 4.17, 0.16],
+        [-3, y, 8.96],
+        [0.5, y - 0.91, 9.72],
+        [4, y + 0.14, 7.78],
+        [6.28, y + 1.14, 3.08, 0.21],
+      ],
+      0.23,
+    )
+  coat.oval(silk, -4.12, 31.72, 8.75, 3, 2.64, 2.38, 0.5)
+  coat.stroke(
+    silk,
+    [
+      [-4, 31, 9],
+      [-6.1, 28.7, 10],
+      [-7.4, 24.31, 9.36, 0.69],
+      [-9.55, 20, 8.54, 0.12],
+    ],
+    2.6,
+    [0, 0, 1],
+    0.33,
+  )
+  coat.stroke(
+    0xf59116,
+    [
+      [-4, 31, 9],
+      [-4.6, 26, 10],
+      [-4.1, 23, 11, 0.16],
+    ],
+    1.69,
+    [0, 0, 1],
+    0.36,
+  )
+  // Bias-cut silk. Turn the rolled edge under the knot, then pick it up
+  // again in the long fold where the two tails separate.
+  coat.stroke(
+    0xc2691d,
+    [
+      [-6.18, 34.92, 4.04, 0.2],
+      [-5.36, 34.19, 6.29],
+      [-4, 33.59, 8.23],
+      [-1.9, 33.37, 9.55],
+      [2.1, 33.71, 8.81, 0.22],
+    ],
+    0.37,
+  )
+  coat.stroke(
+    0xffdf89,
+    [
+      [-6.34, 35.42, 3.44, 0.2],
+      [-5.62, 34.98, 5.41],
+      [-4.15, 34.49, 7.67],
+      [-2.18, 34.12, 8.92],
+      [1.7, 34.23, 8.64, 0.28],
+    ],
+    0.37,
+  )
+  coat.stroke(
+    0xcd701d,
+    [
+      [-6.9, 31.27, 9.61, 0.18],
+      [-5.26, 31.46, 11.07],
+      [-3.6, 32.58, 10.98],
+      [-2.82, 33.64, 10.04, 0.16],
+    ],
+    0.42,
+  )
+  coat.stroke(
+    0xffdc76,
+    [
+      [-6.97, 32.36, 9.42, 0.2],
+      [-5.76, 32.45, 10.79],
+      [-4.38, 33.28, 10.61],
+      [-3.46, 34.16, 9.19, 0.22],
+    ],
+    0.42,
+  )
+  coat.stroke(
+    0xbf6019,
+    [
+      [-6.1, 30.05, 10.52, 0.2],
+      [-6.15, 28.48, 10.83],
+      [-7.36, 25.4, 10.17],
+      [-8.93, 21.2, 8.92, 0.08],
+    ],
+    0.48,
+  )
+  coat.stroke(
+    0xffdf89,
+    [
+      [-7.1, 29.56, 10.24, 0.2],
+      [-7.45, 27.82, 10.56],
+      [-8.09, 24.36, 9.94],
+      [-9.3, 20.81, 8.8, 0.06],
+    ],
+    0.35,
+  )
+}
+
+// Work in coat space so the pinch follows the strap through a weight shift.
+// Solve both segments before the sleeve fabric is fitted over the elbow.
+function keyReach({ arm, cuff, hand }, ring) {
+  const down = new T.Vector3(0, -1, 0)
+  const wrist = new T.Vector3(),
+    ray = new T.Vector3(),
+    elbow = new T.Vector3()
+  const upper = new T.Quaternion(),
+    fore = new T.Quaternion(),
+    local = new T.Quaternion()
+  const palm = new T.Quaternion().setFromEuler(new T.Euler(-0.51, 0.18, 0.91, 'YXZ'))
+  // Midpoint of the curled index pad and thumb, relative to the wrist.
+  const pinch = new T.Vector3(1.57, -3.82, 1.7).multiply(hand.scale).applyQuaternion(palm)
+  const a = -cuff.position.y,
+    b = -hand.position.y
+  return (amount) => {
+    if (!amount) return
+    wrist.set(-2.07, -4.74, 1.86).applyQuaternion(ring.quaternion).add(ring.position).sub(pinch)
+    ray.subVectors(wrist, arm.position)
+    const d = ray.length(),
+      along = (a * a - b * b + d * d) / (2 * d)
+    ray.normalize()
+    elbow.set(-1, 0, -0.84)
+    elbow
+      .addScaledVector(ray, -elbow.dot(ray))
+      .setLength(Math.sqrt(Math.max(0, a * a - along * along)))
+      .addScaledVector(ray, along)
+    fore.setFromUnitVectors(down, wrist.sub(arm.position).sub(elbow).normalize())
+    upper.setFromUnitVectors(down, elbow.normalize())
+    arm.quaternion.slerp(upper, amount)
+    cuff.quaternion.slerp(local.copy(upper).invert().multiply(fore), amount)
+    hand.quaternion.slerp(local.copy(fore).invert().multiply(palm), amount)
+  }
+}
+
+export function createSigne(scene, person, scale) {
+  const root = new T.Group()
+  root.name = person.name
+  root.userData.profile = 'Signe'
+  root.position.set(...world(person.look))
+  root.scale.setScalar(scale)
+  // Out along the hall, or out from the wall the lift is in.
+  const facing = person.yaw ?? 0.83
+  root.rotation.y = facing
+  scene.add(root)
+  const mat = costume({ skin, hair, light: 0xffffff })
+  const part = (parent, name, ...pos) => new Section(parent, mat, name, ...pos)
+  const coat = part(root, 'Peacoat', 0, 53, 0)
+  jacket(coat)
+  const head = part(coat, 'Signe', 0, 39, 1.5)
+  head.userData.castsOnClothes = true
+  head.userData.profile = root.userData.profile
+  const eyes = part(head, 'Eyes', 0, 6.31, 0)
+  sculptHead(head, eyes)
+  const ring = part(coat, 'Porter keys', -8.43, 6.77, 5.42)
+  const keys = []
+  keyring(ring, (x, y, z) => {
+    const blade = part(ring, 'Brass key', x, y, z)
+    keys.push(blade)
+    return blade
+  })
+  const arms = []
+  for (const s of [-1, 1]) {
+    const leg = part(root, 'Slacks', s * 5.58, 6, s * 2.4)
+    leg.rotation.y = s * 0.17
+    leg.loft(0x202938, [
+      [2, 4.15, 4],
+      [5.15, 4.75, 4.48],
+      [6.28, 4.54, 4.6, 0, 0.6],
+      [8, 4.21, 4],
+      [20, 4.4, 5.08, 1.3],
+      [22, 4.73, 5, 1.05, 0.69],
+      [24, 4.42, 4.93, 1.43],
+      // Slim under the coat, so a shift of her weight never pushes the
+      // top of a leg out through its skirt.
+      [37, 5.3, 6.1, -s * 1.6],
+      [44, 4.2, 5, -s * 2],
+    ])
+    boot(leg)
+    const arm = part(coat, 'Sleeve', s * 13.1, 27.87, 0.1)
+    arm.rotation.z = s * 0.14
+    const cuff = part(arm, 'Braid', 0, -18, 0)
+    const bend = sleeve(arm, cuff, s, { shirt: navy, skin, button: gold }, true)
+    for (const y of [-14, -12])
+      cuff.loft(gold, [
+        [y, 4.08, 4.56],
+        [y + 0.72, 4.1, 4.56],
+      ])
+    const hand = part(cuff, 'Hand', 0, -18.6, 0)
+    fingers(hand, skin, s)
+    hand.scale.setScalar(0.88)
+    arms.push({ arm, cuff, bend, hand, s })
+    if (s === 1) {
+      const card = part(hand, 'Appointment card', -2, -4, 0)
+      card.rotation.set(0.62, -0.62, -0.39)
+      card.loft(
+        0xefcd93,
+        [
+          [-6, 5.43, 0.24],
+          [4, 5.43, 0.24],
+        ],
+        8,
+      )
+      for (let j = 0; j < 3; j++)
+        card.stroke(
+          j ? 0x493942 : 0x93351e,
+          [
+            [-3.25, 2 - 1.8 * j, 0.33],
+            [3.28 - j, 2 - 1.8 * j, 0.33],
+          ],
+          0.18,
+        )
+      // A fine rule and a printer's rosette below the brass pen.
+      card.stroke(
+        0xa55838,
+        [
+          [-4.46, -3.14, 0.29],
+          [4.39, -3.14, 0.29],
+        ],
+        0.115,
+      )
+      card.stroke(
+        0xa55838,
+        [
+          [-4.46, -4.68, 0.29],
+          [-0.56, -4.68, 0.29],
+        ],
+        0.13,
+      )
+      card.oval(0x9d3429, 3.4, -4.06, 0.29, 1.03, 1.03, 0.13)
+      card.oval(0xeab374, 3.4, -4.06, 0.42, 0.52, 0.52, 0.07)
+      card.stroke(
+        0xffdf93,
+        [
+          [1.05, 6.48, 1.75],
+          [1.84, -1.8, 1.31],
+        ],
+        0.18,
+      )
+      card.oval(0x533332, 2.03, -4.27, 1.14, 0.26, 0.58, 0.26)
+      card.stroke(
+        0xd5a14f,
+        [
+          [2, -4, 1.12],
+          [1, 7, 1.66],
+        ],
+        0.46,
+      )
+    }
+  }
+  root.traverse((p) => {
+    if (p instanceof Section) p.finish()
+  })
+  makeShadow(root)
+  for (const a of arms) a.articulate = handMotion(a.hand, a.s)
+  const reach = keyReach(arms[0], ring)
+  const upperCloth = shoulderMotion(coat)
+  const left = new T.Vector3(),
+    right = new T.Vector3()
+  const gaze = eyeMotion(eyes, 2.91)
+  let talking = 0,
+    nearby = 0,
+    approach = 0
+  return (time, dt, p, active, facts, reduced, speech) => {
+    ring.visible = facts.nightKeys === person.id
+    root.visible = !person.away?.(facts)
+    const t = reduced ? 0 : time
+    talking += (Number(active) - talking) * (reduced ? 1 : 1 - Math.exp(-7 * dt))
+    const distance = Math.hypot(p.x - person.look.x, depth(p) - depth(person.look)) / scale
+    if (reduced || distance > 159) approach = 0
+    else if (distance < 128 || approach > 0) approach += dt
+    nearby = reduced ? 0 : nearby + ((distance < 118 ? 1 : 0) - nearby) * (1 - Math.exp(-dt * 4))
+    const target = Math.atan2(p.x - person.look.x, depth(p) - depth(person.look))
+    const angle = target - facing
+    const look = clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.78, 0.78)
+    const beat = (clock, a, b, c, d) =>
+      T.MathUtils.smoothstep(clock, a, b) * (1 - T.MathUtils.smoothstep(clock, c, d))
+    // She says hello to him once, in the hall. After that she is at work.
+    const greet = person.yaw != null ? 0 : (1 - talking) * nearby * beat(approach, 0.14, 0.67, 1.36, 2.08)
+    // Break off the corridor check as soon as the player gets close.
+    const listen = (1 - talking) * (1 - nearby) * beat(t % 26, 18.12, 18.72, 20.17, 21.01)
+    const turn = (1 - talking) * (1 - nearby) * beat(t % 26, 18.46, 19.41, 20.38, 21.39)
+    const checkKeys = ring.visible ? (1 - talking) * (1 - nearby) * beat(t % 26, 12.46, 13.57, 14.92, 16.09) : 0
+    const shift = beat(t % 12, 0.64, 1.87, 4.17, 5.63) - 0.92 * beat(t % 12, 6.26, 7.48, 10.65, 11.98)
+    const nod =
+      talking *
+      (beat(t % 7.8, 0.83, 1.06, 1.12, 1.44) +
+        0.63 * beat(t % 7.8, 1.49, 1.65, 1.69, 1.97) +
+        0.81 * beat(t % 7.8, 5.74, 5.99, 6.04, 6.49))
+    const offer = talking * beat(t % 9.2, 2.74, 3.56, 4.16, 5.12)
+    // Her lips move through each line she says: syllables gathered into
+    // phrases, starting once she has turned to Elias.
+    const said = speech && !reduced ? speech.clock - 0.3 : -1
+    const voiced = said > 0 ? talking * beat(said, 0, 0.1, speech.span - 0.22, speech.span) : 0
+    const phrase = voiced * clamp(0.62 + 0.5 * Math.sin(said * 2.3 + 0.9 * Math.sin(said * 0.83)), 0, 1)
+    const syllable = phrase * (0.2 + 0.8 * Math.abs(Math.sin(said * 13.4 + 1.2 * Math.sin(said * 4.1))))
+    const breath = Math.sin(1.57 * t + 0.37 * Math.sin(t * 0.48))
+    const reading = ring.visible ? 1 - beat(t % 26, 12.18, 12.78, 15.25, 16.18) : 1
+    const glance =
+      reading *
+      (1 - talking) *
+      (1 - nearby) *
+      T.MathUtils.smoothstep(t % 8.7, 4.1, 4.67) *
+      (1 - T.MathUtils.smoothstep(t % 8.7, 5.6, 6.33))
+    const raise =
+      reading *
+      (1 - talking) *
+      (1 - nearby) *
+      T.MathUtils.smoothstep(t % 8.7, 3.92, 4.93) *
+      (1 - T.MathUtils.smoothstep(t % 8.7, 5.72, 6.64))
+    coat.position.set(1.19 * shift, 53 + 0.24 * breath - 0.22 * shift ** 2, 0.74 * offer)
+    coat.rotation.z = -0.029 * shift - 0.044 * offer
+    coat.rotation.x = 0.012 * breath + 0.056 * offer + 0.042 * glance
+    // Hold the hoop before lifting. Counter-rotate the blades so they
+    // stay plumb, with each bow trailing the movement by a few frames.
+    const lift = checkKeys * beat(t % 26, 13.58, 14.01, 14.55, 14.91)
+    const sway = 0.082 * Math.sin(t * 1.11 - 0.46)
+    ring.rotation.set(-0.84 * lift, 0, sway - 0.41 * lift)
+    for (let i = 0; i < keys.length; i++) {
+      const lag = 0.047 + i * 0.021
+      const drag = checkKeys * beat((t % 26) - lag, 13.58, 14.01, 14.55, 14.91) - lift
+      keys[i].rotation.set(0.84 * lift - 0.34 * drag, 0, 0.41 * lift + 0.86 * drag, 'ZYX')
+    }
+    coat.rotation.y = 0.13 * look - 0.23 * turn + 0.032 * Math.sin(t * 1.52)
+    if (reduced) head.rotation.y = look * 0.66
+    else
+      head.rotation.y +=
+        (look * 0.66 * (1 - checkKeys) * (1 - glance) * (1 - listen) -
+          0.54 * listen -
+          0.35 * checkKeys +
+          0.24 * glance -
+          head.rotation.y) *
+        (1 - Math.exp(-6 * dt))
+    head.rotation.x =
+      -0.058 + 0.47 * glance + breath * 0.022 + 0.144 * nod - 0.087 * offer + 0.29 * checkKeys + 0.17 * greet
+    head.rotation.z = 0.045 + 0.044 * shift - 0.112 * offer + 0.11 * listen
+    gaze(t, look + 0.4 * glance, reduced, {
+      smile: 0.74 * greet + 0.28 * talking + 0.39 * offer - 0.12 * phrase,
+      brow: 0.54 * greet + 0.35 * nod + 0.36 * listen + 0.14 * phrase,
+      // "God kväll" as she greets him.
+      jaw:
+        0.85 * syllable +
+        (1 - talking) *
+          nearby *
+          (0.6 * beat(approach, 0.3, 0.39, 0.46, 0.57) +
+            0.66 * beat(approach, 0.62, 0.71, 0.8, 0.92) +
+            0.4 * beat(approach, 0.94, 1.02, 1.1, 1.3)),
+      effort: 0.54 * checkKeys + 0.3 * glance,
+      y: -checkKeys - 0.7 * glance,
+      x: -0.65 * checkKeys - 0.59 * listen,
+      tilt: 0.38 * offer,
+    })
+    arms[0].arm.rotation.set(-0.033 * breath - 0.055 * nod, 0, -0.14)
+    arms[0].cuff.rotation.set(-0.28 - 0.25 * talking, 0, 0)
+    arms[1].arm.rotation.x =
+      -0.12 - 0.17 * talking - 0.29 * offer - 0.42 * raise - 0.41 * greet + 0.04 * Math.sin(t * 1.64 - 0.37)
+    arms[1].cuff.rotation.x = -0.55 - 1.09 * raise - 1.19 * greet - talking * 0.76 - 0.14 * nod + 0.25 * offer
+    arms[1].cuff.rotation.z = -0.19 - 0.46 * raise + 0.16 * greet * Math.sin(8 * t) - talking * 0.4 + 0.26 * offer
+    left.set(0.34 * checkKeys, 0.27 * breath + 0.47 * checkKeys, 0.81 * checkKeys - 0.33 * offer)
+    right.set(
+      -0.46 * offer,
+      0.31 * breath + 0.85 * raise + 0.73 * greet + 0.44 * offer,
+      1.47 * offer + 0.84 * greet + 0.49 * talking,
+    )
+    upperCloth(breath, left, right)
+    for (const a of arms) {
+      a.arm.position.set(a.s * 13.1, 27.87, 0.1).add(a.s < 0 ? left : right)
+      a.hand.rotation.set(0, 0, 0)
+      a.articulate(
+        t * 1.57 + a.s,
+        a.s < 0
+          ? { curl: 0.26 + 0.29 * checkKeys, pinch: checkKeys, roll: 0.3 * checkKeys, spread: 0.44 * offer }
+          : {
+              curl: 0.36 + 0.16 * raise,
+              pinch: 0.83,
+              spread: 0.44 * greet,
+              roll: 0.27 * offer + 0.14 * greet * Math.sin(approach * 10),
+              bend: -0.18 * raise,
+            },
+      )
+      if (a.s < 0) reach(T.MathUtils.smoothstep(checkKeys, 0, 0.87))
+      a.bend()
+    }
+  }
+}

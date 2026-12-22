@@ -1,0 +1,377 @@
+import * as T from 'three'
+import { ivory, gold, sin, cos, PI, sides, windowed, grip, keys, ease, lerp, box, hoop } from './workshop.js'
+
+// The yoke is knitted in the round. Carry the three ivory stripes over
+// the shoulder caps, with a turned edge and a line of slipped stitches.
+export function yoke(body) {
+  const ochre = 0xd98235,
+    purl = 0xa34b2b
+  const rows = [
+    [24.2, 16.3, 11.3, purl, 0.54],
+    [24.7, 17.3, 11.92, purl, 0.88],
+    [25.21, 17.5, 12.03, ochre],
+    [25.47, 17.5, 12.04, ivory],
+    [25.94, 17.42, 12.01, ivory],
+    [26.08, 17.39, 11.96, ochre],
+    [27.86, 17.05, 11.4, ochre],
+    [28.02, 17.07, 11.45, ivory],
+    [28.54, 16.97, 11.3, ivory],
+    [28.68, 16.86, 11.19, ochre],
+    [30.35, 15.99, 10.38, ochre],
+    [30.56, 15.86, 10.23, ivory],
+    [31.02, 15.5, 10.04, ivory],
+    [31.17, 15.25, 9.91, ochre],
+    [32.7, 12.7, 8.62, ochre],
+    [33.33, 8.4, 7.24, purl, 0.92],
+    [33.9, 7.25, 6.88, ochre],
+    [35.16, 6.75, 6.61, ochre],
+    [35.7, 5.2, 5.86, purl, 0.66],
+  ]
+  body.fabric = [0.81, 0, 0.91]
+  body.grid(
+    rows.length,
+    64,
+    (j, i, a) => {
+      const [y, w, d, c, shade = 1] = rows[j]
+      const overSleeve = sin(a) ** 4
+      const rise = 0.37 * sin(2 * a) + 0.51 * cos(a) + 1.04 * overSleeve
+      const rib = cos(24 * a - 0.2 * j)
+      const stitch = (j === 5 || j === 6 || j === 9 || j === 10) && i % 4 === (j % 2 ? 1 : 2)
+      return body.vertex(
+        stitch ? 0xffc368 : c,
+        (w + 0.12 * rib) * sin(a),
+        y + rise + 0.12 * cos(6 * a),
+        (d + 0.096 * rib) * cos(a) + 0.26,
+        shade * (0.93 + 0.085 * rib + 0.054 * sin(11 * a + 0.27 * j)),
+      )
+    },
+    true,
+    true,
+  )
+  body.fabric = null
+}
+
+export function ponytail(head, part, hair) {
+  const tail = part(head, 'Ponytail', 0, 10, -10.62)
+  // Locks fan out below the ribbon and curl back into separate tips.
+  const colors = [hair, 0x341f31, 0x412539, 0x201423]
+  for (let j = -3; j <= 3; j++) {
+    const f = j / 3
+    const length = 23.5 - 3.96 * f * f + 1.49 * sin(j * 4.17)
+    const path = Array.from({ length: 8 }, (_, k) => {
+      const t = k / 7
+      const w = sin(t * PI)
+      const x = f * (2.42 + 2.32 * w) + 1.74 * sin(5 * t + 0.46 * f) + 1.4 * f * t
+      const z =
+        -5.3 * t -
+        2.61 * w +
+        1.41 * f * f -
+        1.03 * (j % 2 === 0 ? 1 : 0) * w +
+        1.64 * sin(7 * t + j * 0.53) * t
+      const curl = t * t * sin(11 * t + j * 1.82)
+      return [x + 1.41 * curl, -length * t, z - 1.23 * curl, 0.14 + 0.86 * sin(0.43 + 2.68 * t)]
+    })
+    tail.stroke(colors[Math.abs(j)], path, 2.08, [0, 0, 1], 0.87, 8)
+    tail.stroke(
+      0x704051,
+      path.map(([x, y, z, w], k) => [x + 0.8 * w * sin(k - f), y, z - 1.76 * w, w]),
+      0.169,
+    )
+    if (Math.abs(j) === 3) {
+      // A loose curl slips around the edge of the bundle.
+      tail.stroke(
+        0x462738,
+        path.map(([x, y, z, w], k) => [
+          x + f * (1.76 + 0.91 * sin(k * 1.36)) * w,
+          y - 0.049 * k * k,
+          z - 0.97 * sin(1.21 * k),
+          w,
+        ]),
+        0.48,
+      )
+    }
+  }
+  // A pair of crushed satin loops over the elastic.
+  head.fabric = [0.49, 0, 0.68]
+  for (const s of sides) {
+    head.grid(
+      8,
+      12,
+      (j, i, a) => {
+        const t = j / 7
+        const span = 0.73 + 1.92 * sin(PI * t * 0.91)
+        return head.vertex(
+          i === 2 ? 0xffab63 : 0xc93f25,
+          s * (0.52 + 5.56 * t + 0.43 * t * cos(a)),
+          10.94 + (1.25 + 0.73 * s) * t + span * cos(a),
+          -12.61 + 0.78 * t * t + 0.71 * span * sin(a) + 0.23 * cos(3 * a),
+          0.66 + 0.34 * sin(PI * t) + 0.22 * cos(3 * a + 0.5),
+        )
+      },
+      true,
+      true,
+    )
+    head.stroke(
+      0xac301e,
+      [
+        [s * 0.61, 10.77, -12.71],
+        [s * 2.61, 8.53, -13.97],
+        [s * 3.4, 5.25 + s, -14.35, 0.58],
+      ],
+      1.24,
+      [0, 0, 1],
+      0.28,
+    )
+  }
+  head.oval(0xef6231, 0, 11.08, -12.94, 1.79, 2.1, 1.45, -0.25, 10)
+  head.fabric = null
+  return (body, t, jump, laugh) => {
+    const u = t % 38.4
+    // The tips follow the startle late, overshoot once, then pick up
+    // the small repeated movement of her shoulders during the laugh.
+    const after = windowed(u, 6.28, 6.57, 6.72, 7.35)
+    const swing = windowed(u, 6.54, 6.88, 6.96, 7.52)
+    tail.rotation.set(
+      -0.88 * head.rotation.x -
+        0.71 * body.rotation.x +
+        0.08 * jump -
+        0.23 * after +
+        0.22 * swing +
+        0.067 * laugh * sin(t * 13 - 0.87),
+      -0.33 * head.rotation.y,
+      0.07 * sin(1.21 * t - 0.45) -
+        0.13 * head.rotation.y +
+        0.23 * after -
+        0.16 * swing +
+        0.04 * laugh * sin(t * 13 - 1.49),
+    )
+  }
+}
+
+function kernel(m, x, y, z, size, seed) {
+  // Scalloped lobes and a little toasted split on the underside.
+  m.grid(6, 9, (j, i, a) => {
+    const b = (j / 5 - 0.5) * PI
+    const lobe = sin(3 * a + seed + b * 1.2)
+    const r = size * cos(b) * (1 + 0.27 * lobe + 0.13 * sin(5 * a + 2 * b))
+    const hull = (j === 2 && i === seed % 9) || (j === 4 && lobe < -0.85)
+    return m.vertex(
+      hull ? 0xaa5420 : seed % 5 === 0 ? 0xffcf7e : ivory,
+      x + r * sin(a),
+      y + size * (sin(b) * 0.89 + lobe * 0.22 * cos(b)),
+      z + r * cos(a),
+      0.82 + 0.35 * sin(b) + 0.14 * lobe,
+    )
+  })
+}
+
+export function popcorn(tub, corn) {
+  const red = 0xbd201d
+  const rim = [
+    [0, 5.12, 0.64],
+    [0.52, 5.22, 1],
+    [0.72, 5.16, 0.7],
+    [13.64, 8.14, 1],
+    [13.85, 8.29, 0.81],
+    [14.02, 8.53, 1],
+    [14.43, 8.5, 1.1],
+    [14.62, 8.19, 1],
+    [14.32, 7.94, 0.8],
+    [12.6, 7.58, 0.64],
+    [11.2, 7.23, 0.31],
+  ]
+  tub.fabric = [0.78, 0, 0.58]
+  tub.grid(
+    rim.length,
+    48,
+    (j, i, a) => {
+      const [y, r, shade] = rim[j]
+      const stripe = j > 0 && j < 5 && i % 6 < 3
+      const radius = r + (j < 5 ? 0.089 * cos(8 * a) : 0)
+      return tub.vertex(stripe ? red : ivory, radius * sin(a), y + 0.12 * sin(3 * a), radius * cos(a), shade)
+    },
+    true,
+    true,
+  )
+  tub.loft(
+    gold,
+    [
+      [1.32, 5.47, 5.47],
+      [1.69, 5.54, 5.54],
+    ],
+    24,
+  )
+  tub.fabric = [0.94, 0, 0.43]
+  for (let i = 0; i < 31; i++) {
+    const a = i * 2.39996
+    const r = 6.53 * Math.sqrt(i / 30)
+    kernel(
+      tub,
+      r * sin(a),
+      15.53 - 0.051 * r * r + 0.46 * sin(i * 3.78),
+      r * cos(a),
+      1.56 + 0.26 * cos(7 * i),
+      i,
+    )
+  }
+  kernel(corn, 0, 0, 0, 1.04, 2)
+}
+
+// The string runs through the top of the bow. Bend both strands in the
+// same coordinates as the pinching hand, so the eye never leaves the key.
+export function boothKey(root, part, body) {
+  const rest = part(root, 'Cinema armrest', 26, 40, -2)
+  const walnut = 0x58212a,
+    patina = 0xc48541
+  box(rest, 0x391b25, 0, -18.1, -4, 5, 35, 8)
+  box(rest, 0x3e1820, 0, -0.1, 0, 8, 3.1, 29)
+  box(rest, patina, 0, 1.36, 0, 8.2, 0.42, 29.15)
+  rest.loft(
+    walnut,
+    [
+      [1.56, 4.35, 15],
+      [2.82, 4.29, 14.91],
+      [3.35, 3.86, 14.41],
+      [3.47, 2.4, 13.04],
+    ],
+    28,
+  )
+  for (const s of sides) {
+    rest.stroke(
+      0xb86740,
+      [
+        [-3.8 * s, 2.84, -6],
+        [-4.27 * s, 2.84, 0],
+        [-3.8 * s, 2.84, 6],
+      ],
+      0.14,
+    )
+    rest.oval(gold, 0, 1.34, 14.64 * s, 0.66, 0.56, 0.28)
+  }
+  const key = part(root, 'Booth key')
+  key.fabric = [0.26, 0.4, 0.12]
+  hoop(key, patina, 0, -2.34, 0, 2.38, 0.67, 2.16)
+  hoop(key, gold, 0, -2.34, 0.23, 2.36, 0.43, 2.16)
+  key.stroke(
+    gold,
+    [
+      [0, -4.21, 0],
+      [0, -8, 0],
+      [0, -12, 0],
+    ],
+    0.61,
+  )
+  for (const y of [-4.96, -5.75, -9.28]) key.oval(gold, 0, y, 0, 1.01, 0.43, 0.83)
+  box(key, patina, 0.91, -10.81, 0, 1.95, 2.46, 0.79)
+  for (const y of [-10, -11.73]) box(key, gold, 1.65, y, 0, 2.36, 0.67, 1.14)
+  key.fabric = null
+  const cord = part(root, 'Booth key cord')
+  const steps = 40
+  cord.grid(steps + 1, 5, (j, i, a) => cord.vertex(i === 0 ? 0xffdda0 : 0xa45825, 0.32 * cos(a), j, 0.32 * sin(a)))
+  cord.frustumCulled = false
+  const guide = Array.from({ length: 9 }, () => new T.Vector3())
+  const path = new T.CatmullRomCurve3(guide)
+  const points = Array.from({ length: steps + 1 }, () => new T.Vector3())
+  const dir = new T.Vector3(),
+    right = new T.Vector3(),
+    up = new T.Vector3()
+  function lay() {
+    const { position, normal } = cord.geometry.attributes
+    for (let j = 0; j <= steps; j++) path.getPoint(j / steps, points[j])
+    right.set(1, 0, 0)
+    for (let j = 0; j <= steps; j++) {
+      dir.subVectors(points[Math.min(steps, j + 1)], points[Math.max(0, j - 1)]).normalize()
+      if (Math.abs(dir.dot(right)) > 0.985) right.set(0, 1, 0)
+      up.crossVectors(dir, right).normalize()
+      right.crossVectors(up, dir)
+      for (let i = 0; i < 5; i++) {
+        const k = j * 5 + i,
+          a = (i * PI * 2) / 5,
+          x = cos(a),
+          y = sin(a),
+          p = points[j]
+        const u = x * right.x + y * up.x,
+          v = x * right.y + y * up.y,
+          w = x * right.z + y * up.z
+        position.setXYZ(k, p.x + 0.32 * u, p.y + 0.32 * v, p.z + 0.32 * w)
+        normal.setXYZ(k, u, v, w)
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true
+  }
+  const wrist = new T.Quaternion(),
+    pad = new T.Vector3(-2.25, -4.54, 1.65)
+  const resting = { grasp: 0, palm: [0, 0, 0], wrist }
+  let settled = false
+  return (t, u) => {
+    if (settled && u === 5) return resting
+    settled = u === 5
+    const lift = windowed(u, 0.77, 1.68, 2.88, 3.44)
+    const free = ease(u, 0.76, 1.4)
+    const laid = ease(u, 3.33, 3.66)
+    const grasp = windowed(u, 0.02, 0.71, 3.74, 4.46)
+    const pin = keys(u, [
+      [0, 0, 68, -8],
+      [0.76, 0, 68, -8],
+      [1.21, 0, 87, -10],
+      [1.59, 4, 96, 1],
+      [1.96, 22, 91, 3],
+      [2.26, 33, 82, -10],
+      [2.49, 34, 80, -14],
+      [2.84, 33, 80, -12],
+      [3.19, 30, 66, -6],
+      [3.65, 26, 45.8, 9],
+    ])
+    const at = keys(u, [
+      [0, 0, 55, 13.4],
+      [0.76, 0, 55, 13.4],
+      [1.23, 1, 65, 16],
+      [1.61, 6, 73, 18],
+      [2.03, 23, 69, 8],
+      [2.32, 33, 63, -5],
+      [2.61, 37, 61, -16],
+      [2.92, 33, 59, -12],
+      [3.12, 28, 57, -6],
+      [3.33, 26, 56.2, -1.8],
+    ])
+    const ride = new T.Vector3(...grip(body, 0, 23, 13.6))
+    key.position.copy(ride).lerp(new T.Vector3(...at), free)
+    key.rotation.set(
+      PI * 0.5 * laid,
+      0.38 * lift + 0.08 * (1 - laid),
+      0.21 * lift * sin((u - 1.76) * 7.4) + 0.035 * (1 - free) * sin(t * 2.5),
+    )
+    if (u >= 3.33) key.position.y = 44.2 + 12 * cos(PI * 0.5 * laid)
+    const nape = new T.Vector3(...grip(body, 0, 36, -8))
+    const hand = nape.lerp(new T.Vector3(...pin), free)
+    guide[0].copy(key.position)
+    guide[4].copy(hand)
+    guide[8].copy(key.position)
+    const rise = windowed(u, 0.76, 1.23, 1.52, 1.88)
+    for (const s of sides) {
+      const start = s > 0 ? 0 : 8
+      for (let j = 1; j <= 3; j++) {
+        const f = j / 4
+        const [dx, dy, dz] = [
+          [6.2, 29, 10.9],
+          [9.1, 34, 4.3],
+          [7, 36, -4.7],
+        ][j - 1]
+        const point = guide[start + j * s].set(...grip(body, s * dx, dy, dz))
+        const hanging = new T.Vector3().lerpVectors(key.position, hand, f)
+        const arc = sin(f * PI)
+        hanging.x += s * arc * (0.86 + 12.7 * rise)
+        hanging.z += arc * (rise * 3.7 + 1.8 * sin(5 * u) * lift)
+        hanging.y += rise * 5 * arc
+        point
+          .lerp(hanging, free)
+          .lerp(new T.Vector3(26 + 2.45 * arc * s, 43.94, lerp(-1.8, 9, f) + 1.4 * arc), laid)
+      }
+    }
+    lay()
+    const high = windowed(u, 0.33, 1.23, 2.9, 3.61)
+    wrist.setFromEuler(new T.Euler(-1.17 - 1.79 * high, -0.52 * high, 0.31 - 0.56 * high, 'YXZ'))
+    const palm = hand.clone().sub(pad.clone().applyQuaternion(wrist))
+    return { grasp, palm: palm.toArray(), wrist }
+  }
+}

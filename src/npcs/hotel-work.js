@@ -1,0 +1,530 @@
+import { box, ink, ivory, gold, sides, sin, cos, PI } from './workshop.js'
+
+const brass = [0.32, 0.57, 0.21],
+  leather = [0.49, 0.05, 0.61],
+  copper = 0xb87439,
+  highlight = 0xffdc90
+// Roll the velvet crown under its raised welt. The gilt cords are sewn
+// onto the band, so they follow the tilt of the cap.
+export function pillbox(head) {
+  const tilt = (v) => {
+    v[1] -= 0.19 * v[0] + 0.098 * v[2]
+    v[0] += 0.62
+  }
+  head.fabric = [0.82, 0.02, 0.95]
+  head.loft(
+    0x842836,
+    [
+      [10.95, 7.7, 8.1, -0.3, 0.42],
+      [11.6, 8.5, 9, -0.35, 0.74],
+      [15.35, 8.84, 9.52, -0.55, 1.07],
+      [16.8, 8.5, 9.21, -0.6],
+      [17.38, 7.62, 8.53, -0.64],
+      [17.38, 6.8, 7.61, -0.64, 0.74],
+      [17.1, 4, 4, -0.63, 0.78],
+    ],
+    28,
+    tilt,
+  )
+  head.loft(
+    0x3a1a29,
+    [
+      [11.6, 8.61, 9.1, -0.35],
+      [13.4, 8.83, 9.43, -0.42],
+    ],
+    28,
+    tilt,
+  )
+  head.fabric = brass
+  for (const [y, r, d] of [
+    [11.75, 8.78, 9.34],
+    [13.2, 8.92, 9.51],
+    [16.55, 8.76, 9.45],
+  ]) {
+    head.loft(
+      y > 15 ? copper : gold,
+      [
+        [y, r, d, -0.4, 0.62],
+        [y + 0.21, r + 0.08, d + 0.08, -0.4, 1.15],
+        [y + 0.36, r, d, -0.4],
+      ],
+      28,
+      tilt,
+    )
+  }
+  for (const s of sides) {
+    head.stroke(
+      gold,
+      [
+        [s * 0.18, 11.6, 9.46],
+        [s * 1.39, 12.24 - s * 0.27, 9.55, 1.12],
+        [s * 2.66, 12.59 - s * 0.5, 9.12, 0.34],
+      ],
+      0.51,
+    )
+    head.oval(copper, s * 0.91, 10.96 - s * 0.19, 9.41, 0.56, 1, 0.31, -s * 0.75, 8)
+  }
+  head.oval(highlight, 0, 11.47, 9.62, 0.49, 1.61, 0.45, 0, 8)
+  head.fabric = null
+}
+
+// Small rings have a regular cross section. Sample directly so each
+// link doesn't need a spline with dozens of segments and two end caps.
+function ring(m, color, x, y, z, rx, gauge, ry = rx) {
+  const steps = rx > 2 ? 18 : 12
+  m.grid(steps + 1, 5, (j, i, a) => {
+    const t = (2 * PI * j) / steps
+    const rim = gauge * cos(a)
+    return m.vertex(color, x + (rx + rim) * cos(t), y + (ry + rim) * sin(t), z + gauge * sin(a))
+  })
+}
+
+export function roomKeys(part, keys) {
+  keys.fabric = brass
+  ring(keys, gold, 0, -3, 0, 3.35, 0.49)
+  const teeth = sides.concat(0).map((i) => {
+    const key = part(keys, 'Brass key', 2.45 * i, -3 - Math.sqrt(3.35 ** 2 - (2.45 * i) ** 2), -0.34)
+    key.fabric = brass
+    ring(key, gold, 0, -0.93, 0, 1.21, 0.39, 1.58)
+    const end = -10.2 + 0.92 * i
+    key.loft(
+      i === 0 ? 0xceb995 : gold,
+      [
+        [end, 0.62, 0.62],
+        [end + 0.48, 0.55, 0.55],
+        [end + 0.6, 0.4, 0.4],
+        [-4.4, 0.47, 0.47],
+        [-4, 0.77, 0.77],
+        [-3.4, 0.77, 0.77],
+        [-3.21, 0.47, 0.47],
+        [-2.32, 0.46, 0.46],
+      ],
+      8,
+    )
+    for (const [j, width] of [1.74, 1.21 + 0.33 * i, 1.49].entries())
+      box(key, j === 1 ? copper : gold, 0.83, end + 0.71 + j * 0.84, 0, width, 0.58, 0.76)
+    return key
+  })
+  const tag = part(keys, 'Enamel fob', 1.1, -6.05, 0.69)
+  tag.fabric = brass
+  ring(tag, highlight, 0, -0.5, 0, 0.88, 0.31, 1.32)
+  tag.loft(
+    copper,
+    [
+      [-10.9, 1.11, 0.53],
+      [-10.15, 2.77, 0.78],
+      [-4.21, 3.29, 0.8],
+      [-1.26, 1.19, 0.53],
+    ],
+    10,
+  )
+  tag.fabric = leather
+  tag.loft(
+    0x9c2030,
+    [
+      [-10.39, 1.12, 0.65],
+      [-9.88, 2.53, 0.92],
+      [-4.32, 3.06, 0.99],
+      [-1.71, 1.13, 0.63],
+    ],
+    10,
+  )
+  tag.fabric = brass
+  for (const s of sides) tag.oval(gold, s * 0.9, -5.43, 0.94, 0.56, 1.47, 0.27, -s * 0.74, 7)
+  box(tag, ivory, 0, -8.14, 0.94, 2.68, 0.63, 0.21)
+  return (t, sweep, turn, fetch, show) => {
+    const wind = 0.23 * sweep + 0.085 * turn
+    for (let j = 0; j < 3; j++) {
+      const i = [-1, 1, 0][j]
+      const lag = sin(5.4 * t - 0.58 - 0.38 * j)
+      teeth[j].rotation.set(
+        -wind + 0.095 * lag * fetch - 0.11 * j,
+        0.8 * i + 0.22 * turn,
+        i * (0.17 + 0.19 * show) - 0.23 * lag * fetch + 0.1 * sweep,
+      )
+    }
+    tag.rotation.set(
+      -wind - 0.2 + 0.17 * sin(t * 5.4 - 1.4) * fetch,
+      0.14 + 0.18 * sin(3 * t),
+      0.09 + 0.22 * show - 0.21 * fetch * sin(t * 5.4 - 1.23),
+    )
+  }
+}
+
+export function serviceBell(m, button) {
+  m.fabric = leather
+  m.loft(
+    0x432124,
+    [
+      [-1.73, 7.63, 7.63],
+      [-1.19, 7.75, 7.75],
+      [-0.46, 7.59, 7.59],
+      [0.05, 6.55, 6.55],
+    ],
+    26,
+  )
+  m.fabric = brass
+  m.loft(
+    gold,
+    [
+      [-1.21, 7.84, 7.84],
+      [-0.94, 7.9, 7.9],
+    ],
+    26,
+  )
+  // Alternating cool and warm reflections of the dark wall and desk lamp.
+  m.loft(
+    0xd19548,
+    [
+      [0.04, 6.21, 6.21, 0, 0.38],
+      [0.55, 6.57, 6.57, 0, 0.54],
+      [0.98, 6.46, 6.46, 0, 0.98],
+      [1.21, 6.07, 6.07, 0, 0.42],
+      [2.5, 5.98, 5.98, 0, 0.78],
+      [3.68, 5.23, 5.23],
+      [4.5, 4.02, 4.02, 0, 1.42],
+      [4.99, 2.61, 2.61],
+      [5.18, 1.4, 1.4, 0, 0.68],
+    ],
+    32,
+    (v, a) => {
+      const x = sin(a)
+      v[3] *=
+        0.37 +
+        0.44 * (1 + x) +
+        1.24 * Math.exp(-((x + 0.38) ** 2) * 44) +
+        0.7 * Math.exp(-((x - 0.74) ** 2) * 85)
+    },
+  )
+  m.loft(
+    ink,
+    [
+      [5.12, 1.65, 1.65],
+      [5.48, 1.56, 1.56],
+    ],
+    16,
+  )
+  button.fabric = brass
+  button.loft(
+    copper,
+    [
+      [3.8, 0.86, 0.86],
+      [6.2, 0.86, 0.86],
+      [6.46, 1.97, 1.97],
+      [6.83, 2.26, 2.26],
+    ],
+    14,
+  )
+  button.oval(ivory, 0, 7, 0, 2.2, 0.69, 2.2, 0, 16)
+}
+
+export function register(book) {
+  book.fabric = leather
+  box(book, 0x591d22, 0, 0, 0, 25, 1.6, 16.6)
+  const height = (x) => 0.96 + 0.99 * sin(Math.abs(x) * 0.254)
+  const page = (x, z, lift = 0) => [x, height(x) + lift, z, 0.73 + 0.24 * sin(Math.abs(x) * 0.23)]
+  for (const s of sides) {
+    box(book, 0xc9a979, 5.97 * s, 0.85, 0, 11.32, 0.61, 15.43)
+    book.panel(
+      ivory,
+      [-7.72, 7.72].map((z) => Array.from({ length: 13 }, (_, i) => page(i * s, z))),
+    )
+    const line = (color, x1, x2, z, w) =>
+      book.panel(
+        color,
+        [z, z + w].map((y) =>
+          Array.from({ length: 7 }, (_, i) => page(s * (x1 + ((x2 - x1) * i) / 6), y, 0.067)),
+        ),
+      )
+    for (let j = 0; j < 6; j++) {
+      const z = j * 2.23 - 6.21
+      line(0x9b6852, 1, 11, z + 0.72, 0.08)
+      line(0x432e32, 1.67, 5.9 + 2 * sin(j * 8 + s), z, 0.22)
+      line(0x432e32, 8.32, 9.8 + 0.32 * sin(j), z, 0.23)
+    }
+    book.panel(
+      0xa45742,
+      [-7, 7].map((z) => [page(7.73 * s, z, 0.085), page(7.85 * s, z, 0.085)]),
+    )
+  }
+  book.stroke(
+    0x8f1836,
+    [
+      [0.5, 1.18, -7],
+      [0.69, 1.38, 2],
+      [0.79, 1.35, 7],
+      [1.01, 0.72, 10.6],
+    ],
+    0.49,
+    [0, 1, 0],
+    0.21,
+  )
+  return height
+}
+
+// One continuous cross section from the rounded fold around the two
+// overlapping hems. The woven border follows the cloth around both ends.
+export function bathSheet(m, layer) {
+  const cloth = [0xe4cdab, 0x9abbb2, 0xf4e2bd, 0xffefd1][layer]
+  const stripe = layer === 1 ? 0x415d65 : 0x9f372c
+  m.fabric = [0.89, 0, 0.93]
+  const seam = [
+    [-6.6, -2, 0.62],
+    [0, -2.18, 0.63],
+    [6.2, -2, 0.65],
+    [7.98, -1.84, 0.72],
+    [8.63, -1.27, 0.87],
+    [8.69, -0.72, 0.83],
+    [8.25, -0.24, 0.54],
+    [6.66, -0.12, 0.35],
+    [5.42, -0.09, 0.21],
+    [6.88, 0.17, 0.23],
+    [7.94, 0.34, 0.52],
+    [8.25, 0.83, 0.86],
+    [8.12, 1.48, 1.06],
+    [7.22, 1.96, 1.04],
+    [4, 2.04, 1],
+    [-1, 2.18, 0.95],
+    [-5.8, 2.15, 1],
+    [-7.5, 1.92, 0.92],
+    [-8.49, 1.19, 0.86],
+    [-8.82, 0.11, 0.88],
+    [-8.48, -1.12, 0.76],
+    [-7.77, -1.84, 0.62],
+  ]
+  // Keep the full border at the top, thinning the hidden folds underneath.
+  const half =
+    layer === 3
+      ? [0, 2.6, 5.4, 7.8, 7.96, 8.17, 8.3, 8.72, 8.89, 9.65, 9.82, 10.83, 11.86, 12.66, 13.1]
+      : [0, 3.6, 6.8, 8.44, 8.89, 9.65, 10, 11.86, 12.66, 13.1]
+  const width = half
+    .slice(1)
+    .reverse()
+    .concat(half.map((x) => -x))
+  m.grid(
+    width.length,
+    seam.length,
+    (j, i) => {
+      const x = width[j],
+        u = Math.abs(x),
+        k = Math.max(0, (u - 11.86) / 1.24)
+      const [z, y, shade] = seam[i]
+      const dye = u >= 8.89 && u <= 9.65 ? stripe : u >= 7.96 && u <= 8.17 ? 0xb47350 : cloth
+      const lip = Math.max(0, z - 5.4) / 3.4
+      const wave = 0.192 * sin(x * 0.43 + z * 0.21 + layer * 1.19) + 0.117 * sin(x * 0.92 + z * 0.57)
+      const roll = 1 - 0.57 * k * k
+      return m.vertex(
+        dye,
+        x + 0.16 * sin(z * 0.48 + layer) + 0.18 * k * sin(z * 0.8),
+        1.44 + y * roll + wave * (0.54 + lip) + 0.32 * (u / 13) ** 2 - 0.37 * k,
+        z * (1 - 0.082 * k * k) + 0.22 * sin(x * 0.57 + layer) + lip * 0.17 * cos(x * 1.51),
+        shade * (1 + 0.23 * wave - 0.12 * k),
+      )
+    },
+    true,
+    true,
+  )
+  // Piping on the exposed folded ends, tucked under the selvedge.
+  for (const side of sides) {
+    m.grid(8, 5, (j, i, a) => {
+      const z = j * 1.92 - 6.62
+      const r = 0.16 + 0.083 * sin((j * PI) / 7)
+      return m.vertex(
+        layer === 1 ? 0x517477 : 0xc7aa86,
+        side * 13.11 + 0.16 * sin(z * 0.48 + layer) + 0.18 * sin(z * 0.8) + r * sin(a),
+        1.41 + 0.13 * sin(z * 0.63 + side) + r * cos(a),
+        z,
+      )
+    })
+  }
+}
+
+export function settleLinen(stack, t, leadTurn, lag, tug, count, bob) {
+  for (const [i, sheet] of stack.children.entries()) {
+    // The bottom one stays on the palms. Each extra layer gives a little
+    // further as she leans, and settles a little later after a footfall.
+    const sway = i * (0.24 * leadTurn + 0.091 * lag - 0.26 * tug)
+    const lift = 0.033 * count * sin(7 * t - i * 0.29)
+    sheet.position.set(
+      0.46 * sin(4.9 * i) + sway,
+      i * (4.14 - 0.091 * tug + 0.033 * bob),
+      0.41 * sin(i * 4.1) - i * 0.18 * lag,
+    )
+    sheet.rotation.set(
+      i * (0.009 * lag + 0.005 * bob),
+      0.082 * sin(i * 7) + i * 0.016 * leadTurn,
+      i * 0.006 * lag + lift * i * 0.32,
+    )
+    sheet.scale.y = 1 - 0.022 * tug + 0.008 * bob
+  }
+}
+
+export function kerchief(head) {
+  // Retain the curved crown under the printed dots in millinery.
+  head.fabric = [0.66, 0, 0.83]
+  head.oval(0xb9432f, 0, 12, -2, 9, 6.14, 9.4, 0, 28)
+  const border = (v, a) => {
+    v[1] += 2.25 * cos(a) + 0.63 * sin(a) + 0.24 * cos(5 * a)
+    v[3] *= 0.86 + 0.14 * cos(5 * a + v[1] * 0.17)
+  }
+  head.loft(
+    0xc1382d,
+    [
+      [9.3, 8.5, 8.94, -1.71, 0.48],
+      [10.06, 9.31, 9.5, -1.7, 0.86],
+      [10.9, 9.56, 9.67, -1.7],
+      [11.31, 9.18, 9.43, -1.7, 0.65],
+      [11.73, 9.43, 9.53, -1.71],
+      [13.2, 9.37, 9.4, -1.72, 1.23],
+      [13.55, 8.61, 8.93, -1.74, 0.9],
+    ],
+    36,
+    border,
+  )
+  head.loft(
+    0xffb17c,
+    [
+      [10.34, 9.48, 9.63, -1.7],
+      [10.6, 9.61, 9.75, -1.7],
+    ],
+    36,
+    border,
+  )
+  // Cloth doubles back at the two loops and pinches at the knot.
+  for (const s of sides) {
+    const span = s < 0 ? 6.38 : 5.85
+    head.grid(
+      8,
+      12,
+      (j, i, a) => {
+        const t = j / 7,
+          w = 0.66 + 1.94 * sin(PI * t * 0.96)
+        const x = s * (0.62 + span * t + cos(a) * t * 0.35)
+        const y = 16 + (s === 1 ? 2.1 : 0.34) * t + w * cos(a) + 1.14 * sin(t * PI)
+        const z = 6.83 + 0.93 * sin(t * PI) - 0.68 * t * t + 0.69 * w * sin(a) + 0.18 * sin(3 * a)
+        return head.vertex(
+          i === 2 ? 0xffbd89 : 0xdf5033,
+          x,
+          y,
+          z,
+          0.56 + 0.35 * sin(PI * t) + 0.23 * cos(3 * a + 0.57),
+        )
+      },
+      true,
+      true,
+    )
+    head.stroke(
+      0x893225,
+      [
+        [s * 1.4, 16.1, 7.8, 0.57],
+        [s * 3.6, 17.78 + 0.42 * s, 9.17],
+        [s * 6.1, 17.62 + s, 7.54, 0.32],
+      ],
+      0.27,
+    )
+  }
+  head.oval(0xf06747, 0, 16.44, 7.82, 1.71, 2.19, 1.43, -0.21)
+  head.fabric = null
+}
+
+// Cotton straps follow the two sides of the overalls. Raise one strap
+// at the crossing so the stitch line passes over its counterpart.
+export function laundryBib(body) {
+  const linen = 0xecdcb8, binding = 0x9f4838
+  const surface = (x, y, offset) => [x, y, body.chest(x, y) + offset]
+  const panel = (color, levels, z) => body.panel(color, levels.map(([y, width]) =>
+    Array.from({ length: 15 }, (_, i) => {
+      const u = (i - 7) / 7
+      return surface(width * u, y, z + .15 * cos(11 * u))
+    })))
+  panel(linen, [[24, 6.9], [22, 6.3], [19, 6.5], [15, 7.2], [11, 8], [10, 8.1]], .84)
+  panel(binding, [[22.7, 6.5], [22.1, 6.32]], 1.05)
+  panel(0xbd7450, [[21.6, 6.25], [21.37, 6.25]], 1.05)
+  for (const s of sides) {
+    const h = s === 1 ? .32 : 0
+    const path = [
+      surface(-s * 5.6, 23, 1.02), [-s * 6.3, 27, 8.6],
+      [-s * 6.8, 30.3, 7.3], [-s * 7.1, 32.9, 3.9],
+      [-s * 7.1, 34, -.9], [-s * 6.4, 32.36, -5.65],
+      [-s * 5.4, 29.1, -8.1], [-s * 3.8, 25.6, -8.91],
+      [-s * 1.63, 22, -9.08 - h], [s * .4, 19.9, -9.27 - h],
+      [s * 3.76, 16.2, -8.61], [s * 6.81, 13.1, -6.93],
+      [s * 8.47, 10, -5.3],
+    ]
+    body.stroke(linen, path, 1.33, [0, 0, 1], .23)
+    const trim = path.slice(6).map(([x, y, z]) => [x + .7 * s, y, z - .27])
+    body.stroke(0x934736, trim, .157)
+    const [x, y, z] = path[0]
+    body.oval(0x744232, x, y, z + .28, .74, .74, .17)
+    body.oval(gold, x, y, z + .47, .53, .53, .2)
+  }
+  // A bound reinforcement patch over the join at the shoulder blades.
+  body.panel(0xaa4735, [
+    [[-1.95, 20.18, -9.72], [-.12, 22.14, -9.81], [1.86, 20.18, -9.7]],
+    [[-1.95, 20.15, -9.72], [-.12, 18.21, -9.88], [1.86, 20.15, -9.7]],
+  ])
+  body.oval(0xe8c487, -.11, 20.15, -9.94, .63, .63, .16)
+}
+
+export function apronDetails(body, part) {
+  // Follow the apron cut from rounds.js, including its raised hem.
+  const at = (u, y, offset) => {
+    const x = u * (8 + (3 * (11 - y)) / 27)
+    const t = Math.max(0, -y / 16)
+    return [x, y, body.chest(x, y) + 1.04 + t * t * (3 - 2 * t) * 2.18 + offset]
+  }
+  const band = (color, y, width, from, to, z) =>
+    body.panel(
+      color,
+      [y, y + width].map((h) =>
+        Array.from({ length: 15 }, (_, j) => at(from + ((to - from) * j) / 14, h, z)),
+      ),
+    )
+  band(0xa33f2f, -14.31, 0.66, -0.98, 0.98, 0.14)
+  band(0xbd7753, -12.91, 0.26, -0.98, 0.98, 0.14)
+  band(0xd6bfa0, -9.1, 12.6, -0.84, -0.06, 0.1)
+  band(0xf8e4c0, -8.81, 11.59, -0.81, -0.09, 0.27)
+  band(0xa33f2f, 2.43, 0.62, -0.82, -0.08, 0.37)
+  const ends = []
+  for (const s of sides) {
+    body.stroke(
+      ivory,
+      [
+        [0, 9.8, -8.35],
+        [s * 3.67, 11.62, -9.28],
+        [s * 5.34, 10.14, -9.63],
+        [s * 3.21, 9.19, -9.8],
+        [s * 0.2, 9.63, -9.38],
+      ],
+      1.04,
+      [0, 0, 1],
+      0.44,
+    )
+    const tail = part(body, 'Apron tie', 0, 9.42, -9.2)
+    ends.push(tail)
+    tail.stroke(
+      ivory,
+      [
+        [0, 0, 0],
+        [s * 2.6, -3.05, -0.61],
+        [s * 3.7, -7.36 + 1.16 * s, -1.65],
+        [s * 3.1, -11.79 + 2 * s, -2.45],
+      ],
+      1.15,
+      [0, 0, 1],
+      0.24,
+    )
+  }
+  body.oval(ivory, 0, 9.53, -9.66, 1.56, 1.44, 0.94)
+  return (lag, sweep, turn, lean, tug) => {
+    for (const [i, end] of ends.entries()) {
+      const weight = i === 0 ? 1 : 0.71
+      const sway = (i === 0 ? lag : sweep) * 0.18 - 0.35 * turn
+      end.rotation.set(
+        0.026 + 0.11 * Math.abs(sway) + 0.069 * lean + 0.04 * tug,
+        weight * 0.18 * turn,
+        weight * sway,
+      )
+    }
+  }
+}

@@ -1,0 +1,202 @@
+import * as T from 'three'
+import { sin, cos, world } from './navigation.js'
+
+// Lower edge of the gilt glass rises towards the left. The wall passes
+// through (300,194) on the floor, behind the grey bust.
+export function mirrorPlane() {
+  const normal = new T.Vector3(-0.303, 0, sin).normalize()
+  const hinge = new T.Vector3(...world({ x: 300, y: 194, h: 0 }))
+  return new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge)
+}
+
+const gilt = `vec2 p=vec2(296.,191.)+vec2(50.,-126.)*pane;
+   float x=p.x-298.;
+   float h=p.y-.303*x;
+   // The gilded corners, window frame, and the leaves in front of it.
+   float border=min(min(x,46.-x),min(h-74.,173.-h));
+   if(border<0.)discard;
+   vec3 paint=texture2D(plate,vec2(p.x/800.,1.-p.y/400.)).rgb;
+   float leaves=smoothstep(.002,.025,paint.g-paint.r)*smoothstep(154.,166.,p.y);
+   float trim=smoothstep(168.,173.,h)*(1.-smoothstep(11.,20.,min(x,46.-x)));
+   // Keep the scratches on the original silver. Sample the actual coat
+   // through the opposite side of the mirror camera's horizontal axis.
+   vec2 uv=vec2(1.-pane.x,pane.y);
+   uv.x+=.0022*sin(2.6*p.y+2.8*sin(p.x*.56));
+   vec4 echo=textureLod(silver,uv,.28);
+   vec3 image=sRGBTransferOETF(vec4(echo.rgb/max(.02,echo.a),1.)).rgb;
+   vec3 tarnish=sRGBTransferOETF(vec4(paint,1.)).rgb;
+   float wash=smoothstep(.41,.77,tarnish.g);
+   float paneMask=smoothstep(0.,1.4,border)*(1.-.84*wash)*(1.-leaves)*(1.-trim);
+   vec2 local=(p-sole)/vec2(9.1,2.8);
+   float shade=.58*exp(-dot(local,local));
+   float alpha=.68*echo.a;
+   vec3 coat=image*vec3(.76,.78,.86)+.12*tarnish;
+   float ink=alpha+shade*(1.-alpha);
+   gl_FragColor=vec4(mix(vec3(.065,.031,.042),coat,alpha/max(.001,ink)),ink*paneMask);`
+const silveredTiles = `vec2 p=vec2(509.,254.)+vec2(124.,-68.)*pane;
+   // Four pieces of glass on a common wall. Last one is cut off by
+   // the changing cubicle. Leave the red notice on the second pane.
+   float bay=floor((p.x-504.)/33.4);
+   float left=512.6+bay*33.36;
+   float x=p.x-left;
+   float y=p.y-(190.45+bay*12.04)-x*.36;
+   float bevel=length(max(abs(vec2(x-8.09,y-11.55))-vec2(6.68,10.08),vec2(0.)));
+   float edge=1.48-bevel;
+   if(bay<0.||bay>3.||edge<=0.|| (bay>2.5 && p.y>236.-.44*(p.x-612.)))discard;
+   vec3 tile=texture2D(plate,vec2(p.x/800.,1.-p.y/400.)).rgb;
+   vec3 silvering=sRGBTransferOETF(vec4(tile,1.)).rgb;
+   float mark=smoothstep(.0,.064,silvering.r-silvering.g);
+   float spots=smoothstep(.018,.26,silvering.g-silvering.r);
+   vec2 uv=vec2(1.-pane.x,pane.y);
+   uv.x+=.00065*sin(3.12*p.y+1.63*sin(p.x*2.14));
+   vec4 echo=textureLod(silver,uv,.23);
+   vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.03,echo.a),1.)).rgb;
+   float visibility=.79*smoothstep(0.,.84,edge)*(1.-mark)*(.64+.36*spots);
+   gl_FragColor=vec4(coat*vec3(.77,.82,.85)+.17*silvering,visibility*echo.a);`
+
+// The mirrors over the sinks lean forward slightly. All four panes
+// use one camera. Their frames and the partition stay on the print.
+export function basinPlane() {
+  const normal = new T.Vector3(-0.363, 0.089, sin).normalize()
+  const hinge = new T.Vector3(...world({ x: 514, y: 255.1, h: 0 }))
+  return new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge)
+}
+
+export function basinGlass(scene, renderer, map) {
+  return reflectedGlass(scene, renderer, map, {
+    wall: basinPlane(),
+    center: { x: 571, y: 220, h: 0 },
+    width: 124,
+    height: 68,
+    pixels: [372, 204],
+    rise: 8.2,
+    name: 'Mirrors above the basins',
+    fragment: silveredTiles,
+  })
+}
+
+export function galleryGlass(scene, renderer, map) {
+  return reflectedGlass(scene, renderer, map, {
+    wall: mirrorPlane(),
+    center: { x: 321, y: 128, h: 0 },
+    width: 50,
+    height: 126,
+    pixels: [120, 300],
+    rise: 0,
+    name: 'The gilt mirror',
+    fragment: gilt,
+  })
+}
+
+// The dressing glass leans above the writing desk. Keep the face below the
+// arched frame when Elias turns to look through the worn silver.
+export function suitePlane() {
+  const normal = new T.Vector3(-0.277, 0.042, sin).normalize()
+  const hinge = new T.Vector3(...world({ x: 725, y: 380, h: 0 }))
+  return new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge)
+}
+const worn = `
+ vec2 p=vec2(702.,325.)+vec2(46.,-94.)*pane;
+ float x=p.x-705.7;
+ float h=p.y-.395*x;
+ float top=235.1+.042*pow(max(0.,abs(x-19.)-10.),2.);
+ float edge=min(min(x,38.6-x),min(h-top,297.6-h));
+ if(edge<0.)discard;
+ vec3 paint=texture2D(plate,vec2(p.x/800.,1.-p.y/(1600./3.))).rgb;
+ vec3 patina=sRGBTransferOETF(vec4(paint,1.)).rgb;
+ vec2 uv=vec2(1.-pane.x,pane.y);
+ uv.x+=.0017*sin(2.7*p.y+1.36*sin(p.x*1.8));
+ vec4 echo=textureLod(silver,uv,.28);
+ vec3 image=sRGBTransferOETF(vec4(echo.rgb/max(.02,echo.a),1.)).rgb;
+ vec2 wear=(p-vec2(719.,275.))/vec2(5.9,7.8);
+ // Keep the lamp shining through the worn patch and preserve the cup below it.
+ float gap=smoothstep(.32,1.31,length(wear)+.12*sin(2.*h)+.21*sin(1.6*x+h));
+ float wash=smoothstep(.39,.76,patina.g);
+ float cup=smoothstep(291.,295.,p.y)*(1.-smoothstep(3.,6.,abs(x-10.6)));
+ float visibility=smoothstep(0.,1.,edge)*(.96-.5*wash)*(.08+.92*gap)*(1.-cup);
+ vec3 coat=image*vec3(.79,.79,.82)+.17*patina;
+ gl_FragColor=vec4(coat,visibility*.89*echo.a);`
+
+export function suiteGlass(scene, renderer, map) {
+  return reflectedGlass(scene, renderer, map, {
+    wall: suitePlane(),
+    center: { x: 725, y: 278, h: 0 },
+    width: 46,
+    height: 94,
+    pixels: [110, 224],
+    rise: 18.7,
+    name: 'The tall mirror',
+    fragment: worn,
+  })
+}
+
+function reflectedGlass(scene, renderer, map, { wall, center, width, height, pixels, rise, name, fragment }) {
+  const flip = (v) => v.addScaledVector(wall.normal, -2 * wall.distanceToPoint(v))
+  const at = flip(new T.Vector3(...world(center)))
+  const eye = new T.Vector3(0, sin, cos).reflect(wall.normal)
+  const glass = new T.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 1, 1000)
+  glass.position.copy(at).addScaledVector(eye, 480)
+  if (rise) {
+    // Keep the reflected verticals aligned to the wall and
+    // allow for the height of the fixture.
+    glass.up.set(0, cos, -sin).reflect(wall.normal)
+    glass.top += rise
+    glass.bottom += rise
+    glass.updateProjectionMatrix()
+  }
+  glass.lookAt(at)
+  glass.layers.set(1)
+  const target = new T.WebGLRenderTarget(...pixels, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter })
+  const geometry = new T.PlaneGeometry(width, height / sin).rotateX(-Math.PI / 2)
+  const sole = new T.Vector2()
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    stencilWrite: true,
+    stencilWriteMask: 0,
+    stencilFuncMask: 1,
+    stencilRef: 0,
+    stencilFunc: T.EqualStencilFunc,
+    uniforms: { sole: { value: sole }, silver: { value: target.texture }, plate: { value: map } },
+    vertexShader: `
+ varying vec2 pane;
+ void main(){
+   pane=uv;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+    fragmentShader: `
+ uniform sampler2D silver,plate;
+ uniform vec2 sole;
+ varying vec2 pane;
+ void main(){
+   ${fragment}
+ }`,
+  })
+  material.addEventListener('dispose', () => target.dispose())
+  const surface = new T.Mesh(geometry, material)
+  surface.name = name
+  surface.position.set(...world(center))
+  surface.renderOrder = -6
+  scene.add(surface)
+  const foot = new T.Vector3()
+  return (p) => {
+    flip(foot.set(...world(p)))
+    surface.visible = Math.abs(foot.x + 512 - center.x) < width / 2 + 30
+    if (!surface.visible) return
+    sole.set(foot.x + 512, 700 + sin * foot.z)
+    const bg = scene.background,
+      alpha = renderer.getClearAlpha(),
+      previous = renderer.getRenderTarget()
+    try {
+      scene.background = null
+      renderer.setClearAlpha(0)
+      renderer.setRenderTarget(target)
+      renderer.render(scene, glass)
+    } finally {
+      renderer.setRenderTarget(previous)
+      renderer.setClearAlpha(alpha)
+      scene.background = bg
+    }
+  }
+}

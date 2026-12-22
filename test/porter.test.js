@@ -1,0 +1,329 @@
+import { wetFloor } from '../src/environments.js'
+import { ladderFoot, ladderTop, galleryHeight } from '../src/amenities.js'
+import { mix, distance } from '../src/navigation.js'
+import { locations } from '../src/locations.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { porter } from '../src/porter.js'
+import { point, world, sin, cos } from '../src/navigation.js'
+
+// Only the soft shadow needs a canvas. Check the real joint transforms and
+// mesh data without starting a WebGL renderer.
+function model(t, scale, room = 'apartment') {
+  const canvas = {}
+  const context = {
+    canvas,
+    createRadialGradient: () => ({ addColorStop() {} }),
+    fillRect() {},
+  }
+  globalThis.document = { createElement: () => ({ getContext: () => context }) }
+  t.after(() => {
+    delete globalThis.document
+  })
+  const scene = new T.Scene()
+  const player = porter(scene, room, scale)
+  return { scene, player }
+}
+
+test('All porter sections have complete, finite geometry and use one shared surface', (t) => {
+  const { scene, player } = model(t, 1)
+  player.update(point(512, 700), null, 0, false, 0, 1)
+  const materials = new Set()
+  scene.traverse((part) => {
+    if (!part.isMesh || part.material.transparent) return
+    const { attributes, index } = part.geometry
+    for (const key of ['position', 'normal', 'color', 'uv']) {
+      assert.equal(attributes[key].count, attributes.position.count, part.name)
+      assert.ok(attributes[key].array.every(Number.isFinite), part.name)
+    }
+    assert.ok(
+      index.array.every((i) => i < attributes.position.count),
+      part.name,
+    )
+    assert.equal(part.material.stencilRef, 1)
+    materials.add(part.material)
+  })
+  assert.equal(materials.size, 1)
+})
+
+test('Elias closes and reopens his lids without scaling the eyeballs or moving in reduced motion', (t) => {
+  const { scene, player } = model(t, 1)
+  const eyes = scene.getObjectByName('Eyes')
+  const { position, color } = eyes.geometry.attributes
+  const at = point(449, 781)
+  const pose = (time) => player.update(at, null, 0, false, time, 1 / 60)
+  pose(1)
+  const open = position.array.slice()
+  const neutral = color.array.slice()
+  pose(1.2)
+  assert.notDeepEqual(position.array, open)
+  assert.equal(eyes.scale.y, 1)
+  assert.ok(position.array.every(Number.isFinite) && color.array.every(Number.isFinite))
+  pose(1.45)
+  assert.deepEqual(position.array, open)
+  assert.deepEqual(color.array, neutral)
+  player.reduceMotion(true)
+  pose(4.1)
+  assert.deepEqual(position.array, open)
+  assert.deepEqual(color.array, neutral)
+})
+
+test('Walking holds a planted boot steady and stops with both soles at floor height', (t) => {
+  const scale = 0.69
+  const { scene, player } = model(t, scale)
+  const boots = []
+  scene.traverse((part) => {
+    if (part.name === 'Boot') boots.push(part)
+  })
+  assert.equal(boots.length, 2)
+  const p = point(512, 700)
+  player.face(p, point(512, 720))
+  const ankle = new T.Vector3()
+  let lastPlant
+  for (let i = 0; i < 160; i++) {
+    p.y += 0.425 * scale
+    player.update(p, null, scale, false, i / 117, i ? 1 / 117 : 1)
+    scene.updateMatrixWorld()
+    const planted = boots.find((foot) => Math.abs(foot.getWorldPosition(ankle).y / scale - 6) < 0.01)
+    // Heel strike and toe-off lift the ankle but still leave part of the sole down.
+    const floor = Math.min(...boots.map((foot) => new T.Box3().setFromObject(foot, true).min.y))
+    assert.ok(Math.abs(floor / scale) < 0.2, 'sole height at frame ' + i + ' was ' + floor / scale)
+    if (!planted) {
+      lastPlant = null
+      continue
+    }
+    const z = planted.getWorldPosition(ankle).z
+    if (lastPlant?.foot === planted) assert.ok(Math.abs(z - lastPlant.z) < 0.001)
+    lastPlant = { foot: planted, z }
+  }
+  player.update(p, null, 0, false, 2, 1)
+  scene.updateMatrixWorld()
+  for (const foot of boots) {
+    assert.ok(Math.abs(new T.Box3().setFromObject(foot, true).min.y - world(p)[1]) < 0.01)
+  }
+})
+
+test('On stairs the contact shadows separate vertically and lift off with the boots', (t) => {
+  const { scene, player } = model(t, 1)
+  const actor = scene.getObjectByName('Thigh').parent
+  const contacts = actor.children.filter((child) => child.material?.transparent)
+  assert.equal(contacts.length, 2)
+  const base = point(321, 829), top = point(201, 682, 104)
+  const stride = distance(base, top) / 130
+  let separation = 0
+  const lifted = new Set()
+  for (let frame = 0; frame <= 130; frame++) {
+    player.update(mix(base, top, frame / 130), top, frame ? stride : 0, false, frame / 60, 1 / 60)
+    if (frame < 20) continue
+    assert.ok(contacts.every((shadow) => shadow.visible))
+    for (const shadow of contacts) {
+      if (shadow.material.opacity < 0.01) lifted.add(shadow)
+    }
+    separation = Math.max(separation, Math.abs(contacts[0].position.y - contacts[1].position.y))
+  }
+  assert.ok(separation > 8)
+  assert.equal(lifted.size, 2)
+})
+
+test('The library climb holds a boot and a grip on ascent, pause and reversal', (t) => {
+  const { scene, player } = model(t, locations.library.playerScale, 'library')
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const hands = scene.getObjectsByProperty('name', 'Hand')
+  let previous,
+    clock = 0
+  function sample(beat, direction) {
+    const p = mix(ladderFoot, ladderTop, (beat + 1) / 23)
+    const goal = direction === 0 ? null : direction > 0 ? ladderTop : ladderFoot
+    player.update(p, goal, previous ? distance(p, previous) : 0, false, (clock += 1 / 60), 1 / 60)
+    previous = p
+    scene.updateMatrixWorld()
+    return [
+      ...boots.map((b) => b.localToWorld(new T.Vector3(0, -6, 7))),
+      ...hands.map((h) => h.localToWorld(new T.Vector3(0, -5, 0))),
+    ]
+  }
+  let before = sample(0.25, 1)
+  const ascent = []
+  ascent[5] = before
+  for (let i = 6; i <= 355; i++) {
+    const now = sample(i / 20, 1)
+    const delta = now.map((v, j) => v.distanceTo(before[j]))
+    assert.ok(Math.min(...delta.slice(0, 2)) < 0.001, 'boot slip at ' + i)
+    assert.ok(Math.min(...delta.slice(2)) < 0.001, 'grip slip at ' + i)
+    const support = now[delta[0] < delta[1] ? 0 : 1]
+    const rung = (support.y * 18) / galleryHeight
+    assert.ok(Math.abs(rung - Math.round(rung)) < 1e-5)
+    ascent[i] = now
+    before = now
+  }
+  for (let i = 354; i > 188; i--) sample(i / 20, -1)
+  const mid = sample(9.4, -1)
+  for (let i = 0; i < 90; i++) {
+    const now = sample(9.4, 0)
+    now.forEach((v, j) => assert.ok(v.distanceTo(mid[j]) < 0.001))
+  }
+  for (let i = 187; i >= 5; i--) {
+    const down = sample(i / 20, -1)
+    const up = ascent[i]
+    up.forEach((v, j) => assert.ok(v.distanceTo(down[j]) < 0.001))
+  }
+})
+
+test('He knocks when he has stopped at the door, and not before: two short, one long', (t) => {
+  const { scene, player } = model(t, 0.75)
+  const hands = []
+  scene.traverse((part) => part.name === 'Hand' && hands.push(part))
+  const door = point(240, 316)
+  let p = point(436, 385),
+    time = 0,
+    sounded = null
+  const step = (moving) => {
+    time += 1 / 60
+    if (moving) {
+      const next = mix(p, point(250, 343), 0.02)
+      const gone = distance(p, next)
+      p = next
+      player.update(p, point(250, 343), gone, false, time, 1 / 60)
+    } else {
+      player.face(p, door)
+      player.update(p, null, 0, false, time, 1 / 60)
+    }
+  }
+  step(false)
+  player.knock((at) => (sounded = [time, at]))
+  for (let i = 0; i < 60; i++) step(true)
+  assert.equal(sounded, null, 'he is still on his way')
+  const reach = []
+  for (let i = 0; i < 300; i++) {
+    step(false)
+    scene.updateMatrixWorld(true)
+    const q = new T.Vector3(...world(p))
+    reach.push(Math.max(...hands.map((hand) => hand.getWorldPosition(new T.Vector3()).y - q.y)))
+  }
+  assert.ok(sounded && sounded[1] > 0.3)
+  const peak = Math.max(...reach),
+    rest = reach.at(-1)
+  assert.ok(peak > rest + 15, 'a hand goes up, and comes down again: ' + peak + ' ' + rest)
+  // With motion reduced it is only heard.
+  player.reduceMotion(true)
+  sounded = null
+  player.knock((at) => (sounded = at))
+  assert.equal(sounded, 0)
+})
+
+test('The scarf streams behind Elias and folds back without stretching its long edges', (t) => {
+  const { scene, player } = model(t, 1, 'hall')
+  const mesh = scene.getObjectByName('Scarf')
+  const p = point(420, 414),
+    destination = point(520, 364)
+  const { position, normal } = mesh.geometry.attributes
+  const rest = position.array.slice()
+  const x = new T.Vector3(),
+    y = new T.Vector3()
+  const distanceAt = (i, j) => x.fromBufferAttribute(position, i).distanceTo(y.fromBufferAttribute(position, j))
+  // The first eight rows are free. The fold that meets the collar stays pinned.
+  const links = []
+  for (let i = 0; i < 88; i++) {
+    links.push([i, i + 11, distanceAt(i, i + 11), 0.0001])
+    if (i % 11 < 10) links.push([i, i + 1, distanceAt(i, i + 1), 0.05])
+  }
+  let reach = 0
+  for (let i = 0; i < 240; i++) {
+    const run = i < 100
+    if (i === 140) player.face(p, point(419, 470))
+    if (i === 174) player.face(p, point(413, 330))
+    player.update(p, run ? destination : null, run ? 3.6 : 0, run, i / 60, 1 / 60)
+    for (const [a, b, initial, tolerance] of links) {
+      const change = Math.abs(distanceAt(a, b) / initial - 1)
+      assert.ok(change < tolerance, 'edge ' + a + ' to ' + b + ' changed by ' + change + ' at ' + i)
+    }
+    assert.deepEqual(position.array.subarray(88 * 3, 154 * 3), rest.subarray(88 * 3, 154 * 3))
+    assert.ok(normal.array.every(Number.isFinite))
+    const tip = x.fromBufferAttribute(position, 5).applyQuaternion(mesh.quaternion)
+    reach = Math.max(reach, -tip.z)
+  }
+  assert.ok(reach > 18)
+  player.update(p, null, 0, false, 5, 0.5)
+  assert.deepEqual(position.array, rest)
+})
+
+test('The loose end settles on the ladder, and reduced motion clears any stored swing', (t) => {
+  const { scene, player } = model(t, 1, 'library')
+  const { position } = scene.getObjectByName('Scarf').geometry.attributes
+  const rest = position.array.slice()
+  const p = point(228, 842)
+  for (let i = 0; i < 58; i++) player.update(p, ladderFoot, 3, true, i / 60, 1 / 60)
+  assert.notDeepEqual(position.array, rest)
+  const halfway = mix(ladderFoot, ladderTop, 0.5)
+  player.update(halfway, ladderTop, 0.7, false, 1, 1 / 60)
+  assert.notDeepEqual(position.array, rest)
+  for (let i = 0; i < 120; i++) player.update(halfway, ladderTop, 0.7, false, 1 + i / 60, 1 / 60)
+  assert.deepEqual(position.array, rest)
+  for (let i = 0; i < 30; i++) player.update(p, ladderFoot, 2, true, 3 + i / 60, 1 / 60)
+  assert.notDeepEqual(position.array, rest)
+  player.reduceMotion(true)
+  for (let i = 0; i < 20; i++) {
+    player.update(p, ladderFoot, 3, true, 4 + i / 60, 1 / 60)
+    assert.deepEqual(position.array, rest)
+  }
+})
+
+test('A first step straight onto the ladder supplies the floor and sound checks with a fresh location', (t) => {
+  const { player } = model(t, 1, 'library')
+  let previous = ladderTop
+  let count = player.update(previous, null, 0, false, 0, 0.5)
+  for (const goal of [ladderFoot, ladderTop]) {
+    const start = previous
+    let steps = 0
+    for (let i = 1; i <= 240; i++) {
+      const p = mix(start, goal, i / 240)
+      const next = player.update(p, goal, distance(p, previous), false, i / 60, 1 / 60)
+      if (next !== count && i < 240) {
+        const contact = player.footfall
+        assert.ok(contact)
+        assert.equal(contact.h, p.h)
+        assert.ok(Number.isFinite(contact.yaw))
+        assert.equal(wetFloor('library', contact), false)
+        steps++
+      }
+      previous = p
+      count = next
+    }
+    assert.equal(steps, 21)
+  }
+})
+
+test('Elias reaches the painted fourth-floor button with an extended finger and then releases it', (t) => {
+  const { scene, player } = model(t, locations.hall.playerScale, 'hall')
+  const { spot, look } = locations.hall.doors.find((door) => door.elevator)
+  const hand = scene.getObjectsByProperty('name', 'Hand')[0]
+  const { position, normal } = hand.geometry.attributes
+  let time = 0
+  player.face(spot, point(2 * spot.x - look.x, 2 * spot.y - look.y))
+  player.update(spot, null, 0, false, time, 0.5)
+  const idle = position.array.slice()
+  player.press()
+  for (let f = 1; f <= 100; f++) {
+    player.update(spot, null, 0, false, (time += 1 / 60), 1 / 60)
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite))
+    if (f === 28) {
+      scene.updateMatrixWorld(true)
+      const v = new T.Vector3()
+      let closest = Infinity
+      for (let i = 0; i < position.count; i++) {
+        hand.localToWorld(v.fromBufferAttribute(position, i))
+        const x = v.x + 512
+        const y = v.z * sin + 700 - v.y * cos
+        closest = Math.min(closest, Math.hypot(x - 903.3, y - 165))
+      }
+      assert.ok(closest < 1.6, 'gap to call button ' + closest)
+      assert.ok(Math.min(...position.array.filter((_, i) => i % 3 === 1)) < -9)
+    }
+  }
+  assert.deepEqual(position.array, idle)
+  player.reduceMotion(true)
+  player.press()
+  for (let f = 0; f < 60; f++) player.update(spot, null, 0, false, (time += 1 / 60), 1 / 60)
+  assert.deepEqual(position.array, idle)
+})

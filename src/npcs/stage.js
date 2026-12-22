@@ -1,0 +1,855 @@
+import { roadCase, settleSitter, restHands, finishTake } from './lighting-stage.js'
+import { brimmedHat, plume } from './millinery.js'
+import * as T from 'three'
+import {
+  figure,
+  grip,
+  curve,
+  ink,
+  ivory,
+  gold,
+  cap,
+  box,
+  hoop,
+  earring,
+  hairline,
+  curls,
+  stripe,
+  spectacles,
+  sides,
+  PI,
+  sin,
+  cos,
+  windowed,
+  ease,
+  lerp,
+  blend,
+  fold,
+} from './workshop.js'
+import { jacket, pairedWalk, braid, moustache, cuff } from './rounds.js'
+
+// The model holds each pose until the shutter has closed. The return
+// walk is spent winding the film on to the next frame.
+function flashReaction(u) {
+  return windowed(u, 1.43, 1.51, 1.54, 1.78) + windowed(u, 3.73, 3.81, 3.84, 4.08)
+}
+const studio = pairedWalk([486, 399], [435, 378], 0.42, 4.9, 2.5)
+export function arden(scene, p, scale) {
+  const cue = studio(scale)
+  const shirt = 0xb63827,
+    hair = 0x552226
+  const { root, part, seatShadow, body, head, limbs, pose, settleBody, finish } = figure(scene, p, scale, {
+    yaw: 0.79,
+    skin: 0xecb897,
+    shirt,
+    hair,
+    pants: 0x692136,
+    shoe: ink,
+    short: true,
+    trim: 0xffb455,
+    build: 0.89,
+    rest: 4.5,
+  })
+  roadCase(root, part, seatShadow)
+  body.loft(
+    shirt,
+    [
+      [-28, 21.7, 21.9, 0.6],
+      [-27.5, 21.42, 21.6, 0.6, 0.72],
+      [-25, 21, 21.38, 0.5],
+      [-14, 17.91, 16.51, 0.31],
+      [-5, 13, 11.9],
+      [8, 9.6, 7.7],
+      [22, 12.3, 10.5, 1],
+      [29, 12.4, 9.1],
+      [33, 6, 5],
+    ],
+    28,
+    fold,
+  )
+  body.loft(
+    ink,
+    [
+      [10, 10.56, 8.59, 0.34],
+      [11.9, 10.88, 9.03, 0.41],
+      [13, 11.19, 9.42, 0.5],
+    ],
+    36,
+  )
+  box(body, gold, 0, 11.5, 9.63, 4, 3, 0.85)
+  curls(head, hair, 17, 6.6, 8, 2.76)
+  brimmedHat(head, 0x601f29, 0x461a2c, gold, 14.43, 9.4, 11.3, 6.46)
+  plume(head)
+  for (const { lower, s } of limbs) {
+    earring(head, s * 7, 2.78, 1, () => hoop(head, gold, 7 * s, 0.04, 1, 1.49, 0.4, 2.77))
+    lower.loft(ink, [
+      [-17.1, 3.08, 3.3],
+      [-16.6, 3.31, 3.47],
+      [-14.6, 3.51, 3.66],
+      [-10.1, 3.79, 3.94],
+      [-8.4, 3.96, 4.1],
+      [-8, 3.84, 3.91],
+    ])
+    stripe(lower, gold, -16.69, 3.41, 3.58, 0.47)
+    stripe(lower, 0xbc7437, -9.38, 4.01, 4.14, 0.37)
+    stripe(lower, gold, -8.68, 4.06, 4.21, 0.42)
+  }
+  return finish((t, g, r) => {
+    const start = scene.userData.portraitStart
+    const age = start == null ? null : t - start
+    const { away: u, visit, stop } = cue.run(age == null ? t : start === -Infinity ? cue.trip + 3.15 : start)
+    const profile = visit % 3 === 1 ? windowed(u, 0.47, 1.18, 3.96, 4.8) : 0
+    const wave = r.hello * (1 - windowed(u, -1, 0.31, 4.3, 5.3))
+    const smooth = windowed(stop, 0.22, 0.89, 1.63, 2.32)
+    const laugh = visit % 3 === 2 ? windowed(u, 2.05, 2.41, 2.6, 3.21) : 0
+    const ready = windowed(u, -1, 0.72, 4.42, 5.35),
+      tip = (1 - profile) * windowed(u, 1.95, 2.75, 4.22, 5)
+    r.focus = 1 - 0.94 * ready
+    const shift = windowed(u, 1.79, 2.55, 4.36, 5.14)
+    const flinch = flashReaction(u)
+    const meet = windowed(u, 1.76, 2.07, 2.25, 2.57)
+    body.position.set(-2.6 * ready + 4.8 * shift, 51.9 - 1.9 * meet - 0.6 * flinch, 0)
+    body.rotation.set(
+      0.027 + 0.063 * meet - 0.041 * flinch,
+      0.38 * shift - 0.19 * ready + 0.36 * profile,
+      0.097 * ready - 0.19 * shift,
+    )
+    head.rotation.set(
+      0.12 - 0.27 * ready - 0.17 * laugh + 0.14 * meet + 0.084 * flinch,
+      -body.rotation.y + 0.13 * tip + 0.87 * profile,
+      0.066 * ready - 0.212 * tip,
+    )
+    head.userData.blink = flinch
+    if (age == null) body.userData.caseSit = 0
+    const motion = age == null ? null : settleSitter(age, body, head, r)
+    settleBody()
+    // Follow the rolled edge through the head tilt and the blink. The
+    // index and middle fingertips extend about four units past the palm.
+    const edge = grip(body, ...grip(head, -15.6, 8.55, 4.35))
+    const brim = blend([-18, 49, 6], edge, tip)
+    brim[2] += 16.8 * sin(PI * tip)
+    brim[0] -= 3 * sin(PI * tip)
+    if (!motion) pose(-1, [-7, 5.6, 8], brim, [-1, -0.82, -0.36])
+    const free = blend([19, 51, 5], grip(body, 12.55, 6, 7.67), ready)
+    const wrist = blend(blend(free, [10, 84, 16], profile), [14, 45, 16], smooth)
+    const palm = blend(wrist, [24 + 4 * sin(9 * t), 97, 17], wave)
+    palm[2] += 11 * sin(PI * wave)
+    if (!motion) pose(1, [7, 5.6, -4], palm, [1, -0.7, -0.44])
+    r.face = {
+      smile: 0.84 * ready - 0.48 * flinch + 0.16 * meet,
+      brow: 0.46 * ready - 0.72 * flinch,
+      tilt: 0.52 * profile,
+      jaw: 0.39 * flinch + 0.69 * laugh,
+      x: -0.38 * profile,
+    }
+    r.hands = [
+      { curl: 0.31, pinch: 0.96 * tip, roll: 0.29 * tip },
+      {
+        curl: 0.32 - 0.25 * wave - 0.17 * smooth,
+        spread: 0.93 * wave + 0.4 * smooth,
+        bend: wave * 0.21 * sin(9 * t),
+        roll: 0.25 * profile,
+      },
+    ]
+    if (motion) restHands(age, motion, body, head, brim, palm, pose, r, t)
+  })
+}
+export function frank(scene, p, scale) {
+  const hair = 0x766458,
+    shirt = 0x54634f
+  const { root, body, head, part, limbs, pose, finish } = figure(scene, p, scale, {
+    yaw: 0,
+    hair,
+    skin: 0xe3b198,
+    shirt,
+    trim: 0x9a653a,
+    pants: 0x393435,
+    shoe: 0x65382c,
+    build: 1.07,
+    rest: 4.5,
+  })
+  jacket(body, shirt, -8, 1.08)
+  for (const s of sides) box(body, 0x785135, s * 7, 13, 7.86, 7.2, 7.6, 2)
+  body.stroke(
+    0x57322c,
+    [
+      [-10, 30, 6],
+      [0, 18, 11],
+      [10, 30, 6],
+    ],
+    1.26,
+  )
+  hairline(head, hair, 4)
+  moustache(head, hair)
+  spectacles(head, ink)
+  head.loft(
+    0x7a523a,
+    [
+      [9.52, 7.76, 8.57],
+      [10.31, 8.31, 8.85],
+      [11.82, 9.01, 9.65, 1],
+      [13.1, 9.32, 9.94, 1.42],
+      [15.42, 8.26, 8.66, 0.53],
+      [16.56, 6.21, 6.32],
+      [17.25, 3.63, 3.92],
+      [17.41, 0.71, 0.94],
+    ],
+    28,
+    (v) => {
+      v[1] += v[0] * 0.084
+    },
+  )
+  head.oval(0x593426, 0, 10.62, 8.24, 7.33, 0.36, 4.13, 0.09, 24)
+  head.oval(0x553828, 0, 17.41, 0, 0.92, 0.37, 0.87)
+  for (const { lower } of limbs) cuff(lower)
+  const cam = part(root, 'Twin lens camera')
+  // A leather-covered box with nickel plates top and bottom, a folded
+  // focusing hood and a raised lens board.
+  const nickel = 0xb9b6a6
+  box(cam, ink, 0, 0, 0, 13, 14, 7)
+  box(cam, nickel, 0, 6.7, 0, 13.4, 0.8, 7.4)
+  box(cam, 0x8d8b7e, 0, -6.8, 0, 13.4, 0.6, 7.4)
+  box(cam, 0x26272c, 0, 7.8, -0.2, 10.6, 1.4, 6)
+  cam.oval(nickel, 0, 8.5, 2.2, 0.9, 0.25, 0.5)
+  box(cam, 0x2a2c32, 0, -0.1, 3.8, 9.4, 12.6, 1)
+  for (const s of sides) cam.oval(nickel, s * 3.7, 0.1, 4.4, 0.75, 0.75, 0.4)
+  // The barrels point forward, so they are turned out of a part laid on
+  // its back: its height runs out of the lens board.
+  const front = part(cam, 'Lens board', 0, 0, 4.2)
+  front.rotation.x = PI / 2
+  for (const [z, r] of [
+    [3.1, 2.95],
+    [-3.2, 2.6],
+  ]) {
+    front.loft(
+      nickel,
+      [
+        [0, r + 0.25, r + 0.25, z, 0.78],
+        [1.5, r + 0.25, r + 0.25, z],
+        [1.8, r, r, z, 0.9],
+        [2.5, r, r, z, 1.08],
+        [2.6, r - 0.5, r - 0.5, z, 0.62],
+        [1.7, r - 0.7, r - 0.7, z, 0.34],
+      ],
+      20,
+    )
+    front.oval(0x243c52, 0, 1.8, z, r - 0.7, 0.55, r - 0.7)
+    front.oval(0x8fb8d6, -0.32 * r, 2.2, z - 0.3 * r, 0.26 * r, 0.14, 0.2 * r)
+  }
+  // Focusing knob and shutter release on his left, the winding crank on
+  // his right, under the hand that turns it.
+  const flank = part(cam, 'Camera knobs')
+  flank.rotation.z = -PI / 2
+  flank.loft(
+    nickel,
+    [
+      [-6.4, 2.2, 2.2, 0, 0.8, 3.2],
+      [-7.7, 2.2, 2.2, 0, 1, 3.2],
+      [-8, 1.8, 1.8, 0, 0.9, 3.2],
+    ],
+    16,
+  )
+  flank.loft(
+    nickel,
+    [
+      [6.4, 1.9, 1.9, 0, 0.8, 0],
+      [7.2, 1.9, 1.9, 0, 1, 0],
+      [7.4, 1.4, 1.4, 0, 0.9, 0],
+    ],
+    16,
+  )
+  cam.oval(nickel, -6.7, 1.3, 1, 0.5, 0.65, 0.65)
+  cam.stroke(
+    nickel,
+    [
+      [7.5, 0, 0],
+      [7.8, -2.5, 1.1],
+    ],
+    0.34,
+  )
+  cam.oval(0x26272c, 8.3, -2.7, 1.2, 0.8, 0.6, 0.6)
+  // A flash gun on a bracket: a battery handle beside the camera with a
+  // polished bowl reflector on top.
+  cam.stroke(
+    0x8d8b7e,
+    [
+      [-3, -7.5, -1],
+      [12, -7.5, -1],
+    ],
+    1.7,
+    [0, 1, 0],
+    0.22,
+    6,
+  )
+  cam.stroke(
+    0x2a2c32,
+    [
+      [12, -7.9, -1],
+      [12, 7.2, -1],
+    ],
+    1.45,
+    undefined,
+    1,
+    10,
+  )
+  for (const y of [-7.6, 5.6])
+    cam.stroke(
+      nickel,
+      [
+        [12, y - 0.5, -1],
+        [12, y + 0.5, -1],
+      ],
+      1.65,
+      undefined,
+      1,
+      10,
+    )
+  const dish = part(cam, 'Flash reflector', 12, 12.5, -1.2)
+  dish.rotation.x = PI / 2
+  dish.fabric = [0.31, 0.7, 0.06]
+  dish.loft(
+    0xc9c6b9,
+    [
+      [-0.4, 1.7, 1.7, 0, 0.66],
+      [0.4, 3.1, 3.1, 0, 0.74],
+      [1.3, 4.5, 4.5, 0, 0.8],
+      [2.3, 5.3, 5.3, 0, 0.86],
+      [2.8, 5.5, 5.5, 0, 1],
+      [2.7, 5.1, 5.1, 0, 1.2],
+      [1.7, 4.1, 4.1, 0, 1.08],
+      [0.9, 2.6, 2.6, 0, 0.9],
+      [0.7, 0.3, 0.3, 0, 0.78],
+    ],
+    24,
+    (v, a) => {
+      v[3] *= 0.92 + 0.28 * cos(12 * a)
+    },
+  )
+  dish.fabric = [0.17, 0.06, 0.02]
+  dish.oval(ivory, 0, 1.9, 0, 1.25, 1.6, 1.25)
+  dish.fabric = null
+  dish.oval(nickel, 0, 0.9, 0, 0.9, 0.5, 0.9)
+  const bulb = new T.PointLight(0xffefcf, 0, 180 * scale, 1.35)
+  bulb.name = 'Camera flash'
+  bulb.position.set(12, 12.5, 5)
+  cam.add(bulb)
+  const route = studio(scale, root)
+  const take = finishTake(route)
+  return finish((t, g, r) => {
+    const start = scene.userData.portraitStart
+    const age = start == null ? null : t - start
+    const { away: u, visit, stop, foot, shift, bob, lag, sweep, travel } = take(t, start)
+    const working = age == null ? 1 : 1 - ease(age, 1.73, 3.54)
+    const frame = working * windowed(u, -0.54, 0.67, 4.19, 4.86)
+    r.focus = (1 - frame) * working
+    const wind = working * windowed(stop, 0.09, 0.7, 1.53, 2.38)
+    const check = working * windowed(u, 1.74, 2.19, 2.42, 2.98)
+    // Lower the camera farther for the candid take, then nod to Asta.
+    const candid = visit % 3 === 2 ? check : 0
+    const aim = frame - 0.52 * check - 0.26 * candid
+    const press = age != null ? 0 : windowed(u, 1.22, 1.39, 1.45, 1.71) + windowed(u, 3.51, 3.69, 3.76, 4.05)
+    const fire = windowed(u, 1.34, 1.39, 1.41, 1.61) + windowed(u, 3.64, 3.69, 3.71, 3.91)
+    bulb.intensity = age == null ? 1150 * fire : 0
+    const peer = working * windowed(u, 1.68, 2.03, 2.51, 2.83)
+    const tilt = working * windowed(u, 2.35, 3.18, 4.12, 4.76)
+    body.position.set(shift - 2 * peer, 51 + bob - 2.4 * frame + 0.84 * peer, 0)
+    body.rotation.set(0.088 + 0.104 * aim + 0.025 * press, 0.07 * peer, 0.059 * tilt)
+    head.rotation.set(
+      0.34 - 0.488 * frame - 0.11 * peer + 0.035 * press + 0.19 * candid,
+      -0.083 * peer,
+      -0.054 * tilt,
+    )
+    cam.position.set(
+      shift + 1.1 * lag - 2.4 * tilt + 2.5 * check,
+      59 + 34.5 * aim + 0.64 * bob - 0.47 * press,
+      19 + 1.6 * aim + 5 * sin(PI * aim) + travel * sweep,
+    )
+    cam.rotation.set(
+      -0.29 * (1 - aim) + 0.024 * press,
+      0.06 * lag,
+      (visit % 3 === 1 ? 0.83 : 0.066) * tilt + 0.037 * sweep + 0.19 * wind,
+    )
+    for (const s of sides)
+      pose(
+        s,
+        foot(s),
+        grip(cam, s * 6.8, s < 0 ? 1 - press * 0.68 : -3 + 6 * wind, s > 0 ? wind * 2 * sin(13 * t) : 0),
+        [s * (0.56 + 0.3 * frame), -1, -0.52],
+      )
+    r.face = {
+      wink: 0.96 * aim * (1 - check),
+      effort: 0.61 * aim,
+      brow: 0.73 * peer,
+      smile: 0.53 * peer,
+      y: -0.84 * (1 - frame),
+      tilt: 0.29 * tilt,
+    }
+    r.hands = [
+      { curl: 0.52, notes: [0.1, 0.06, 0, -0.31 * aim + 0.57 * press], bend: 0.052 * press },
+      { curl: 0.58 - 0.27 * wind, pinch: 0.83 * wind, roll: 0.23 * wind * sin(13 * t) },
+    ]
+  })
+}
+
+// A continuous ballistic arc with a short crouch at each catch.
+const catchTime = 3.15
+const throws = [0, 5, -3, -6, 4, 1, -4, 6]
+const facing = Math.atan2(107, -13 / 0.425)
+
+// Keep a single volley time for both sets of hands, the ball and its shadow.
+// Only an opening line can interrupt play, and only after its speaker catches.
+export function beachVolley(scene) {
+  const ball = { at: 0, owner: null, mix: 0, age: 0, spin: 0 }
+  scene.userData.volley = ball
+  let last,
+    ramp = 0
+  return (t, speaker, reduced) => {
+    const id = speaker?.beat === 'hello' ? speaker.id : null
+    const requested = id === 'nina' || id === 'gustav' ? id : null
+    const dt = last === undefined ? 0 : Math.max(0, t - last)
+    if (last === undefined) ball.at = t
+    last = t
+    if (reduced) {
+      ball.at = requested ? (requested === 'gustav' ? catchTime : 0) + 0.81 : 0
+      ball.owner = requested
+      ball.mix = ramp = requested ? 1 : 0
+      ball.age = ball.spin = 0
+      return
+    }
+
+    if (!ball.owner) {
+      const next = ball.at + dt
+      const pass = Math.floor(next / catchTime)
+      const start = pass * catchTime
+      const caught = pass % 2 ? 'gustav' : 'nina'
+      if (requested === caught && next >= start + 0.81 && ball.at <= start + 1.28) {
+        // Do not rewind the hands if the visitor arrives mid-gather.
+        ball.at = Math.min(next, Math.max(ball.at, start + 0.81))
+        ball.owner = caught
+        ball.age = 0
+      } else {
+        ball.at = next
+        return
+      }
+    }
+    const before = ball.mix
+    const entering = ball.owner === requested
+    ramp = T.MathUtils.clamp(ramp + (entering ? dt / 0.86 : -dt / 0.61), 0, 1)
+    ball.mix = ease(ramp, 0, 1)
+    ball.age += dt
+    if (ball.owner === 'gustav') {
+      // Integrate the rotation of the panels about the polar axis. When the
+      // ball tips back into the hands, keep the angle it actually reached.
+      ball.spin = (ball.spin + 2.48 * dt * (before + ball.mix)) % (2 * PI)
+    }
+    if (!ramp) ball.owner = null
+  }
+}
+
+function beachBall(ball) {
+  // Pressed vinyl with a rolled edge at each weld. The panels share
+  // the same grip radius as the original sphere.
+  const colors = [0x089eb6, 0xffeac5, 0xfc6927, 0xffeac5]
+  const vinyl = [0.32, 0, 0.11]
+  ball.fabric = vinyl
+  for (let i = 0; i < 8; i++) {
+    ball.grid(15, 7, (row, col) => {
+      const a = (i + col / 6) * PI / 4
+      const b = (0.065 + 0.87 * row / 14) * PI
+      const edge = col === 0 || col === 6
+      const radius = (edge ? 10.92 : 11.2) * sin(b)
+      return ball.vertex(colors[i % 4], radius * cos(a), 11.2 * cos(b), radius * sin(a), edge ? 0.67 : 1)
+    }, false)
+  }
+  for (const s of sides) {
+    ball.oval(0xffd771, 0, s * 10.96, 0, 2.57, 0.44, 2.57, 0, 12)
+    ball.oval(0xae3920, 0, s * 11.27, 0, 1.51, 0.24, 1.51, 0, 10)
+  }
+  ball.fabric = null
+}
+
+function play(rig, receiver, plaits) {
+  const { root, pose, finish, body, head, part } = rig
+  const separation = Math.hypot(107, 13 / 0.425) / root.scale.x
+  const ball = receiver ? null : part(root, 'Beach ball')
+  if (ball) beachBall(ball)
+  const finger = new T.Vector3(0, -5.42, 1.92)
+  const gripRotation = new T.Quaternion().setFromEuler(new T.Euler(-PI / 2, 0, 0))
+  const upFinger = new T.Quaternion().setFromEuler(new T.Euler(-PI, -0.44, 0))
+  const offset = finger.clone().applyQuaternion(upFinger)
+  const rootOfBraid = new T.Vector3(),
+    toKnot = new T.Vector3(),
+    clear = new T.Vector3()
+  const unturn = new T.Quaternion(),
+    lift = new T.Quaternion()
+  return finish((t, g, r) => {
+    // Both sets of hands and the one live ball sample the same arc.
+    // Preserve its incoming and outgoing velocity into the arm motion.
+    const release = 1.67,
+      flight = catchTime - release,
+      range = separation - 70
+    const speed = range / flight,
+      up = 240 / flight,
+      down = -268 / flight
+    function held(r) {
+      if (r < 0.34) return [curve(r, 0.34, 76, 55, down), curve(r, 0.34, 35, 30, -speed)]
+      if (r < 1.29) {
+        const gather = windowed(r, 0.46, 0.95, 1.03, 1.29)
+        return [55 + 6 * ease(r, 0.34, 1.29) + 5.7 * gather, 30 + 1.5 * gather]
+      }
+      return [curve(r - 1.29, 0.38, 61, 90, 0, up), curve(r - 1.29, 0.38, 30, 35, 0, speed)]
+    }
+    // Derive the owner and local time from the same quotient. At the
+    // exact catch, modulo and division can round to opposite passes.
+    const volley = root.parent.userData.volley
+    const greeting = volley?.mix ?? 0
+    const spinning = volley?.owner === 'gustav'
+    const holding = greeting > 0 && spinning === receiver
+    const beat = (volley?.at ?? t) / catchTime
+    const pass = Math.floor(beat)
+    const elapsed = (beat - pass) * catchTime
+    const v = elapsed + (pass % 2 === Number(receiver) ? 0 : catchTime)
+    const until = 2 * catchTime - v
+    r.focus = windowed(v, 0.27, 0.48, 0.94, 1.26) + windowed(v, 2.44, 2.87, 4.09, 4.52)
+    const cheer =
+      windowed(v, 2.54, 3.11, 3.86, 4.56) * (Math.floor((pass + Number(receiver)) / 2) % 3 === 1 ? 1 : r.hello)
+    const crouch = windowed(v, -0.23, 0.36, 0.47, 1.01)
+    const load = windowed(v, 1, 1.29, 1.31, 1.64)
+    const reach = windowed(v, 1.35, 1.71, 1.79, 2.48)
+    const track = windowed(v, 1.36, 1.98, 2.16, 2.98) + windowed(until, 0.09, 0.64, 0.83, 1.52)
+    const brace = windowed(until, 0.04, 0.41, 0.6, 1.23)
+    const dip = until < 0.23 ? ease(0.23 - until, 0, 0.59) : crouch
+    const side = receiver ? -1 : 1
+    // Receive off centre, gather the ball across the chest, then send
+    // it down a new line. The lateral transfer ends before release so
+    // both players see the same free-flight position and velocity.
+    const lane = throws[pass % throws.length]
+    const incoming = throws[(pass + throws.length - 1) % throws.length]
+    const across = incoming + (lane - incoming) * ease(elapsed, 0.32, 1.54)
+    const take = 1 - windowed(v, 1.86, 2.73, 4.57, 5.98)
+    const carry = side * across * take
+    body.position.set(
+      0.56 * carry + side * (2.3 * load - 2.1 * reach + 0.94 * dip),
+      51 - 7 * dip - 5.2 * load + 1.4 * reach - 2.9 * brace,
+      2.4 * reach - 1.37 * dip,
+    )
+    body.rotation.set(
+      0.063 + 0.19 * dip + 0.12 * load + 0.06 * brace,
+      0.11 * side * (load - dip),
+      side * 0.047 * (reach - load) - 0.012 * carry,
+    )
+    head.rotation.set(
+      -0.075 - 0.59 * track + 0.27 * windowed(v, 0.04, 0.32, 0.43, 0.85) - 0.16 * load,
+      -0.72 * body.rotation.y,
+      0.052 * side * brace,
+    )
+    if (greeting) {
+      body.position.y = lerp(body.position.y, 50.6, greeting)
+      body.rotation.x = lerp(body.rotation.x, 0.058, greeting)
+      r.focus = lerp(r.focus, holding && spinning ? 0.07 : 0.92, greeting)
+      head.rotation.x = lerp(head.rotation.x, holding && spinning ? -0.18 : -0.09, greeting)
+      if (holding && spinning) head.rotation.y = lerp(head.rotation.y, -0.21, greeting)
+    }
+    if (plaits) {
+      // Resolve the glance at the visitor before fitting the ribbons to the shoulders.
+      rig.settleBody()
+      unturn.copy(head.quaternion).invert()
+      // Reaction peaks after the knees flex and again after release.
+      const bounce = windowed(v, 0.11, 0.46, 0.52, 1.01) + 0.85 * windowed(v, 1.38, 1.69, 1.77, 2.39)
+      const follow = 0.11 * sin(7.3 * v - 0.62) * windowed(v, 0.02, 0.27, 1.93, 2.82)
+      plaits.forEach((strand, i) => {
+        const s = sides[i]
+        strand.rotation.set(
+          0.12 -
+            0.73 * head.rotation.x -
+            0.37 * body.rotation.x +
+            0.16 * bounce +
+            0.085 * windowed(v, 0, 0.13, 0.19, 0.42) +
+            0.71 * follow +
+            0.022 * sin(4 * t + s),
+          s * 0.09,
+          s * (0.055 + 0.105 * bounce) + 0.047 * sin(4.4 * t + 0.47 * s) - 0.56 * body.rotation.z,
+        )
+        // Test the knot in torso space. When she turns her head, keep the
+        // inner braid outside the shoulder without stretching the plait.
+        rootOfBraid.copy(strand.position).applyQuaternion(head.quaternion).add(head.position)
+        toKnot.set(0, -16.3, -2.5).applyQuaternion(strand.quaternion)
+        clear.copy(toKnot).applyQuaternion(head.quaternion)
+        const limit = -10.1 + 1.8 * ease(Math.abs(rootOfBraid.x + clear.x), 1, 10)
+        const gap = Math.max(0, rootOfBraid.z + clear.z - limit)
+        if (gap > 0) {
+          const length = clear.length()
+          clear.z -= gap
+          const ratio = Math.sqrt(Math.max(0, length ** 2 - clear.z ** 2)) / Math.hypot(clear.x, clear.y)
+          clear.x *= ratio
+          clear.y *= ratio
+          clear.applyQuaternion(unturn)
+          lift.setFromUnitVectors(toKnot.normalize(), clear.normalize())
+          strand.quaternion.premultiply(lift)
+        }
+      })
+    }
+    let y,
+      z,
+      width = 13.32
+    if (v <= release) [y, z] = held(v)
+    else if (v < release + 0.16) {
+      y = curve(v - release, 0.16, 90, 99, up)
+      z = curve(v - release, 0.16, 35, 36, speed)
+      width = lerp(width, 14, ease(v - release, 0, 0.16))
+    } else if (until < 0.14) {
+      y = curve(0.14 - until, 0.14, 86, 76, 0, down)
+      z = curve(0.14 - until, 0.14, 36, 35, 0, -speed)
+      width = lerp(width, 14, ease(until, 0, 0.14))
+    } else {
+      const lower = ease(v, release + 0.16, 2.8),
+        open = ease(until, 0.14, receiver ? 1.22 : 1.04)
+      y = 99 - 43 * lower + 30 * (1 - open)
+      z = 36 - 24 * lower * open
+      width = 14 + 6 * lower - 5.4 * (1 - open)
+    }
+    // Mirror the grip for Gustav. The ball itself lives in Nina's frame.
+    const spinHand = spinning && receiver ? greeting : 0
+    const liftBall = greeting ? sin(2.71 * volley.age) : 0
+    const level = spinning ? 96 + 0.8 * liftBall : 63 + 0.38 * liftBall
+    const forward = spinning ? 36 : 21
+    const center = spinning ? -9 : -3
+    const gripWeight = until < 0.14 ? 1 - ease(until, 0, 0.14) : 1 - ease(v, release, release + 0.16)
+    for (const s of sides) {
+      const palm = blend([s * width + carry, y, z], [s * (4 + 6 * sin(t * 7) ** 2), 82, 22], cheer)
+      if (greeting) {
+        let target = [s * 16, 44, 10]
+        if (holding && !spinning) target = [center + s * width, level, forward]
+        if (spinHand && s < 0) target = [center - offset.x, level - 11.51 - offset.y, forward - offset.z]
+        for (let i = 0; i < 3; i++) palm[i] = lerp(palm[i], target[i], greeting)
+      }
+      if (spinHand && s < 0) {
+        // Wrap the wrist round the lower hemisphere, then uncurl the index.
+        const a = (spinHand * PI) / 2
+        palm[0] += width * (1 - spinHand - cos(a)) - 0.8 * sin(PI * Math.min(1, spinHand / 0.61))
+        palm[1] += (11.51 + offset.y) * (spinHand - sin(a))
+      }
+      pose(s, [s * 10, 5.6, s * 6], palm, [s, -1, -0.29])
+      const q = rig.limbs[s < 0 ? 0 : 1].hand.quaternion
+      q.slerp(gripRotation, gripWeight * (1 - (s > 0 ? spinHand : 0)))
+      if (spinHand && s < 0) q.slerp(upFinger, spinHand)
+    }
+    if (ball) {
+      const r = elapsed,
+        k = Math.max(0, (r - release) / flight)
+      const [height, depth] = k ? [90 - 14 * k + 254 * k * (1 - k), 35 + range * k] : held(r)
+      ball.position.set(across, height, pass % 2 ? separation - depth : depth)
+      // Let the incoming spin settle in the palms. The last part of
+      // the wind-up accelerates to the same speed as the free throw.
+      const spin = (2 * PI) / flight
+      const angle = k
+        ? k * PI * 2
+        : r < 0.24
+          ? curve(r, 0.24, 0, -0.42, -spin, 0)
+          : r < release - 0.24
+            ? -0.42
+            : curve(r - release + 0.24, 0.24, -0.42, 0, 0, spin)
+      const tilt = spinning ? 1 - greeting : 1
+      ball.rotation.set((pass % 2 ? -1 : 1) * angle * tilt, 0.6, 0.32 * tilt)
+      if (volley?.spin) ball.rotateY(volley.spin)
+      if (greeting) {
+        ball.position.x = lerp(ball.position.x, spinning ? -center : center, greeting)
+        ball.position.y = lerp(ball.position.y, level, greeting)
+        ball.position.z = lerp(ball.position.z, spinning ? separation - forward : forward, greeting)
+      }
+    }
+    // Fingers open before impact, cup on contact and trail the release.
+    const hold = windowed(v, 0, 0.14, release - 0.09, release + 0.09)
+    const readyHands = windowed(until, 0, 0.16, 0.53, 1.08) + windowed(v, release - 0.2, release + 0.09, 2.03, 2.46)
+    const reply = windowed(v, 2.29, 2.85, 3.48, 4.46)
+    r.hands = sides.map((s) => ({
+      point: s < 0 ? spinHand : 0,
+      targets: spinHand && s < 0 ? [null, null, null, finger] : undefined,
+      targetWeight: spinHand,
+      curl: 0.23 + 0.19 * spinHand + 0.22 * hold - 0.15 * readyHands,
+      spread: 0.81 * readyHands + 0.46 * hold + 0.58 * cheer,
+      roll: (0.05 * hold + 0.39 * cheer) * (1 - spinHand),
+      bend: (0.18 * dip - 0.29 * reach + 0.17 * cheer * sin(7 * t + s * 0.24)) * (1 - spinHand),
+    }))
+    r.face = {
+      smile: 0.52 * reply + 0.27 * cheer + 0.35 * reach,
+      brow: 0.54 * track + 0.33 * brace,
+      effort: 0.66 * load + 0.42 * dip,
+      y: 0.97 * track - 0.6 * dip,
+      jaw: 0.45 * cheer + 0.36 * reach,
+    }
+  })
+}
+export function nini(scene, p, scale) {
+  const hair = 0x441928,
+    shirt = 0x159894
+  const rig = figure(scene, p, scale, {
+    yaw: facing,
+    shirt,
+    hair,
+    skin: 0xedb18e,
+    short: true,
+    pants: 0x203752,
+    trim: ivory,
+    shoe: ivory,
+    build: 0.92,
+  })
+  const { head, body } = rig
+  jacket(body, shirt, -2)
+  for (let j = 0; j < 3; j++) stripe(body, ivory, 5 + 4 * j, 11.94, 9.29, 0.95)
+  hairline(head, hair, 5)
+  cap(head, 0xf7b92e, 0xffedca)
+  // Sun-bleached welts divide the crown. A dark binding follows the visor.
+  for (let i = 0; i < 6; i++) {
+    const a = (i * PI) / 3
+    head.stroke(
+      0xffdf89,
+      [
+        [8.1 * sin(a), 10.8, 8.58 * cos(a)],
+        [8.16 * sin(a), 12.21, 8.76 * cos(a)],
+        [7.74 * sin(a), 13.55, 8.36 * cos(a)],
+        [6.45 * sin(a), 15, 7.18 * cos(a)],
+        [4.51 * sin(a), 16.2, 4.91 * cos(a)],
+        [2.09 * sin(a), 16.89, 2.21 * cos(a)],
+        [0, 17, 0],
+      ],
+      0.14,
+      [0, 1, 0],
+      0.69,
+      5,
+    )
+    const g = a + PI / 6
+    head.oval(0x934525, 7.86 * sin(g), 13.02, 8.33 * cos(g), 0.41, 0.37, 0.41, 0, 6)
+  }
+  head.oval(0xc43825, 0, 17.02, 0, 1.24, 0.57, 1.24)
+  stripe(head, 0xbb3424, 9.42, 7.98, 8.59, 0.56)
+  const brim = Array.from({ length: 19 }, (_, i) => {
+    const u = (i / 18 - 0.5) * PI
+    return [8.13 * sin(u), 9.88 - 0.92 * sin(u) ** 2, 3.22 + 9.24 * cos(u)]
+  })
+  head.stroke(0x0b5859, brim, 0.29)
+  const plaits = sides.map((s) => {
+    const hairTie = rig.part(head, 'Plait', s * 6, 6, -5)
+    braid(hairTie, hair, 0, 0, 0, 6, 0.47)
+    for (const k of sides) {
+      hairTie.stroke(
+        0xa92b22,
+        [
+          [0, -16, -2.6],
+          [k * 2.4, -17.1, -3.6],
+          [k * 2, -20.1, -4.3, 0.38],
+        ],
+        0.89,
+      )
+      hairTie.stroke(
+        0xed4b2c,
+        [
+          [0, -16, -3.6],
+          [k * 1.95, -14.9, -5],
+          [k * 2.6, -16.5, -4.8],
+          [0, -16, -3.8],
+        ],
+        0.68,
+      )
+    }
+    hairTie.oval(0xffb638, 0, -16.3, -4.78, 1.15, 1.02, 0.82)
+    return hairTie
+  })
+  return play(rig, false, plaits)
+}
+export function gus(scene, p, scale) {
+  const hair = 0xb65f30,
+    shirt = 0xe4762d
+  const rig = figure(scene, p, scale, {
+    yaw: facing + PI,
+    shirt,
+    hair,
+    skin: 0xf1be97,
+    short: true,
+    trim: 0x633241,
+    pants: 0x4b593c,
+    shoe: 0xc53623,
+    build: 1.11,
+    jaw: 6.2,
+  })
+  jacket(rig.body, shirt, -4, 1.12)
+  curls(rig.head, hair, 15, 6.63, 10, 2.9)
+  const { head, body } = rig
+  // Stagger the crown from the temples to the part.
+  head.fabric = [0.57, 0, 0.53]
+  head.oval(0x8f4424, 0, 12.3, 0, 6.96, 4.12, 6.87)
+  for (let i = 0; i < 12; i++) {
+    const a = 2.4 * i,
+      r = 1.54 * Math.sqrt(i + 0.45)
+    const x = r * sin(a),
+      y = 16.02 - 0.079 * r * r + 0.34 * cos(i * 3) + 0.17 * x,
+      z = r * cos(a)
+    const lock = [0xaf512a, 0xbc6532, 0xc66c39, 0xa94a24][i % 4]
+    const radius = 2.41 + 0.41 * cos(i * 2.92)
+    head.oval(lock, x, y, z, 2.72, radius * 0.87, 2.57, 0.37 * sin(5 * i), 9)
+    const curl = Array.from({ length: 7 }, (_, j) => {
+      const u = a + j * 0.91,
+        d = 2.38 - 0.274 * j
+      return [x + cos(u) * d, y + radius * 0.59 + 0.088 * j, z + sin(u) * d, 0.31 + 0.77 * sin((PI * j) / 6)]
+    })
+    head.stroke(i % 3 ? 0xd67b42 : 0x963b1c, curl, 0.52, [0, 1, 0], 0.71, 5)
+  }
+  head.fabric = null
+  head.oval(hair, 0, -0.12, 3, 6.36, 4.23, 4.62)
+  // Brass frames with dark enamel at the bridge and temple.
+  head.stroke(
+    ink,
+    [
+      [-1.2, 6.81, 7.66],
+      [0, 7.2, 7.96],
+      [1.2, 6.81, 7.66],
+    ],
+    0.31,
+  )
+  for (const s of sides) {
+    head.stroke(
+      ink,
+      [
+        [s * 5.94, 6.75, 7.18],
+        [s * 7.34, 7.14, 3.14],
+        [s * 7.19, 6.34, 0.12],
+      ],
+      0.44,
+    )
+    head.fabric = [0.27, 0.58, 0.09]
+    head.oval(0xd38b38, s * 3.45, 6.55, 6.92, 3.33, 2.48, 1.08, 0, 16)
+    head.oval(0x152533, s * 3.45, 6.55, 7.37, 3.08, 2.25, 0.99, 0, 16)
+    head.oval(0xffbd64, s * 6.62, 6.8, 6.95, 0.65, 0.48, 0.49, 0, 7)
+    head.fabric = [0.19, 0.04, 0.08]
+    head.oval(0x10465a, s * 3.48, 6.56, 7.68, 2.8, 1.96, 0.95, 0, 16)
+    head.stroke(
+      0x88d8ce,
+      [
+        [s * 3.44 - 2.4, 6.28, 8.24, 0.21],
+        [s * 3.44 - 1.25, 6.5, 8.58],
+        [s * 3.44 + 0.29, 6.92, 8.65],
+        [s * 3.44 + 2.31, 7.1, 8.2, 0.48],
+      ],
+      0.27,
+    )
+    head.oval(0xffefbe, s * 3.44 - 1.21, 7.42, 8.5, 0.52, 0.19, 0.15, 0.31, 7)
+    head.fabric = null
+  }
+  // Lay the rays on the fitted chest, including the fold under the collar.
+  const sun = (a, r, lift) => {
+    const x = cos(a) * r,
+      y = 20 - sin(a) * r
+    return [x, y, body.chest(x, y) + lift]
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (PI * i) / 6
+    body.panel(0xffdc78, [
+      [sun(a - 0.14, 5.66, 0.21), sun(a + 0.14, 5.66, 0.21)],
+      [sun(a - 0.047, 8.21, 0.25), sun(a + 0.047, 8.21, 0.25)],
+    ])
+  }
+  const dyes = [0xffeda3, 0xffdc62, 0xffc347, 0xb4421d, 0xfcd466]
+  const rings = [0.002, 2.9, 4.18, 4.55, 4.89, 5.12]
+  body.grid(rings.length, 28, (j, i, a) => body.vertex(dyes[Math.max(0, j - 1)], ...sun(a, rings[j], 0.27)))
+  return play(rig, true)
+}

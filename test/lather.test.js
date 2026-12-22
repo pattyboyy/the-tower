@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Texture, Vector3 } from 'three'
+import { locations } from '../src/locations.js'
+import { atmosphere } from '../src/atmosphere.js'
+
+function laundry(room = 'linen') {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), room, locations[room])
+  const find = name => scene.children.filter(m => m.name.endsWith(' ' + name))
+  const update = (time, reduced = false) => draw(time, { x: 441, y: 372, h: 0 }, { illuminate() {} }, 1, reduced)
+  return { find, update }
+}
+
+test('The clothesline stays pinned and the hems lift without stretching the hanging cloth', () => {
+  const { find, update } = laundry()
+  const towels = find('lineDry')
+  assert.equal(towels.length, 3)
+  const segment = new Vector3(), anchor = new Vector3()
+  const rest = towels.map(mesh => mesh.geometry.attributes.position.clone())
+  let min = 0, max = 0
+  for (let i = 0; i < 160; i++) {
+    update(i * .082)
+    for (const [index, mesh] of towels.entries()) {
+      const { parameters, attributes } = mesh.geometry
+      const stride = parameters.widthSegments + 1
+      const length = (attr, j) => segment.fromBufferAttribute(attr, j).distanceTo(anchor.fromBufferAttribute(attr, j - stride))
+      const pos = attributes.position
+      for (let j = 0; j < stride; j++) {
+        assert.equal(segment.fromBufferAttribute(pos, j).distanceTo(anchor.fromBufferAttribute(rest[index], j)), 0)
+      }
+      for (let j = stride; j < pos.count; j++) assert.ok(Math.abs(length(pos, j) - length(rest[index], j)) < .0004)
+    }
+    const pos = towels.at(-1).geometry.attributes.position
+    const edge = pos.getX(pos.count - 1) - rest.at(-1).getX(pos.count - 1)
+    for (const name of ['dryingLight', 'linenGlass']) assert.equal(find(name)[0].material.uniforms.param.value, edge)
+    min = Math.min(min, edge)
+    max = Math.max(max, edge)
+  }
+  assert.ok(max - min > 7)
+  assert.ok(max - min < 25)
+})
+
+test('Steam follows the release cue and both laundries hold still with reduced motion', () => {
+  const { find, update } = laundry()
+  const [valve, press] = find('pressSteam')
+  for (const t of [6, 17.2]) {
+    update(t - .01)
+    assert.equal(valve.visible, false)
+    update(t + .2)
+    assert.ok(valve.visible && press.visible)
+    update(t + .4, true)
+    assert.ok(!valve.visible && !press.visible)
+    const still = find('lineDry').map(mesh => mesh.geometry.attributes.position.array.slice())
+    update(t + 3, true)
+    find('lineDry').forEach((mesh, i) => assert.deepEqual(mesh.geometry.attributes.position.array, still[i]))
+    update(t + 3.1)
+    assert.ok(!valve.visible && press.visible)
+  }
+  for (const [room, count] of [['linen', 3], ['laundry', 5]]) {
+    const job = laundry(room)
+    job.update(1)
+    const ports = job.find('drum')
+    assert.equal(ports.length, count)
+    job.update(4, true)
+    assert.ok(ports.every(mesh => mesh.material.uniforms.time.value === 1))
+    job.update(5)
+    assert.ok(ports.every(mesh => mesh.material.uniforms.time.value === 5))
+  }
+})

@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector3 } from 'three'
+import { createSigne } from '../src/npcs/signe-model.js'
+import { cast } from '../src/npcs/index.js'
+import { locations } from '../src/locations.js'
+
+const far = { x: 428, y: 442, h: 0 }
+const close = { x: 316, y: 466, h: 0 }
+const hers = Object.freeze({ nightKeys: 'signe' })
+const his = Object.freeze({ nightKeys: 'elias' })
+
+function fixture() {
+  const person = cast.find((c) => c.id === 'signe' && c.room === 'hall')
+  const scene = new Scene()
+  const context = { canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }
+  const previous = globalThis.document
+  globalThis.document = { createElement: () => ({ getContext: () => context }) }
+  let run
+  try {
+    run = createSigne(scene, person, locations.hall.playerScale)
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+  const ring = scene.getObjectByName('Porter keys'),
+    coat = ring.parent
+  const sleeve = coat.children.find((c) => c.name === 'Sleeve' && c.position.x < 0)
+  const hand = sleeve.getObjectByName('Hand')
+  const card = coat.getObjectByName('Appointment card')
+  const step = (time, p = far, active = false, facts = hers, reduced = false) => {
+    run(time, 1 / 60, p, active, facts, reduced)
+    scene.updateMatrixWorld(true)
+  }
+  return { ring, coat, sleeve, hand, card, step }
+}
+
+test('Signe holds the rim between index and thumb through the lift and lowers three hanging keys', () => {
+  const { step, ring, coat, hand } = fixture()
+  const position = hand.geometry.attributes.position,
+    digits = hand.userData.digits
+  const target = new Vector3(),
+    v = new Vector3()
+  let base,
+    peak = -Infinity
+  assert.equal(ring.children.length, 3)
+  for (let i = 0; i <= 90; i++) {
+    step(13.5 + i / 60)
+    coat.worldToLocal(ring.localToWorld(target.set(-2.07, -4.74, 1.86)))
+    if (!i) base = target.y
+    peak = Math.max(peak, target.y)
+    for (const k of [3, 4]) {
+      let nearest = Infinity
+      for (let j = digits[k]; j < (digits[k + 1] ?? position.count); j++) {
+        v.fromBufferAttribute(position, j)
+        coat.worldToLocal(hand.localToWorld(v))
+        nearest = Math.min(nearest, v.distanceTo(target))
+      }
+      assert.ok(nearest < 0.31, `digit ${k} drifted ${nearest} at frame ${i}`)
+    }
+    for (const blade of ring.children) {
+      v.set(0, -1, 0).applyQuaternion(blade.quaternion).applyQuaternion(ring.quaternion)
+      assert.ok(v.y < -0.9)
+    }
+  }
+  assert.ok(peak > base + 3)
+  assert.ok(Math.abs(target.y - base) < 0.42)
+})
+
+test('A visitor and a conversation each release the elbow and wrist without accumulating twist', () => {
+  for (const talking of [false, true]) {
+    const { step, ring, sleeve, hand } = fixture()
+    const p = talking ? far : close
+    step(14)
+    assert.ok(Math.abs(ring.rotation.x) > 0.7)
+    const q = hand.quaternion.clone()
+    for (let i = 1; i <= 120; i++) {
+      step(14 + i / 60, p, talking)
+      assert.ok(q.angleTo(hand.quaternion) < 0.4)
+      q.copy(hand.quaternion)
+    }
+    assert.ok(Math.abs(sleeve.rotation.z + 0.14) < 1e-8)
+    assert.ok(Math.abs(hand.parent.rotation.z) < 1e-8)
+    assert.equal(Math.abs(ring.rotation.x), 0)
+  }
+})
+
+test('Only the key holder checks the ring, and reduced motion resets the whole arm', () => {
+  const { step, ring, sleeve, hand, card } = fixture()
+  step(14, far, false, his)
+  assert.equal(ring.visible, false)
+  const reading = card.getWorldPosition(new Vector3())
+  step(14)
+  assert.equal(ring.visible, true)
+  assert.ok(reading.y > card.getWorldPosition(new Vector3()).y + 8)
+  step(14, far, false, hers, true)
+  const parts = [sleeve, hand.parent, hand, ring, ...ring.children]
+  const still = parts.map((x) => x.matrixWorld.clone())
+  step(42.1, far, false, hers, true)
+  parts.forEach((x, i) => assert.ok(x.matrixWorld.equals(still[i])))
+  step(14, far, false, his)
+  assert.ok(card.getWorldPosition(new Vector3()).distanceTo(reading) < 1e-6)
+  assert.equal(sleeve.rotation.z, -0.14)
+})

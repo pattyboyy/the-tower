@@ -1,0 +1,105 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Raycaster, Scene, Texture, Vector3 } from 'three'
+import { residentsIn } from '../src/npcs/residents.js'
+import { locations } from '../src/locations.js'
+import { atmosphere } from '../src/atmosphere.js'
+import { point, sin } from '../src/navigation.js'
+
+function shop() {
+  const person = residentsIn('blade')[0]
+  const scene = new Scene()
+  const old = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const update = person.model(scene, person, locations.blade.playerScale)
+    return {
+      file: scene.getObjectByName('Edge file'),
+      blade: scene.getObjectByName('Steel runner'),
+      hands: scene.getObjectsByProperty('name', 'Fingers'),
+      boots: scene.getObjectsByProperty('name', 'Shoe'),
+      pose(t, quiet = false) {
+        update(t, 1 / 60, point(538, 345), false, {}, quiet)
+        scene.updateMatrixWorld(true)
+      },
+    }
+  } finally {
+    if (old === undefined) delete globalThis.document
+    else globalThis.document = old
+  }
+}
+
+test('Otto works on the teeth, lifts on the return and clears the runner for both checks', () => {
+  const { pose, file, blade, hands, boots } = shop()
+  const probe = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  const work = [0, 0, 0],
+    lift = [0, 0, 0]
+  const a = new Vector3(),
+    b = new Vector3()
+  const feet = boots.map((m) => m.position.clone())
+  pose(0)
+  for (const [i, boot] of boots.entries()) feet[i].copy(boot.position)
+  for (let k = 0; k < 25.32 * 60; k++) {
+    const t = k / 60
+    const n = Math.floor(t / 8.44)
+    pose(t)
+    for (const [i, boot] of boots.entries()) assert.ok(boot.position.equals(feet[i]))
+    assert.ok(blade.localToWorld(a.set(-9, 0, 0)).distanceTo(hands[0].getWorldPosition(b)) < 0.001)
+    assert.ok(file.getWorldPosition(a).distanceTo(hands[1].getWorldPosition(b)) < 0.001)
+    blade.worldToLocal(file.localToWorld(a.set(0, 0, 0)))
+    blade.worldToLocal(file.localToWorld(b.set(0, 0, 1))).sub(a)
+    const z = -a.z / b.z
+    a.addScaledVector(b, z)
+    if (blade.position.y > 54) assert.ok(a.x > 12.58)
+    if (Math.abs(a.x) > 12.58) continue
+    probe.ray.origin.copy(blade.localToWorld(b.set(a.x, 10, 0)))
+    const steel = probe.intersectObject(blade)[0].point
+    const metal = probe.intersectObject(file).at(-1).point
+    const gap = metal.y - steel.y
+    assert.ok(gap >= -0.002, 'steel intersects the file at ' + t)
+    if (Math.abs(a.x - 7) > 0.001) continue
+    assert.ok(z > 6.2 && z < 20.5)
+    if (gap < 0.16) work[n]++
+    if (gap > 0.5) lift[n]++
+  }
+  assert.ok(work[0] > 30 && work[2] > 20)
+  assert.ok(lift[0] > 20 && lift[2] > 12)
+})
+
+test('Reduced motion clears the grinder light and arrests the hands even during inspection', () => {
+  const { pose, file, blade } = shop()
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'blade', locations.blade)
+  const wheel = scene.getObjectByName('Atmosphere • grinding')
+  const lamp = scene.children.find((mesh) => {
+    if (mesh.name !== 'Atmosphere • lamp') return false
+    mesh.geometry.computeBoundingBox()
+    const center = mesh.geometry.boundingBox.getCenter(new Vector3())
+    return Math.abs(512 + center.x - 496.5) < 0.001 && Math.abs(700 + center.z * sin - 207.4) < 0.001
+  })
+  const update = (t, quiet = false) => {
+    draw(t, point(538, 345), { illuminate() {} }, 1, quiet)
+    pose(t, quiet)
+  }
+  update(3.3)
+  assert.equal(wheel.visible, false)
+  update(3.61)
+  assert.equal(wheel.visible, true)
+  assert.ok(lamp.material.uniforms.amount.value > 0)
+  update(3.61, true)
+  const still = [file, blade].map((m) => m.matrixWorld.clone())
+  for (const t of [3.7, 10.9, 14.66, 20.1]) {
+    update(t, true)
+    assert.equal(wheel.visible, false)
+    assert.equal(lamp.material.uniforms.amount.value, 0)
+    for (const [i, m] of [file, blade].entries()) assert.ok(still[i].equals(m.matrixWorld))
+  }
+  update(14.61)
+  assert.ok(wheel.visible)
+  update(15.7)
+  assert.ok(!wheel.visible)
+})

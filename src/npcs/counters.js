@@ -1,0 +1,1370 @@
+import { callSlip, livery, deskPencil } from './dictation.js'
+import { waxedLace, hireLoop, skateLeather, hireApron, coil } from './rental.js'
+import { Color, Vector3, Quaternion, Euler } from 'three'
+import { makeShadow } from '../porter.js'
+import { stations } from './rounds.js'
+import {
+  figure,
+  blend,
+  lerp,
+  PI,
+  grip,
+  fold,
+  stripe,
+  hoop,
+  earring,
+  hairline,
+  lapels,
+  spectacles,
+  box,
+  sides,
+  ivory,
+  ink,
+  gold,
+  cos,
+  sin,
+  ease,
+  windowed,
+} from './workshop.js'
+
+// Petra draws the slack out of a skate, tests it and works back to the toe.
+export function petra(scene, person, scale) {
+  const shirt = 0x5a2856,
+    hair = 0x462031,
+    skin = 0xf2baa7
+  const { root, head, body, pose, part, fixture, finish } = figure(scene, person, scale, {
+    shirt,
+    skin,
+    hair,
+    yaw: -0.25,
+    pants: ink,
+    trim: 0xe98692,
+    build: 0.92,
+    shoulder: 12,
+    jaw: 4.32,
+    nose: 0.86,
+    light: 0xffcede,
+  })
+  body.loft(
+    shirt,
+    [
+      [-4, 12, 8.51],
+      [4, 10.34, 8.2],
+      [17, 11.4, 9],
+      [22, 13, 10.03, 1],
+      [29, 14, 8.37],
+      [32, 7.5, 6.3],
+      [35, 5, 5],
+    ],
+    22,
+    fold,
+  )
+  stripe(body, 0xe98692, 32, 6.91, 6.31, 3.92)
+  hireApron(body)
+  for (const s of sides) {
+    earring(head, s * 6.71, 1.76, 0.62, () => head.oval(gold, s * 6.71, 0.65, 0.62, 0.97, 1.29, 0.97))
+  }
+  hairline(head, hair, 3)
+  coil(head, hair)
+  for (let j = 0; j < 5; j++)
+    head.oval(0x9b503f, -4.46 + j * 0.73, 4.3 + 0.45 * sin(j * 2), 6.24 + 0.19 * j, 0.18, 0.18, 0.18)
+  const boot = part(root, 'Rental no. 26', 0, 54, 21)
+  boot.rotation.y = 0.18
+  // A figure blade: a rockered runner that turns up into toe picks,
+  // on two stanchions with plates screwed to the sole and the heel.
+  boot.stroke(
+    0xc6e0ed,
+    [
+      [-10.9, 1.5, 0],
+      [-9.6, 0.75, 0],
+      [-4, 0.62, 0],
+      [4, 0.62, 0],
+      [8.6, 0.8, 0],
+      [10.5, 1.5, 0],
+      [11, 2.5, 0],
+    ],
+    0.55,
+    [0, 0, 1],
+    0.55,
+    8,
+  )
+  for (const [x, y] of [
+    [10.15, 0.95],
+    [10.6, 1.45],
+    [10.9, 2],
+  ])
+    boot.oval(0xa8c3d3, x, y, 0, 0.34, 0.3, 0.3, -0.9)
+  box(boot, 0xa8c3d3, 5.6, 2.05, 0, 3, 1.9, 0.6)
+  box(boot, 0xa8c3d3, 5.6, 2.95, 0, 7.4, 0.24, 4.6)
+  box(boot, 0xa8c3d3, -6.2, 1.5, 0, 2.2, 0.9, 0.6)
+  box(boot, 0xa8c3d3, -6.2, 1.92, 0, 4.6, 0.24, 4.2)
+  boot.loft(0x3a262b, [
+    [2, 3.3, 3.2, 0, 0.85, -6.3],
+    [3.1, 3.7, 3.8, 0, 1, -6.1],
+  ])
+  boot.loft(0x483035, [
+    [3, 10, 4, 0, 1, 0.4],
+    [4.31, 10.3, 4.1, 0, 1, 0.4],
+  ])
+  boot.loft(ivory, [
+    [4, 10, 4],
+    [6, 10.32, 4.11],
+    [7.3, 9.1, 3.89, 0, 1, -0.87],
+    [9, 5.33, 3.78, 0, 1, -4.21],
+    [14.31, 4.61, 3.91, 0, 1, -5],
+    [16.6, 5.11, 4.46, 0, 1, -5],
+    [16.9, 4.7, 4.05, 0, 0.9, -5],
+    [16.6, 4.3, 3.7, 0, 0.55, -5],
+    [14.2, 4, 3.4, 0, 0.24, -5],
+  ])
+  // The leather turns in over a shadowed lining, in place of a flat
+  // lid, under a padded collar.
+  boot.stroke(
+    0xe8a9a6,
+    Array.from({ length: 9 }, (_, i) => [-5 + 4.95 * sin((i * PI) / 4), 16.95, 4.3 * cos((i * PI) / 4)]),
+    0.5,
+  )
+  // The tongue stands above the collar, and the laces cross between
+  // brass eyelets that sit on the leather.
+  const shaft = [
+    [9, 5.33, 3.78, -4.21],
+    [14.31, 4.61, 3.91, -5],
+    [16.6, 5.11, 4.46, -5],
+  ]
+  const front = (y, z, out = 0.2) => {
+    const i = y < 14.31 ? 0 : 1,
+      a = shaft[i],
+      b = shaft[i + 1],
+      k = (y - a[0]) / (b[0] - a[0])
+    const at = (j) => a[j] + (b[j] - a[j]) * k
+    return [at(3) + at(1) * Math.sqrt(1 - (z / at(2)) ** 2) + out, y, z]
+  }
+  boot.stroke(
+    0xf3e3d2,
+    [front(9.6, 0, 0.1), front(12, 0, 0.1), front(14.4, 0, 0.1), front(16.4, 0, 0.15), [1.1, 18, 0]],
+    0.3,
+    [0, 0, 1],
+    5.4,
+    8,
+  )
+  const rows = [15.6, 14, 12.4, 10.8]
+  for (const [i, y] of rows.entries()) {
+    for (const s of sides) {
+      boot.oval(0xb99854, ...front(y, s * 2.5, 0.08), 0.3, 0.42, 0.42)
+      if (i < 3)
+        boot.stroke(
+          0xa2937d,
+          [front(y, s * 2.5, 0.3), front(y - 0.8, 0, 0.62), front(rows[i + 1], -s * 2.5, 0.3)],
+          0.22,
+        )
+    }
+  }
+  boot.stroke(0xa2937d, [front(15.6, 2.5, 0.3), front(15.6, 0, 0.62), front(15.6, -2.5, 0.3)], 0.22)
+  skateLeather(boot)
+  const thread = part(boot, 'Waxed lace')
+  const drawLace = waxedLace(thread, front(15.6, 2.5, 0.36))
+  const loop = part(boot, 'Laces in a loop')
+  const route = stations(
+    root,
+    0.36,
+    [
+      [306, 241, -0.42, 5.43],
+      [367, 262, -0.51, 3.88],
+      [229, 212, -0.67, 4.11],
+    ],
+    [0, 1, 2, 1, 0, 2, 0, 1, 2, 0, 2, 1, 2, 0, 1],
+  )
+  // Its hook, empty, by the others, within reach of the middle of the counter.
+  const wall = fixture([394, 254, -PI / 4], 'The hire hooks')
+  const hook = part(wall, 'The hook for no. 26', 0, 97, 0)
+  box(hook, 0x9d7a3c, 0, 0.6, 0.3, 4.6, 3.4, 0.5)
+  hook.stroke(
+    gold,
+    [
+      [0, 0.8, 0.4],
+      [0, 0, 2.6],
+      [0, 0.5, 4],
+      [0, 2, 4.4],
+    ],
+    0.48,
+  )
+  for (const s of sides) hook.oval(ink, s * 1.7, 0.6, 0.62, 0.3, 0.3, 0.16)
+  const droop = new Euler(0.1, 0, -0.42),
+    seated = hireLoop(loop, droop),
+    there = new Vector3(),
+    hung = new Quaternion(),
+    turned = new Quaternion()
+  let hire,
+    plain = false,
+    before = null,
+    ahead = 0,
+    stood = null,
+    closing = null
+  // Seconds into putting it away. She finishes what she is doing, goes to the
+  // middle of the counter if she is not there already, and turns to the wall.
+  const away = 5.4
+  function putAway(t) {
+    if (!['struck', 'liv'].includes(hire)) {
+      closing = stood = null
+    } else if (plain) {
+      // Reduced motion sets the pose clock to zero. Finish the handoff
+      // even when the visitor switches it on during or after the lift.
+      ahead = 0
+      stood = null
+      closing = -away
+    } else if (closing === null) {
+      if (before === null) closing = -away
+      else {
+        const { station, away: since, work } = route(t + ahead)
+        if (since >= 0.88 && work <= 0.09) {
+          if (station === 1) {
+            closing = t
+            stood = t + ahead
+          } else if (since < 1) ahead += route.divert(t + ahead, 1)
+        }
+      }
+    }
+    before = t
+    if (closing === null) return null
+    if (stood === null) return away
+    const u = t - closing
+    if (u >= away) {
+      ahead = stood - closing - away
+      return away
+    }
+    return u
+  }
+  const rag = part(root, 'Suede polishing cloth')
+  rag.loft(0xc24534, [
+    [-5, 4, 1.4],
+    [-3, 3.8, 1.9],
+    [1, 3.45, 2],
+    [4, 4.5, 1],
+  ])
+  // A stitched edge and a soft fold across the cloth.
+  rag.stroke(
+    0xe6a08f,
+    [
+      [-3.4, -4.6, 1.5],
+      [-3.2, -1, 2.05],
+      [-2.9, 2.6, 1.9],
+    ],
+    0.2,
+  )
+  rag.stroke(
+    0x9a3327,
+    [
+      [-2.6, 0.4, 1.95],
+      [0, 1.2, 2.2],
+      [2.8, 1.4, 1.75],
+    ],
+    0.32,
+  )
+  const update = finish((t, g, r) => {
+    const gone = putAway(t)
+    if (gone !== null) return withoutIt(t, r, gone)
+    loop.visible = false
+    thread.visible = true
+    const { at, foot, shift, bob, lag, leadTurn } = route(t + ahead)
+    const u = at(0),
+      pull = windowed(u, 1, 1.55, 2.13, 3) + windowed(u, 3.18, 3.75, 4.1, 5.29)
+    const show = windowed(at(1), 0.09, 1.04, 2.54, 3.81)
+    const polish = windowed(at(2), 0.28, 0.94, 3.1, 3.91)
+    const lift = r.hello * (1 - pull) * (1 - polish) * (1 - show)
+    const examine = windowed(at(1), 1.27, 1.83, 2.16, 2.84)
+    r.focus = 1 - 0.89 * Math.max(polish, pull, examine)
+    const rub = polish * sin(10 * t + 0.6 * sin(4.2 * t))
+    head.rotation.set(0.21 - 0.32 * show + 0.16 * polish, 0.09 - 0.2 * pull + 0.12 * rub, -0.12 * pull)
+    body.position.set(shift, 51 + bob, 0)
+    body.rotation.set(0.145 + 0.08 * polish, -0.13 * pull, 0.06 * pull)
+    boot.position.set(0.42 * shift, 55 + 0.49 * bob + 14 * show + 5 * lift, 23 + 5 * show + lag)
+    boot.rotation.set(-0.21 * polish, 0.18 + 0.59 * show - 0.13 * leadTurn - 0.79 * examine, 0.05 * lag)
+    drawLace(t, pull, ease(show + polish, 0.03, 0.55), lag)
+    const palm = grip(
+      boot,
+      4.5 + 11 * pull + 4 * rub,
+      15 + 10 * pull - 9 * polish - 12 * show,
+      2 + 2 * polish,
+    )
+    rag.visible = polish > 0.01
+    rag.position.set(...palm)
+    rag.scale.setScalar(Math.min(1, polish * 3))
+    rag.rotation.set(0.55, 0.17, 0.37 * rub)
+    pose(-1, foot(-1), grip(boot, -7, 9, 1))
+    pose(1, foot(1), palm, [1, -1, 0])
+    r.face = {
+      smile: 0.61 * show,
+      effort: 0.72 * pull + 0.42 * polish,
+      brow: 0.46 * lift,
+      y: -0.74 * pull - 0.69 * polish,
+      x: 0.2 * rub,
+    }
+    r.hands = [
+      { curl: 0.64 + 0.16 * pull, roll: 0.12 * show },
+      {
+        curl: 0.34 + 0.19 * pull,
+        pinch: 0.96 * pull,
+        spread: 0.33 * polish,
+        roll: 0.17 * rub,
+        bend: -0.23 * pull,
+      },
+    ]
+  })
+  // No. 26 goes on its hook with the others, and she is left with her hands.
+  function withoutIt(t, r, u) {
+    const busy = u < away
+    const { at, foot, shift, bob, lag, leadTurn, travel } = route(busy ? stood : t + ahead)
+    const round = windowed(u, 0, 0.95, away - 0.95, away)
+    root.rotation.y += 2.87 * round
+    const up = ease(u, 0.75, 1.7),
+      hang = ease(u, 1.75, 2.15),
+      letGo = ease(u, 2.2, 2.9)
+    // At the counter she puts them down on it, looks at them, and takes them
+    // back. By the register she looks along to the line in the book.
+    const down = windowed(at(0), 0.4, 1.1, 4.1, 4.9) + windowed(at(2), 0.3, 0.9, 1.6, 2.3)
+    const palms = windowed(at(0), 1.7, 2.3, 3.1, 3.8)
+    const line = windowed(at(1), 0.2, 0.9, 2.9, 3.7) * (hire === 'liv' ? 1 : 0)
+    const back = windowed(at(1), 0.2, 0.9, 2.9, 3.7) * (hire === 'liv' ? 0 : 1)
+    r.focus = 1 - 0.8 * Math.max(palms, line, back, busy ? round : 0)
+    head.rotation.set(
+      0.12 + 0.32 * palms + 0.1 * line - 0.24 * up * (busy ? round : 0),
+      0.86 * line - 0.7 * back + 0.05 * sin(t * 0.7),
+      0.06 * back,
+    )
+    body.position.set(shift, 51 + bob, 0)
+    body.rotation.set(0.05 + 0.07 * down + 0.05 * round, 0.42 * line - 0.36 * back, 0)
+    // The boot, in her hands until it is on the hook, and then on the hook.
+    root.updateMatrixWorld(true)
+    hook.updateWorldMatrix(true, false)
+    there.copy(seated)
+    root.worldToLocal(hook.localToWorld(there))
+    hung.setFromEuler(droop).premultiply(wall.quaternion).premultiply(turned.copy(root.quaternion).invert())
+    boot.position.set(0.42 * shift, 55 + 0.49 * bob, 23 + lag)
+    boot.rotation.set(0, 0.18 - 0.13 * leadTurn, 0.05 * lag)
+    // She lifts it over the end of the hook and lets it down.
+    there.y += 5 * (1 - hang)
+    there.z -= (busy ? 3 : 0) * (1 - hang)
+    boot.position.lerp(there, up)
+    boot.quaternion.slerp(hung, up)
+    loop.visible = up > 0.15
+    thread.visible = false
+    rag.visible = false
+    const heel = grip(boot, -7, 9, 1),
+      collar = grip(boot, lerp(4.5, -1.5, ease(u, 0, 0.7)), 15, 2)
+    const fidget = 0.5 * sin(t * 1.3) + 0.3 * sin(t * 2.9)
+    for (const s of sides) {
+      const free = [
+        s * (3.4 + 6.2 * down - 1.2 * palms) + 0.5 * fidget * (1 - down),
+        57.5 + 0.4 * bob - 4.6 * down + 6.4 * palms + 0.4 * s * fidget * (1 - down),
+        13 + 9.5 * down - 5 * palms + 1.2 * travel * s * lag,
+      ]
+      const side = s < 0 ? heel : collar
+      pose(s, foot(s), busy ? blend(side, free, letGo) : free, [s < 0 ? -0.75 : 1, -1, s < 0 ? -0.64 : 0], s * 1.1 * palms)
+    }
+    r.face = {
+      smile: 0.16 * line,
+      effort: 0.3 * hang * (1 - letGo),
+      brow: 0.5 * Math.max(palms, line, back) + 0.2,
+      y: -0.7 * palms - 0.2 * line + 0.3 * up * (1 - letGo),
+      x: 0.5 * line - 0.4 * back,
+    }
+    const idle = 1 - down
+    r.hands = sides.map((s) => ({
+      curl: lerp(0.62, 0.1 + 0.32 * idle, busy ? letGo : 1),
+      pinch: busy ? 0.5 * (1 - letGo) : 0,
+      spread: 0.3 * down,
+      bend: 0.05 * s * fidget * idle,
+    }))
+  }
+  return (time, dt, player, active, facts, reduced) => {
+    hire = facts?.call === 'open' ? 'open' : facts?.hire
+    plain = !!reduced
+    return update(time, dt, player, active, facts, reduced)
+  }
+}
+
+export function marcel(scene, person, scale) {
+  const shirt = 0x842032,
+    skin = 0xe4b29a,
+    hair = 0x261f22
+  const { root, head, body, limbs, pose, part, finish, settleBody } = figure(scene, person, scale, {
+    shirt,
+    skin,
+    hair,
+    yaw: -0.54,
+    pants: ink,
+    trim: gold,
+    build: 1.02,
+    cheek: 6.22,
+    jaw: 5.82,
+    browSize: 0.85,
+  })
+  body.loft(
+    shirt,
+    [
+      [-9, 15.16, 12.13, 2],
+      [0, 12.87, 9.36],
+      [5, 11.62, 8.21],
+      [12, 11.6, 7.98],
+      [24, 14.42, 9.1],
+      [30, 16, 8.29],
+      [34, 5.4, 5.33],
+    ],
+    24,
+    fold,
+  )
+  stripe(body, ink, 31, 7.8, 6.62, 4.8)
+  stripe(body, gold, 35.48, 7.95, 6.81, 0.68)
+  for (const { s, upper, lower } of limbs) {
+    for (let j = 0; j < 6; j++) body.oval(gold, s * 4.4, 5 + 4 * j, 8.25 + 0.46 * sin(j * 0.36), 0.76, 0.76, 0.62)
+    for (const y of [-14, -12]) stripe(lower, gold, y, 3.53, 3.62, 0.89)
+    stripe(upper, 0x481a2a, -13, 4.93, 4.74, 1.81)
+  }
+  hairline(head, hair, 2)
+  livery(head, body, hair)
+  const receiver = part(root, 'Bakelite handset')
+  // A bowed grip, slightly flattened, between two turned cups that face
+  // the head: a shallow earpiece above and a flared mouthpiece below.
+  receiver.stroke(
+    ink,
+    [
+      [0, -5.2, 0.4],
+      [0, -3.6, -1.3],
+      [0, 2, -2.1],
+      [0, 7.6, -1.3],
+      [0, 9.2, 0.4],
+    ],
+    1.55,
+    [1, 0, 0],
+    0.76,
+    8,
+  )
+  const ring = (cup, y, r) =>
+    cup.stroke(
+      0xb9944a,
+      Array.from({ length: 17 }, (_, i) => [r * cos((i * PI) / 8), y, r * sin((i * PI) / 8)]),
+      0.16,
+    )
+  const earpiece = part(receiver, 'Earpiece', 0, 9, -0.2)
+  earpiece.rotation.x = PI / 2
+  earpiece.loft(
+    ink,
+    [
+      [0, 1.4, 1.4, 0, 0.8],
+      [1, 2, 2],
+      [2.4, 2.85, 2.85],
+      [3.5, 3, 3],
+      [3.95, 2.6, 2.6, 0, 1.25],
+      [3.8, 1.2, 1.2, 0, 0.7],
+    ],
+    18,
+  )
+  ring(earpiece, 2.5, 2.92)
+  const mouthpiece = part(receiver, 'Mouthpiece', 0, -5, -0.2)
+  mouthpiece.rotation.x = PI / 2
+  mouthpiece.loft(
+    ink,
+    [
+      [0, 1.4, 1.4, 0, 0.8],
+      [1, 1.95, 1.95],
+      [2.2, 2.4, 2.4],
+      [3, 2.2, 2.2],
+      [3.5, 2.55, 2.55],
+      [4.3, 3.1, 3.1, 0, 1.25],
+      [4.2, 2.6, 2.6, 0, 0.75],
+      [3.3, 1.6, 1.6, 0, 0.45],
+    ],
+    18,
+  )
+  ring(mouthpiece, 2.25, 2.46)
+  // The handset belongs to a telephone on the desk at his left hand, its
+  // dial turned to his writing hand. The cord used to be a rigid coil that swung
+  // with the handset and ended in mid-air.
+  const phone = part(root, 'Desk telephone', 16, 42.7, 29.5)
+  phone.rotation.y = -1
+  phone.scale.setScalar(1.25)
+  phone.loft(
+    ink,
+    [
+      [0, 5.2, 4.3],
+      [0.6, 5.4, 4.5],
+      [1.5, 5.1, 4.2],
+      [3, 3.9, 3.3, -0.3],
+      [4.4, 3.2, 2.7, -0.5],
+      [5, 2.6, 2.2, -0.5, 1.2],
+      [5.1, 1.2, 1, -0.5, 1.2],
+    ],
+    20,
+  )
+  phone.stroke(
+    0xb9944a,
+    Array.from({ length: 17 }, (_, i) => [5.35 * cos((i * PI) / 8), 0.35, 4.45 * sin((i * PI) / 8)]),
+    0.18,
+  )
+  for (const s of [-1, 1]) {
+    // The empty cradle: a saddle with two horns, and the hook switch.
+    phone.oval(ink, s * 2.5, 5.3, -0.5, 0.95, 0.8, 1.9)
+    for (const z of [-2, 1]) phone.oval(ink, s * 2.5, 6.2, z, 0.5, 0.85, 0.45)
+    phone.oval(0xb9944a, s * 2.5, 6, -0.5, 0.42, 0.34, 0.42)
+  }
+  phone.oval(ink, -5, 0.9, 0, 0.8, 0.6, 0.6)
+  const dial = part(phone, 'Dial', 0, 2.5, 3.2)
+  dial.rotation.x = 0.9
+  dial.loft(
+    0xb9944a,
+    [
+      [0, 2.5, 2.5],
+      [0.3, 2.5, 2.5],
+      [0.46, 2.15, 2.15],
+    ],
+    18,
+  )
+  dial.oval(ivory, 0, 0.46, 0, 2.05, 0.1, 2.05)
+  for (let j = 0; j < 10; j++)
+    dial.oval(ink, 1.48 * cos(0.9 + j * 0.56), 0.55, 1.48 * sin(0.9 + j * 0.56), 0.27, 0.07, 0.27)
+  dial.oval(0xd8c9a0, 0, 0.56, 0, 0.72, 0.07, 0.72)
+  dial.oval(0xb9944a, 1.9, 0.6, 0.9, 0.2, 0.2, 0.42)
+  // The coiled cord runs along the part's own z from the handset to the
+  // telephone and sags below that line; each frame aims and stretches it.
+  const cable = part(root, 'Phone cord')
+  cable.rotation.order = 'YXZ'
+  cable.stroke(
+    ink,
+    Array.from({ length: 96 }, (_, j) => {
+      const r = 0.62 * Math.min(1, j / 3, (95 - j) / 3)
+      return [r * cos(j * 1.61), r * sin(j * 1.61) - 3.5 * sin((j * PI) / 95), (40 * j) / 95]
+    }),
+    0.33,
+  )
+  const socket = grip(phone, -5.3, 0.9, 0)
+  const pad = part(root, 'Message pad', -10, 42.7, 25)
+  box(pad, 0x532e20, 0, -0.35, 0, 20, 0.84, 15)
+  box(pad, ivory, 0, 0.13, 0, 18, 0.21, 14)
+  for (let j = -2; j <= 2; j++) box(pad, 0xa6744b, -1, 0.25, j * 2, 11, 0.09, 0.14)
+  // A printed head and margin rule, and a sprung brass clip at the top,
+  // which is the edge away from him.
+  box(pad, 0xb23a3a, 0, 0.25, 5.2, 16, 0.09, 0.22)
+  box(pad, 0xb23a3a, 7.6, 0.25, -0.4, 0.16, 0.09, 11)
+  box(pad, gold, 0, 0.5, 6.5, 7, 0.5, 1.5)
+  box(pad, 0xa98344, 0, 0.86, 6.8, 3, 0.4, 0.8)
+  const [baseShade, wristShade] = makeShadow(root)
+  baseShade.position.set(17.4, 42.84, 30.1)
+  baseShade.scale.set(0.37, 0.31, 1)
+  baseShade.material.opacity = 0.66
+  wristShade.rotation.z = 0.55
+  wristShade.scale.set(0.28, 0.14, 1)
+  // The wrist and the ink take the same path, with a gap when he looks
+  // up. Bake both gestures once so skipped frames never skip a stroke.
+  const nib = (u) => {
+    const phase = 21 * u + 0.68 * sin(7.2 * u)
+    const line = 0.53 * windowed(u, 2.72, 3.86, 6.49, 7.53) + 0.47 * windowed(u, 4.64, 6, 6.49, 7.53)
+    return [10 * line + 0.49 * sin(phase), 0.83 * cos(phase) + 0.24 * cos(2.7 * phase), line]
+  }
+  const start = pad.triangles.length
+  const firstInk = pad.vertices.length / 3
+  const paperTint = new Color(ivory),
+    fresh = new Color(0x293052),
+    shade = new Color()
+  let previousInk = 1
+  const samples = 72
+  const runs = [
+    [2.72, 3.86],
+    [4.64, 6],
+  ]
+  for (const [from, to] of runs) {
+    pad.grid(
+      samples + 1,
+      2,
+      (j, side) => {
+        const u = lerp(from, to, j / samples)
+        const [x, z] = nib(u),
+          [nextX, nextZ] = nib(u + 0.001)
+        const angle = Math.atan2(nextZ - z, nextX - x)
+        const width = (side ? 1 : -1) * (0.19 + 0.056 * cos(u * 21))
+        return pad.vertex(0x293052, x - 5 - width * sin(angle), 0.335, z + width * cos(angle))
+      },
+      false,
+    )
+  }
+  // A dark barrel with a gold nib, cap band and end jewel.
+  const pen = part(root, 'Fountain pen')
+  pen.stroke(
+    gold,
+    [
+      [0, -5, 1, 0.1],
+      [0, -3.8, 0.84, 0.8],
+    ],
+    0.4,
+  )
+  pen.stroke(
+    0x1c2540,
+    [
+      [0, -3.9, 0.86, 0.8],
+      [0, -3, 0.71],
+      [0, 2, -0.3, 1.08],
+      [0, 8.8, -1.66, 1.05],
+    ],
+    0.5,
+    undefined,
+    1,
+    8,
+  )
+  pen.oval(gold, 0, 1.6, -0.22, 0.62, 0.3, 0.62)
+  pen.oval(gold, 0, 8.9, -1.68, 0.52, 0.33, 0.52)
+  pen.stroke(
+    gold,
+    [
+      [0, 8.4, -2.11],
+      [0, 5.3, -1.61],
+    ],
+    0.14,
+  )
+  const page = callSlip(root, part)
+  const pencil = deskPencil(root, part, body, head)
+  let cue,
+    since = 0,
+    offerStart = 0,
+    quiet = false,
+    delay = 0,
+    reset = false
+  let lift = 0,
+    facing = 0,
+    flutter = 0,
+    closing = false,
+    drop = 0,
+    pickup = 0,
+    pencilTime = 0
+  const entry = { lift: 0, facing: 0, flutter: 0, drop: 0, pickup: 0, pencil: 0 }
+  const fromPen = new Vector3(),
+    fromAngle = new Quaternion(),
+    firstWrist = new Vector3(),
+    secondWrist = new Vector3()
+  const update = finish((t, g, r) => {
+    const dt = quiet ? 99 : Math.max(0, t - since)
+    const writing = cue === 'wait'
+    const taking = cue === 'slip' || cue === 'square'
+    const recording = cue === 'recording'
+    const tapNote = cue === 'square'
+    const giving = taking ? (quiet ? 99 : t - offerStart) : 0
+    const beatTime = dt - delay
+    // The next choice can arrive halfway through a reach. Fold from the
+    // actual angle, keeping the grip and the page on the same clock.
+    const folding = closing && dt < 0.74
+    lift = folding ? entry.lift * (1 - ease(dt, 0.05, 0.73)) : ease(giving, 0.68, 1.12)
+    facing = folding ? entry.facing * (1 - ease(dt, 0, 0.64)) : ease(giving, 0.84, 1.52)
+    flutter = folding
+      ? entry.flutter * (1 - ease(dt, 0, 0.22))
+      : windowed(giving, 0.73, 0.93, 1.05, 1.36) - 0.39 * windowed(giving, 1.13, 1.43, 1.5, 1.76)
+    const lifting = lift,
+      turn = facing
+    const mark = tapNote ? windowed(beatTime, 0.17, 0.61, 1.26, 1.78) : 0
+    pencilTime = recording ? Math.min(1.66, Math.max(0, dt - 0.64)) : Math.max(0, entry.pencil - dt)
+    const returnAt = closing ? 0.73 : entry.pencil
+    const returning = !recording && !taking && returnAt > 0 && dt < returnAt + 0.48
+    const active = !!cue || returning || folding
+    const show = taking || recording || folding || returning
+    const seconds = writing ? dt : show ? 6 : -1
+    const paper = page(seconds, lifting, turn, flutter)
+    drop = taking ? ease(giving, 0, 0.42) : recording ? 1 : returning ? 1 - ease(dt, returnAt, returnAt + 0.48) : 0
+    pickup = taking ? ease(giving, 0.38, 0.71) : closing ? entry.pickup * (1 - ease(dt, 0.66, 1.13)) : 0
+    const listenDown = active ? (show ? 1 - turn : +(writing || cue === 'hello' || cue === 'desk')) : 0
+    const yes = writing ? windowed(dt, 0.16, 0.31, 0.38, 0.55) + windowed(dt, 2.54, 2.74, 2.86, 3.08) : 0
+    const u = active ? 1.28 : t % 11,
+      listen = windowed(u, 0.67, 1.24, 1.54, 2.26) + windowed(u, 7.19, 7.84, 8.9, 9.74)
+    const read = windowed(u, 1.7, 2.42, 6.39, 7.26)
+    const tap = active ? 0 : windowed(t % 33, 12.83, 13.77, 16.95, 17.82)
+    const write = windowed(u, 2, 2.72, 6, 6.65) * (1 - tap)
+    const pause = windowed(u, 3.86, 4.09, 4.36, 4.64)
+    const nod = windowed(u, 7.54, 7.74, 7.79, 8) + 0.64 * windowed(u, 8.05, 8.22, 8.26, 8.52)
+    const repeat = active ? 0 : windowed(t % 33, 29.26, 29.82, 30.53, 31.01)
+    r.focus = active ? 0.78 * (1 - listenDown) * (1 - mark) : 1 - 0.84 * read - 0.11 * listen
+    body.position.y = 52 - 1.7 * write
+    body.rotation.set(0.133 + 0.189 * write, -0.12 * read, -0.048 * listen)
+    head.rotation.set(
+      -0.09 + 0.386 * read - 0.19 * pause + 0.145 * nod,
+      -0.142 * read + 0.1 * listen,
+      -0.14 - 0.096 * listen,
+    )
+    if (active) {
+      body.rotation.set(0.12 + 0.12 * listenDown + 0.15 * lifting, -0.09 * listenDown, 0.042 * turn - 0.074 * mark)
+      body.position.y = 52 - 0.96 * listenDown
+      head.rotation.set(
+        -0.096 + 0.237 * listenDown + 0.145 * yes + 0.13 * mark,
+        -0.083 * listenDown + 0.2 * turn,
+        -0.12 - 0.14 * mark,
+      )
+    }
+    const strokes = write * (1 - pause),
+      phase = 21 * u + 0.68 * sin(7.2 * u)
+    const [dx, dz, line] = nib(u)
+    // Keep the note through his pause and the next pen-tapping beat.
+    // Let it recede between calls so the next line never pops into view.
+    const cycle = t % 33
+    const elapsed = cycle >= 22 ? cycle - 22 : cycle
+    const strength = 1 - ease(elapsed, cycle >= 22 ? 9.1 : 20.1, cycle >= 22 ? 10.95 : 21.95)
+    if (strength !== previousInk) {
+      const pigment = pad.geometry.attributes.color
+      shade.lerpColors(paperTint, fresh, strength)
+      for (let j = firstInk; j < pigment.count; j++) pigment.setXYZ(j, shade.r, shade.g, shade.b)
+      pigment.needsUpdate = true
+      previousInk = strength
+    }
+    let drawn = 0
+    for (const [from, to] of runs)
+      drawn += Math.floor(samples * Math.max(0, Math.min(1, (elapsed - from) / (to - from))))
+    pad.geometry.setDrawRange(0, start + 6 * drawn)
+    const raise = 3.61 * (1 - write) + 1.48 * pause + tap * (8 - 4 * cos(8 * u)) + 17 * repeat
+    const tipX = -15 + lerp(10 * line, dx, strokes) - 8 * repeat
+    const tipZ = 25 + dz * strokes
+    pen.rotation.set(-0.15 * write, 0, 0.49 * tap + write * (-0.23 + 0.09 * sin(phase - 0.59)))
+    pen.position.set(0, 0, 0)
+    const tip = grip(pen, 0, -5, 1)
+    pen.position.set(tipX - tip[0], 43.04 + raise - tip[1], tipZ - tip[2])
+    wristShade.position.set(tipX + 1.9, 43.09, tipZ - 0.8)
+    wristShade.material.opacity = 0.39 * Math.max(0, 1 - raise / 6)
+    settleBody()
+    let wrist = pen.position.toArray()
+    if (active) {
+      const [x, y, z] = writing ? paper.tip : [-16, 47.61, 24]
+      pen.rotation.set(lerp(-0.17, 0, drop), -0.11, -0.26 - 1.31 * drop)
+      pen.position.set(0, 0, 0)
+      const contact = grip(pen, 0, -5, 1)
+      pen.position.set(
+        lerp(x - contact[0], -13, drop),
+        lerp(y - contact[1], 43.46, drop) + 3 * sin(PI * drop),
+        lerp(z - contact[2], 33.72, drop),
+      )
+      wrist = pen.position
+        .toArray()
+        .map((v, i) =>
+          lerp(
+            v + [0, 3.32 * drop, 0][i],
+            !paper ? v : lerp(paper.pinch[i] + [-0.46, 4.12, -1.56][i], paper.hold[i], turn),
+            pickup,
+          ),
+        )
+      wrist[1] += 2.97 * sin(PI * pickup)
+      wristShade.position.set(wrist[0], 43.9, wrist[2])
+      wristShade.material.opacity = 0.31 * (1 - ease(wrist[1], 47, 57))
+      pad.geometry.setDrawRange(0, start)
+    }
+    const transition = taking ? giving : dt
+    if (reset && transition < 0.36) {
+      const weight = 1 - ease(transition, 0, 0.36)
+      pen.position.lerp(fromPen, weight)
+      pen.quaternion.slerp(fromAngle, weight)
+      wrist = wrist.map((v, i) => lerp(v, firstWrist.getComponent(i), weight))
+    }
+    wrist = pencil(pencilTime, wrist)
+    pose(-1, [-7, 5.6, 0], wrist)
+    let bearing
+    if (turn > 0.81) {
+      const hand = limbs[0].hand
+      const target = new Vector3(...paper.pinch).sub(hand.position).applyQuaternion(hand.quaternion.clone().invert())
+      bearing = [null, null, null, target]
+    }
+    // Locate the top earpiece after the chest has shifted under the head.
+    // Keep the earpiece planted. Pivot the mouthpiece forward when
+    // Magnus turns toward a visitor so it clears the raised shoulder.
+    const ear = grip(body, ...grip(head, 10.28, 5, 1))
+    receiver.rotation.set(-0.73 + 0.15 * read, -0.41, 0.19 - 0.1 * listen)
+    receiver.position.set(0, 0, 0)
+    const cup = grip(receiver, 0, 9, 1.57)
+    receiver.position.set(...ear.map((n, i) => n - cup[i]))
+    const plug = grip(receiver, 0, -5.6, 0.5),
+      run = socket.map((n, i) => n - plug[i]),
+      reach = Math.hypot(...run)
+    cable.position.set(...plug)
+    cable.rotation.set(Math.asin(-run[1] / reach), Math.atan2(run[0], run[2]), 0)
+    cable.scale.z = reach / 40
+    const tapHeight =
+      2.8 - 2.78 * (windowed(beatTime, 0.56, 0.69, 0.728, 0.856) + windowed(beatTime, 0.88, 1.02, 1.063, 1.19))
+    const aiming =
+      mark > 0 ? [paper.square[0] + 3.21, paper.square[1] + 3.3 + tapHeight, paper.square[2] - 1.27] : null
+    const phoneGrip = grip(receiver, 0, 2, -1.65)
+    const phoneWrist = aiming ? phoneGrip.map((v, i) => lerp(v, aiming[i], mark)) : phoneGrip
+    if (reset && dt < 0.39)
+      for (let i = 0; i < 3; i++) phoneWrist[i] = lerp(secondWrist.getComponent(i), phoneWrist[i], ease(dt, 0, 0.39))
+    pose(1, [7, 5.6, 0], phoneWrist, [1, -1, 0.07])
+    let targets
+    if (mark > 0.97) {
+      const hand = limbs[1].hand
+      targets = [
+        null,
+        null,
+        null,
+        new Vector3(...paper.square)
+          .add(new Vector3(0, tapHeight, 0.41))
+          .sub(hand.position)
+          .applyQuaternion(hand.quaternion.clone().invert()),
+      ]
+    }
+    r.face = {
+      smile: 0.48 * nod,
+      jaw: 0.67 * yes + repeat * (0.42 + 0.32 * sin(18 * u)),
+      brow: 0.68 * pause + 0.35 * listen,
+      effort: 0.54 * write,
+      x: write * (line - 0.52),
+      y: active ? -0.79 * listenDown - 0.76 * mark : -0.83 * read + 0.58 * pause,
+      tilt: 0.43 * listen,
+    }
+    r.hands = [
+      {
+        curl: 0.4,
+        targets: bearing,
+        pinch: 0.84 + 0.16 * write,
+        bend: 0.073 * strokes * sin(phase) + 0.104 * tap * cos(8 * u),
+      },
+      { curl: 0.71 + 0.12 * listen, roll: 0.13 * nod, point: mark, targets },
+    ]
+  })
+  return (t, dt, player, active, facts, reduced, speech) => {
+    const next = active ? speech?.beat : null
+    if (next !== cue) {
+      const continuing = next === 'square' && cue === 'slip'
+      if (next === 'slip' || (next === 'square' && !continuing)) offerStart = t
+      delay = next === 'square' ? Math.max(0, 1.46 - (t - offerStart)) : 0
+      if (!continuing) reset = cue !== undefined
+      closing = next !== 'slip' && next !== 'square' && (lift > 0 || pickup > 0)
+      Object.assign(entry, { lift, facing, flutter, drop, pickup, pencil: pencilTime })
+      if (!continuing) {
+        fromPen.copy(pen.position)
+        fromAngle.copy(pen.quaternion)
+        firstWrist.copy(limbs[0].hand.position)
+      }
+      secondWrist.copy(limbs[1].hand.position)
+      cue = next
+      since = t
+    }
+    quiet = reduced
+    return update(t, dt, player, active, facts, reduced)
+  }
+}
+
+export function noor(scene, person, scale) {
+  const skin = 0xeebfa3,
+    hair = 0x362326,
+    shirt = 0xb28149
+  const { root, body, head, part, fixture, pose, finish } = figure(scene, person, scale, {
+    skin,
+    shirt,
+    hair,
+    trim: ink,
+    pants: 0x454039,
+    shoulder: 11.69,
+    jaw: 4.27,
+    build: 0.91,
+    yaw: 0.56,
+    size: 0.95,
+  })
+  body.loft(
+    shirt,
+    [
+      [-11, 15, 9.79],
+      [4, 11, 8],
+      [11, 10.29, 8],
+      [22, 12, 9.7, 1],
+      [28, 14, 8.9],
+      [32, 9.7, 6],
+      [34, 4.7, 5],
+    ],
+    24,
+    fold,
+  )
+  stripe(body, 0x472835, 6, 11.48, 8.66, 3.7)
+  body.oval(gold, 0, 7.8, 8.81, 2.4, 1.48, 0.58)
+  lapels(body, 0xf0ba65, 0x45303d)
+  // The under-layer of the scarf. It reaches forward far enough to cover
+  // the ears and ends in a soft rolled hem on the shoulders instead of a
+  // square cut. Its back line is mirrored by the folds in millinery.js.
+  head.loft(
+    0x29554c,
+    [
+      [-8.7, 7.9, 5.5, -4.2, 0.8],
+      [-7.9, 8.5, 6, -4.2, 0.9],
+      [-5, 7.9, 5.6, -4.2],
+      [1, 8.4, 6.6, -2.89],
+      [8, 8.2, 7.4, -1.71],
+      [13, 7.46, 7.36, -0.6],
+      [16, 4.52, 5],
+    ],
+    28,
+    (v, a, r) => {
+      if (r < 2) v[1] += 0.45 * cos(5 * a + 0.6)
+    },
+  )
+  for (const s of sides) {
+    head.stroke(
+      0x316a5e,
+      [
+        [0.5, 11, 7.76],
+        [s * 5.8, 9, 5.83],
+        [s * 7.4, 3, 1.89],
+        [s * 6, -3, 4.56],
+        [s * 2, -8, 6.7],
+      ],
+      1.44,
+    )
+  }
+  head.stroke(
+    0x407963,
+    [
+      [-6, 6, 1.7],
+      [-6, -4, 5],
+      [1, -8, 6],
+      [6, -9, 3],
+      [9, -11, 1],
+    ],
+    2.5,
+  )
+  spectacles(head, ink, 2.23)
+  // Raised brass label holders catch the desk lamp along the upper lip.
+  function label(piece, y, z, side, width) {
+    const layer = (c, x, h, depth, w, height) => box(piece, c, x, y + h, z + side * depth, w, height, 0.14)
+    layer(0x271710, 0, -0.12, 0.08, width + 0.85, 3.48)
+    layer(0x98632e, 0, 0, 0.2, width, 3.12)
+    layer(0x573621, 0, -0.02, 0.3, width - 1, 2.48)
+    layer(0xe4c487, 0, -0.1, 0.4, width - 1.62, 1.88)
+    layer(0xffdb89, 0, 1.39, 0.36, width, 0.31)
+    layer(0x39251f, 0.21, 0.04, 0.52, width * 0.51, 0.42)
+    for (const s of sides) piece.oval(gold, s * (width / 2 - 0.33), y, z + side * 0.46, 0.23, 0.23, 0.14)
+  }
+  const cards = part(root, 'Index tray', 0, 62, 17)
+  box(cards, 0x3a211d, 0, -0.18, 0, 23, 5.68, 12)
+  box(cards, 0x67402a, 0, -0.02, 6, 22.9, 4.79, 0.29)
+  box(cards, 0xa36637, 0, 2.54, 5.88, 23, 0.46, 0.71)
+  box(cards, 0x352019, 0, 2.68, 0, 21, 0.13, 10.94)
+  label(cards, -0.15, 6.13, 1, 8.42)
+  for (const s of sides) {
+    box(cards, 0x94602f, s * 10.54, -0.18, 6.2, 0.83, 5.55, 0.29)
+    box(cards, 0xdeaa61, s * 10.54, 2.43, 6.25, 1.28, 0.5, 0.41)
+  }
+  const guides = [0x943326, 0x395d50, 0xb18136]
+  for (let i = 0; i < 12; i++) {
+    if (i === 7) continue // Leave one slot free for the loose card.
+    const h = 5.12 + 0.137 * i + 0.17 * sin(8.35 * i),
+      z = -5 + 0.87 * i
+    box(cards, i % 4 ? 0xebd099 : 0xb98445, 0, h - 1.5, z, 20, 3, 0.55)
+    if (i % 2 === 1) box(cards, guides[((i - 1) / 2) % 3], ((i % 3) - 1) * 6, h + 0.39, z, 4.54, 1.02, 0.52)
+  }
+  const slip = part(root, 'Misfiled index card')
+  box(slip, 0xd5aa6d, 0, 0, 0, 15, 8, 0.41)
+  box(slip, ivory, 0, 0, 0.22, 14.92, 7.89, 0.1)
+  box(slip, 0xa34631, 0, 1.97, 0.29, 14.84, 0.23, 0.06)
+  box(slip, 0x77332a, -3.86, 2.8, 0.33, 5.25, 0.57, 0.08)
+  for (const [i, w] of [7.25, 9.48, 5.7].entries()) {
+    box(slip, 0x6e5341, -6.45 + w * 0.5, 0.96 - i * 1.12, 0.33, w, 0.28, 0.07)
+    box(slip, 0xaf9580, 0, 0.53 - i * 1.12, 0.29, 14.66, 0.12, 0.06)
+  }
+  hoop(slip, 0xa13b27, 4.36, -1.7, 0.37, 1.53, 0.23)
+  box(slip, 0xa13b27, 4.36, -1.7, 0.4, 3.89, 0.5, 0.08)
+  const marks = [
+    [365, 327, 0.56, 5.68],
+    [388, 319, -0.5, 3.31],
+    [352, 330, -2.38, 4.26],
+  ]
+  const route = stations(root, 0.391, marks, [0, 2, 1, 2, 0, 1, 0, 2, 1, 2, 0, 2, 1, 0, 1])
+  const cabinet = fixture(marks[2], 'Card catalogue')
+  // The painted cabinet front is at the back of the bevel. Expose
+  // only the part of the card file that clears it during the pull.
+  const frame = part(cabinet, 'Catalogue opening', 6, 64, 28.2)
+  box(frame, 0x2a1e16, 0, 4, 0.62, 22, 12.72, 1.22)
+  box(frame, 0x140f0e, 0, 4, 0, 20.6, 10.7, 0.31)
+  for (const s of sides) {
+    box(frame, 0x684126, 0, 4 + 5.96 * s, -0.36, 22.36, 0.87, 0.91)
+    box(frame, 0x865336, s * 10.76, 4, -0.32, 0.55, 11.86, 0.81)
+  }
+  const drawer = part(cabinet, 'Sliding card drawer', 6, 64, 32)
+  box(drawer, 0x452717, 0, 4, -10, 20, 10, 1.62)
+  box(drawer, 0x644330, 0, 4, -10.79, 19.56, 9.46, 0.41)
+  box(drawer, 0x513321, 0, 4, -11.02, 18.3, 8.03, 0.3)
+  box(drawer, 0xb67d4e, 0, 8.6, -10.96, 19.46, 0.43, 0.36)
+  for (const s of sides) {
+    box(drawer, 0x261814, 0, 4 + s * 3.94, -11.2, 18.4, 0.33, 0.18)
+    box(drawer, 0x9e673c, s * 9.17, 4, -11.1, 0.28, 8.28, 0.24)
+    box(drawer, 0x795037, s * 6.76, 2.63, -11.19, 3.31, 0.28, 0.17)
+  }
+  label(drawer, 5.96, -11.18, -1, 10.2)
+  drawer.stroke(
+    0xa8763f,
+    [
+      [-3.86, 3.62, -11.23],
+      [-4.32, 3.31, -12.92],
+      [-3.17, 1.68, -13.34],
+      [3.17, 1.68, -13.34],
+      [4.32, 3.31, -12.92],
+      [3.86, 3.62, -11.23],
+    ],
+    0.56,
+  )
+  for (const s of sides) drawer.oval(gold, s * 3.86, 3.62, -11.24, 0.9, 0.86, 0.32)
+  const files = part(drawer, 'Cards inside drawer', 0, 0, -9.2)
+  box(files, 0x241612, 0, 0, 4, 19.56, 1.7, 8)
+  for (const s of sides) box(files, 0x754429, s * 9.07, 3.21, 4, 1.34, 6.66, 8)
+  for (let i = 0; i < 6; i++) {
+    box(files, i % 3 ? 0xe8cb95 : 0xb89a6c, 0, 4.53, 1.28 * i + 0.67, 16.53, 7.12, 0.81)
+    box(files, guides[i % 3], 5.1 * ((i % 3) - 1), 8.39, 1.28 * i + 0.67, 3.28, 1.38, 0.74)
+  }
+  return finish((t, g, r) => {
+    const { at, foot, shift, bob, lag, leadTurn } = route(t)
+    const read = windowed(at(0), 1.16, 2.13, 4.29, 5.43)
+    const show = windowed(at(1), 0.1, 0.89, 2.14, 3.2)
+    const reach = windowed(at(2), 0.16, 0.9, 3.36, 4.14)
+    const open = windowed(at(2), 0.92, 1.62, 2.51, 3.31)
+    r.focus = 1 - 0.88 * Math.max(read, reach)
+    const compare = windowed(at(0), 2.4, 2.95, 3.36, 4.01)
+    drawer.position.z = 37 - 7.7 * open
+    files.scale.z = 0.05 + 0.95 * open
+    const sort = windowed(at(2), 1.64, 1.99, 2.16, 2.48)
+    body.position.set(shift, 51 + bob, 0)
+    body.rotation.set(0.15 - 0.11 * read + 0.18 * reach, 0.09 * lag + 0.13 * reach, 0.038 * show)
+    head.rotation.set(0.19 + 0.16 * reach - 0.15 * show, -0.22 + 0.46 * read, 0.12 * read)
+    // Carry the file above the lamp when reading at the desk. Keep the
+    // raised slip at eye level while the supporting elbow draws in.
+    const lift = 8.9 * windowed(at(0), 0, 0.89, 4.8, 5.68) - 3.92 * read + 4.7 * windowed(at(1), 0, 0.66, 2.64, 3.31)
+    cards.position.set(-6 * reach + 0.48 * shift - 0.28 * lift - 5 * read, 62 + 0.54 * bob - 5 * reach + lift, 20 + lag)
+    cards.rotation.y = -0.17 * leadTurn
+    // Pull the paper vertically past the tabs before angling it towards
+    // the lamp. Bring it upright again before it goes back into the tray.
+    const clear = ease(read, 0.38, 1)
+    const offer = ease(show, 0.59, 1)
+    const cant = sin(PI * clear)
+    slip.position.set(
+      ...grip(
+        cards,
+        1 + 11 * clear + 4 * offer,
+        4 + 19 * read + 12 * show - lift * (0.9 * clear + 0.39 * offer),
+        1 + 9 * offer + 1.36 * cant,
+      ),
+    )
+    slip.rotation.set(
+      -0.41 * clear - 0.1 * offer + 0.12 * cant,
+      cards.rotation.y * (1 - clear - offer) + 0.38 * offer - 0.36 * compare,
+      0.23 * clear - 0.43 * compare + 0.08 * cant - 0.08 * offer,
+    )
+    const palm = blend(grip(slip, 6, 1, 0), [6 + 3 * sort, 69 + 7 * sort, drawer.position.z - 11 + 8 * sort], reach)
+    palm[1] += 5 * sin(PI * reach)
+    pose(-1, foot(-1), grip(cards, -10.6, 0, 0))
+    pose(1, foot(1), palm)
+    r.face = {
+      smile: 0.46 * show,
+      brow: 0.46 * open,
+      effort: 0.67 * read,
+      y: -0.8 * read - 0.76 * sort,
+      x: 0.46 * reach,
+    }
+    r.hands = [
+      { curl: 0.51 + 0.17 * reach, spread: 0.35 },
+      {
+        curl: 0.38 + 0.27 * open,
+        point: 0.86 * read,
+        pinch: 0.84 * sort + 0.46 * show,
+        roll: 0.25 * open,
+        bend: 0.14 * sort,
+      },
+    ]
+  })
+}
+
+export function tom(scene, person, scale) {
+  const skin = 0xdcab90,
+    hair = 0xc1b7a3,
+    shirt = 0x587c79
+  const { body, head, part, root, pose, finish, limbs, settleBody } = figure(scene, person, scale, {
+    hip: 33,
+    yaw: -1.02,
+    skin,
+    hair,
+    nape: { top: 9.6, spread: 1.5 },
+    shirt,
+    brow: 0x665043,
+    short: true,
+    trim: 0xddd4bc,
+    pants: 0x493b33,
+    shoulder: 14,
+    build: 1.08,
+    jaw: 5.62,
+    nose: 1.62,
+  })
+  body.loft(
+    0x624132,
+    [
+      [-2, 13, 9.28],
+      [6, 13.64, 10.7, 1],
+      [13, 13.72, 11.41, 1],
+      [23, 15.49, 9.65, 1],
+      [30, 15.18, 7.83],
+      [33, 5, 5.1],
+    ],
+    24,
+    fold,
+  )
+  lapels(body, 0x764a32, shirt)
+  body.stroke(
+    gold,
+    [
+      [-9, 12, 9.3],
+      [-6, 8, 11.54],
+      [0, 14, 12.32],
+    ],
+    0.25,
+  )
+  head.oval(hair, 0, 6, -4, 7.82, 7.39, 5.4)
+  for (const s of sides) {
+    // The side tufts sit above and behind the ears, not over them.
+    head.oval(hair, s * 6.5, 8.6, -2.6, 1.4, 3.1, 3.8)
+    head.oval(hair, s * 2.38, 1.87, 7.24, 3.11, 1.25, 0.96, -s * 0.28)
+  }
+  head.oval(hair, 0, -0.56, 5.1, 4.56, 4.64, 2.47)
+  // Combed silver at the temples, tapering away to a few flyaways.
+  for (const side of sides) {
+    for (let i = 0; i < 12; i++) {
+      const u = i / 11
+      head.stroke(
+        i % 3 === 1 ? 0x928677 : i % 3 === 2 ? 0xe6dbc1 : hair,
+        [
+          [side * (5.8 + 0.48 * u), 8.1 + 2.4 * u, 2.1 - 0.7 * u, 0.14],
+          [side * (7.44 - 0.75 * u), 7.7 + 3.74 * u, 0.41 - u],
+          [side * (7.7 - 1.32 * u), 7.37 + 4.1 * u, -2.3 - u * 0.74],
+          [side * (7.16 - 1.75 * u), 6.7 + 5.2 * u, -5.7],
+          [side * (5.1 - 2 * u), 4.7 + 6.82 * u, -8.46, 0.12],
+        ],
+        0.34,
+        [side, 0, 0],
+        0.77,
+        5,
+      )
+    }
+    for (let i = 0; i < 5; i++)
+      head.stroke(
+        i % 2 ? 0xe6dbc1 : 0xb1a695,
+        [
+          [0.12 * side, 2 + i * 0.23, 7.91, 0.24],
+          [2.3 * side, 1.63 + i * 0.26, 8.12],
+          [4.35 * side, 0.53 + i * 0.28, 7.5],
+          [5.17 * side, 0.99 + i * 0.27, 6.9, 0.09],
+        ],
+        0.31,
+      )
+  }
+  for (const { upper, s } of limbs) {
+    stripe(upper, 0x312422, -10.4, 5.01, 5.04, 2.52)
+    stripe(upper, 0xa0703c, -10.34, 5.09, 5.13, 0.32)
+    stripe(upper, 0xd39751, -8.26, 5.11, 5.12, 0.29)
+    upper.oval(gold, s * 5.03, -9.24, 0, 0.45, 0.84, 1.06)
+  }
+  // Wire spring behind the ear, double brass rivet on the temple.
+  const hinge = new Vector3(7.44, 8.25, 2.3)
+  head.stroke(
+    0x412d23,
+    [[6.42, 5.65, -2.93, 0.44], [7.97, 7.64, -2.6], [8.14, 8.41, -1], [7.85, 8.42, 0.56], hinge.toArray()],
+    0.39,
+  )
+  head.oval(0x432c1d, 7.44, 8.25, 2.3, 0.62, 1.03, 1.03)
+  head.oval(gold, 7.92, 8.25, 2.3, 0.48, 0.68, 0.68)
+  head.oval(0x462514, 8.34, 8.25, 2.3, 0.21, 0.22, 0.22)
+  const loupe = part(head, 'Eye loupe', 3, 6.3, 7.4)
+  // Local point on the wire that stays on the temple rivet as the cup rises.
+  const spindle = new Vector3(4.44, -5.1, -1.95)
+  loupe.stroke(0xbc8b4c, [spindle.toArray(), [4.53, -2.14, -1.41], [3.9, 0.26, -0.42], [2.24, 1.7, 0]], 0.32)
+  loupe.oval(gold, 2.2, 1.64, 0, 0.52, 0.64, 0.68)
+  loupe.rotation.x = PI / 2
+  loupe.loft(
+    ink,
+    [
+      [0, 1.85, 1.85, 0, 0.8],
+      [1.3, 2.05, 2.05],
+      [2.7, 2.5, 2.5],
+      [3.05, 2.6, 2.6, 0, 1.1],
+      [2.95, 2.1, 2.1, 0, 0.6],
+      [1.7, 1.8, 1.8, 0, 0.35],
+    ],
+    20,
+  )
+  loupe.stroke(
+    gold,
+    Array.from({ length: 17 }, (_, i) => [2.6 * sin((i * PI) / 8), 3.05, 2.6 * cos((i * PI) / 8)]),
+    0.3,
+  )
+  loupe.oval(0x2a5354, 0, 1.9, 0, 1.85, 0.3, 1.85)
+  loupe.oval(0xe8f4fb, -0.68, 2.18, -0.68, 0.65, 0.12, 0.26)
+  loupe.oval(0x90b7a8, 0.62, 2.16, 0.18, 0.29, 0.13, 0.26)
+  // In the palm, the open movement faces up. As the case turns
+  // towards the ear, the visitor sees the enamel on the other side.
+  const watch = part(root, 'Open escapement', 0, 56, 23)
+  watch.oval(gold, 0, 0, 0, 5.54, 5.54, 1.17)
+  watch.oval(0x4a3a2c, 0, 0, -0.95, 4.75, 4.75, 0.5)
+  hoop(watch, 0xf7d58c, 0, 0, -1, 5.05, 0.36)
+  for (const [x, y, w, c] of [
+    [-1.7, 1.5, 1.9, 0xd59337],
+    [1.8, 1.3, 1.45, 0xe7b55a],
+    [0.3, -2, 2.05, 0xc98a2e],
+  ]) {
+    hoop(watch, c, x, y, -1.5, w, 0.27)
+    for (let j = 0; j < 2; j++) {
+      const a = j * 1.57 + x
+      watch.stroke(
+        c,
+        [
+          [x - w * cos(a), y - w * sin(a), -1.5],
+          [x + w * cos(a), y + w * sin(a), -1.5],
+        ],
+        0.17,
+      )
+    }
+    watch.oval(0xf7d58c, x, y, -1.55, 0.42, 0.42, 0.3)
+    watch.oval(0xb23a3a, x, y, -1.75, 0.2, 0.2, 0.16)
+  }
+  watch.stroke(
+    0x1c1d21,
+    Array.from({ length: 25 }, (_, i) => {
+      const r = 0.25 + 0.055 * i
+      return [0.3 + r * cos(i * 0.7), -2 + r * sin(i * 0.7), -1.72]
+    }),
+    0.07,
+    undefined,
+    1,
+    4,
+  )
+  watch.oval(gold, 0, 6.05, 0, 0.95, 0.75, 0.85)
+  hoop(watch, gold, 0, 7.35, 0, 1.07, 0.36)
+  // An enamel sunburst faces the visitor when Tom listens.
+  watch.oval(0x222c32, 0, 0, 1.02, 4.81, 4.81, 0.42)
+  hoop(watch, 0xf4c573, 0, 0, 1.06, 4.91, 0.41)
+  hoop(watch, 0xa96832, 0, 0, 1.39, 3.68, 0.22)
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * PI) / 6
+    const d = i % 2 ? 2.71 : 3.72
+    watch.stroke(
+      0xf4c573,
+      [
+        [0.86 * cos(angle), 0.86 * sin(angle), 1.51],
+        [d * cos(angle), d * sin(angle), 1.45, 0.4],
+      ],
+      0.28,
+    )
+  }
+  watch.oval(0xf4bd62, 0, 0, 1.48, 1.26, 1.26, 0.24)
+  const wheel = part(watch, 'Balance', 0.3, -2, -1.97)
+  for (let i = 0; i < 3; i++) {
+    const a = (i * PI) / 3
+    wheel.stroke(
+      0xf4c573,
+      [
+        [-1.85 * cos(a), -1.85 * sin(a), 0],
+        [1.85 * cos(a), 1.85 * sin(a), 0],
+      ],
+      0.14,
+    )
+  }
+  wheel.oval(0xbc3021, 0, 0, -0.19, 0.38, 0.38, 0.21)
+  const earAngle = watch.quaternion.clone()
+  const upright = watch.quaternion.clone()
+  const tool = part(root, 'Pin vise')
+  // A steel pin held in a brass collet, on a knurled nickel barrel with a
+  // swivel cap for the fingertip.
+  tool.stroke(
+    0xbfc3c6,
+    [
+      [0, -6, 0, 0.12],
+      [0, -2.3, 0, 0.5],
+    ],
+    0.55,
+  )
+  tool.stroke(
+    gold,
+    [
+      [0, -2.5, 0, 0.6],
+      [0, -1.6, 0, 1],
+      [0, -0.9, 0, 1],
+    ],
+    0.82,
+    undefined,
+    1,
+    8,
+  )
+  tool.stroke(
+    0xb9b6a6,
+    [
+      [0, -1, 0],
+      [0, 5.9, 0],
+    ],
+    0.62,
+    undefined,
+    1,
+    8,
+  )
+  for (const y of [0.4, 1.3, 2.2, 3.1]) stripe(tool, 0x8d8b7e, y, 0.66, 0.66, 0.3)
+  stripe(tool, 0xb23a3a, 4.6, 0.67, 0.67, 0.5)
+  tool.oval(gold, 0, 6.5, 0, 1, 0.5, 1)
+  // Blend the conversation into the 27 second bench routine in stages.
+  // First park the tool, then tip the loupe up and finally raise the watch.
+  const landing = new Vector3()
+  let welcome = 0
+  const update = finish((t, g, r) => {
+    const timed = windowed(t % 27, 10.48, 11.84, 13.94, 15.29)
+    const greeting = ease(welcome, 0.28, 1)
+    const listen = timed + (1 - timed) * greeting
+    const up = windowed(t % 9, 5, 6.14, 7.34, 9) * (1 - listen)
+    const wind = windowed(t % 9, 0.35, 1.05, 3.71, 4.83) * (1 - listen)
+    const lift = ease(welcome, 0.06, 0.74)
+    const turn = lift + (1 - lift) * windowed(t % 27, 9.92, 11.52, 14.36, 15.95)
+    const release = ease(welcome, 0, 0.28)
+    const withdraw = release + (1 - release) * windowed(t % 27, 9.66, 10.46, 15.33, 16.19)
+    loupe.rotation.x = PI / 2 - 1.24 * turn
+    loupe.position.copy(spindle).applyQuaternion(loupe.quaternion).negate().add(hinge)
+    const show = welcome * (1 - turn)
+    r.focus = (0.46 + 0.48 * up) * (1 - 0.94 * listen - 0.4 * wind) + 0.6 * show
+    body.rotation.set(
+      0.32 - 0.16 * up - 0.18 * turn - 0.14 * show,
+      0.13 + 0.49 * turn + 0.24 * show,
+      -0.036 - 0.048 * turn,
+    )
+    head.rotation.set(0.39 - 0.41 * up - 0.59 * turn - 0.57 * show, 0.035 + 0.32 * turn, 0.055 + 0.24 * listen)
+    const count = listen * windowed(t % 4.9, 1.08, 1.61, 1.92, 2.58)
+    head.rotation.x += 0.079 * count
+    settleBody()
+    // Once the torso and head have settled, swing wide of the loupe,
+    // then bring the case in alongside Tom's left ear.
+    const ear = grip(body, ...grip(head, -10.85, 4.2, 0.2))
+    const arc = sin(PI * listen)
+    watch.position.set(...blend([-4 + 2 * show, 53.4 + 8 * up + 1.2 * show, 28.5 + 1.56 * up], ear, listen))
+    watch.position.x -= 9 * arc
+    watch.position.z += 6 * arc
+    earAngle.multiplyQuaternions(body.quaternion, head.quaternion)
+    watch.rotation.set((1.97 + 0.26 * up + 0.34 * show) * (1 - listen), PI * 0.365 * listen, -0.42 * (1 - listen))
+    watch.quaternion.premultiply(upright.identity().slerp(earAngle, listen))
+    wheel.rotation.z = 1.29 * sin(15.7 * t)
+    const aside = withdraw + (1 - withdraw) * Math.max(up, 0.68 * show)
+    // Solve from the tip so the pin remains seated as the barrel turns.
+    const approach = grip(watch, 1.72, 1.08, -1.93)
+    const twist = sin(7 * t) * wind * (1 - aside)
+    tool.rotation.set(-0.29 + 0.44 * aside, 0.97 * twist, -0.85 + 0.14 * twist - 0.17 * aside)
+
+    const tip = blend(approach, [18, 42, 21], aside)
+    tip[1] += (1 - wind) * (1 - aside) * 3.6 + 4 * sin(PI * aside)
+    tool.position
+      .set(0, 6, 0)
+      .applyQuaternion(tool.quaternion)
+      .add(landing.set(...tip))
+    pose(1, [9, 5.6, 16, 0.18], tool.position.toArray())
+    pose(-1, [-7, 5.6, 24, -0.12], grip(watch, -4.9, -0.66 * listen, -2.38 * listen))
+    r.face = {
+      effort: 0.7 * (1 - listen),
+      wink: 0.61 * up,
+      tilt: -0.61 * listen,
+      brow: 0.64 * listen,
+      y: -0.88 + 0.78 * up + 0.81 * listen + 0.74 * show,
+      smile: 0.39 * show,
+      blink: 0.87 * count,
+    }
+    r.hands = [
+      { curl: 0.38, pinch: 0.75 + 0.19 * listen, roll: 0.18 * listen },
+      { curl: 0.37, pinch: 0.89, bend: 0.084 * sin(t * 8) * (1 - listen) },
+    ]
+  })
+  return (time, dt, p, active, facts, reduced) => {
+    welcome = reduced ? 0 : Math.max(0, Math.min(1, welcome + ((active ? 1 : -1) * dt) / 1.68))
+    return update(time, dt, p, active, facts, reduced)
+  }
+}

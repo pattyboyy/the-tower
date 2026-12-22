@@ -1,0 +1,126 @@
+import { score } from './cues.js'
+
+// The wheel delivers six strokes per revolution. Drive the pressure wave,
+// impact, reflected caustic and splash from the sound clock, even on entry.
+export function ciderPress({ patch, rect, plume, glint, shaft }) {
+  const [[period, offset, x]] = score.cider
+  const light = 0xffe2a4
+  const press = (kind, bounds) => patch(kind, bounds, light, 1, 1 / period, 0, -offset / period)
+  press('flywheel', rect(280, 210.6, 24, 36))
+  press('ciderRun', rect(x, 242, 8, 60))
+  press('copper', rect(x, 281, 43, 27))
+  press('ciderFroth', rect(x, 265, 31, 20))
+  plume(316, 268, 42, 49, light, 0.19, 0.79, 0.25)
+  glint(203, 349, 81, 37, light, 0.24, 0.67, 14)
+  // The broad backlight skims the coat. Its lower edge breaks across
+  // the wet brick and the brass drain, clipped to the walkable surface.
+  const floor = patch('orchardSun', rect(320, 333, 286, 137, 75), light, 0.95)
+  Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
+  shaft(202, 203, 333, 294, 66, 110, 0xffefcc, 0.32, 0.52)
+}
+
+export const ciderFragments = {
+  flywheel: `
+    // Five cast vanes bow out from the axle. Solve in wheel space, with
+    // the bearing and the dark timbers visible between the vanes at rest.
+    vec2 hub=vec2(280.15,210.65);
+    vec2 d=q-hub;
+    vec2 face=vec2(d.x/10.2,(d.y-.75*d.x)/13.47);
+    float r=length(face);
+    float theta=fract(t/6.)*6.2831853-.042*sin(6.2831853*(t+.54));
+    float azimuth=atan(face.y,face.x+.00001);
+    float turn=azimuth-theta+.72*r+.19*r*r;
+    float z=(fract(turn*.7957747+.5)-.5)*1.256637*r;
+    float aa=.64*max(length(dFdx(face)),length(dFdy(face)));
+    float width=.068+.027*bell((r-.18)*5.)+.024*smoothstep(.65,.9,r);
+    float vane=1.-smoothstep(width-aa,width+aa,abs(z));
+    float bevel=clamp(z/width,-1.,1.);
+    float side=sin(azimuth-.61*r+.28);
+    float key=.44-.36*face.x-.21*face.y;
+    float shine=bell(3.35*(bevel-.64*side))*(.39+.98*key);
+    float grain=noiseAt(vec2(8.*r,7.*cos(turn)+3.*sin(turn)));
+    vec3 brass=mix(vec3(.178,.088,.042),vec3(.65,.39,.19),
+       clamp(key*.76+.48*bevel*side+.30*(grain-.5),0.,1.));
+    brass=expose(brass,tint,shine*(.68+grain),.47);
+    vec3 casing=blurPaint(q,3.95)*(.56+.19*noiseAt(q*1.71));
+    casing+=vec3(.043,.029,.015)*bell(17.*(face.x+.42));
+    casing*=1.-.55*bell(11.*(z+.12*side))-.22*bell((r-.82)*12.);
+    rgb=mix(casing,brass,vane);
+    a=smoothstep(.105,.215,r)*(1.-smoothstep(.838,.937,r));
+  `,
+  ciderRun: `
+    vec2 loc=q-vec2(318.22,267.6);
+    float fall=clamp((loc.y+52.)/52.,0.,1.);
+    // Uniform acceleration with a nonzero speed at the lip.
+    float travel=(sqrt(.08+fall)-.28284)/.7564;
+    float arrival=t+.56*(1.-travel);
+    float slug=bell(sin(arrival*3.141593)*3.35);
+    float eddy=softNoise(vec2(1.45*loc.x,(arrival-1.)*16.));
+    float knot=softNoise(vec2(4.8,arrival*8.));
+    float dx=loc.x-.17*sin(18.*arrival)-.27*(knot-.5);
+    float w=.92+.87*exp(-7.*fall)+.46*slug+.21*knot;
+    float side=dx/w;
+    float ribbon=1.-smoothstep(.74,1.21,abs(side));
+    float wet=smoothstep(-54.,-47.,loc.y)*(1.-smoothstep(-1.,1.,loc.y));
+    float thread=bell((side+.37+.38*(eddy-.5))*5.);
+    float rim=bell((side-.71)*9.);
+    vec3 juice=mix(vec3(.395,.122,.038),vec3(.99,.636,.254),.11+.47*eddy+.29*slug-.19*side);
+    rgb=expose(juice,vec3(1.,.9,.61),thread*(.22+.58*eddy+.94*slug)+rim*knot,.33);
+    a=wet*ribbon*.96;
+  `,
+  ciderFroth: `
+    vec2 d=q-vec2(318.22,267.6);
+    vec2 water=d*vec2(1.,2.6);
+    float r=length(water);
+    float age=fract(t);
+    float noise=softNoise(water*.69-time*vec2(.25,1.4))-.5;
+    float wave=r-1.7-12.*age+noise;
+    float ripple=(bell(wave*1.04)+.5*bell(wave+2.3))*(1.-age);
+    float froth=bell(r*.21)*(.56+.32*cos(t*6.2831853)+noise);
+    float bead=0.;
+    for(int i=0;i<7;i++){
+      float id=float(i);
+      float beat=t-.026*id;
+      float life=fract(beat)*1.84;
+      float arc=life*(1.-life);
+      float angle=id*2.4+.71*sin(floor(beat)*2.33+id);
+      vec2 dir=vec2(cos(angle),sin(angle));
+      vec2 pt=dir*vec2(11.8,2.7)*life-vec2(0.,arc*(13.+16.*hash(id+3.)));
+      bead+=bell(length(d-pt)*2.05)*(1.-smoothstep(.64,1.,life));
+    }
+    vec3 b=paint(q+vec2(.51*noise,.37*ripple));
+    rgb=expose(b,tint,max(0.,.76*ripple+.89*froth+bead*2.65),.31);
+    a=fade*max(bead,1.-smoothstep(8.,13.,r));
+  `,
+  copper: `
+    vec2 d=q-vec2(318.22,267.6);
+    float y=d.y+.026*d.x*d.x;
+    float inside=smoothstep(3.,4.7,y)*(1.-smoothstep(16.4,18.1,y));
+    float glimmer=softNoise(vec2(d.x*.56,d.y*.94-2.7*time));
+    float pulse=bell(sin(3.141593*(t-.06)) * 2.85);
+    float hot=bell((d.x+9.6+1.45*glimmer)*.49)+.52*bell((d.x+6.)*.76);
+    float lip=bell((y-4.77)*2.4);
+    vec3 b=paint(q);
+    float reflection=bell((d.x+5.+glimmer*4.)*.25)*bell((d.y-21.)*.28);
+    float glow=(inside*(hot*(.36+glimmer)+lip)+.98*reflection*glimmer)*(.42+.91*pulse);
+    rgb=expose(b,vec3(1.,.69,.32),glow,.15);
+    a=fade*smoothstep(2.,3.,y);
+  `,
+  orchardSun: `
+    vec2 d=q-vec2(215.,279.);
+    float depth=d.y+.554*d.x;
+    float across=d.y-.527*d.x;
+    float shade=softNoise(vec2(.083*across,.019*depth)+vec2(.36*sin(time*.66),.22*time));
+    float width=3.+.051*max(0.,depth);
+    float ray=1.-smoothstep(31.-width,33.+width,abs(across-3.));
+    float gap=bell((across+18.)*.27)+.71*bell((across-7.)*.49);
+    float pool=ray*(1.-.54*gap)*smoothstep(.28,.68,shade);
+    vec3 tile=paint(q);
+    float grain=clamp(.76+2.7*(lum(tile)-lum(blurPaint(q,2.8))),.03,1.25);
+    float occlusion=.22*(1.-pool)*(.5+.5*ray);
+    vec3 brick=tile*(1.-vec3(1.,.89,.47)*occlusion);
+    float shine=(pool*.94+ray*.18)*grain;
+    rgb=expose(brick,tint,shine,.17);
+    a=fade*smoothstep(1.,12.,depth)*(1.-smoothstep(93.,221.,depth));
+  `,
+}

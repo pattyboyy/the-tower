@@ -1,0 +1,345 @@
+import { Vector3 } from 'three'
+import { sin, cos, PI, ease, windowed, lerp, gold } from './workshop.js'
+
+const canvas = 0xb36739,
+  edge = 0x74372a,
+  thread = 0xffcd83,
+  teal = 0x459da0,
+  red = 0x972d3b,
+  cream = 0xffe9c3
+
+// Ragged, flat paint dragged across cloth, in the coordinates of the cut.
+function stain(m, surface, colour, u, v, w, h, slant = 0) {
+  m.grid(
+    5,
+    7,
+    (i, j) => {
+      const a = j / 3 - 1,
+        b = i / 2 - 1
+      const y = v + h * (b * (0.88 + 0.17 * sin(j * 7.5 + v)) + 0.12 * cos(5 * j))
+      const x = u + slant * b + w * a * (1 - 0.34 * b * b + 0.11 * sin(7 * i))
+      return m.vertex(colour, ...surface(x, y), 0.93 + 0.22 * cos(5 * j + v) - 0.12 * b)
+    },
+    false,
+  )
+}
+
+export function workClothes(body, limbs, head) {
+  // Flat woven braces meet at the back. The tails fall over the waist seam.
+  for (const { s, upper } of limbs) {
+    const path = [
+      [5 * s, 21, 9.55],
+      [6.4 * s, 27, 8.71],
+      [7 * s, 30, 7.2],
+      [7.3 * s, 32.36, 1.2],
+      [7.1 * s, 31.46, -4.82],
+      [6.4 * s, 28.45, -8.38],
+      [0.4 * s, 19, -9.95 - 0.43 * s],
+      [-5.6 * s, 10.6, -8.54],
+    ]
+    body.stroke(canvas, path, 1.56, [0, 0, 1], 0.27, 8)
+    body.stroke(
+      thread,
+      path.map(([x, y, z]) => [x + s * 0.93, y + 0.22, z + 0.34 * Math.sign(z)]),
+      0.105,
+    )
+    // Fit the specks to the actual folds of the turned short sleeves.
+    const cuff = (a, y) => {
+      const t = ease(-y, -2, 12)
+      const k = 1.019 + t * (0.03 * cos(4 * a + s) + 0.018 * sin(7 * a))
+      return [(5.15 + 0.084 * y) * sin(a) * k, y, (5.56 + 0.094 * y) * cos(a) * k]
+    }
+    for (const [c, a, y, w, h, k] of [
+      [teal, 1.66, -6, 0.19, 2.83, 0.14],
+      [cream, 1.32, -7, 0.09, 1.37, -0.04],
+      [red, 1.92, -3.5, 0.13, 1.23, 0.12],
+      [teal, 1.41, -2.5, 0.08, 0.68, 0],
+      [0xe98331, 1.87, -9, 0.16, 1, 0.09],
+      [red, 1.19, -4.5, 0.057, 0.65, 0],
+    ])
+      stain(upper, cuff, c, a * s, y, w, h, k * s)
+  }
+  body.grid(
+    8,
+    13,
+    (r, j) => {
+      const y = 9 + 2 * r,
+        x = (j / 6 - 1) * (10.3 - 0.52 * r)
+      return body.vertex(
+        j === 0 || j === 12 ? edge : canvas,
+        x,
+        y,
+        body.chest(x, y) + 0.49 + 0.12 * cos(x * 2),
+      )
+    },
+    false,
+  )
+  for (const s of [-1, 1]) body.oval(gold, 5.48 * s, 22, 9.68, 0.71, 0.73, 0.36)
+  const wrap = (a, y, lift = 0) => {
+    const fold = 0.35 * cos(7 * a + 0.08 * y) + 0.19 * sin(11 * a - 0.2 * y)
+    const r = ease(y, -4, 11)
+    const wave = fold * (1 - 0.85 * r)
+    return [(13.66 - 1.35 * r + wave + lift) * sin(a), y, (10.82 - 1.78 * r + wave + lift) * cos(a)]
+  }
+  body.grid(12, 48, (r, j, a) => {
+    const y = [-4.35, -4, -3.65, -3.42, -1, 2, 5.4, 8, 8.26, 10.6, 10.92, 11.2][r]
+    const [x, h, z] = wrap(a, y, r >= 7 ? 0.39 : 0)
+    return body.vertex(
+      [0, 7, 11].includes(r) ? edge : r === 2 || r === 9 ? thread : canvas,
+      x,
+      h - 0.64 * cos(4 * a) * ease(-y, 0, 4),
+      z,
+      0.93 + 0.15 * cos(7 * a + y * 0.08),
+    )
+  })
+  const cloth = (a, y) => wrap(a, y, 0.19)
+  for (const [c, a, y, w, h, k] of [
+    [0x223f56, 1.36, 2.6, 0.145, 3.4, -0.14],
+    [teal, 1.31, 2.82, 0.113, 2.7, -0.14],
+    [cream, 1.09, 4.6, 0.044, 1.21, 0.03],
+    [cream, 1.48, -0.36, 0.06, 1.2, -0.05],
+    [red, 1.78, 4.5, 0.092, 2.1, 0.1],
+    [teal, 1.87, 2.4, 0.038, 0.6, 0],
+    [thread, 1.64, 1.5, 0.03, 0.56, 0],
+    [cream, 2.04, 6.4, 0.055, 0.79, 0],
+    [0x384c55, 2.56, 0.63, 0.077, 1.39, 0.08],
+  ])
+    stain(body, cloth, c, a, y, w, h, k)
+  for (const s of [-1, 1]) {
+    body.stroke(
+      canvas,
+      [
+        [0, 9.46, -10.33],
+        [s * 4.24, 11.3, -11.22],
+        [s * 6.08, 10.12, -11],
+        [s * 4.54, 8.6, -11.71],
+        [0, 9.33, -10.95],
+      ],
+      1.02,
+      [0, 0, 1],
+      0.47,
+    )
+    body.stroke(
+      0x985033,
+      [
+        [0, 9.65, -10.62],
+        [2 * s, 6, -11.8],
+        [4 * s, 2, -11.66],
+        [s * (5 + s), -2 - s * 2, -11.07],
+      ],
+      1.32,
+      [0, 0, 1],
+      0.38,
+    )
+  }
+  body.oval(edge, 0, 9.43, -11.78, 1.66, 1.64, 1.24)
+  // A dark leather welt catches the hair under the slouched felt.
+  head.loft(
+    0x632027,
+    [
+      [9.37, 8.31, 9.46, -0.38],
+      [10.24, 8.6, 9.78, -0.38],
+      [11.15, 8.22, 9.55, -0.38],
+    ],
+    32,
+  )
+  head.loft(
+    0xbe2928,
+    [
+      [10.06, 8.53, 9.69, -0.41, 0.61],
+      [10.68, 10.31, 10.51, -0.45, 0.78, 1.07],
+      [12.39, 11.54, 11.15, -0.3, 1, 1.44],
+      [14.08, 11.25, 10.95, -0.39, 1.05, 1.39],
+      [16.07, 8.73, 8.77, -0.48, 1.1, 0.12],
+      [17.15, 5.11, 5.14, -0.52, 1.03, -1.12],
+      [17.36, 1.16, 1, -0.76, 1, -1.6],
+    ],
+    36,
+    (v, a, i) => {
+      v[1] -= (0.17 * v[0] + 0.48 * sin(3 * a) + 0.31 * cos(5 * a)) * sin((PI * i) / 6)
+      v[3] *= 1 + 0.047 * cos(8 * a + 0.4 * i)
+    },
+  )
+  head.oval(0x89222b, -1.69, 17.76, -0.8, 0.65, 1.13, 0.72, 0.34)
+}
+
+export function paintingTools(part, root) {
+  const dish = part(root, 'Porcelain mixing dish', -4, 53, 25)
+  dish.loft(
+    0xf5e1bf,
+    [
+      [-1.35, 6.28, 4.6, 0, 0.6],
+      [-1.1, 8, 5.4],
+      [0.84, 10.63, 8],
+      [1.22, 10.55, 7.9],
+      [1.29, 9.79, 7.19],
+      [0.45, 8.94, 6.44, 0, 0.8],
+      [0.23, 5, 3.68],
+    ],
+    32,
+  )
+  dish.grid(2, 32, (i, j, a) =>
+    dish.vertex(0x2f7089, (10.18 + 0.4 * i) * sin(a), 0.39 + 0.29 * i, (7.56 + 0.39 * i) * cos(a)),
+  )
+  for (let i = 0; i < 6; i++)
+    dish.oval(
+      [0x1b4a5a, 0xfea532, 0x6b1e31, 0xca4327, 0x708b30, 0xf7e199][i],
+      6.96 * cos((i * PI) / 3),
+      0.61,
+      4.96 * sin((i * PI) / 3),
+      1.96,
+      0.54,
+      1.52,
+      0.06,
+      9,
+    )
+  dish.loft(
+    teal,
+    [
+      [0.26, 3.88, 2.81],
+      [0.58, 3.64, 2.65],
+    ],
+    24,
+    (v, a) => {
+      v[0] += 0.25 * sin(4 * a)
+    },
+  )
+  dish.stroke(
+    0x98cfc1,
+    [
+      [-2, 0.59, -1, 0.1],
+      [-0.7, 0.62, 1.26],
+      [2, 0.6, 0.3, 0.2],
+    ],
+    0.17,
+  )
+  const brush = part(root, 'Sable brush')
+  brush.loft(
+    0x9e301e,
+    [
+      [-6.4, 0.74, 0.74],
+      [1.4, 0.71, 0.71],
+      [9.05, 0.38, 0.32],
+      [9.45, 0.16, 0.16],
+    ],
+    10,
+  )
+  brush.loft(
+    gold,
+    [
+      [-9.37, 0.86, 0.84],
+      [-8.86, 0.96, 0.94],
+      [-6.65, 0.84, 0.84],
+      [-6.4, 0.93, 0.93],
+      [-6.04, 0.86, 0.86],
+    ],
+    12,
+  )
+  brush.loft(
+    0x462624,
+    [
+      [-11.77, 0.06, 0.07],
+      [-10.79, 0.77, 0.7],
+      [-10.16, 0.91, 0.89],
+      [-9.25, 0.79, 0.76],
+    ],
+    12,
+  )
+  const bristles = part(brush, 'Wet pigment')
+  bristles.loft(
+    teal,
+    [
+      [-11.79, 0.084, 0.07],
+      [-11.44, 0.47, 0.41],
+      [-10.73, 0.87, 0.79],
+      [-10.27, 0.97, 0.93],
+    ],
+    12,
+    (p, a, i) => {
+      if (i === 3) p[1] += 0.32 * sin(3 * a)
+    },
+  )
+  const ripple = part(root, 'Water ring', 9, 68.52, 32)
+  ripple.grid(3, 20, (i, j, a) => {
+    const r = [3.1, 3.04, 2.78][i]
+    return ripple.vertex(0xa0cbc3, r * sin(a), i === 1 ? 0.07 : 0, r * cos(a))
+  })
+  const down = new Vector3(0, -1, 0),
+    axis = new Vector3(),
+    contact = new Vector3(),
+    wipePoint = new Vector3(),
+    hand = new Vector3()
+  return function paint(t, r, body, pose, check, wash, match, wipe) {
+    const cycle = t % 32,
+      u = t % 8
+    const dip = windowed(cycle, 10.58, 10.98, 11.74, 12.19)
+    const drag = ease(cycle, 23.28, 23.56)
+    const stir = 1 - Math.max(wash, check, wipe)
+    const angle = t * 4 + 0.31 * sin(t * 3)
+    const lift = windowed(cycle, 9.61, 10.15, 12.51, 13.42)
+    // Work from tip to palm. Lift clear before crossing the lip of the jar.
+    contact.set(-4 + 2.31 * sin(angle), 53.56 + 22.84 * lift - 8.82 * dip, 25 + 1.64 * cos(angle))
+    const over = windowed(cycle, 9.98, 10.63, 12.16, 12.94)
+    contact.x = lerp(contact.x, 9 + 0.96 * sin(t * 11), over)
+    contact.z = lerp(contact.z, 32 + 0.92 * cos(t * 11), over)
+    // Reach forward as the handle comes up, clear of the chin and brim.
+    contact.z += 6.5 * windowed(cycle, 9.61, 9.96, 10.13, 10.58)
+    const sight = windowed(u, 4.32, 5.31, 6.74, 7.93)
+    contact.lerp(wipePoint.set(7 + sin(t * 3), 82.5 + 0.61 * sin(t * 4), 33.7), sight)
+    contact.lerp(wipePoint.set(-2, 103.15 + 0.34 * sin(t * 5), 38), match)
+    const rising = windowed(cycle, 22.75, 23.03, 23.77, 24.24)
+    // The mark on the side panel travels with the sitter as she breathes.
+    wipePoint
+      .set(11.6 + 2.12 * drag, 6.8 - 6.9 * drag, 5.67 - 3.69 * drag)
+      .multiply(body.scale)
+      .applyQuaternion(body.quaternion)
+      .add(body.position)
+    contact.lerp(wipePoint, wipe)
+    contact.x += 8 * (rising - wipe)
+    contact.y += 10 * windowed(cycle, 23.56, 23.97, 24.04, 24.47)
+    contact.z += 6.2 * windowed(cycle, 23.6, 23.92, 24.02, 24.41)
+    contact.y += 3.56 * r.hello * stir
+    const turn = 1.08 - 0.29 * sight + 0.34 * lift
+    const pitch = lerp(-0.84, 0.85, sight) + 0.038 * sin(t * 5)
+    axis.set(-sin(turn) * cos(pitch), sin(pitch), cos(turn) * cos(pitch))
+    axis
+      .lerp(wipePoint.set(-0.04, -0.92, 0.37), wash)
+      .lerp(wipePoint.set(-0.13, 0.76, 0.64), match)
+      .lerp(wipePoint.set(-0.49, -0.74, -0.46), wipe)
+      .normalize()
+    hand.copy(contact).addScaledVector(axis, -11.77)
+    brush.position.copy(hand)
+    brush.quaternion.setFromUnitVectors(down, axis)
+    const wet =
+      1 -
+      0.9 * windowed(cycle, 10.91, 11.34, 13.36, 13.72) -
+      0.76 * windowed(cycle, 23.28, 23.56, 24.19, 24.53)
+    bristles.scale.set(wet, 1, wet)
+    ripple.visible = contact.y < 68.32 && dip > 0.3
+    ripple.scale.setScalar(0.83 + 0.11 * sin(t * 12))
+    pose(
+      1,
+      [8, 5.6, 25, 0.18],
+      hand.toArray(),
+      [0.91 + 0.3 * wipe, -1 + 1.53 * wipe, -0.43 - 0.96 * wipe],
+      0.21 * check,
+    )
+    pose(-1, [-7, 9.74, 14.5, -0.25, 0.15], [-11.4, 52.1, 24.5])
+    r.face = {
+      effort: 0.41 * stir,
+      brow: 0.58 * check,
+      y: -0.77 * stir + 0.51 * match,
+      tilt: 0.5 * check,
+      x: 0.34 * wash,
+    }
+    r.hands = [
+      { curl: 0.42, spread: 0.37, roll: 0.1 * check },
+      {
+        curl: 0.74,
+        pinch: 0.81 + 0.14 * dip,
+        roll: 0.18 * wash * sin(8 * t),
+        bend: 0.11 * stir * sin(6 * t),
+      },
+    ]
+  }
+}

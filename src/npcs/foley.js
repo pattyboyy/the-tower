@@ -1,0 +1,506 @@
+import * as T from 'three'
+import { gravelTray } from './gravel.js'
+import { point, world } from '../navigation.js'
+import {
+  figure,
+  grip,
+  ink,
+  sides,
+  stripe,
+  curls,
+  windowed,
+  ease,
+  lerp,
+  sin,
+  cos,
+  PI,
+  blend,
+  once,
+  settle,
+} from './workshop.js'
+import { jacket, stations, cuff } from './rounds.js'
+
+// The Foley Room. Two people make the building sound lived in. They stop for
+// one thing: a man who wants a knock, and has to make it himself.
+// A door hung in a frame with no wall round it, and where he stands to it.
+const door = point(240, 316),
+  threshold = point(250, 343)
+const knocking = (facts) => !!facts?.door && !facts.knock
+
+// The recordist counts in, listens for the last pair of beats, then
+// raises a thumb. The effects artist waits for that sign before resetting.
+const take = (t) => ({
+  cue: windowed(t, 0, 0.55, 1.15, 1.66),
+  play: windowed(t, 1.25, 1.86, 6.58, 7.28),
+  approve: windowed(t, 7.55, 8.3, 9.3, 10),
+})
+export function ada(scene, p, scale) {
+  const shirt = 0xc28229,
+    hair = 0x632b1f
+  const { root, body, head, part, limbs, pose, finish } = figure(scene, p, scale, {
+    yaw: 1.14,
+    shirt,
+    hair,
+    skin: 0xf2c09f,
+    pants: 0x204951,
+    shoe: ink,
+    build: 0.94,
+    trim: 0x693724,
+  })
+  jacket(body, shirt)
+  curls(head, hair, 18, 6.6, 10, 2.58)
+  stripe(head, 0x165b5e, 10, 9, 9.1, 2)
+  stripe(head, 0x6da89c, 11.68, 9.06, 9.16, 0.34)
+  for (const { lower } of limbs) cuff(lower)
+  const table = part(root, 'Gravel tray', 0, 45, 23)
+  const shadeStones = gravelTray(table)
+  const halves = sides.map((side) => {
+    const shell = part(root, 'Coconut half')
+    // A domed half shell with a fibrous husk and the white flesh showing
+    // at the cut edge.
+    shell.loft(
+      0x763b23,
+      [
+        [-5, 5.1, 5.1, 0, 0.8],
+        [-4.4, 5.5, 5.5],
+        [-2.6, 5.75, 5.75],
+        [-0.4, 5.2, 5.2],
+        [1.4, 3.8, 3.8],
+        [2.5, 2, 2],
+        [2.9, 0.4, 0.4, 0, 0.85],
+      ],
+      38,
+      (v, a, r) => {
+        const k = 1 + 0.025 * sin(13 * a + 2.1 * r)
+        v[0] *= k
+        v[2] *= k
+        v[3] *= 0.81 + 0.23 * sin(16 * a + 0.42 * r) + 0.14 * cos(7 * a - side + 0.24 * r)
+      },
+    )
+    stripe(shell, 0xf0e7d3, -5.3, 4.95, 4.95, 0.5)
+    stripe(shell, 0xbb8357, -4.92, 5.24, 5.24, 0.48)
+    shell.oval(0xd6c9b0, 0, -5.35, 0, 3.9, 0.3, 3.9)
+    return shell
+  })
+  // The shells go down for a knock, and for good when the order is struck.
+  // Afterwards she waits until Leon has walked back with the microphone.
+  const down = settle(1.1)
+  let rest = 0,
+    turned = 0,
+    waiting = 0,
+    before = null
+  const aside = settle(0.9)
+  const update = finish((t, g, r) => {
+    const live = 1 - ease(rest, 0, 0.45)
+    const u = t % 11,
+      taking = take(u)
+    const cue = taking.cue * live,
+      play = taking.play * live
+    const glance = live * (windowed(u, 0.12, 0.63, 1.15, 1.75) + windowed(u, 7.23, 7.99, 9.37, 10.55))
+    const retake = Math.floor(t / 11) % 3 === 2
+    const nod = live * (windowed(u, 8.49, 8.74, 8.8, 9.18) + (retake ? 0.81 * windowed(u, 9.1, 9.32, 9.4, 9.72) : 0))
+    const look = ease(turned, 0, 1)
+    const takeNo = Math.floor(t / 11) % 3
+    const beat = [1.68, 1.14, 2.14][takeNo] * u + 0.09 * sin(2.18 * u)
+    const solo = takeNo === 1 ? windowed(u, 2.16, 2.62, 4.16, 4.71) : 0
+    body.position.x = 1.36 * play * sin(PI * 2 * beat - 0.55)
+    body.rotation.set(0.096 + 0.167 * play, 0.044 * play * cos(2 * PI * beat) - 0.34 * look, -0.061 * glance)
+    head.rotation.set(
+      0.19 + 0.36 * play - 0.23 * glance + 0.17 * nod - 0.13 * rest,
+      0.1 * glance - 0.07 * play * cos(beat * PI * 2) - 0.72 * look,
+      -0.1 * cue + 0.09 * look,
+    )
+    r.focus = (1 - 0.86 * play - 0.63 * glance) * (1 - 0.9 * look)
+    r.hands = []
+    for (const [i, s] of sides.entries()) {
+      const k = (beat + 0.77 * i) % 1,
+        shell = halves[i]
+      const impact = windowed(k, 0.12, 0.42, 0.47, 0.85) * play * (i ? 1 - solo : 1)
+      const laid = ease(rest, 0.1, 0.62)
+      shell.position.set(
+        s * (8 + 0.87 * play * sin(PI * k) ** 2 - 0.6 * laid),
+        63 - 10.85 * impact + 0.75 * play * sin(2 * PI * k) - 11.4 * laid,
+        22 + 1.86 * play * cos(2 * PI * k),
+      )
+      shell.rotation.set(0.14 * play * sin(PI * 2 * k), 0, -s * 0.17 * (1 - impact) * (1 - laid))
+      // Then her hands are on the rim of the tray, with nothing in them.
+      const off = ease(rest, 0.62, 1)
+      const palm = blend(grip(shell, 0, 4.61, -0.11), [s * 13.5, 49.6, 14.6], off)
+      palm[1] += 5 * sin(PI * off)
+      r.hands.push({ curl: lerp(0.64 + 0.09 * impact, 0.44, off), spread: 0.58 - 0.32 * off })
+      pose(s, [s * 7, 5.6, -s * 4], palm)
+      // Seat each palm on the dome. The fingers curl over the cut while
+      // the wrist follows the rocking shell, then releases towards the rim.
+      const hand = limbs[i].hand
+      const free = hand.quaternion.clone()
+      hand.quaternion.copy(shell.quaternion)
+      hand.rotateX(-1.49)
+      hand.rotateY(-s * PI / 2)
+      hand.quaternion.slerp(free, off)
+    }
+    shadeStones(halves)
+    // Wait for Leon’s verdict before breaking into a smile.
+    const reply = live * windowed(u, 8.12, 8.77, 9.26, 10.52)
+    r.face = {
+      smile: 0.86 * reply + 0.24 * solo,
+      brow: 0.6 * glance - 0.24 * reply,
+      effort: 0.54 * play,
+      y: 0.4 * glance - 0.93 * play,
+      tilt: 0.26 * cue + 0.3 * look,
+    }
+  })
+  return (time, dt, player, active, facts, reduced) => {
+    const jump = before === null || reduced
+    const step = jump ? 0 : Math.min(Math.max(time - before, 0), 0.1)
+    before = time
+    waiting = knocking(facts) ? 6.5 : jump ? 0 : Math.max(0, waiting - step)
+    rest = down(waiting > 0 || facts?.occupancy === 'struck', step, jump)
+    turned = aside(knocking(facts), step, jump)
+    return update(time, dt, player, active, facts, reduced)
+  }
+}
+export function leon(scene, p, scale) {
+  const hair = 0x211c28,
+    shirt = 0x682c33
+  const { root, body, head, limbs, part, pose, settleBody, finish } = figure(scene, p, scale, {
+    yaw: -2,
+    shirt,
+    hair,
+    skin: 0x6e3522,
+    pants: 0x363047,
+    shoe: 0x6c3b28,
+    build: 1.06,
+  })
+  jacket(body, shirt, -5, 1.07)
+  stripe(body, 0xf5cfa3, 22, 13.78, 10.13, 2)
+  // The chest band carries on round both sleeves, knitted into the wool.
+  for (const { upper } of limbs) {
+    stripe(upper, 0xf5cfa3, -9.6, 4.9, 5.4, 1.5)
+    stripe(upper, 0xe9b87c, -11.6, 4.9, 5.4, 0.55)
+  }
+  curls(head, hair, 16, 6.5, 10, 2.73)
+  head.oval(hair, 0, 13, 0, 8, 4, 8)
+  // Studio headphones: a flat sprung band with a padded crown, wire yokes
+  // and hard cups on thick felt cushions. They come off for one thing.
+  const cans = part(root, 'Headphones'),
+    lead = part(head, 'Headphone lead')
+  // Where they hang once he has had enough of them: round his neck, the band
+  // at the back. They are placed by hand each frame, on his head or off it.
+  const slung = { at: new T.Vector3(0, 29.6, 11.4), turn: new T.Quaternion().setFromEuler(new T.Euler(-1.35, 0, 0)) }
+  const skull = new T.Matrix4(),
+    size = new T.Vector3(),
+    neck = new T.Vector3(),
+    collar = new T.Quaternion()
+  function wear(k) {
+    body.updateMatrix()
+    head.updateMatrix()
+    skull.multiplyMatrices(body.matrix, head.matrix).decompose(cans.position, cans.quaternion, size)
+    if (!k) return
+    neck.copy(slung.at).applyMatrix4(body.matrix)
+    collar.copy(body.quaternion).multiply(slung.turn)
+    // Up and forward over his face, and down.
+    cans.position.lerp(neck, k)
+    cans.position.z += 7 * sin(PI * k)
+    cans.quaternion.slerp(collar, k)
+  }
+  cans.stroke(
+    0x24262b,
+    [
+      [-9.9, 9.6, 0],
+      [-9.6, 14.6, 0],
+      [-5.6, 18, 0],
+      [0, 19, 0],
+      [5.6, 18, 0],
+      [9.6, 14.6, 0],
+      [9.9, 9.6, 0],
+    ],
+    0.5,
+    [0, 0, 1],
+    2.7,
+    8,
+  )
+  cans.stroke(
+    0x3b5153,
+    [
+      [-5.2, 17.9, 0, 0.7],
+      [-2.7, 18.6, 0],
+      [0, 18.8, 0],
+      [2.7, 18.6, 0],
+      [5.2, 17.9, 0, 0.7],
+    ],
+    0.85,
+    [0, 0, 1],
+    1.9,
+    8,
+  )
+  for (const s of sides) {
+    cans.oval(0x34595a, s * 8.9, 6, 0, 1.7, 5, 4.8)
+    cans.oval(0x2a2d33, s * 10.2, 6, 0, 1.9, 4.2, 4)
+    cans.oval(0xb9a06a, s * 11.95, 6, 0, 0.35, 1.5, 1.5)
+    for (const f of [-1, 1])
+      cans.stroke(
+        0x878d92,
+        [
+          [s * 9.9, 10.4, 0],
+          [s * 10.9, 9.6, f * 2.6],
+          [s * 11.3, 7.6, f * 4],
+          [s * 10.9, 6, f * 4.1],
+        ],
+        0.34,
+      )
+    cans.oval(0x878d92, s * 9.9, 10.2, 0, 0.75, 0.95, 0.95)
+  }
+  // The lead drops from one cup and goes down inside the collar beside the
+  // neck. It crosses the collar close in, so it stays inside as he nods.
+  lead.stroke(
+    0x15171a,
+    [
+      [-10.3, 2.2, -0.6, 1.5],
+      [-10.1, 0.2, -0.6],
+      [-8.4, -2.4, -0.2],
+      [-5.7, -4.2, 0.3],
+      [-4.5, -6.6, 0.6],
+      [-4, -9.5, 0.6],
+    ],
+    0.32,
+  )
+  const boom = part(root, 'Boom pole')
+  // A telescopic pole: a foam grip, two narrower sections with locking
+  // collars and the cable wound up its length.
+  for (const [from, to, r, c] of [
+    [-3.5, 19, 1.2, ink],
+    [18, 41, 0.92, 0x3d4147],
+    [40, 62.5, 0.7, 0x5a5f66],
+  ])
+    boom.stroke(
+      c,
+      [
+        [0, 0, from],
+        [0, 0, to],
+      ],
+      r,
+      undefined,
+      1,
+      8,
+    )
+  for (const [z, r] of [
+    [19, 1.5],
+    [41, 1.2],
+  ])
+    boom.stroke(
+      0xb9a06a,
+      [
+        [0, 0, z - 0.9],
+        [0, 0, z + 0.9],
+      ],
+      r,
+      undefined,
+      1,
+      8,
+    )
+  boom.oval(ink, 0, 0, -3.6, 1.45, 1.45, 0.7)
+  boom.stroke(
+    0x15171a,
+    Array.from({ length: 49 }, (_, i) => {
+      const z = 21 + (i * 40) / 48,
+        r = z < 41 ? 1.08 : 0.86
+      return [r * sin(i * 0.42), r * cos(i * 0.42), z]
+    }),
+    0.2,
+    undefined,
+    1,
+    4,
+  )
+  // The microphone hangs in a sprung cradle under a shaggy windshield.
+  boom.oval(0xb9a06a, 0, 0, 62.4, 1.1, 1.1, 1.1)
+  boom.stroke(
+    ink,
+    [
+      [0, 0, 62.4],
+      [0, -5.4, 62.4],
+    ],
+    0.55,
+  )
+  boom.stroke(
+    ink,
+    Array.from({ length: 17 }, (_, i) => [4.3 * sin((i * PI) / 8), -7.2, 62.4 + 4.3 * cos((i * PI) / 8)]),
+    0.38,
+  )
+  // Warm metal spokes suspend the cooler pile. Taper each tuft towards
+  // the end of the mic, leaving a broken silhouette against Ada's sleeves.
+  boom.fabric = [0.37, 0.57, 0.12]
+  for (const s of sides) {
+    boom.stroke(0xb09563, [[0, -2.7, 62.4], [s * 4.22, -7.18, 62.4]], 0.29)
+    boom.stroke(0xb09563, [[0, -2.7, 62.4], [0, -7.18, 62.4 + s * 4.22]], 0.29)
+  }
+  boom.fabric = [0.92, 0, 0.91]
+  boom.oval(0x434550, 0, -14, 62.4, 3.72, 8.6, 3.72)
+  for (let i = 0; i < 104; i++) {
+    const lift = -0.94 + (1.88 * (i + 0.5)) / 104,
+      turn = i * 2.4,
+      ring = Math.sqrt(1 - lift * lift)
+    const out = [ring * sin(turn), lift, ring * cos(turn)]
+    const tip = 4.72 + 0.39 * sin(17.3 * i)
+    boom.stroke(
+      [0x757882, 0x50535b, 0x888583, 0x606570, 0x393c46][i % 5],
+      [
+        [3.31 * out[0], -14 + 8.1 * out[1], 62.4 + 3.31 * out[2], 0.86],
+        [4.16 * out[0], -14.91 + 8.75 * out[1], 62.4 + 4.16 * out[2], 1],
+        [tip * out[0] + 0.86 * out[2], -17.06 + 8.62 * out[1], 62.4 + tip * out[2] - 0.86 * out[0], 0.06],
+      ],
+      0.74,
+      undefined,
+      1,
+      4,
+    )
+  }
+  boom.fabric = null
+  // For the knock he takes the microphone round the front of the tray to the
+  // door, and afterwards he brings it back the same way.
+  const beside = point(285, 371)
+  const [dx, , dz] = world(threshold).map((v, i) => v - world(beside)[i])
+  const route = stations(
+    root,
+    0.42,
+    [
+      [p.look.x, p.look.y, -2, 0.1],
+      [313, 387, -2, 0],
+      [beside.x, beside.y, Math.atan2(dx, dz), 0.1],
+    ],
+    [0, 1, 2, 1],
+  )
+  const reaches = (station, s) => {
+    while (route(s).at(station) < 0) s += 0.02
+    return s
+  }
+  const there = reaches(2, 0),
+    back = reaches(0, there)
+  const raise = settle(0.8),
+    slip = settle(2.8),
+    resume = settle(0.6)
+  const rapped = once(),
+    taken = once()
+  let s = 0,
+    up = 0,
+    off = 0,
+    work = 0,
+    before = null,
+    stood = false,
+    rap = null,
+    took = null
+  const update = finish((t, g, r) => {
+    const { foot, bob, sweep, lag, shift } = route(s)
+    const at = s === there
+    const carried = ease(up, 0, 1)
+    const live = ease(work, 0, 1)
+    const u = t % 11,
+      taking = take(u)
+    const cue = taking.cue * live,
+      play = taking.play * live,
+      approve = taking.approve * live
+    const adjust = live * (Math.floor(t / 11) % 3 === 1 ? windowed(u, 2.19, 2.88, 4.47, 5.47) : 0)
+    // At the door he gives the sign, then holds up the flat of his hand until
+    // he has what he came for.
+    const go = at && rap !== null ? windowed(rap, 0, 0.35, 0.8, 1.2) : 0
+    const wait = at && rap !== null ? ease(rap, 1.9, 2.4) * (took === null ? 1 : 1 - ease(took, 0, 0.5)) : 0
+    const got = at && took !== null ? windowed(took, 0.7, 1.2, 3.1, 3.8) : 0
+    const hush = ease(off, 0.7, 1)
+    const listen = live * windowed(u, 3.46, 4.23, 6.59, 7.2) + 0.8 * wait + 0.55 * hush
+    const signal = Math.min(1, cue + approve + go + wait + got)
+    const again = live * (Math.floor(t / 11) % 3 === 2 ? windowed(u, 7.71, 8.07, 8.62, 9.18) : 0)
+    const nod = live * windowed(u, 7.68, 7.95, 7.99, 8.28) + windowed(got, 0.4, 0.8, 1.6, 2)
+    r.focus = (1 - 0.69 * play - 0.84 * (cue + approve)) * (1 - 0.7 * carried) * (1 - 0.45 * hush)
+    body.position.x = shift - 1.29 * signal
+    body.position.y += bob - 1.42
+    body.rotation.set(0.08 + 0.073 * play - 0.05 * carried, -0.1 * signal, 0.044 * listen)
+    head.rotation.set(
+      0.08 + 0.31 * play + 0.17 * nod - 0.076 * signal + 0.13 * wait,
+      0.12 * signal + hush * 0.34 * sin(0.23 * t),
+      -0.16 * listen,
+    )
+    settleBody()
+    wear(ease(off, 0.34, 0.66))
+    lead.visible = off < 0.34
+
+    // The pole is angled in so the microphone hangs midway between Ada's
+    // hands, and it dips only as far as the top of the shells: lower, it
+    // passed straight through the nearer shell and the hand holding it.
+    const drift = 0.51 * sin(1.29 * t)
+    const held = at
+      ? [5, 89 + 0.6 * drift, 15, -0.41, 0.03]
+      : [6, 77 - 1.5 * play + drift, 17, -0.398 + 0.025 * play, -0.089 + 0.015 * play * sin(2.18 * u)]
+    // Upright to walk with, and stood on its end when there is nothing to hold it over.
+    const upright = [-14 + 0.6 * shift, 17 + bob, 10.5 + 1.8 * lag, -1.47, -0.02 * shift]
+    const grounded = [-17, 4.4, 27, -1.6, 0.07]
+    const pole = blend(blend(held, upright, carried), grounded, ease(off, 0, 0.32))
+    boom.position.set(...pole.slice(0, 3))
+    boom.rotation.set(pole[3], pole[4], 0)
+
+    const wave = blend(grip(boom, 2, 0, 0), [22 - 4 * approve, 101 - 4 * approve, 20], signal * (1 - carried))
+    wave[2] += 10.6 * sin(PI * signal)
+    wave[0] += 5 * again * sin(u * 8)
+    wave[1] += 4 * again * cos(u * 8)
+    const palm = blend(wave, [14.5, 94, 7.5], adjust)
+    palm[2] += 10 * sin(PI * adjust)
+    // One hand is free on the way over. It is also the one that takes the
+    // headphones off, and sees them down to his collar.
+    const free = [16.8 + 0.63 * shift, 47 + 0.86 * bob, 5 - 9 * sweep]
+    const cup = grip(cans, 12.6, 4.4, 1)
+    const right = blend(
+      blend(blend(palm, free, carried), cup, ease(off, 0.06, 0.3)),
+      free,
+      ease(off, 0.7, 1),
+    )
+    right[2] += 6 * sin(PI * ease(off, 0.06, 0.3))
+    pose(-1, foot(-1), grip(boom, 0, 0, lerp(lerp(13, 35, carried), 51, ease(off, 0, 0.32))))
+    pose(1, foot(1), right, [1, -0.87, -0.52], 0.72 * signal * (1 - carried))
+
+    const flat = wait * (1 - got)
+    r.face = {
+      smile: 0.78 * approve + 0.24 * hush,
+      brow: 0.82 * cue + 0.4 * approve + 0.5 * wait - 0.3 * got,
+      effort: 0.61 * listen,
+      y: -0.76 * play,
+      tilt: -0.5 * listen,
+    }
+    const open = Math.max(carried, ease(off, 0.7, 1))
+    r.hands = [
+      { curl: 0.78 + 0.12 * signal },
+      {
+        curl: lerp(0.81 - 0.68 * signal - 0.52 * adjust, 0.42, open) + 0.1 * flat,
+        spread: 0.71 * (approve + got) + 0.46 * adjust + 0.2 * flat,
+        point: 0.92 * (cue + go),
+        bend: 0.22 * nod,
+        roll: 0.21 * adjust,
+      },
+    ]
+  })
+  return (time, dt, player, active, facts, reduced) => {
+    const want = knocking(facts),
+      struck = facts?.occupancy === 'struck'
+    const jump = before === null || reduced
+    const step = jump ? 0 : Math.min(Math.max(time - before, 0), 0.1)
+    before = time
+    if (jump) s = want ? there : 0
+    // They go back on before he goes anywhere.
+    off = slip(struck && !want && s === 0 && up === 0, step, jump)
+    const moving = want ? s !== there : s !== 0
+    up = raise(moving && off === 0, step, jump)
+    if (moving && up === 1) {
+      const was = s
+      // He does not dawdle at the corner of the tray.
+      s += step * (route(s).station === 1 && route(s).away > 0 ? 2.6 : 1)
+      if (want && was < there && s >= there) s = there
+      if (s >= back) s = 0
+    }
+    work = resume(!want && !struck && s === 0 && off === 0, step, jump)
+    const arrived = s === there && up === 0
+    rap = rapped(time, ['rapped', 'taken'].includes(facts?.door), reduced, arrived)
+    took = taken(time, facts?.door === 'taken', reduced, arrived && rap > 2.2)
+    // His visitor goes with him, and is the one in front of the door.
+    stood ||= want
+    p.stand = want ? threshold : stood ? p.spot : null
+    p.facing = want ? door : null
+    return update(time, dt, player, active, facts, reduced)
+  }
+}

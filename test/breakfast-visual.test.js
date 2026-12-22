@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, ShaderMaterial, Texture, Mesh, Vector3 } from 'three'
+import { peopleIn } from '../src/npcs/index.js'
+import { locations } from '../src/locations.js'
+
+function breakfast() {
+  const previous = globalThis.document
+  try {
+    globalThis.document = {
+      createElement: () => ({
+        getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+      }),
+    }
+    const room = 'beekeeper'
+    const scene = new Scene()
+    scene.add(new Mesh(undefined, new ShaderMaterial({ uniforms: { plate: { value: new Texture() } } })))
+    const people = ['bengt', 'frida'].map((id) => {
+      const person = peopleIn(room).find((o) => o.id === id)
+      const update = person.model(scene, person, locations[room].playerScale)
+      return update
+    })
+    const hands = scene.getObjectsByProperty('name', 'Fingers')
+    const toast = scene.getObjectByName('Pear on toast')
+    function tick(u, reduced = false) {
+      for (const actor of people)
+        actor(
+          u + 1.5,
+          1 / 60,
+          { x: 540, y: 379, h: 0 },
+          false,
+          { bengt: 'gone', frida: 'down', coffee: u >= 0 ? 'poured' : null, table: u >= 0 ? 'sat' : null },
+          reduced,
+        )
+      scene.updateMatrixWorld(true)
+    }
+
+    const mug = scene.getObjectByName('Second mug').getObjectByName('Mug')
+    const palm = (i) => toast.worldToLocal(hands[i].getWorldPosition(new Vector3()))
+    return { tick, toast, mug, palm }
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+}
+
+test('Hands follow the two edges of the toast through the turn', () => {
+  const { tick, palm, toast } = breakfast()
+  for (let frame = -12; frame <= 234; frame++) {
+    const u = frame / 60
+    tick(u)
+    if (u < 0.88) assert.equal(toast.visible, false)
+    if (u >= 0.92 && u <= 2.94) {
+      assert.equal(toast.visible, true)
+      assert.ok(Math.abs(palm(3).z + 11.25) < 0.05)
+      if (u >= 2.21) assert.ok(Math.abs(palm(2).z + 11.25) < 0.05)
+    }
+    if (u >= 2.4) {
+      const { x, y, z } = palm(1)
+      assert.ok(Math.max(x, z) > 10 && Math.max(x, z) < 12, 'Near crust at ' + u)
+      assert.ok(Math.abs(y + 0.72) < 0.05)
+    }
+  }
+})
+test('Coffee arrives in a full-size cup with its shadows under it', () => {
+  const { tick, mug } = breakfast()
+  tick(-0.1)
+  const pieces = mug.parent.children
+  assert.equal(pieces.length, 3)
+  assert.ok(pieces.every((o) => !o.visible))
+  tick(0)
+  assert.ok(pieces.every((o) => o.visible))
+  assert.ok(mug.position.y > 5)
+  const size = mug.scale.clone()
+  for (let i = 1; i <= 30; i++) {
+    tick(i / 60)
+    assert.ok(mug.scale.equals(size))
+    assert.ok(mug.position.y >= 0)
+  }
+  assert.ok(mug.position.length() < 0.001)
+  assert.ok(pieces.some((o) => o !== mug && o.position.x === 0 && o.position.z === 0))
+})
+test('Reduced motion skips the handoff and sets the cup down immediately', () => {
+  const { tick, toast, mug } = breakfast()
+  tick(-1)
+  tick(0, true)
+  assert.equal(mug.visible, true)
+  assert.equal(mug.position.length(), 0)
+  assert.equal(toast.visible, true)
+  for (const part of ['The stalk', 'Toast, row 1', 'Toast, row 2'])
+    assert.equal(toast.getObjectByName(part).visible, false)
+  assert.equal(toast.getObjectByName('Toast, row 3').visible, true)
+})

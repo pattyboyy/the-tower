@@ -1,0 +1,388 @@
+import {
+  roomKeys,
+  serviceBell,
+  register,
+  pillbox,
+  bathSheet,
+  settleLinen,
+  kerchief,
+  apronDetails,
+  laundryBib,
+} from './hotel-work.js'
+import {
+  figure,
+  grip,
+  ink,
+  ivory,
+  gold,
+  sides,
+  box,
+  earring,
+  stripe,
+  hairline,
+  curls,
+  lapels,
+  spectacles,
+  windowed,
+  sin,
+  PI,
+  blend,
+} from './workshop.js'
+import { apron, jacket, snaps, tie, stations, moustache, workBoot } from './rounds.js'
+import { Matrix4, Quaternion, Vector3 } from 'three'
+import { benchApron, silverLocks, shopBoot, filePass } from './bladesmith.js'
+
+export function nadia(scene, p, scale) {
+  const hair = 0x302129,
+    shirt = 0x4c2732
+  const { root, body, head, limbs, part, fixture, pose, finish } = figure(scene, p, scale, {
+    yaw: -0.51,
+    shirt,
+    hair,
+    skin: 0xae654a,
+    pants: ink,
+    shoe: ink,
+    build: 0.92,
+    trim: gold,
+  })
+  jacket(body, shirt)
+  lapels(body, 0x7b3b41, ivory)
+  tie(body, gold, true)
+  snaps(body, gold)
+  box(body, gold, -7, 22, 9, 6.1, 2, 0.81)
+  hairline(head, hair, 10)
+  pillbox(head)
+  for (const s of sides)
+    earring(head, s * 7.18, 1.7, 1, () => head.oval(ivory, s * 7.18, 1, 1, 0.99, 1, 0.95))
+  const keys = part(root, 'Room keys')
+  const swing = roomKeys(part, keys)
+  const marks = [
+    [401, 238, -0.51, 5.7],
+    [382, 245, 0.48, 4.1],
+    [424, 223, 0, 3.35],
+  ]
+  const visit = stations(root, 0.362, marks, [0, 2, 1, 0, 1, 2, 0, 2, 1, 2, 0, 1, 0, 2, 1])
+  const desk = fixture(marks[2], 'Desk bell')
+  const base = part(desk, 'Walnut foot', -1, 42.4, 37)
+  const button = part(base, 'Bell plunger')
+  // Palm down, forearm crossing the desk towards the bell. Keep the
+  // pressing hand aligned to the plunger even as the shoulders breathe.
+  const across = new Vector3(0.48, 0, 0.88).normalize()
+  const along = new Vector3(across.z, 0, -across.x)
+  const inward = across.clone().multiplyScalar(-0.38)
+  inward.y = -Math.sqrt(1 - 0.38 ** 2)
+  const tap = new Quaternion().setFromRotationMatrix(
+    new Matrix4().makeBasis(inward, new Vector3().crossVectors(along, inward), along),
+  )
+  const indexPad = new Vector3(4.93, -2.67, 3.18).applyQuaternion(tap.clone().invert())
+  serviceBell(base, button)
+  const book = part(fixture(marks[1], 'Guest ledger'), 'Guest list', -4, 50, 33)
+  const pageHeight = register(book)
+  return finish((t, g, r) => {
+    const { at, foot, bob, sweep, shift, leadTurn, visit: round } = visit(t)
+    const fetch = windowed(at(0), 0.2, 1.1, 3.88, 5.16)
+    const show = windowed(at(0), 1.39, 2.16, 3.26, 4.18)
+    const read = windowed(at(1), 0, 0.82, 3.04, 4)
+    const row = windowed(at(1), 1, 2.67, 2.82, 3.72)
+    const reach = windowed(at(2), 0.18, 1, 2.39, 3.08)
+    const ring = (u) => windowed(u, -0.23, 0, 0.047, 0.23)
+    const press = ring(at(2) - 1.34) + (round % 3 ? ring(at(2) - 1.98) : 0)
+    const land = (u) => windowed(u, -0.32, -0.23, 0.23, 0.32)
+    const touch = land(at(2) - 1.34) + (round % 3 ? land(at(2) - 1.98) : 0)
+    button.position.y = -1.39 * press
+    const hello = r.hello * (1 - reach) * (1 - read)
+    const confirm = round % 2 ? windowed(at(0), 2.12, 2.48, 2.89, 3.45) : 0
+    r.focus = 1 - 0.84 * read - 0.71 * reach - 0.67 * confirm
+    body.position.set(shift, 51 + bob - 2 * read, 2 * read)
+    body.rotation.set(0.09 + 0.27 * read + 0.32 * reach, 0.09 * fetch + 0.12 * g + 0.18 * reach, 0.04 * reach)
+    head.rotation.set(
+      0.17 + 0.38 * read + 0.14 * reach - 0.22 * show,
+      -0.28 * read + 0.26 * row + 0.34 * confirm,
+      0.08 * hello,
+    )
+    // Carry the keys above the ledger. Tuck the elbow in before passing
+    // the green lamp, which sits between the bell and the end of the desk.
+    const tuck = Math.max(0, Math.min(1, (root.position.x + 512 - 402) / 15))
+    keys.position.set(
+      15 - 8 * show - 17 * tuck,
+      68 + 11 * fetch + 3 * sweep,
+      15 + 16 * show - 4 * sweep + 6 * tuck,
+    )
+    keys.rotation.set(
+      0.23 * sweep + 0.14 * sin(t * 3.11),
+      -0.23 * leadTurn + 0.66 * confirm,
+      0.29 * sin(5.4 * t) * fetch,
+    )
+    swing(t, sweep, leadTurn, fetch, show)
+    // Trace the left entry, lift across the spine and follow the facing column.
+    const pageX = -8 + 16 * row
+    const lift = 2.1 * Math.exp(-0.18 * pageX ** 2)
+    const deskHand = read + reach
+    let palm = blend(
+      [-17.65, 56, 11 + 6 * sweep],
+      [
+        book.position.x + pageX - 4.93,
+        book.position.y + pageHeight(pageX) + 3.28 + lift,
+        book.position.z - 4.86 + 2.23 * row,
+      ],
+      read,
+    )
+    palm = blend(palm, [-0.8, 60.5, 27], show)
+    palm = blend(palm, [-5.58, 55.11 - 2 * touch + button.position.y, 33.8], reach)
+    palm = blend(palm, [-21 + 3 * sin(t * 10), 96, 18], hello)
+    palm[2] += 10 * sin(PI * hello)
+    pose(-1, foot(-1), palm, [-1, -1, -0.59])
+    limbs[0].hand.quaternion.slerp(tap, deskHand)
+    pose(1, foot(1), keys.position.toArray())
+    r.face = {
+      smile: 0.56 * show,
+      brow: 0.49 * fetch + 0.23 * press,
+      effort: 0.65 * read,
+      y: -read - 0.78 * reach,
+      x: read * (row - 0.52),
+    }
+    r.hands = [
+      {
+        curl: 0.27 - 0.2 * hello - 0.21 * deskHand,
+        point: 0.12 * deskHand,
+        spread: 0.91 * hello + 0.32 * deskHand,
+        roll: 0.32 * hello + 0.76 * show,
+        bend: 0.13 * hello * sin(9 * t),
+        notes: [-0.12 * deskHand, -0.13 * deskHand, -0.17 * deskHand, 0],
+        targets: deskHand > 0.98 ? [null, null, null, indexPad] : undefined,
+      },
+      { curl: 0.76 - 0.23 * show, pinch: 0.47 + 0.37 * show, roll: 0.13 * show },
+    ]
+  })
+}
+export function pearl(scene, p, scale) {
+  const hair = 0x462520,
+    shirt = 0x727270
+  const { root, body, head, part, pose, finish } = figure(scene, p, scale, {
+    yaw: 0,
+    hair,
+    shirt,
+    skin: 0xecc0a6,
+    pants: 0x444445,
+    short: true,
+    trim: ivory,
+    build: 1.04,
+    shoe: 0xc3a88a,
+    rest: 2,
+  })
+  jacket(body, shirt, -12, 1.05)
+  stripe(body, 0x423d3a, -10.3, 13, 10, .7)
+  stripe(body, 0xc3af91, -9.3, 13, 10, .32)
+  laundryBib(body)
+  stripe(body, ivory, 9, 11.56, 8.58, 2.02)
+  apron(body, ivory, 0xcdaf82, 11, -16, 8)
+  curls(head, hair, 17, 6.5, 9, 2.27)
+  kerchief(head)
+  const ties = apronDetails(body, part)
+  const stack = part(root, 'Fresh linen')
+  for (let i = 0; i < 4; i++) bathSheet(part(stack, 'Folded bath sheet'), i)
+  const route = stations(
+    root,
+    0.42,
+    [
+      [354, 319, -2.3, 3],
+      [459, 336, 2.78, 3.71],
+      [442, 281, 2.14, 3.32],
+      [396, 296, -2.34, 2.91],
+    ],
+    [0, 1, 2, 3, 1, 0, 3, 2, 1, 3, 0, 1, 2, 3],
+  )
+  return finish((t, g, r) => {
+    const { foot, at, shift, bob, leadTurn, lag, sweep } = route(t)
+    const away = at(1),
+      stop = at(0)
+    const count = windowed(at(2), 0.19, 0.87, 2.31, 3.21)
+    const peek = windowed(at(3), 0.1, 0.91, 1.75, 2.81)
+    const adjust = windowed(away, 0.19, 1.21, 2.43, 3.31) + windowed(stop, 0.61, 1.22, 1.78, 2.93)
+    const tug = windowed(away, 1.32, 1.61, 1.69, 2.12) + count * (0.5 + 0.48 * sin(t * 7.1))
+    const brace = windowed(away, 0.03, 0.96, 2.65, 3.3)
+    r.focus = 1 - 0.83 * Math.max(brace, count)
+    body.position.set(shift - 1.41 * brace, 51 + bob - 2.3 * brace + 1.08 * tug - 5 * peek, 2.4 * brace)
+    body.rotation.set(0.094 + 0.211 * adjust - 0.072 * tug + 0.19 * peek, -0.112 * brace, 0.058 * brace)
+    head.rotation.set(
+      0.035 + 0.29 * adjust - 0.086 * tug + 0.3 * count - 0.24 * peek,
+      0.16 * sin(1.37 * t) - 0.21 * brace,
+      -0.064 * brace,
+    )
+    stack.position.set(
+      0.71 * shift - 1.2 * brace,
+      59 + 0.66 * bob - 7 * adjust + 2.22 * tug + 6 * count - 4 * peek + 2 * r.hello,
+      19 + 10 * adjust - 3.62 * tug,
+    )
+    stack.rotation.set(-0.04 + 0.077 * adjust, -0.22 * leadTurn + 0.042 * lag, 0.022 * shift + 0.073 * tug)
+    settleLinen(stack, t, leadTurn, lag, tug, count, bob)
+    ties(lag, sweep, leadTurn, adjust, tug)
+    for (const s of sides) pose(s, foot(s), grip(stack, s * 11.94, 0.7, 1.6), [s * 0.86, -1, -0.62], 0.81 * s)
+    r.face = {
+      effort: 0.69 * brace + 0.43 * count,
+      brow: 0.8 * peek,
+      tilt: 0.45 * peek,
+      y: -0.83 * adjust + 0.6 * peek,
+      jaw: 0.22 * tug,
+    }
+    r.hands = [
+      { curl: 0.46 + 0.18 * brace, spread: 0.37, roll: 0.1 * adjust },
+      { curl: 0.49 - 0.22 * tug, pinch: 0.76 * tug, spread: 0.3 * (1 - adjust), bend: 0.14 * tug },
+    ]
+  })
+}
+export function otto(scene, p, scale) {
+  const hair = 0xb5a693,
+    shirt = 0x56626b
+  const { body, head, root, limbs, part, pose, finish } = figure(scene, p, scale, {
+    yaw: -2.4,
+    shirt,
+    hair,
+    skin: 0xe2a77a,
+    trim: 0x877462,
+    short: true,
+    pants: 0x2f3442,
+    shoe: ink,
+    build: 1.12,
+    browSize: 1.1,
+    jaw: 6.12,
+    shoulder: 14,
+    nape: { top: 9.3, spread: 1.5 },
+  })
+  jacket(body, shirt, -6, 1.12)
+  benchApron(body)
+  for (const { foot, s } of limbs) {
+    workBoot(foot)
+    shopBoot(foot, s)
+  }
+  silverLocks(head, hair)
+  moustache(head, hair)
+  spectacles(head, ink)
+  const file = part(root, 'Edge file')
+  // A turned handle, a brass ferrule and a flat file cut with teeth.
+  file.stroke(
+    0xa66943,
+    [
+      [0, 0, -7.6, 0.6],
+      [0, 0, -6, 1.05],
+      [0, 0, -2, 1],
+      [0, 0, 1.8, 0.78],
+      [0, 0, 3, 0.7],
+    ],
+    1.7,
+  )
+  file.stroke(
+    gold,
+    [
+      [0, 0, 2.4],
+      [0, 0, 3.8],
+    ],
+    1.28,
+  )
+  for (const z of [-5.3, -1.4]) file.oval(0x7d4a2b, 0, 0, z, 1.86, 1.86, 0.2)
+  // The steel narrows to a tang at the ferrule and tapers toward the
+  // tip. Both faces are double cut: fine diagonals crossed by a second,
+  // shallower set, in place of ten rungs.
+  file.stroke(
+    0xb4bdbd,
+    [
+      [0, 0, 2.6, 0.45],
+      [0, 0, 4.4, 0.6],
+      [0, 0, 6.2, 0.95],
+    ],
+    1.05,
+    [0, 1, 0],
+    0.4,
+    8,
+  )
+  box(file, 0xb4bdbd, 0, 0, 13.3, 2, 0.84, 15)
+  box(file, 0xb4bdbd, 0, 0, 22, 1.7, 0.8, 2.6)
+  box(file, 0xb4bdbd, 0, 0, 24, 1.3, 0.74, 1.6)
+  for (const y of [-0.43, 0.43])
+    for (let i = 0; i < 20; i++) {
+      const z = 5.9 + 0.72 * i
+      file.stroke(
+        0x6f797a,
+        [
+          [-0.98, y, z],
+          [0.98, y, z + 1.1],
+        ],
+        0.075,
+      )
+      if (i % 2)
+        file.stroke(
+          0x8d9798,
+          [
+            [0.98, y, z - 0.2],
+            [-0.98, y, z + 0.6],
+          ],
+          0.06,
+        )
+    }
+  // He holds the skate's runner edge up: a flat steel strip whose toe
+  // curls back toward the two stanchions and their sole plates.
+  const blade = part(root, 'Steel runner', -4, 50, 31)
+  blade.stroke(
+    0xdce1df,
+    [
+      [-14.6, -3.4, 0, 0.45],
+      [-14, -1.2, 0, 0.8],
+      [-12, 0, 0],
+      [10, 0, 0],
+      [13.2, -0.5, 0, 0.75],
+    ],
+    1.5,
+    [0, 0, 1],
+    0.32,
+    8,
+  )
+  blade.stroke(
+    0x8f9495,
+    [
+      [-8.4, -3.3, 0],
+      [7.4, -3.3, 0],
+    ],
+    0.5,
+  )
+  for (const [x, w] of [
+    [-8, 6.4],
+    [7, 4.6],
+  ]) {
+    box(blade, 0x959899, x, -3.3, 0, 1.7, 4.2, 1.1)
+    box(blade, 0xb1b7b7, x, -5.7, 0, w, 0.6, 3.6)
+    for (const k of [-1, 1]) blade.oval(0x6d7374, x + k * (w / 2 - 0.9), -6.05, 0, 0.42, 0.2, 0.42, 0, 6)
+  }
+  return finish((t, g, r) => {
+    const u = t % 8.44,
+      action = windowed(u, 0.5, 1.41, 5.35, 6.11),
+      verify = windowed(u, 6.2, 6.91, 7.61, 8.42)
+    const sight = windowed(t % 25.32, 9, 10.73, 12.09, 13.89)
+    // Pause between filing passes and tip the steel into the light.
+    const test = Math.floor(t / 8.44) % 3 === 2 ? windowed(u, 2.32, 2.96, 3.51, 4.19) : 0
+    const stroke = filePass(file, t, u, action, sight, test)
+    r.focus = 1 - 0.84 * Math.max(action, verify, sight)
+    body.rotation.set(0.18 + 0.29 * action + 0.023 * stroke, -0.047 * stroke, -0.019 * stroke)
+    head.rotation.set(0.38 - 0.19 * action - 0.26 * verify, 0.16 * sin(1.6 * t), 0)
+    blade.position.set(-4, 50 + 23 * verify, 31 - 13 * verify)
+    blade.position.y += 32 * sight
+    blade.position.z -= 7 * sight
+    blade.rotation.z = 0.27 * sight * sin(3 * t)
+    blade.rotation.x = 0.54 * test
+    blade.position.y += 11 * test
+    head.rotation.z = -0.19 * test
+    head.rotation.x -= 0.32 * sight
+    pose(-1, [-8, 5.6, 2], grip(blade, -9, 0, 0))
+    pose(1, [9, 5.6, -6], file.position.toArray())
+    r.face = {
+      effort: 0.6 * action + 0.4 * sight,
+      wink: 0.83 * sight,
+      tilt: 0.55 * sight,
+      y: -0.81 * action * (1 - sight),
+      x: 0.23 * stroke,
+    }
+    r.hands = [
+      { curl: 0.56 + 0.2 * action, roll: 0.12 * sight },
+      { curl: 0.72 + 0.14 * action, bend: 0.098 * stroke, roll: 0.08 * stroke },
+    ]
+  })
+}

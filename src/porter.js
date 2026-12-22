@@ -1,0 +1,794 @@
+import * as T from 'three'
+import { landingHeight } from './pool.js'
+import { galleryHeight, ladderFoot, ladderTop } from './amenities.js'
+import { world, depth, upper, clamp, sin } from './navigation.js'
+
+import { climbingPose, ladderBeat, ladderBlend } from './ladder.js'
+import { railPose } from './rail-pose.js'
+import { gaitCycle } from './gait.js'
+import { Section, pigmentMap } from './porter-mesh.js'
+import { portrait, animateEyes } from './porter-head.js'
+import { overcoat, coatPanel, keyring, scarfEnd } from './porter-coat.js'
+import { sleeve, fingers, trousers, boot } from './porter-limbs.js'
+
+const { lerp, smoothstep } = T.MathUtils
+// Standing still is a sequence of held poses, not a pendulum. Each table
+// is read with a short eased change at the end of its interval.
+const stances = [1, -1, -0.5, 1, 0.55, -1]
+const views = [0, 0.44, 0, 0, -0.36, -0.36, 0, 0.14, 0, -0.5, 0, 0]
+const blinks = [1.2, 4.1, 6, 9.7, 9.98, 12.2]
+const blink = (d) => smoothstep(d, -0.075, -0.012) * (1 - smoothstep(d, 0.023, 0.154))
+function held(time, span, from, to, value) {
+  if (time <= 0) return 0
+  const k = Math.floor(time / span),
+    u = time / span - k
+  return lerp(value(k), value(k + 1), smoothstep(u, from + 0.07 * Math.sin(k * 2.3), to))
+}
+const weightAt = (time) => held(time, 6.4, 0.75, 0.94, (k) => (k ? stances[(k - 1) % 6] : 0))
+const lookAt = (time) => held(time, 3.7, 0.8, 0.93, (k) => views[k % 12])
+// Listening: the head tips to one side for a while, and now and then nods
+// once or twice. Times are seconds into a 21.7 second round.
+const tips = [0.7, -0.5, 1, 0.2, -0.8]
+// Right arm with the fist under the chin, for looking something over.
+const POSE = { arm: [-1.127, 0.8, -0.05], forearm: [-2.11, 0, 0], hand: [-0.2, 0.4, 0] }
+// Right arm held out to a lift button at chest height.
+const HALL_PRESS = { arm: [-1.181, 0.13, 0.163], forearm: [-0.99, 0.055, 0], hand: [0.023, 0.061, 0] }
+const PRESS = { arm: [-1.12, 0.12, -0.04], forearm: [-0.82, 0, 0], hand: [0.16, 0, 0] }
+// The same arm with the elbow bent and the knuckles forward, and when they land:
+// two short, one long.
+const RAP = { arm: [-0.98, 0.1, -0.06], forearm: [-1.5, 0, 0], hand: [-0.12, 0, 0] }
+const raps = [0.55, 0.74, 1.33]
+const nods = [2.4, 6.1, 6.66, 10.9, 15.3, 18.2, 18.74]
+const tipAt = (time) => held(time, 5.3, 0.82, 0.96, (k) => tips[k % 5])
+function nodAt(time) {
+  let nod = 0
+  for (const at of nods) {
+    const d = Math.abs((time % 21.7) - at) / 0.28
+    if (d < 1) nod = Math.max(nod, 0.5 + 0.5 * Math.cos(Math.PI * d))
+  }
+  return nod
+}
+
+export function makeShadow(g) {
+  const ctx = document.createElement('canvas').getContext('2d')
+  ctx.canvas.width = ctx.canvas.height = 128
+  const fill = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  fill.addColorStop(0, '#100909f5')
+  fill.addColorStop(0.38, '#0c0707bb')
+  fill.addColorStop(1, '#09060900')
+  ctx.fillStyle = fill
+  ctx.fillRect(0, 0, 128, 128)
+  const texture = new T.CanvasTexture(ctx.canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  const m = new T.Mesh(
+    new T.PlaneGeometry(61, 54),
+    new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  )
+  m.rotation.x = -Math.PI / 2
+  m.position.y = 1.3
+  g.add(m)
+  const long = m.clone()
+  long.scale.set(1, 2, 1)
+  long.material = m.material.clone()
+  long.material.opacity = 0.53
+  long.position.set(-9, 1, 21)
+  long.rotation.z = -0.43
+  g.add(long)
+  return [m, long]
+}
+
+// Roughness, metalness and textile coverage. Keep a single draw per joint
+// while distinguishing the buttons and belt from the cloth underneath.
+const wool = [0.86, 0, 1],
+  hide = [0.43, 0, 0],
+  brass = [0.29, 0.68, 0],
+  silk = [0.49, 0, 1],
+  skin = [0.68, 0, 0]
+const finishes = new Map([
+  ...[0xe9b967, 0xeab566, 0xedb86a, 0xffcf75, 0x96653b].map((c) => [c, brass]),
+  ...[0x492b23, 0x452825, 0x472d26, 0x77432e].map((c) => [c, hide]),
+  ...[0xad251a, 0xf04718, 0xde3916, 0xdd3415, 0x7e1716].map((c) => [c, silk]),
+])
+const defaults = new Map([
+  ['Elias', skin],
+  ['Hand', skin],
+  ['Eyes', skin],
+  ['Boot', hide],
+  ['Scarf', silk],
+  ['Porter keys', brass],
+])
+class PorterPart extends Section {
+  finishes = []
+  vertex(c, ...args) {
+    this.finishes.push(...(finishes.get(c) ?? defaults.get(this.name) ?? wool))
+    return super.vertex(c, ...args)
+  }
+  finish() {
+    this.geometry.setAttribute('finishKind', new T.Float32BufferAttribute(this.finishes, 3))
+    this.finishes = null
+    super.finish()
+  }
+}
+
+// Work from the collar to the hem, then carry each tassel with the last row.
+// The grid is built once. Only positions and normals change during a step.
+function scarfMotion(silk, { count, stride, at }) {
+  const fringe = silk.geometry.attributes.position
+  const restingScarf = fringe.array.slice()
+  let bow = 0,
+    trail = 0,
+    twist = 0
+  // Follow the crease down the centre, then lay out each adjacent stitch
+  // at its original distances from the row above and its inner neighbour.
+  const tufts = (fringe.count - at) / stride
+  const centre = Math.floor(stride / 2)
+  const spans = new Float32Array(count * stride)
+  const lengths = new Float32Array(count * stride)
+  const base = new T.Vector3(),
+    axis = new T.Vector3(),
+    radial = new T.Vector3()
+  for (let i = 0; i < lengths.length; i++) {
+    base.fromArray(restingScarf, i * 3)
+    lengths[i] = base.distanceTo(axis.fromArray(restingScarf, (i + stride) * 3))
+    const j = i % stride < centre ? i + 1 : i - 1
+    spans[i] = base.distanceTo(axis.fromArray(restingScarf, j * 3))
+  }
+  // Intersect the two spheres of feasible positions and choose the point
+  // nearest the bent cloth. If the edges cannot meet, favour the long seam.
+  function weave(i, j) {
+    base.fromBufferAttribute(fringe, i + stride)
+    axis.fromBufferAttribute(fringe, j).sub(base)
+    const d = axis.length(),
+      length = lengths[i],
+      width = spans[i]
+    if (d < 1e-6) return
+    axis.multiplyScalar(1 / d)
+    const along = clamp((d * d + length * length - width * width) / (2 * d), -length, length)
+    radial.fromBufferAttribute(fringe, i).sub(base)
+    radial
+      .addScaledVector(axis, -radial.dot(axis))
+      .setLength(Math.sqrt(Math.max(0, length * length - along * along)))
+    base.addScaledVector(axis, along).add(radial)
+    fringe.setXYZ(i, base.x, base.y, base.z)
+  }
+  function rotateRow(from, to, parent, free, phase) {
+    const ripple = 2 * phase - 4.2 * free
+    const lift = free * (bow * (1.1 + 0.37 * Math.sin(ripple)) + 0.12 * Math.abs(twist))
+    const drift = free * (0.66 * twist + 0.35 * bow * Math.sin(phase - 2.1 * free))
+    const cp = Math.cos(lift),
+      sp = Math.sin(lift),
+      cs = Math.cos(drift),
+      ss = Math.sin(drift)
+    for (let i = from; i < to; i++) {
+      const k = parent + (from < at ? i - from : 0)
+      const x = restingScarf[i * 3] - restingScarf[k * 3]
+      const y = restingScarf[i * 3 + 1] - restingScarf[k * 3 + 1]
+      const z = restingScarf[i * 3 + 2] - restingScarf[k * 3 + 2]
+      const drop = y * cp - z * sp
+      fringe.setXYZ(
+        i,
+        fringe.getX(k) + x * cs - drop * ss,
+        fringe.getY(k) + x * ss + drop * cs,
+        fringe.getZ(k) + y * sp + z * cp,
+      )
+    }
+  }
+
+  const freedom = Array.from({ length: count }, (_, r) => {
+    const mid = r * stride + centre
+    const y = (restingScarf[mid * 3 + 1] + restingScarf[(mid + stride) * 3 + 1]) / 2
+    return clamp((-y - 7.4) / 24, 0, 1)
+  })
+  let resting = true
+  return (phase, amount, sprint, turned, dt, still, ladder) => {
+    const wind = ladder ? 0 : amount * (0.21 + 0.58 * sprint)
+    if (still || dt >= 0.25) {
+      bow = 0
+      trail = twist = 0
+    } else {
+      const slip = ladder ? 0 : clamp(turned / Math.max(7.5 * dt, 0.001), -1, 1)
+      bow += (wind - bow) * (1 - Math.exp(-dt * (ladder ? 12 : wind > bow ? 10 : 6)))
+      trail += (slip - trail) * (1 - Math.exp(-dt * 10))
+      twist += (trail - twist) * (1 - Math.exp(-dt * 7))
+    }
+    if (bow + Math.abs(trail) + Math.abs(twist) < 0.0001) {
+      if (resting) return
+      fringe.array.set(restingScarf)
+      resting = true
+    } else {
+      resting = false
+      for (let r = count - 1; r >= 0; r--) {
+        const start = r * stride,
+          mid = start + centre
+        rotateRow(start, start + stride, start + stride, freedom[r], phase)
+        for (let j = 1; j <= centre; j++) {
+          weave(mid + j, mid + j - 1)
+          weave(mid - j, mid - j + 1)
+        }
+      }
+      for (let i = 0; i < stride; i++) rotateRow(at + i * tufts, at + (i + 1) * tufts, i, 1, phase)
+    }
+    fringe.needsUpdate = true
+    silk.geometry.computeVertexNormals()
+  }
+}
+
+export function porter(scene, room, scale, navigation) {
+  const root = new T.Group(),
+    actor = new T.Group()
+  scene.add(root)
+  root.add(actor)
+  root.name = 'Elias • night porter'
+  root.scale.setScalar(scale)
+  const shadows = makeShadow(root)
+  const rimWhite = new T.Color(0xffebc8)
+  const keyLight = { direction: new T.Vector2(), density: 0 }
+  // Scenery writes depth first. Effects read this stencil so rain, steam
+  // and light shafts don't paint over exposed portions of the player.
+  const material = new T.MeshStandardMaterial({
+    map: pigmentMap(),
+    vertexColors: true,
+    roughness: 0.91,
+    side: T.DoubleSide,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: T.ReplaceStencilOp,
+  })
+  material.userData.actorFinish = 'porter'
+  const joint = (parent, name, x, y, z) => new PorterPart(parent, material, name, x, y, z)
+  const body = joint(actor, 'Overcoat', 0, 56, 0)
+  const head = joint(body, 'Elias', 0, 41.15, 2.63)
+  head.userData.castsOnClothes = true
+  const eyes = joint(head, 'Eyes', 0, 6.45, 0)
+  const keys = joint(body, 'Porter keys', -9.72, 4.27, 5.46)
+  const silk = joint(body, 'Scarf', 4.36, 42.39, -6.95)
+  const weave = scarfEnd(silk)
+  portrait(head, eyes)
+  overcoat(body)
+  keyring(keys)
+  const limbs = [-1, 1].map((s) => {
+    const arm = joint(body, 'Sleeve', 14.28 * s, 29.57, 0.3)
+    const forearm = joint(arm, 'Cuff', 0, -19, 0)
+    const hand = joint(forearm, 'Hand', 0, -18, 0)
+    const flex = fingers(hand, s)
+    const hip = joint(actor, 'Thigh', 5.74 * s, 56, 0)
+    const knee = joint(hip, 'Calf', 0, -26, 0)
+    const foot = joint(knee, 'Boot', 0, -24, 0)
+    const tail = joint(body, 'Vent', 0, 0, 0)
+    sleeve(arm, forearm, s)
+    trousers(hip, knee)
+    boot(foot)
+    coatPanel(tail, s)
+    const contact = shadows[0].clone()
+    contact.material = contact.material.clone()
+    contact.scale.set(0.32, 0.62, 1)
+    contact.rotation.z = s * 0.14
+    // Keep the floor shadow under the boot, outside the joint hierarchy.
+    return { s, arm, forearm, hand, flex, hip, knee, foot, tail, contact }
+  })
+  actor.traverse((part) => {
+    if (part.isMesh) {
+      part.finish()
+      part.layers.enable(1)
+    }
+  })
+  for (const leg of limbs) leg.flex(0, 0, 0.1)
+  const focusEyes = animateEyes(eyes)
+  shadows[0].material.opacity = 0.63
+  for (const leg of limbs) actor.add(leg.contact)
+  // Blend each vertex from the belted waist to the moving thigh. Keep
+  // the rear folds loose where they need to drape over a flexed knee.
+  for (const leg of limbs) {
+    const geo = leg.tail.geometry
+    const original = geo.attributes.position.array.slice()
+    const hem = geo.attributes.position
+    const point = new T.Vector3()
+    const inverse = new T.Quaternion()
+    const rotation = new T.Quaternion()
+    const axis = new T.Vector3(1, 0, 0)
+    leg.drape = (lift, incline) => {
+      inverse.copy(body.quaternion).invert()
+      const gather = smoothstep(incline, 0.05, 0.4) * smoothstep(-leg.hip.rotation.x, 0.38, 1.04)
+      rotation.setFromAxisAngle(axis, Math.max(-1.02 - 0.21 * gather, leg.hip.rotation.x + 0.04 + 0.05 * lift))
+      const offset = leg.hip.position.y - body.position.y
+      const side = leg.hip.position.x - body.position.x - 5.74 * leg.s
+      const forward = leg.hip.position.z - body.position.z
+      for (let i = 0; i < hem.count; i++) {
+        const j = 3 * i,
+          x = original[j],
+          y = original[j + 1],
+          z = original[j + 2]
+        const weight = T.MathUtils.smoothstep(-y, -1.85, 12)
+        point.set(x, y, z)
+        point.applyQuaternion(rotation)
+        if (z < 0) {
+          // Both halves hang from the same centre seam. At rest the back
+          // falls almost vertically even with one boot set well behind.
+          // In motion a bent knee lifts the fabric and opens the vent.
+          const back = smoothstep(-z, 1, 12)
+          const folds = Math.max(0, -y / 30) * back
+          const loose = back * (0.93 - 0.38 * lift)
+          point.z = lerp(point.z, z, loose) - Math.min(10, leg.knee.rotation.x * 5) * folds
+          point.y = lerp(point.y, y, loose)
+        }
+        if (gather) {
+          // On a steep step the knee pushes up the front facing. The
+          // outer seam still hangs down, gathering along the thigh.
+          const fold = gather * smoothstep(-y, 9, 30) * smoothstep(Math.abs(x), 10.5, 17.5)
+          point.y = lerp(point.y, y, 0.6 * fold)
+          point.z = lerp(point.z, z, 0.52 * fold)
+        }
+        // Draw the facing inward over the rising knee, rolling the
+        // bottom of the panel back under it as the tread gets steeper.
+        if (gather && room === 'stairs' && z > 0 && y < -7) {
+          const wrap = gather * smoothstep(-y, 7, 26) * smoothstep(z, 0, 7)
+          const edge = 1 - smoothstep(Math.abs(x), 4, 13)
+          const curl = smoothstep(-y, 17, 32)
+          const round = Math.sin(Math.PI * curl)
+          point.x -= leg.s * 4.5 * wrap * edge
+          point.y -= wrap * (6.1 * curl * curl + 0.7 * edge - 0.95 * round)
+          point.z += wrap * (1.8 + 1.4 * curl + 1.2 * round + 0.4 * edge)
+        }
+        point.x += side + leg.side * Math.max(0, -y / 54)
+        point.z += forward
+        point.y += offset
+        point.applyQuaternion(inverse)
+        hem.setXYZ(i, x + weight * (point.x - x), y + weight * (point.y - y), z + weight * (point.z - z))
+      }
+      hem.needsUpdate = true
+      geo.computeVertexNormals()
+    }
+  }
+  actor.rotation.y = 0.78
+  const fill = new T.HemisphereLight(0xffe8cf, 0xa4717c, 1.05)
+  const light = new T.DirectionalLight(0xffdc9d, 2.3)
+  light.position.set(4, 7, 4)
+  const rim = new T.DirectionalLight(0xff7634, 3.3)
+  rim.position.set(-2, 4, -5)
+  scene.add(fill, light, rim)
+  const cycle = gaitCycle(limbs)
+  const clearance = railPose(room, scale)
+  const drapeScarf = scarfMotion(silk, weave)
+  let walkingYaw = actor.rotation.y,
+    stepCount = 0
+  let idle = 0,
+    moving = 0,
+    weight = 0,
+    carry = 0,
+    look = 0,
+    gesture = 0,
+    heard = 0,
+    heed = 0,
+    tip = 0,
+    hailed = 0,
+    hailX = 0,
+    hailZ = 0,
+    replied = 10,
+    reply = 0,
+    toward = 0,
+    pivot = 0,
+    pivotFoot = 1,
+    hop = 0,
+    calm = false,
+    engaged = false,
+    examining = false,
+    ponder = 0,
+    pushed = 9,
+    rapped = 9,
+    rap = null
+  const stance = { x: 0, tilt: 0, sink: 0 }
+  let bank = 0,
+    effort = 0,
+    lastSpeed = 0,
+    gaze = 0,
+    lastH,
+    footfall,
+    yaw = actor.rotation.y
+  function update(p, target, dist, run, time, dt, travel) {
+    root.position.set(...world(p))
+    if (target) yaw = Math.atan2(target.x - p.x, depth(target) - depth(p)) + (travel?.turn ?? 0)
+    const ladder = room === 'library' && p.h > 0 && p.h < galleryHeight
+    if (ladder) yaw = Math.atan2(ladderTop.x - ladderFoot.x, depth(ladderTop) - depth(ladderFoot))
+    for (const shadow of shadows) shadow.visible = !ladder
+    actor.position.set(0, 0, 0)
+    actor.rotation.y = walkingYaw
+    const diff = yaw - actor.rotation.y
+    const angle = Math.atan2(Math.sin(diff), Math.cos(diff))
+    // Turning on the spot is a little slower than steering a walk, and
+    // takes a step for each quarter turn instead of swivelling on both soles.
+    const planted = moving < 0.05 && !dist
+    const spin = planted ? 7.5 : 10
+    const turned = dt >= 0.25 ? angle : clamp(angle * (1 - Math.exp(-dt * 13)), -dt * spin, dt * spin)
+    actor.rotation.y += turned
+    walkingYaw = actor.rotation.y
+    if (!planted || dt >= 0.25) pivot = 0
+    else {
+      if (!pivot && Math.abs(angle) > 0.5) {
+        pivotFoot = angle > 0 ? 1 : -1
+        pivot = 1e-4
+      }
+      if (pivot) {
+        pivot += Math.max(Math.abs(turned) / 1.57, dt * 3.4)
+        if (pivot >= 1) {
+          const more = Math.abs(angle - turned) > 0.5
+          pivot = more ? pivot - 1 : 0
+          if (more) pivotFoot = -pivotFoot
+        }
+      }
+    }
+    // Smoothed, so a boot caught mid-step by the start of a walk comes down gently.
+    hop += (Math.sin(Math.PI * pivot) ** 2 - hop) * (dt >= 0.25 ? 1 : 1 - Math.exp(-dt * 32))
+    const pool = room === 'pool'
+    const climbing = navigation?.floors
+      ? !navigation.level(p)
+      : room === 'library'
+        ? ladder
+        : p.h > 0 && p.h < (pool ? landingHeight : upper)
+    const grade = climbing && dist > 0 && lastH !== undefined ? clamp((p.h - lastH) / dist, -0.54, 0.54) : 0
+    const previousH = lastH
+    lastH = p.h
+    const rail = ladder ? undefined : clearance?.(p, actor.rotation.y)
+    const avoid = rail ? rail.right - rail.left : 0
+    // Time spent standing. The hips settle onto one leg first and the
+    // shoulders follow. Starting to walk releases every held pose.
+    idle = moving < 0.02 && !climbing ? idle + dt : 0
+    const ease = (rate) => (dt >= 0.25 ? 1 : 1 - Math.exp(-dt * rate))
+    const space = rail ? 1 - Math.max(rail.left, rail.right) : 1
+    weight += (space * weightAt(idle) - weight) * ease(9)
+    carry += (space * weightAt(idle - 0.22) - carry) * ease(9)
+    const wander = calm || engaged || examining ? 0 : 1
+    ponder += ((examining && !calm ? 1 : 0) - ponder) * ease(5)
+    look += (wander * lookAt(idle - 1.3) - look) * ease(11)
+    const since = idle - 13
+    const checking = wander && since > 0 ? smoothstep(since % 38, 0, 0.75) * (1 - smoothstep(since % 38, 2.7, 3.4)) : 0
+    gesture += (checking - gesture) * ease(checking ? 30 : 9)
+    heard = engaged && !calm && idle > 0 ? heard + dt : 0
+    heed += ((heard > 0 ? 1 : 0) - heed) * ease(4)
+    tip += ((heard > 0 ? tipAt(heard) : 0) - tip) * ease(4)
+    stance.x = 1.9 * weight - 1.3 * pivotFoot * hop
+    stance.lift = 3.1 * hop
+    stance.foot = pivotFoot
+    stance.tilt = 0.8 * weight
+    stance.sink = 0.3 * Math.abs(weight)
+    const { phase, amount, sprint, slope, shift, load, lateral, height, landing } = cycle(
+      dist / scale,
+      run,
+      climbing,
+      grade,
+      dt,
+      travel?.remaining,
+      rail,
+      stance,
+    )
+    moving = amount
+    const rest = (ladder ? 1 - ladderBlend(ladderBeat(p.h)) : 1) * (1 - amount)
+    const breathe = Math.sin(time * 2.5)
+    const lean = rest * carry
+    const glance = rest * look
+    const watch = rest * gesture
+    // Answer a resident's greeting with a look and a nod, once per greeting,
+    // whether standing or walking past.
+    replied += dt
+    if (hailed > 0.3 && replied > 2.6 && !engaged && !calm && !climbing) replied = 0
+    const offset = Math.atan2(hailX - root.position.x, hailZ - root.position.z) - actor.rotation.y
+    const bearing = Math.atan2(Math.sin(offset), Math.cos(offset))
+    const inView = replied < 1.45 && Math.abs(bearing) < 2.1
+    if (inView) toward += (clamp(bearing, -1.05, 1.05) - toward) * ease(10)
+    reply += ((inView ? 1 - gesture : 0) - reply) * ease(inView ? 8 : 5)
+    const nodBack = reply * smoothstep(replied, 0.32, 0.56) * (1 - smoothstep(replied, 0.62, 0.98))
+    const listen = rest * heed
+    // Looking something over: he bends to it with a hand at his chin.
+    const think = rest * ponder
+    // Calling the lift: the right hand goes out to the button, presses and
+    // comes back.
+    pushed += dt
+    const reach = rest * smoothstep(pushed, 0, 0.36) * (1 - smoothstep(pushed, 0.78, 1.2))
+    // At the fourth-floor call plate he turns from the waist. Keep
+    // the elbow on the near side of the painted doors through the press.
+    const panel = room === 'hall' && Math.abs(p.x - 1273 / 1.5) < 0.1 && Math.abs(p.y - 361 / 1.5) < 0.1
+    const jab = reach * smoothstep(pushed, 0.3, 0.42) * (1 - smoothstep(pushed, 0.52, 0.7))
+    // Knocking at a door. If he is still on his way to it, he gets there first.
+    if (rap && moving < 0.05 && Math.abs(angle) < 0.2) {
+      rap.sound?.(raps[0])
+      rap = null
+      rapped = 0
+    }
+    rapped += dt
+    const fist = rest * smoothstep(rapped, 0, 0.42) * (1 - smoothstep(rapped, 1.72, 2.3))
+    const blow = Math.max(
+      ...raps.map((at) => smoothstep(rapped, at - 0.1, at) * (1 - smoothstep(rapped, at, at + 0.13))),
+    )
+    const nod = listen * nodAt(heard)
+    const drive = Math.cos(phase + 0.14) * amount
+    const bounce = amount * Math.sin(2 * phase - 0.81)
+    const turn = dt >= 0.25 ? 0 : clamp(angle, -1, 1)
+    gaze += (turn - gaze) * (1 - Math.exp(-dt * 19))
+    bank += (gaze - bank) * (1 - Math.exp(-dt * 9))
+    const surge = clamp((dist / scale / Math.max(dt, 0.001) - lastSpeed) / Math.max(dt * 850, 1), -1, 1)
+    lastSpeed = dist / scale / Math.max(dt, 0.001)
+    effort += (surge - effort) * (1 - Math.exp(-dt * 10))
+
+    // Load the support side and let the shoulders counter-rotate against
+    // the hips. Catch the impact in the torso while keeping the gaze steady.
+    body.position.set(
+      lateral + rest * (1.55 * weight + 0.2 * Math.sin(time * 0.91)) - 2.1 * avoid,
+      height + 0.34 * breathe * rest + 0.33 * bounce,
+      0.52 * amount * load,
+    )
+    body.rotation.set(
+      0.047 +
+        amount * (0.031 + 0.134 * sprint + 0.12 * Math.max(0, slope) + 0.024 * load) +
+        0.083 * effort +
+        0.009 * breathe +
+        0.024 * listen +
+        0.07 * think,
+      (0.116 + 0.047 * sprint) * drive + 0.16 * glance + 0.17 * bank - 0.05 * lean,
+      -0.026 * shift * amount - 0.034 * lean - 0.008 * rest - bank * amount * (0.075 + 0.12 * sprint),
+      'YXZ',
+    )
+    head.rotation.set(
+      -0.084 +
+        0.045 * breathe * rest -
+        amount * (0.024 + 0.074 * sprint + 0.032 * bounce) +
+        0.14 * Math.abs(slope) -
+        0.059 * effort,
+      rest * (0.035 * Math.sin(time * 0.76) + 0.84 * glance) - 0.103 * drive + 0.38 * gaze + 0.24 * watch,
+      -0.02 * rest + 0.03 * lean + 0.024 * shift * amount + 0.048 * bank,
+    )
+    head.rotation.x += 0.36 * watch - 0.03 * Math.abs(glance) + 0.03 * listen + 0.19 * nod
+    head.rotation.z += 0.09 * listen * tip + think * (0.05 + 0.03 * Math.sin(time * 0.43))
+    head.rotation.x += think * (0.2 + 0.03 * Math.sin(time * 0.31 + 1))
+    head.rotation.y -= 0.1 * think
+    head.rotation.x += 0.13 * reach
+    body.rotation.y += 0.05 * reach + 0.055 * fist
+    body.rotation.x += 0.041 * jab + 0.033 * fist * blow
+    head.rotation.z -= 0.094 * fist * smoothstep(rapped, 0.82, 1.19)
+    head.rotation.y -= 0.092 * fist
+    head.rotation.y -= 0.12 * reach
+    if (panel && reach > 0) {
+      const turn = 1.63 - actor.rotation.y
+      const twist = Math.atan2(Math.sin(turn), Math.cos(turn))
+      const lead = rest * smoothstep(pushed, 0, 0.29) * (1 - smoothstep(pushed, 0.84, 1.2))
+      body.rotation.y = lerp(body.rotation.y, twist, lead)
+      body.rotation.x = lerp(body.rotation.x, 0.15 + 0.108 * jab, lead)
+      head.rotation.y = lerp(head.rotation.y, -0.24, reach)
+    }
+    head.rotation.y += reply * ((0.72 - 0.2 * amount) * toward - 0.84 * glance)
+    head.rotation.x += 0.17 * nodBack
+    body.rotation.y += 0.1 * rest * reply * toward
+    // Uneven intervals with one double blink, and a blink on each glance.
+    const beat = Math.max(0, idle - 1.3) / 3.7,
+      nth = Math.floor(beat)
+    let lid =
+      wander && views[nth % 12] !== views[(nth + 1) % 12] ? blink((beat - nth - 0.83) * 3.7) : 0
+    for (const at of blinks) lid = Math.max(lid, blink((time % 13.1) - at))
+    if (inView) lid = Math.max(lid, blink(replied - 0.12))
+    // Find the new mark a fraction before the head catches up. Settle
+    // on the speaker between glances and lower the gaze to the wrist.
+    const lead = rest * wander * (lookAt(idle - 1.07) - look)
+    const check = heard % 4.8
+    const scan = listen * (smoothstep(check, 1.3, 1.4) - smoothstep(check, 1.95, 2.1))
+    focusEyes(
+      calm ? 0 : clamp(lead + 0.37 * gaze + 0.22 * reply * toward + 0.31 * watch - 0.13 * scan, -0.45, 0.45),
+      calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * watch - 0.17 * think,
+      calm ? 0 : lid,
+    )
+    silk.rotation.set(
+      0.012 +
+        (0.085 + 0.18 * sprint) * amount +
+        0.049 * amount * Math.cos(phase * 2 - 0.77) +
+        0.021 * Math.sin(time * 1.8) +
+        0.048 * effort,
+      -0.16 * drive + 0.23 * bank,
+      0.09 * lean + 0.112 * amount * Math.sin(phase - 1.3) + 0.23 * bank,
+    )
+    drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
+    keys.rotation.set(
+      -0.14 - 0.094 * amount * (1 + load),
+      0.1,
+      0.118 * Math.sin(phase - 0.63) * amount + 0.021 * lean + 0.24 * bank,
+    )
+    const climb = ladder ? climbingPose(p, actor, body, head, scale, slope, time) : null
+    for (const leg of limbs) {
+      const { s, arm, forearm, hand, hip } = leg
+      // The elbow folds on the forward stroke and opens on the backswing.
+      // The hand trails the shoulder and sweeps across the shirt on a run.
+      const pump = s * Math.cos(phase - 0.14)
+      const forward = (1 - pump) * 0.5
+      const lag = s * Math.cos(phase - 0.49)
+      arm.position.y = 29.57 + amount * (0.57 * s * shift + 0.43 * sprint * forward)
+      arm.rotation.set(
+        0.1 +
+          rest * (s * 0.09 - 0.025 * lean) +
+          amount * (0.087 + 0.13 * sprint + (0.35 + 0.42 * sprint) * pump + 0.037 * s * Math.sin(phase * 2)),
+        -s * amount * (0.09 + 0.18 * sprint) * forward,
+        s * (0.114 + 0.021 * Math.cos(time * 2) + amount * (0.036 + 0.097 * sprint - 0.035 * pump)),
+        'ZXY',
+      )
+      forearm.rotation.set(
+        -0.22 - 0.11 * (rest + s * lean) - amount * (0.19 + 0.83 * sprint - (0.16 + 0.14 * sprint) * lag),
+        -s * (0.07 + amount * (0.16 + 0.1 * sprint) * forward),
+        -s * amount * (0.055 + 0.065 * forward),
+      )
+      hand.rotation.set(
+        0.052 * rest + amount * (0.14 * lag - 0.09 * sprint),
+        -s * (0.085 + 0.18 * sprint * forward),
+        s * (0.05 + 0.11 * amount * Math.sin(phase - 0.57) * s),
+      )
+      // Bring the near elbow in against the coat on narrow landings.
+      if (rail) {
+        const tuck = s > 0 ? rail.right : rail.left
+        arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, s * 0.048, tuck)
+        arm.rotation.x *= 1 - 0.65 * tuck
+        forearm.rotation.x = T.MathUtils.lerp(forearm.rotation.x, -0.29, tuck)
+        forearm.rotation.z = T.MathUtils.lerp(forearm.rotation.z, -s * 0.09, tuck)
+      }
+      // Now and then the night porter turns his left wrist to read the time.
+      if (s > 0 && watch > 0.001) {
+        arm.rotation.x = lerp(arm.rotation.x, -0.62, watch)
+        arm.rotation.y = lerp(arm.rotation.y, -0.85, watch)
+        arm.rotation.z = lerp(arm.rotation.z, 0.2, watch)
+        forearm.rotation.set(
+          lerp(forearm.rotation.x, -1.85, watch),
+          lerp(forearm.rotation.y, -0.78, watch),
+          lerp(forearm.rotation.z, 0, watch),
+        )
+        hand.rotation.set(lerp(hand.rotation.x, -0.2, watch), lerp(hand.rotation.y, -0.68, watch), hand.rotation.z)
+      }
+      if (s < 0 && think > 0.001) {
+        arm.rotation.x = lerp(arm.rotation.x, POSE.arm[0], think)
+        arm.rotation.y = lerp(arm.rotation.y, POSE.arm[1], think)
+        arm.rotation.z = lerp(arm.rotation.z, POSE.arm[2], think)
+        forearm.rotation.set(
+          lerp(forearm.rotation.x, POSE.forearm[0], think),
+          lerp(forearm.rotation.y, POSE.forearm[1], think),
+          lerp(forearm.rotation.z, POSE.forearm[2], think),
+        )
+        hand.rotation.set(
+          lerp(hand.rotation.x, POSE.hand[0], think),
+          lerp(hand.rotation.y, POSE.hand[1], think),
+          lerp(hand.rotation.z, POSE.hand[2], think),
+        )
+      }
+      if (s < 0 && reach > 0.001) {
+        const press = panel ? HALL_PRESS : PRESS
+        arm.rotation.x = lerp(arm.rotation.x, press.arm[0] - 0.14 * jab, reach)
+        arm.rotation.y = lerp(arm.rotation.y, press.arm[1], reach)
+        arm.rotation.z = lerp(arm.rotation.z, press.arm[2], reach)
+        forearm.rotation.set(
+          lerp(forearm.rotation.x, press.forearm[0] + (panel ? 0.247 : 0.42) * jab, reach),
+          lerp(forearm.rotation.y, press.forearm[1], reach),
+          lerp(forearm.rotation.z, press.forearm[2], reach),
+        )
+        hand.rotation.set(
+          lerp(hand.rotation.x, press.hand[0], reach),
+          lerp(hand.rotation.y, press.hand[1], reach),
+          lerp(hand.rotation.z, press.hand[2], reach),
+        )
+      }
+      if (s < 0 && fist > 0.001) {
+        arm.rotation.x = lerp(arm.rotation.x, RAP.arm[0] - 0.05 * blow, fist)
+        arm.rotation.y = lerp(arm.rotation.y, RAP.arm[1], fist)
+        arm.rotation.z = lerp(arm.rotation.z, RAP.arm[2], fist)
+        forearm.rotation.set(
+          lerp(forearm.rotation.x, RAP.forearm[0] + 0.46 * blow, fist),
+          lerp(forearm.rotation.y, RAP.forearm[1], fist),
+          lerp(forearm.rotation.z, RAP.forearm[2], fist),
+        )
+        hand.rotation.set(
+          lerp(hand.rotation.x, RAP.hand[0] + 0.2 * blow, fist),
+          lerp(hand.rotation.y, RAP.hand[1], fist),
+          lerp(hand.rotation.z, RAP.hand[2], fist),
+        )
+      }
+      const closed = s < 0 ? Math.max(fist, reach, 0.61 * think) : 0
+      const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
+      leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0))
+      climb?.(leg)
+      // A stair has a separate support height under each boot. Allow
+      // the rear shadow to fade with the toe roll and clear the riser.
+      const step = climbing && !ladder && Math.abs(slope) > 0.035
+      const tread = step ? leg.reach * slope * amount : 0
+      leg.contact.visible = !climbing || step
+      leg.contact.position.set(leg.track, 0.65 + tread, leg.reach + 3.7)
+      if (step && room === 'stairs') leg.contact.scale.set(0.38, 0.68, 1)
+      else leg.contact.scale.set(step ? 0.29 : 0.32, step ? 0.48 : 0.62, 1)
+      leg.contact.rotation.z = leg.toeOut
+      leg.contact.material.opacity = 0.93 * clamp(1 - (leg.height - tread - 6) / (step ? 6 : 11), 0, 1)
+      leg.drape(amount * (0.5 - 0.5 * load), ladder ? 0 : slope)
+      if (s === -1) keys.rotation.x += Math.min(0, hip.rotation.x + 0.2)
+    }
+    if (ladder && previousH !== undefined && p.h !== previousH) {
+      const mark = p.h > previousH ? Math.floor : Math.ceil
+      const index = (h) => mark(clamp(ladderBeat(h), 0, 21))
+      const steps = Math.abs(index(p.h) - index(previousH))
+      // He can start on the ladder itself, before either boot has touched a floor.
+      if (steps) footfall = { x: p.x, y: p.y, h: p.h, yaw: actor.rotation.y }
+      stepCount += steps
+    } else if (landing && !ladder) {
+      stepCount++
+      const x = landing.track * scale,
+        z = (landing.reach + 2) * scale
+      const c = Math.cos(actor.rotation.y),
+        s = Math.sin(actor.rotation.y)
+      footfall = { x: p.x + c * x + s * z, y: p.y + sin * (c * z - s * x), h: p.h, yaw: actor.rotation.y }
+    }
+    return stepCount
+  }
+  return {
+    update,
+    keyLight,
+    setFacts(facts) {
+      keys.visible = !facts.nightKeys || facts.nightKeys === 'elias'
+    },
+    // Reduced motion and conversations keep the breathing and the weight
+    // shifts but drop the wandering glances and the look at the watch.
+    // In a conversation he leans in, tips his head and nods instead.
+    reduceMotion(value) {
+      calm = value
+    },
+    attend(value) {
+      engaged = value
+    },
+    // An object is being examined: stop glancing about and study it.
+    study(value) {
+      examining = value
+    },
+    // He has stopped at a lift and calls it.
+    press() {
+      if (!calm) pushed = 0
+    },
+    // He knocks. The sound is told how long the first one is in coming.
+    knock(sound) {
+      if (calm) sound?.(0)
+      else rap = { sound }
+    },
+    // A resident is greeting him from this spot in the room.
+    acknowledge(sign) {
+      hailed = sign?.hello ?? 0
+      if (sign) {
+        hailX = sign.x
+        hailZ = sign.z
+      }
+    },
+    // Called after the walk pose, only during the minute's release.
+    receiveCup(weight, contact) {
+      const { arm, forearm, hand } = limbs[1]
+      const bend = (part, x, y, z) => {
+        part.rotation.x = lerp(part.rotation.x, x, weight)
+        part.rotation.y = lerp(part.rotation.y, y, weight)
+        part.rotation.z = lerp(part.rotation.z, z, weight)
+      }
+      bend(arm, 0.08, -0.06, 0.27)
+      bend(forearm, -0.93, 0.04, 0.32)
+      bend(hand, -0.53, -1.36, 0.18)
+      hand.localToWorld(contact.set(0, -4.6, 0))
+      contact.y += 2.1 * scale
+    },
+    get footfall() {
+      return footfall
+    },
+    illuminate(color, energy, dx, dy) {
+      const cool = color.b > color.r
+      fill.color.set(0xf5eadf).lerp(color, 0.38)
+      fill.groundColor.set(cool ? 0x558796 : 0xac7051).lerp(color, 0.21)
+      const side = clamp(dx * 1.88, -0.91, 0.91)
+      const back = clamp(0.38 - dy * 0.93, -0.5, 0.85)
+      keyLight.direction.set(-side, back).clampLength(0, 0.99)
+      keyLight.density = 0.39 + 0.28 * energy
+      fill.intensity = 0.72 + energy * 0.55
+      light.color.set(0xffe8d3).lerp(color, 0.66)
+      light.intensity = 1.94 + energy * 2.78
+      light.position.set(side * 9, 8, -back * 7)
+      rim.color.copy(color).lerp(rimWhite, 0.14)
+      rim.intensity = 2.23 + energy * 4.1
+      rim.position.set(-side * 6 - 1, 3, -5)
+      shadows[1].material.opacity = 0.11
+      shadows[1].position.set(-side * 11, 0.6, back * 15)
+      shadows[0].material.opacity = 0.48
+    },
+    face(p, t) {
+      yaw = Math.atan2(t.x - p.x, depth(t) - depth(p))
+    },
+  }
+}

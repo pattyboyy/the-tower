@@ -1,0 +1,886 @@
+import { fabricFor } from './atelier.js'
+import { cuts, isKnit } from './patterns.js'
+import { Color, Vector3, Quaternion, MathUtils } from 'three'
+
+const { sin, cos, PI } = Math
+const down = new Vector3(0, -1, 0)
+
+// One continuous piece of cloth over two bones. Rows near the hinge
+// follow a rounded corner. Parallel transport keeps the weave from
+// twisting when the forearm crosses the chest. Distances run from the
+// elbow/knee, positive toward the hand/foot.
+function tube(upper, lower, length, c, rows, width, bare = false, relative = false, side = 1) {
+  const leg = upper.name === 'Thigh',
+    name = (relative ? upper.parent.parent : upper.parent).userData.profile
+  const style = cuts[name][3]
+  const legTape =
+    leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
+  if (leg && style === 'boot') {
+    const start = rows.findIndex(([d]) => d === 14)
+    rows.splice(
+      start,
+      1,
+      [12.7, 4.45, 4.8, -0.3, 0.66],
+      [12.84, 4.96, 5.25, -0.3],
+      [13.04, 5.02, 5.3, -0.3],
+      [14, 5.04, 5.33, -0.3],
+      [14.15, 4.79, 5.07, -0.3],
+      [15.15, 4.71, 5, -0.21],
+    )
+  }
+  if (leg && (style === 'track' || style === 'boot' || style === 'tights')) {
+    // Gather into the uppers instead of letting a flared trouser hem
+    // protrude from the sides of a high-top as the ankle flexes.
+    rows.splice(
+      rows.findIndex(([d]) => d === 17),
+      6,
+      [16.3, 4.27, 4.46, 0, 0.9],
+      [16.78, 4.43, 4.59],
+      [17.06, 3.88, 4.19, 0, 0.71],
+      [17.29, 3.82, 4.11],
+      [18.2, 3.49, 3.79],
+      [19.6, 3, 3.42],
+      [23.1, 2.74, 3.25, 0, 0.72],
+    )
+  }
+  if (leg && name === 'Lune') {
+    // Taper the hidden ends of the tights into the hip sockets. A full
+    // thigh here came up through the waistband during the tucked spin.
+    for (const row of rows) {
+      const fit = 0.46 + 0.54 * MathUtils.smoothstep(row[0], -18, -12)
+      row[1] *= fit
+      row[2] *= fit
+    }
+  }
+  const ankleEase = {
+    dress: 0.069,
+    straight: 0.094,
+    flare: 0.234,
+    taper: -0.154,
+    tights: -0.28,
+    boot: -0.115,
+    track: -0.19,
+  }[style]
+  const slim = style === 'tights'
+  const cols = 28,
+    start = upper.vertices.length / 3
+  const rest = []
+  upper.grid(
+    rows.length,
+    cols,
+    (i, j, a) => {
+      const [distance, w, d, z = 0, tone = 1] = rows[rows.length - i - 1]
+      const knee = Math.exp(-((distance / 6) ** 2))
+      const ankle = MathUtils.smoothstep(distance, 8, 21)
+      const crease = distance + 1.45 * sin(a + side) + 0.6 * cos(2 * a + 0.31 * distance)
+      const compression = bare
+        ? 0
+        : (slim && leg ? 0.12 : 1) * (0.65 * knee + 0.94 * Math.exp(-(((distance - 18) / 3) ** 2)))
+      const ripple = bare
+        ? 0
+        : 0.024 * sin(5 * a + distance * 0.13) +
+          0.016 * cos(9 * a - distance * 0.24) +
+          0.077 * compression * sin(crease)
+      const pull = distance + 11.2 + 2.6 * sin(a * 2) + 0.85 * side * cos(a)
+      const pucker = leg || bare ? 0 : 0.052 * Math.sin(pull) * Math.exp(-0.063 * pull * pull)
+      const fold = leg && ['dress', 'straight', 'flare'].includes(style) && (j === 0 || j === cols / 2)
+      const widthScale = leg ? 1 + ankleEase * ankle - (slim ? 0.085 : 0.015) * knee : 1
+      const cap = leg || bare ? 0 : 1 - MathUtils.smoothstep(distance, -23.3, -17)
+      const x = w * width * sin(a) * (1 + ripple + pucker) * widthScale - side * cap * 2.46,
+        depth = z + d * cos(a) * (1 + ripple + pucker + (fold ? 0.085 : 0)) * widthScale
+      const seam = !bare && (j === 7 || j === 21) ? 0.65 : 1
+      const tape = legTape && j === (side < 0 ? 21 : 7)
+      const leather = leg && style === 'boot' && distance > 12.7
+      const trim = !leg && name === 'Lune' && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
+      const cloth = trim ? 0xb9eaff : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : c
+      const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
+      rest.push(x, depth)
+      return upper.vertex(
+        tape ? legTape : cloth,
+        x,
+        -length - distance,
+        depth,
+        tone * (tape ? 1 : seam) * light * (1 + (ripple + pucker) * 3.14 + (fold ? 0.19 : 0)),
+      )
+    },
+    true,
+    true,
+  )
+  const delta = new Quaternion(),
+    bend = new Quaternion(),
+    tangent = new Vector3(),
+    end = new Vector3(),
+    v = new Vector3()
+  // A ridge forms inside the joint as cloth bunches. Store the bias
+  // of the folds in pattern space so the ridges follow a turned elbow.
+  const gathers = new Float32Array(rows.length * cols)
+  if (!bare && !(slim && leg)) {
+    for (let i = 0; i < rows.length; i++) {
+      const distance = rows[rows.length - 1 - i][0]
+      if (Math.abs(distance) > 9) continue
+      for (let j = 0; j < cols; j++) {
+        const a = (2 * PI * j) / cols
+        const u = distance + 1.3 * sin(a + side * 0.54) + 0.43 * cos(3 * a)
+        gathers[i * cols + j] = 0.109 * cos(1.45 * u + 0.3) * Math.exp(-0.026 * distance * distance)
+      }
+    }
+  }
+  const dirs = rows.map(() => new Quaternion())
+  const centers = rows.map(() => new Vector3())
+  // There are separate normal islands on the end caps.
+  return () => {
+    const geo = upper.geometry,
+      pos = geo.attributes.position
+    if (relative) delta.copy(lower.quaternion)
+    else delta.copy(upper.quaternion).invert().multiply(lower.quaternion)
+    end.copy(down).applyQuaternion(delta)
+    bend.setFromUnitVectors(down, end)
+    const flex = MathUtils.smoothstep(1 + end.y, 0.02, 1.3)
+    const r = 6.4
+    for (let i = 0; i < rows.length; i++) {
+      const s = rows[rows.length - i - 1][0],
+        q = dirs[i],
+        center = centers[i]
+      if (s <= -r) {
+        center.copy(down).multiplyScalar(s)
+        q.identity()
+      } else if (s >= r) {
+        center.copy(end).multiplyScalar(s * lower.scale.y)
+        q.copy(bend)
+      } else {
+        const u = 0.5 + (0.5 * s) / r
+        center
+          .copy(down)
+          .multiplyScalar(-r * (1 - u) ** 2)
+          .addScaledVector(end, r * u * u)
+        tangent.copy(down).lerp(end, u).normalize()
+        q.setFromUnitVectors(down, tangent)
+      }
+      for (let j = 0; j < cols; j++) {
+        const k = i * cols + j
+        const x = rest[2 * k],
+          z = rest[2 * k + 1]
+        const inside = MathUtils.clamp(0.48 + 0.135 * (x * end.x + z * end.z), 0, 1)
+        const scale = 1 + flex * gathers[k] * inside
+        v.set(x * scale, 0, z * scale)
+          .applyQuaternion(q)
+          .add(center)
+        v.y = v.y / upper.scale.y - length
+        pos.setXYZ(start + k, v.x, v.y, v.z)
+        if (!i || i === rows.length - 1)
+          pos.setXYZ(start + rows.length * cols + (i ? cols : 0) + j, v.x, v.y, v.z)
+      }
+    }
+    pos.needsUpdate = true
+    geo.computeVertexNormals()
+    geo.boundingSphere = null
+  }
+}
+export function slacks(thigh, calf, c, width, side) {
+  return tube(
+    thigh,
+    calf,
+    24.9,
+    c,
+    [
+      [-28, 1.4, 2, 0, 0.54],
+      [-25, 4.43, 5.4, 0, 0.62],
+      [-21, 5.25, 5.85, 0, 0.74],
+      [-16, 5.56, 6.27, 0, 0.91],
+      [-11, 5.34, 5.97],
+      [-6, 4.92, 5.26, 0.2],
+      [-4, 4.99, 5.39, 0.32],
+      [-3.16, 4.7, 4.96, 0.36, 0.82],
+      [-1.6, 4.78, 5, 0.55],
+      [0, 4.72, 4.95, 0.58],
+      [1.9, 4.6, 4.89, 0.43],
+      [3.6, 4.41, 4.61, 0.22, 0.93],
+      [5, 4.44, 4.85, 0.13],
+      [9, 4.67, 5.21, -0.44],
+      [14, 4.51, 4.96, -0.16],
+      [17, 4.4, 4.64, 0, 0.93],
+      [18.4, 4.7, 4.9],
+      [19.6, 4.38, 4.56, 0, 0.79],
+      [21.6, 4.83, 4.95],
+      [22.8, 4.87, 4.97],
+      [23.22, 4.69, 4.87, 0, 0.77],
+    ],
+    width,
+    false,
+    false,
+    side,
+  )
+}
+export function sleeve(upper, lower, s, o, relative = false) {
+  const { short, build: b = 1, skin, shirt, trim = shirt } = o
+  const name = (relative ? upper.parent.parent : upper.parent).userData.profile
+  const knit = isKnit(name)
+  const bands = {
+    Lune: 0x448ab3,
+    Nadia: 0xe6ad55,
+    Ines: 0xf5c669,
+    Marcel: 0xf0c766,
+    Signe: 0xf6c368,
+    Sylvie: 0xe0a86b,
+    Kat: 0xe0ba72,
+    Benji: 0xdea953,
+    Dell: 0xf3c174,
+    Oona: 0xe99c50,
+    Petra: 0xf2eee1,
+    Vera: 0xe9b665,
+    Mira: 0xe4b184,
+    Leon: 0xe5c084,
+    Edith: 0xe9bf95,
+  }
+  const braid = bands[name]
+  // Evenly spaced ribs cut into the turned cuff. Woven coats use
+  // a flat facing with a pressed edge and a recessed button instead.
+  function facing(v, a) {
+    const rib = cos(18 * a)
+    const r = knit ? 1 + 0.025 * rib : 1 + 0.009 * cos(6 * a)
+    v[0] *= r
+    v[2] *= r
+    v[3] *= knit ? 0.92 + 0.19 * rib : 1
+  }
+  upper.fabric = lower.fabric = fabricFor(name)
+  const rows = short
+    ? [
+        [-12, 3.54, 3.75, 0, 0.73],
+        [-8, 3.63, 3.88],
+        [-5, 3.42, 3.45],
+        [-3, 3.18, 3.21],
+        [-1.5, 3.11, 3.09],
+        [0, 3.04, 3.17],
+        [1.7, 3.22, 3.31],
+        [3.4, 3.34, 3.52],
+        [6, 3.43, 3.61],
+        [9, 3.22, 3.34],
+        [14, 2.43, 2.61],
+        [17, 1.96, 2.25],
+        [20.3, 1.79, 2.23],
+      ]
+    : [
+        [-24.2, 1.2, 1.84],
+        [-23.5, 3.08, 3.65],
+        [-22, 4.39, 4.96],
+        [-20, 4.73, 5.25],
+        [-17, 4.79, 5.24],
+        [-13, 4.46, 4.81],
+        [-10, 4.2, 4.44],
+        [-7.4, 4.03, 4.33],
+        [-5.5, 4.24, 4.49],
+        [-4.37, 3.77, 4.02, 0, 0.81],
+        [-3.1, 3.97, 4.27],
+        [-1.5, 3.91, 4.14],
+        [0, 3.83, 4.04],
+        [1.7, 3.77, 3.99],
+        [3.5, 3.83, 4.08],
+        [5, 3.71, 3.92, 0, 0.87],
+        [6.42, 3.96, 4.14],
+        [9.5, 3.69, 3.92],
+        [13, 3.34, 3.59],
+        [14.4, 3.42, 3.6],
+        [16.48, 3.16, 3.39, 0, 0.78],
+      ]
+  if (short) {
+    // The sleeve hangs from the shoulder seam and narrows to the hem
+    // instead of standing off the arm. Soft folds fall from the cap.
+    upper.loft(
+      shirt,
+      [
+        [-13, 4.22 * b, 4.5],
+        [-11, 4.3 * b, 4.6],
+        [-8.6, 4.38 * b, 4.72, 0, 0.9],
+        [-6, 4.62 * b, 5.02],
+        [-2, 4.94 * b, 5.34],
+        [1.26, 4.7 * b, 5.08],
+        [3.16, 3.92 * b, 4.41, 0, 1, -s * 1.37],
+        [4.32, 2.03, 2.41, 0, 1, -s * 2.56],
+      ],
+      28,
+      (v, a) => {
+        const hang = MathUtils.smoothstep(-v[1], -2, 12)
+        const drape = 1 + hang * (0.03 * cos(4 * a + s) + 0.018 * sin(7 * a))
+        v[0] *= drape
+        v[2] *= drape
+        v[3] *= 1 + hang * (0.1 * cos(4 * a + s) + 0.05 * sin(7 * a))
+      },
+    )
+    upper.loft(
+      trim,
+      [
+        [-13.3, 4.36 * b, 4.6, 0, 0.76],
+        [-13, 4.5 * b, 4.72],
+        [-11.63, 4.56 * b, 4.82],
+        [-11.31, 4.46 * b, 4.7],
+      ],
+      56,
+      facing,
+    )
+    upper.loft(
+      braid ?? shirt,
+      [
+        [-12.98, 4.55 * b, 4.82],
+        [-12.68, 4.57 * b, 4.85, 0, 1.16],
+      ],
+      56,
+      facing,
+    )
+    upper.fabric = null
+  } else {
+    lower.loft(
+      trim,
+      [
+        [-17.45, 3.26 * b, 3.61, 0, 0.72],
+        [-17.12, 3.47 * b, 3.74],
+        [-16.89, 3.48 * b, 3.75, 0, 1.16],
+        [-16.69, 3.46 * b, 3.73, 0, 0.84],
+        [-14.78, 3.58 * b, 3.81],
+        [-14.42, 3.44 * b, 3.74, 0, 0.79],
+      ],
+      56,
+      facing,
+    )
+    if (braid)
+      lower.loft(
+        braid,
+        [
+          [-15.15, 3.61 * b, 3.87],
+          [-14.78, 3.64 * b, 3.89],
+        ],
+        56,
+        facing,
+      )
+    lower.fabric = null
+    lower.loft(0xffe4bf, [
+      [-18.03, 2.81 * b, 3.04],
+      [-16.9, 2.91 * b, 3.19],
+    ])
+    if (!knit) {
+      lower.oval(trim, s * 3.48 * b, -15.91, 0, 0.23, 0.76, 1.06)
+      lower.oval(o.button ?? 0xc78e51, s * 3.68 * b, -15.91, 0, 0.29, 0.53, 0.54)
+      for (const z of [-0.16, 0.16])
+        lower.oval(0x58372c, s * (3.68 * b + 0.278), -15.91, z, 0.043, 0.082, 0.081, 0, 6)
+    }
+    if (!relative)
+      lower.loft(skin, [
+        [-20.31, 1.74, 2.26],
+        [-16.63, 2.05, 2.42, 0, 0.67],
+      ])
+  }
+  // Dye the bands into the sleeve so bends cannot expose a gap at the wrist.
+  if (name === 'Lune') {
+    rows.splice(rows.findIndex(([d]) => d === 13), 1,
+      [10.6, 3.56, 3.81], [10.81, 3.63, 3.85], [11.51, 3.61, 3.8],
+      [11.68, 3.51, 3.72], [12.52, 3.45, 3.67], [12.72, 3.52, 3.72],
+      [13.84, 3.49, 3.71], [14, 3.38, 3.61])
+  }
+  const bend = tube(upper, lower, relative ? 18 : 19.7, short ? skin : shirt, rows, b, short, relative, s)
+  upper.fabric = lower.fabric = null
+  return bend
+}
+export function fingers(hand, skin, s) {
+  const joints = (hand.userData.digits = [])
+  const tips = (hand.userData.tips = [])
+  hand.loft(skin, [
+    [-2.14, 1.32, 2.16],
+    [-1.18, 1.62, 2.63],
+    [0.36, 1.78, 2.75],
+    [1.65, 1.69, 2.53],
+    [3.16, 1.52, 2.12],
+  ])
+  const crease = new Color(skin).multiplyScalar(0.63)
+  const nail = new Color(skin).lerp(new Color(0xffc1a2), 0.3)
+  for (let i = 0; i < 4; i++) {
+    joints.push(hand.vertices.length / 3)
+    const z = (i - 1.5) * 1.19,
+      l = [2.48, 3.09, 3.48, 3.19][i]
+    const curl = 0.115 + 0.04 * (3 - i)
+    hand.stroke(
+      skin,
+      [
+        [s * 1.29, 1.73, z * 0.69, 0.15],
+        [s * (1.79 - 0.18 * Math.abs(z)), 0.13, z * 0.87],
+        [s * 1.31, -1.46, z, 0.1],
+      ],
+      0.164,
+    )
+    hand.oval(
+      nail,
+      -s * 1.71 * curl,
+      -2.46 - l + curl * 0.63,
+      z,
+      0.43,
+      0.181,
+      0.33,
+      -s * (0.48 - 0.24 * curl),
+      8,
+    )
+    hand.stroke(
+      crease,
+      [
+        [s * 0.24, -2.72, z - 0.56, 0.08],
+        [s * 0.69, -2.69, z],
+        [s * 0.24, -2.72, z + 0.56, 0.08],
+      ],
+      0.063,
+    )
+    hand.stroke(
+      skin,
+      [
+        [s * 0.34, -0.79, z],
+        [s * 0.29, -2.21, z * 1.05, 0.99],
+        [-s * 0.59 * curl, -2.08 - 0.56 * l, z * 1.08, 0.89],
+        [-s * 1.83 * curl, -2 - l + curl * 0.53, z * 1.03, 0.78],
+        [-s * 2.31 * curl, -2.19 - l + curl * 0.75, z, 0.31],
+      ],
+      0.69,
+      undefined,
+      1,
+      9,
+    )
+    tips.push(hand.vertices.length / 3 - 9)
+  }
+  joints.push(hand.vertices.length / 3)
+  hand.oval(nail, -s * 2.95, -1.61, 2.04, 0.16, 0.55, 0.38, -s * 0.28, 9)
+  hand.stroke(
+    skin,
+    [
+      [0, 1.98, 1.34],
+      [-1.12 * s, 0.74, 1.87, 1.17],
+      [-1.99 * s, -0.62, 2.26, 0.9],
+      [-s * 2.41, -1.84, 1.94, 0.72],
+      [-s * 2.35, -2.2, 1.74, 0.22],
+    ],
+    0.97,
+  )
+}
+export function oxford(foot, shoe, lace) {
+  const name = foot.parent.userData.profile,
+    style = cuts[name][4]
+  const seaside = name === 'Nini' || name === 'Gus'
+  const sole = style === 'rubber' ? 0xebe1cf : 0x211923
+  const boot = style === 'boot' && cuts[name][3] === 'boot',
+    court = style === 'court',
+    sport = style === 'rubber' || style === 'saddle'
+  const covered = !boot && cuts[name][3] !== 'tights'
+  const leather = new Color(shoe).multiplyScalar(0.55)
+  const accent = new Color(shoe).lerp(new Color(0xc38e5f), 0.19)
+  foot.loft(sole, [
+    [-5.6, 4.46, 9.53, 3.65],
+    [-5.18, 4.78, 9.87, 3.71],
+    [-4.38, 4.81, 10, 3.74],
+  ])
+  foot.loft(seaside ? 0x234352 : sport ? 0xe4c697 : 0x906045, [
+    [-4.39, 4.82, 10.03, 3.74],
+    [-4.01, 4.8, 10.01, 3.74],
+  ])
+  foot.loft(
+    shoe,
+    [
+      [-4.04, 4.63, 9.96, 3.72, 0.78],
+      [-3.36, 4.73, 9.91, 3.78],
+      [-2.2, 4.61, 9.67, 3.62],
+      [-1.39, 4.44, 9.13, 3.34],
+      [-0.78, 4.23, 8.52, 2.96],
+      [0.72, 4.03, 7.04, 1.86],
+      // Under a trouser leg the shoe narrows to the ankle. The calf leans
+      // forward over a flat foot, so a full-width heel would show through
+      // the back of the hem.
+      ...(covered
+        ? [
+            [2.25, 3.91, 5.3, 1.31],
+            [4.4, 3.2, 3.5, 1],
+            [6.11, 2.6, 2.7, 1.2],
+          ]
+        : [
+            [2.25, 3.91, 5.67, 0.94],
+            [4.4, 3.74, 4.63],
+            [6.11, 3.58, 4.28],
+          ]),
+    ],
+    30,
+    (v, a, i) => {
+      const toe = Math.max(0, cos(a))
+      if (court) v[2] -= toe * 0.82
+      v[0] *= 1 - (court ? 0.14 : 0.052) + 0.07 * toe
+      if (!sport && !boot) v[1] -= Math.sin((i * PI) / 8) * 0.37 * toe
+      v[3] *= 0.89 + 0.16 * toe
+    },
+  )
+  if (name === 'Alba') {
+    // The satin toe is just visible below the hem on a forward step.
+    for (const s of [-1, 1]) {
+      foot.stroke(
+        0x9e4731,
+        [
+          [s * 3.84, -2.13, 6.72],
+          [s * 3.38, -0.34, 8.1],
+          [s * 1.93, 0.03, 9.34],
+          [0, -0.41, 10.38],
+        ],
+        0.52,
+      )
+      foot.oval(0x90213a, s * 1.48, 0.04, 9.63, 1.77, 0.59, 0.84, s * 0.31, 9)
+      foot.oval(0xffbe62, s * 1.72, 0.39, 9.74, 1.11, 0.23, 0.38, s * 0.31, 9)
+    }
+    foot.oval(0xfff2bb, 0, 0.08, 10.14, 0.75, 0.72, 0.79, 0, 9)
+  }
+  if (court) {
+    // Low instep strap and brass buckle.
+    foot.stroke(
+      leather,
+      [
+        [-3.83, 0.6, 3.1],
+        [-3.13, 1.53, 5.32],
+        [0, 1.79, 7.19],
+        [3.13, 1.53, 5.32],
+        [3.83, 0.6, 3.1],
+      ],
+      0.73,
+      [0, 0, 1],
+      0.46,
+    )
+    foot.oval(0xf4bd62, 0, 1.97, 7.19, 1.2, 0.57, 0.34)
+    foot.oval(shoe, 0, 1.98, 7.43, 0.79, 0.32, 0.25)
+    return
+  }
+  if (sport)
+    foot.loft(
+      lace ?? shoe,
+      covered
+        ? [
+            [4.11, 3.3, 3.6, 0.9],
+            [5.9, 2.9, 3, 1.1],
+            [6.62, 2.8, 2.9, 1.2],
+          ]
+        : [
+            [4.11, 3.86, 4.65],
+            [5.9, 4.06, 4.81],
+            [6.62, 4.12, 4.83],
+          ],
+    )
+  if (boot)
+    foot.loft(shoe, [
+      [1, 4.09, 6.34, 0.41],
+      [4, 4.23, 5.18],
+      [6.46, 4.31, 5.17],
+    ])
+  if (seaside) {
+    // Two strips of canvas tape follow the sides of the shoe down
+    // from the eyelets to the rubber welt.
+    const tape = name === 'Nini' ? 0x087478 : 0xffe5ac
+    for (const side of [-1, 1]) {
+      for (const shift of [-1.3, 1.3]) {
+        foot.stroke(tape, [
+          [side * 4.51, -3.88, 2.6 + shift],
+          [side * 4.4, -2.44, 3.64 + shift],
+          [side * 4.03, -0.68, 4.95 + shift],
+          [side * 3.32, 0.81, 5.64 + shift, 0.5],
+        ], 0.68, [0, 0, 1], 0.53, 5)
+      }
+    }
+    lace = tape
+  }
+  if (style === 'saddle') {
+    // Cut the contrast panel from the same last as the shoe upper.
+    for (const side of [-1, 1]) {
+      const rows = [
+        [-3.97, 4.63, 9.96, 3.72],
+        [-3.36, 4.73, 9.91, 3.78],
+        [-2.2, 4.61, 9.67, 3.62],
+        [-1.39, 4.44, 9.13, 3.34],
+        [-0.78, 4.23, 8.52, 2.96],
+        [0.72, 4.03, 7.04, 1.86],
+        [2.25, 3.91, 5.3, 1.31],
+        [3.5, 3.5, 4.26, 1.13],
+      ]
+      foot.grid(
+        rows.length,
+        10,
+        (j, i) => {
+          const [y, w, d, z] = rows[j],
+            a = side * (1.19 + side * (i / 9 - 0.5) * 0.75 - 0.033 * j)
+          return foot.vertex(
+            0xedd7ad,
+            (w * (0.948 + 0.07 * Math.max(0, cos(a))) + 0.08) * sin(a),
+            y,
+            z + (d + 0.09) * cos(a),
+          )
+        },
+        false,
+      )
+    }
+  }
+  if (style === 'skate') return // The lacing continues onto the high boot.
+  for (let i = 0; i < (boot ? 6 : 4); i++) {
+    const y = 0.04 + 0.77 * i,
+      z = Math.max(5.56, 9.34 - i * 1.19)
+    foot.stroke(
+      lace ?? 0xa7896c,
+      [
+        [-2.43, y - 0.34, z - 0.67],
+        [0, y + 0.43, z + 0.24],
+        [2.43, y, z - 0.78],
+      ],
+      seaside ? 0.29 : 0.167,
+    )
+  }
+  foot.stroke(
+    accent,
+    [
+      [-3.72, -3.7, 9.28],
+      [-2.87, -1.69, 10.14],
+      [0, -1.03, 11.41],
+      [2.87, -1.69, 10.14],
+      [3.72, -3.7, 9.28],
+    ],
+    0.166,
+  )
+}
+
+// Reuse the embroidered panels from the existing gown. Conform the front
+// to the knees as the pelvis drops. The back pools onto the leather lid.
+function drapeLap(a, v, inv, level, amount, beta) {
+  const { smoothstep: ease, lerp } = MathUtils
+  const radius = Math.hypot(v.x, v.z)
+  if (radius < 8.8 || v.y > 4) return
+  const expand = 1 + 0.14 * ease(amount, 0, 0.24) * (1 - ease(Math.abs(v.y), 0, 6))
+  a.x *= expand
+  a.z *= expand
+  const ratio = v.z / radius
+  const front = ease(ratio, -0.35, 0.68)
+  const h = Math.min(1, Math.max(0, -v.y / 28))
+  const edge = ease(h, 0.52, 1)
+  const lift = front * ease(-v.y, -5, 4)
+  const back = lerp(-6.05, -13.7, ease(ratio, -0.59, 0.12)) * ease(h, 0, 0.74)
+  const top = 10.7 - 3.55 * h - 18.2 * ease(h, 0.49, 1) + 0.62 * sin(0.48 * v.x) - 0.017 * v.x * v.x
+  const raise = ease(amount, 0, 0.86)
+  const tuck = ease(h, 0, 0.56) * (10.3 + (6.5 + 0.7 * h) * front) - 5.71 * front * ease(h, 0.53, 1)
+  const drape = ease(-v.y, -4, 3.5)
+  level.set(v.x * (1 - 0.1 * h - 0.045 * edge), lerp(back, top, lift), v.z + tuck)
+  const sn = beta.s,
+    cs = beta.c
+  const y = level.y,
+    z = level.z
+  level.y = y * cs - z * sn
+  level.z = z * cs + y * sn
+  level.applyQuaternion(inv)
+  a.lerp(level, ease(amount, 0, 0.21) * drape * front)
+  level.set(v.x * (1 - 0.1 * h - 0.045 * edge), lerp(back, top, lift), v.z + tuck).applyQuaternion(inv)
+  a.lerp(level, raise * drape * (1 - front))
+}
+
+// Blend the coat tails toward the orientation of each thigh at the hem.
+// Use the bind pose every time so scrubbing and reduced motion are exact.
+export function hemMotion(body, limbs, hip, pivot) {
+  const geo = body.geometry,
+    p = geo.attributes.position,
+    vertices = []
+  if (hip < 47) return () => {}
+  // The skirts on the ballroom floor and the lighting stage extend beyond a coat.
+  const depthLimit = ['Alba', 'Arden'].includes(body.parent.userData.profile) ? 30 : 22
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    if (y > (pivot ? 18 : 4) || Math.abs(x) > 27 || Math.abs(z) > depthLimit) continue
+    vertices.push([
+      i,
+      new Vector3(x, y, z),
+      MathUtils.smoothstep(x, -5, 5),
+      MathUtils.smoothstep(5 - y, 0, 11),
+    ])
+  }
+  const a = new Vector3(),
+    b = new Vector3(),
+    inv = new Quaternion(),
+    q = [new Quaternion(), new Quaternion()]
+  const slope = { s: 0, c: 1 }
+  const level = new Quaternion(),
+    up = new Vector3(0, 1, 0)
+  return (t) => {
+    inv.copy(body.quaternion).invert()
+    const tails = body.userData.tails
+    const train = body.userData.coatTurn
+    const ice = body.userData.skirt
+    const sit = body.userData.caseSit
+    // The staggered feet bring the near knee forward first. Follow that
+    // thigh in the root frame, independently of her bow from the waist.
+    if (sit) {
+      const knee = limbs[0].calf.position
+      const theta = MathUtils.clamp(Math.atan2(body.position.y - knee.y, knee.z - body.position.z) - 0.07, 0, 1.1)
+      slope.s = sin(theta)
+      slope.c = cos(theta)
+    }
+    if (pivot) level.setFromAxisAngle(up, body.rotation.y).premultiply(inv)
+    for (let k = 0; k < 2; k++) q[k].copy(inv).multiply(limbs[k].thigh.quaternion)
+    for (const [i, v, u, w] of vertices) {
+      if (pivot) {
+        // Lennart leans from the waist. Keep his belt on the pelvis even
+        // while the shoulders twist through the release.
+        const weight = 1 - MathUtils.smoothstep(v.y, -4, 18)
+        a.copy(v)
+          .applyQuaternion(level)
+          .lerp(v, 1 - weight * 0.86)
+        const tuck =
+          MathUtils.smoothstep(body.rotation.x, 0.14, 0.71) *
+          MathUtils.smoothstep(v.z, 0, 7) *
+          MathUtils.smoothstep(12 - v.y, 0, 16)
+        a.addScaledVector(b.copy(up).applyQuaternion(level), 8.7 * tuck)
+        p.setXYZ(i, a.x * (1 + 0.09 * w), a.y, a.z * (1 + 0.15 * w))
+        continue
+      }
+      const skirt = body.pattern?.[0][0] < -20 ? MathUtils.smoothstep(-v.y, 7, 20) : 0
+      const factor = (ice ? 0.71 - 0.36 * ice.flare : 0.67 - 0.51 * skirt) * w
+      a.copy(v)
+      b.copy(v)
+      a.x += 5.65
+      b.x -= 5.65
+      a.applyQuaternion(q[0])
+      b.applyQuaternion(q[1])
+      a.x -= 5.65
+      b.x += 5.65
+      a.lerp(b, u).lerp(v, 1 - factor)
+      if (ice) {
+        // Short pleats follow the loaded thigh at the hip but fly clear
+        // at the hem. Their outward swing trails each change in momentum.
+        const hem = MathUtils.smoothstep(-v.y, 0, 14)
+        const angle = Math.atan2(v.x, v.z)
+        const flutter = sin(4 * angle - (2 * Math.PI * t) / 1.5)
+        const swing = hem * (0.14 * ice.twist + 0.052 * ice.pull)
+        const flare = hem * (0.092 + 0.22 * ice.flare + 0.013 * flutter)
+        const back = MathUtils.smoothstep(-v.z, 0, 13)
+        const front = MathUtils.smoothstep(v.z, 0, 12)
+        const lift = back * 5 * ice.attitude + front * (2.5 + 0.5 * ice.spin)
+        p.setXYZ(
+          i,
+          a.x * (1 + flare) + swing * v.z + hem * (1.56 * ice.pull - 1.7 * ice.bank),
+          a.y + hem * (lift + 3.1 * ice.flare + 0.63 * flutter),
+          a.z * (1 + flare) - swing * v.x - hem * (1 - ice.spin),
+        )
+        continue
+      }
+      if (tails?.has(i)) {
+        // Keep the top edge with the jacket. Below the vent the two
+        // panels stream back and lift clear of the trailing leg.
+        const hem = MathUtils.smoothstep(-v.y, 3, 27)
+        const side = v.x < 0 ? -1 : 1
+        const motion = body.userData.coatTurn
+        const wind = hem * (motion.sweep + 0.16 * side * motion.lag)
+        p.setXYZ(
+          i,
+          v.x + side * (0.62 * wind + hem * 0.81) + 2.61 * wind,
+          v.y + 1.48 * wind + hem * side * 0.95 * motion.lag,
+          v.z - 5.3 * wind - 1.18 * hem + 3.45 * motion.bow * hem,
+        )
+        continue
+      }
+      if (train && skirt) {
+        // The front panel clears Ludvig's knees. The side and back
+        // panels flare and lag further out as the couple speeds up.
+        const hem = MathUtils.smoothstep(-v.y, 7, 38)
+        const outside = MathUtils.smoothstep(15 - v.z, 0, 32)
+        const fold = MathUtils.smoothstep(v.x, 2, 18) * MathUtils.smoothstep(v.z, -14, 3)
+        const gather = fold * train.open * MathUtils.smoothstep(-v.y, 7, 28)
+        const momentum = train.sweep * outside
+        const step = (train.lag * v.x) / 24
+        const turn = hem * (-0.15 * train.sweep + 0.038 * train.swing)
+        const spread = 1 + w * 0.086 + hem * (0.235 * momentum + 0.052 * step)
+        const lift = hem * (5.6 * momentum + 1.7 * step + 2.2 * train.dip)
+        const pinch = gather * (4.7 + 2.9 * train.bow)
+        p.setXYZ(
+          i,
+          a.x * spread + turn * v.z + 1.82 * hem * train.lag + 3.5 * gather,
+          a.y + lift + pinch + 1.4 * hem * train.bow,
+          a.z * spread - turn * v.x - hem * (1.76 * momentum + 2.4 * train.dip) + 2.5 * gather,
+        )
+        continue
+      }
+      if (skirt) {
+        const drift = skirt * MathUtils.smoothstep(-v.y, 9, 37)
+        const swing = sin(((t - 0.26) * Math.PI) / 2.1)
+        a.x += drift * (1.76 * swing + 0.12 * v.z)
+        a.z -= drift * (1.16 * cos(((t - 0.19) * Math.PI) / 2.1) + 0.12 * v.x)
+        a.y += drift * 0.82 * sin(v.x * 0.17 + (t * Math.PI) / 2.1)
+      }
+      if (sit) drapeLap(a, v, inv, b, sit, slope)
+      const flare = w * (0.086 + 0.017 * sin(2 * t + v.x * 0.29))
+      p.setXYZ(i, a.x * (1 + flare), a.y, a.z * (1 + flare))
+    }
+    p.needsUpdate = true
+    if (ice || tails || pivot || body.pattern?.[0][0] < -20) geo.computeVertexNormals()
+  }
+}
+
+// Skin the jacket and everything sewn onto it with the same weights.
+// The collar stays pinned to the neck. The shoulder seam travels with
+// the arm and the chest expands independently of the hips and hem.
+export function shoulderMotion(body, pivot = false) {
+  const p = body.geometry.attributes.position
+  const rest = p.array.slice()
+  const weights = new Float32Array(p.count * 3)
+  const { smoothstep } = MathUtils
+  const starts = pivot ? 18 : 9
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const upper = smoothstep(y, starts, 27) * (1 - smoothstep(y, 32, 37))
+    const shoulder = upper * smoothstep(Math.abs(x), 2, 13)
+    const ribs = smoothstep(y, starts, 22) * (1 - smoothstep(y, 23, 33))
+    weights[i * 3] = shoulder
+    weights[i * 3 + 1] = ribs * x * 0.013
+    weights[i * 3 + 2] = ribs * z * (z > 0 ? 0.033 : 0.013)
+  }
+  return (breath, left, right) => {
+    const arr = p.array
+    for (let k = 0; k < arr.length; k += 3) {
+      if (rest[k + 1] <= starts || rest[k + 1] >= 37) continue
+      const side = rest[k] < 0 ? left : right,
+        w = weights[k]
+      arr[k] = rest[k] + side.x * w + weights[k + 1] * breath
+      arr[k + 1] = rest[k + 1] + side.y * w
+      arr[k + 2] = rest[k + 2] + side.z * w + weights[k + 2] * breath
+    }
+    p.needsUpdate = true
+    body.geometry.boundingSphere = null
+  }
+}
+
+// A rigid neck stands clear of the occiput whenever the head bows, and
+// shears away from the jaw on a turn. Carry each ring part of the way from
+// the collar to the skull so the top stays seated inside the head.
+export function neckMotion(neck, head) {
+  const p = neck.geometry.attributes.position,
+    n = neck.geometry.attributes.normal
+  const rest = p.array.slice(),
+    normals = n.array.slice()
+  const pivot = head.position.clone()
+  const weights = new Float32Array(p.count)
+  for (let i = 0; i < p.count; i++) weights[i] = MathUtils.smoothstep(rest[3 * i + 1], 32.2, 40.4)
+  const none = new Quaternion(),
+    turn = new Quaternion(),
+    last = new Quaternion(),
+    shift = new Vector3(),
+    held = new Vector3(NaN),
+    v = new Vector3()
+  return () => {
+    shift.copy(head.position).sub(pivot)
+    if (last.equals(head.quaternion) && held.equals(shift)) return
+    last.copy(head.quaternion)
+    held.copy(shift)
+    let weight = -1
+    for (let i = 0; i < p.count; i++) {
+      const w = weights[i],
+        k = 3 * i
+      if (w !== weight) turn.copy(none).slerp(last, (weight = w))
+      v.set(rest[k], rest[k + 1], rest[k + 2]).sub(pivot).applyQuaternion(turn).add(pivot).addScaledVector(shift, w)
+      p.setXYZ(i, v.x, v.y, v.z)
+      v.set(normals[k], normals[k + 1], normals[k + 2]).applyQuaternion(turn)
+      n.setXYZ(i, v.x, v.y, v.z)
+    }
+    p.needsUpdate = n.needsUpdate = true
+    neck.geometry.boundingSphere = null
+  }
+}

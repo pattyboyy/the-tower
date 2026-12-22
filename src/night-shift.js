@@ -1,0 +1,363 @@
+import { flyingLetter } from './paper.js'
+import { pulse, signal, hushed } from './cues.js'
+
+const gold = 0xffc26a,
+  ice = 0x93ddff,
+  lilac = 0xf68aff,
+  green = 0x75ffcb,
+  dark = 0x120e0c
+
+// Slopes specify the rise at the right edge of a painted surface.
+// The light crossing a floor also reaches the porter at the same instant.
+export function nightShift(name, room, fx) {
+  const { patch, rect, lamp, scatter, plume } = fx
+  function sweep(x, y, w, h, slope, color = gold, rate = 0.56) {
+    patch('blinds', rect(x, y, w, h, slope), color, 0.22, rate, 0, 0)
+    for (const side of [-1, 1]) {
+      lamp(x + side * w * 0.28, y + side * slope * 0.56, w * 0.63, color, 0.14, (t) =>
+        Math.exp(-((0.56 * side - 0.78 * Math.sin(t * rate)) ** 2) * 5),
+      )
+    }
+  }
+  // Sparkle follows the actual polished edges of pendants and glass.
+  function facets(x, y, w, h, color = gold, rate = 0.38) {
+    patch('crystal', rect(x, y, w, h), color, 0.79, rate)
+  }
+  function figure(x, y, w, h, slope = 0) {
+    patch('passer', rect(x, y, w, h, slope), dark, 0.71, 1, w / h, 0.9)
+  }
+  function birds(x, y, w, h, slope = 0) {
+    patch('flight', rect(x, y, w, h, slope), 0x18232a, 0.81, 1, 0, 1.7)
+  }
+  function mist(x, y, w, h, slope = 0, color = ice) {
+    patch('drift', rect(x, y, w, h, slope), color, 0.29, 0.76)
+  }
+  function mouse(x, y, w, slope) {
+    const size = 14 * room.playerScale
+    patch('scurry', rect(x, y, w, size, slope), dark, 0.96, 1, w / (size * 0.61), 0.7)
+  }
+  function paper(x, y, u, v, height, w = 14, period = 13, offset = 0) {
+    flyingLetter(patch, [x, y], [u, v], height, w, period, -offset / period)
+  }
+  function leak(x, y, period, h = 76) {
+    patch('drip', rect(x, y - 0.2 * h, 54, h), ice, 0.91, 1 / period, h / 54, 0)
+  }
+  function arc(x, y, period, start, color = gold) {
+    patch('sparks', rect(x, y + 26, 131, 104), color, 0.98, 1, period, -start)
+    lamp(
+      x,
+      y,
+      132,
+      color,
+      0.43,
+      (t) => pulse((t + period - start) % period, 0, 0.67) * (0.78 + 0.21 * Math.cos(27 * t)),
+    )
+  }
+  function storm(x, y, w) {
+    const flash = (t) => pulse(t % 22, 4, 0.55) + 0.69 * pulse(t % 22, 4.63, 1.25)
+    lamp(x, y, w, ice, 0.49, flash)
+    lamp(x + 105, y + 152, w * 1.6, ice, 0.23, flash)
+  }
+  function halo(x, y, w, h, count, color = gold) {
+    scatter(x, y, w, h, count, color, 'firefly')
+  }
+  let sidedoor, grinder, junctionDrop
+  switch (name) {
+    case 'apartment':
+      storm(197, 337, 320)
+      // Moving spindles of light from the window high over the stairwell.
+      fx.shaft(250, 317, 427, 486, 29, 96, ice, 0.15, 0.36)
+      sweep(401, 469, 303, 130, 68, ice, 0.43)
+      break
+    case 'hall':
+      mouse(403, 423, 435, -91)
+      sweep(517, 344, 381, 87, -79)
+      break
+    case 'pool':
+      patch('caustics', rect(452, 535, 186, 61, 57), green, 0.25, 0.56)
+      mist(521, 686, 477, 117, 51)
+      break
+    case 'locker':
+      mist(605, 491, 295, 152, -49)
+      leak(770, 604, 3.6, 115)
+      break
+    case 'library':
+      paper(390, 552, 476, 676, 298, 21, 17)
+      patch('stained', rect(547, 742, 336, 102, -53), gold, 0.36, 0.29)
+      break
+    case 'bowling':
+      lamp(259, 432, 123, gold, 0.36, (t) => (hushed.has('bowling') ? 0 : pulse(t % 12, 2.86, 0.64)))
+      break
+    case 'harvest':
+      sweep(369, 303, 323, 107, -26)
+      facets(382, 215, 310, 93)
+      break
+    case 'pears':
+      facets(505, 256, 167, 121, gold, 0.46)
+      break
+    case 'beekeeper':
+      scatter(505, 249, 128, 92, 12, 0xd39533, 'bee')
+      mist(217, 285, 119, 72, -32, gold)
+      break
+    case 'cider':
+      plume(318, 265, 102, 119, gold, 0.44, 1.38, 0.39)
+      break
+    case 'barrels':
+      mouse(414, 287, 282, -56)
+      plume(246, 240, 32, 65, gold, 0.38, 0.73, 0.19)
+      break
+    case 'skates':
+      figure(687, 142, 84, 71, 15)
+      sweep(399, 294, 324, 76, 61, lilac)
+      break
+    case 'blade':
+      // Centre the spill at the exposed front rim, clear of the motor.
+      grinder = patch('grinding', rect(477.5, 213.4, 96, 64), gold, 1, 1, 11, -3.4)
+      lamp(496.5, 207.4, 119, gold, 0.52, (t) =>
+        grinder.visible ? pulse((t + 7.6) % 11, 0, 0.67) * (0.78 + 0.21 * Math.cos(27 * t)) : 0,
+      )
+      break
+    case 'rink':
+      // Follow the existing spotlight on the scratched ice with its key light.
+      for (let i = -1; i <= 1; i++) {
+        lamp(396 + 126 * i, 282 - 23 * i, 116, ice, 0.17, (t) =>
+          Math.exp(-6 * (Math.sin((t * Math.PI) / 9) - i) ** 2),
+        )
+      }
+      break
+    case 'organ':
+      for (let i = 0; i < 8; i++) {
+        lamp(198 + i * 29, 167 + 11 * i, 73, i % 2 ? ice : gold, 0.36, (t) => pulse(t % 9, i * 0.75, 1.7))
+      }
+      facets(315, 209, 212, 129, gold, 0.41)
+      break
+    case 'cocoa':
+      mist(466, 281, 180, 71, 22, gold)
+      sweep(406, 449, 390, 98, 40, lilac)
+      break
+    case 'claims':
+      figure(403, 184, 359, 109, 56)
+      paper(422, 257, 485, 321, 46, 11, 16, 6)
+      break
+    case 'watch':
+      facets(393, 174, 230, 101)
+      sweep(440, 328, 272, 106, -14, ice, 0.26)
+      break
+    case 'pendulum':
+      sweep(431, 350, 185, 73, -3, gold, Math.PI)
+      scatter(438, 318, 125, 85, 27, gold)
+      break
+    case 'twelve':
+      sweep(372, 263, 341, 86, 58, gold, 0.25)
+      break
+    case 'minute':
+      patch('rain', [260, 125, 301, 104, 301, 173, 260, 193], ice, 0.76, -0.56)
+      patch('rain', [137, 226, 161, 196, 161, 268, 137, 294], ice, 0.73, -0.56)
+      patch('milkyGlass', rect(416, 195, 120, 144), 0xffc776, 0.86)
+      break
+    case 'clocking':
+      // The card feed and the light box share the stage clock in dawnWorks.
+      break
+    case 'colour':
+      patch('stained', rect(340, 404, 235, 110, 31), lilac, 0.27, 0.25)
+      mist(343, 203, 171, 60, -36, green)
+      break
+    case 'backdrop':
+      mist(353, 251, 278, 152, -68)
+      birds(353, 244, 232, 109, -52)
+      break
+    case 'horizon':
+      birds(430, 128, 304, 94, 43)
+      mist(370, 211, 277, 66, 44)
+      break
+    case 'lighting':
+      arc(251, 244, 16, 1, ice)
+      break
+    case 'rotunda':
+      figure(734, 204, 57, 107, 14)
+      sweep(303, 250, 288, 76, 42)
+      break
+    case 'luggage':
+      paper(316, 326, 361, 392, 126, 13, 16, 5)
+      mouse(413, 383, 214, 47)
+      break
+    case 'winding':
+      arc(484, 284, 12.8, 4.1)
+      plume(487, 286, 94, 164, ice, 0.32, 1.23, 0.43)
+      break
+    case 'platform':
+      mist(390, 173, 337, 139, 35)
+      sweep(452, 312, 340, 101, 64, ice, 0.78)
+      break
+    case 'gondola':
+      figure(300, 190, 211, 102, -53)
+      sweep(421, 357, 279, 101, -54, ice, 0.78)
+      break
+    case 'reception':
+      figure(679, 146, 112, 114, 27)
+      sweep(400, 284, 294, 81, -44)
+      break
+    case 'cloakroom':
+      paper(294, 311, 365, 389, 161, 15, 19, 4)
+      break
+    case 'linen':
+      for (const [x, y, rate] of [
+        [327, 273, 1.31],
+        [377, 248, -1.5],
+        [425, 224, 1.73],
+      ])
+        patch('drum', rect(x, y, 28, 34, -7), ice, 0.91, rate)
+      mist(329, 390, 218, 74, -23)
+      break
+    case 'ballroom':
+      facets(409, 166, 142, 133)
+      patch('dance', rect(403, 354, 387, 136, -32), gold, 0.26, 0.22)
+      break
+    case 'suite':
+      figure(393, 130, 54, 108, 0)
+      mist(393, 145, 140, 86, -21)
+      break
+    case 'radio':
+      sweep(409, 252, 399, 92, 69, 0xff3e30, 0.91)
+      break
+    case 'studio':
+      lamp(460, 223, 133, gold, 0.46, signal)
+      break
+    case 'foley':
+      scatter(365, 275, 97, 110, 22, gold)
+      break
+    case 'transmitter':
+      patch('haze', rect(311, 311, 264, 124, 38), 0x90dcff, 0.19, 0.48)
+      break
+    case 'promenade':
+      birds(283, 172, 146, 77, -17)
+      facets(281, 153, 107, 105, gold)
+      break
+    case 'bathhouse':
+      mist(423, 285, 331, 91, 45)
+      patch('caustics', rect(398, 292, 260, 91, 42), green, 0.28, 0.5)
+      break
+    case 'restaurant':
+      birds(355, 86, 216, 82, -32)
+      sweep(442, 296, 302, 99, 59)
+      break
+    case 'beach':
+      birds(455, 144, 342, 125, 45)
+      mist(457, 365, 349, 73, 57)
+      break
+    case 'postal':
+      fx.glint(343, 117, 209, 61, gold, 0.29, 0.39, 39)
+      break
+    case 'sorting':
+      mouse(425, 341, 241, 51)
+      break
+    case 'dispatch':
+      plume(568, 330, 56, 94, ice, 0.34, 1.05, 0.25)
+      mist(549, 313, 128, 105)
+      break
+    case 'archive':
+      lamp(415, 374, 122, gold, 0.15, (t) => pulse(t % 14, 3.2, 2.7))
+      break
+    case 'utility':
+      plume(390, 192, 81, 121, ice, 0.41, 1.3, -0.31)
+      break
+    case 'laundry':
+      figure(192, 238, 84, 85, -22)
+      leak(505, 614, 4.8, 132)
+      break
+    case 'collector':
+      paper(275, 429, 364, 532, 94, 16)
+      break
+    case 'landing':
+      figure(361, 185, 47, 100, -12)
+      break
+    case 'corner':
+      mouse(307, 373, 294, -69)
+      sweep(307, 373, 294, 68, -69, ice)
+      break
+    case 'residential':
+      sweep(410, 248, 312, 63, -60)
+      break
+    case 'daycare':
+      patch('playroom', rect(456, 525, 486, 180, 27), gold, 0.92, 1, 0, 0)
+      patch('coatPegs', rect(120, 416, 51, 38), gold, 1, 1, 0, 0)
+      break
+    case 'passage':
+      mouse(442, 379, 255, 57)
+      mist(413, 325, 279, 96, 62)
+      break
+    case 'chapel':
+      patch('lancets', rect(414, 532, 354, 98, -79), lilac, 0.78, 0.28, 0, 1.17)
+      facets(546, 173, 175, 204, ice, 0.31)
+      break
+    case 'lobby':
+      patch('leadGlass', rect(385, 317, 150, 142), gold, 0.96, 0.59).renderOrder = 2
+      sweep(363, 539, 317, 93, 46, gold, 0.24)
+      sidedoor = patch('blackout', [710, 498, 747, 498, 747, 601, 710, 601], dark, 1, 0)
+      break
+    case 'gallery':
+      lamp(513, 208, 134, gold, 0.092, 'warm')
+      break
+    case 'security':
+      lamp(245, 275, 186, green, 0.24, 'neon')
+      break
+    case 'stairs':
+      birds(455, 219, 124, 97, 26)
+      mist(446, 227, 165, 108, 27)
+      break
+    case 'executive':
+      birds(374, 117, 212, 58, -46)
+      break
+    case 'penthouse':
+      birds(297, 265, 307, 129, -62)
+      storm(297, 265, 334)
+      break
+    case 'greenhouse':
+      halo(457, 346, 315, 230, 16, 0xffe987)
+      mist(400, 560, 224, 89)
+      break
+    case 'neon':
+      patch('bulbs', rect(600, 160.7, 130, 19, 32.59), 0xff8932, 1)
+      mist(546, 314, 216, 91, 49, lilac)
+      break
+    case 'jazz':
+      patch('dance', rect(446, 571, 271, 115, -46), 0xff6048, 0.61, 0.56, 0, 0)
+      patch('dance', rect(454, 567, 248, 115, -46), 0x5aafff, 0.47, -0.35, 0, 1.6)
+      lamp(474, 522, 163, 0xff8a59, 0.24, (t) => 0.72 + 0.42 * Math.cos(t * 1.13))
+      break
+    case 'cinema':
+      mist(415, 311, 422, 92, 9, gold)
+      scatter(295, 311, 101, 69, 18, gold)
+      break
+    case 'tunnel':
+      mouse(482, 270, 276, -60)
+      mist(482, 275, 289, 86, -63)
+      break
+    case 'junction':
+      junctionDrop = patch('junctionDrop', rect(513, 351, 76, 112), ice, 0.94, 1 / 3.3, 0, 0)
+      mist(443, 369, 336, 92, 34)
+      break
+    case 'boiler':
+      arc(637, 580, 7, 1)
+      break
+    case 'storage':
+      leak(444, 544, 4.1, 152)
+      mist(437, 531, 379, 124, 53, green)
+      break
+    default:
+      throw new Error('Missing night shift in ' + name)
+  }
+  for (const door of room.doors) {
+    if (!door.link || door.link.signed) continue
+    const [x, y] = door.mark,
+      size = Math.max(36, 62 * room.playerScale)
+    patch('keyglint', rect(x, y, size, size), 0xffda88, 1, 1.83, 0, 0)
+    lamp(x, y, size * 1.33, gold, 0.19, (t) => 0.21 + 0.79 * ((1 + Math.cos(t * 1.83)) * 0.5) ** 10)
+  }
+  // What he has done to the room tonight.
+  return ({ bare }, reduced, time) => {
+    if (junctionDrop) junctionDrop.visible = !reduced
+    if (grinder) grinder.visible = !reduced && (time + 7.6) % 11 < 1.13
+    if (sidedoor) sidedoor.material.uniforms.param.value = Number(!!bare)
+  }
+}

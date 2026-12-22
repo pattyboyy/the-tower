@@ -1,0 +1,597 @@
+import { cornea } from './eyes.js'
+import { expressionMotion } from './performance.js'
+import { Color, MathUtils } from 'three'
+
+// Jaw, cheek, nose projection, eye opening, brow lift, smile, age lines, iris.
+const profiles = {
+  Nadia: [4.6, 6.55, 1, 0.69, 0.44, 0.32, 0, 0x48827e],
+  Pearl: [5, 6.85, 1.2, 0.52, 0.2, 0.47, 2, 0x715432],
+  Otto: [6, 6.64, 1.5, 0.5, -0.14, 0.06, 2, 0x486369],
+  Ada: [4.4, 6.25, 0.93, 0.78, 0.18, 0.44, 0, 0x66462b],
+  Leon: [5.48, 6.55, 1.11, 0.6, 0.12, 0.15, 1, 0x394737],
+  Edith: [4.55, 6.45, 1.21, 0.49, 0.64, 0.4, 2, 0x5f8065],
+  Dell: [5.94, 6.72, 1.2, 0.55, -0.12, -0.08, 1, 0x5b392d],
+  Maris: [4.24, 6.46, 1.02, 0.63, 0.32, 0.22, 0, 0x4a636c],
+  Fern: [4.84, 6.81, 0.86, 0.72, 0.51, 0.57, 0, 0x7e5428],
+  Olaf: [6.3, 7, 1.34, 0.53, -0.15, 0.24, 2, 0x507486],
+  Raoul: [5.74, 6.66, 1.04, 0.56, 0.5, 0.15, 1, 0x5a321e],
+  Sora: [4.24, 6.63, 0.89, 0.54, 0.24, 0.5, 0, 0x684123],
+  Arden: [4.26, 6.42, 1.17, 0.7, 0.69, 0.25, 1, 0x638677],
+  Frank: [5.1, 6.41, 1.52, 0.51, 0.5, -0.22, 2, 0x6d593b],
+  Nini: [4.1, 6.67, 0.93, 0.65, 0.48, 0.55, 0, 0x773f26],
+  Gus: [6.2, 7.02, 1.24, 0.61, 0.1, 0.35, 0, 0x497687],
+  Lucian: [5.77, 6.46, 1.38, 0.56, 0.07, 0.26, 1, 0x606252],
+  Alba: [4.25, 6.53, 1.02, 0.61, 0.62, 0.59, 0, 0x64402b],
+  Lune: [4.46, 6.32, 0.94, 0.71, 0.32, 0.41, 0, 0x4a7d84],
+  Benji: [5.85, 6.66, 1.05, 0.7, 0.19, 0.42, 0, 0x553624],
+  Kat: [4.72, 6.52, 1.15, 0.61, 0.48, 0.13, 0, 0x5e837a],
+  Milo: [5.83, 6.62, 1.4, 0.69, 0.47, -0.19, 1, 0x688980],
+  Sylvie: [4.7, 6.72, 1.04, 0.53, 0.38, 0.37, 2, 0x77492e],
+  Kit: [4.82, 6.4, 0.91, 0.77, 0.08, 0.49, 0, 0x577051],
+  Vera: [4.43, 6.63, 1.06, 0.51, 0.49, 0.29, 1, 0x582f22],
+  Basil: [5.5, 6.45, 1.45, 0.59, 0.18, -0.13, 2, 0x798579],
+  Ines: [4.82, 6.25, 1.32, 0.57, 0.24, 0.32, 1, 0x573b24],
+  Petra: [4.38, 6.7, 1.09, 0.72, 0.58, 0.45, 0, 0x5a776b],
+  Marcel: [5.53, 6.51, 1.31, 0.61, 0.27, 0.28, 1, 0x573125],
+  Noor: [4.44, 6.52, 1.25, 0.68, 0.46, 0.1, 0, 0x7c4928],
+  Tom: [5.47, 6.23, 1.55, 0.46, 0.06, -0.13, 2, 0x708078],
+  Len: [6.1, 7.06, 1.29, 0.56, -0.22, 0.27, 1, 0x795031],
+  Mira: [4.47, 6.43, 1.06, 0.68, 0.48, 0.25, 0, 0x505b37],
+  Oona: [4.22, 6.47, 0.95, 0.58, 0.25, 0.39, 0, 0x633b29],
+  Ivo: [5.62, 6.64, 1.06, 0.55, 0.32, 0.39, 2, 0x573323],
+  Selma: [4.1, 6.42, 1.13, 0.63, 0.74, 0.46, 1, 0x79633e],
+  Signe: [4.35, 6.3, 1.05, 0.7, 0.42, 0.34, 0, 0x406079],
+  Torsten: [5.32, 6.34, 1.5, 0.5, 0.3, -0.16, 2, 0x6b7f8c],
+}
+// Silhouette in three-quarter view, nose width and tip, canthal tilt,
+// lip fullness, mouth width and the set of the brows at rest.
+const features = {
+  Nadia: [1.03, 1.09, 1.19, 0.08, 0.21, 1.27, 1.02, 0.19],
+  Pearl: [1.12, 1.01, 1.29, -0.11, -0.02, 1.15, 1.09, -0.13],
+  Otto: [1.02, 1.13, 0.97, -0.23, -0.08, 0.86, 0.93, -0.21],
+  Ada: [1.08, 1.02, 1.09, 0.21, 0.07, 1.13, 1, 0.13],
+  Leon: [1.05, 1.12, 1.32, -0.03, 0.15, 1.32, 1.04, 0.26],
+  Edith: [1.01, 1.12, 0.87, -0.13, -0.08, 0.92, 0.94, 0.04],
+  Dell: [1.08, 1.06, 1.18, 0.02, -0.12, 1.2, 1.04, -0.22],
+  Maris: [1.07, 1.04, 0.91, 0.13, 0.22, 1.19, 0.93, 0.08],
+  Fern: [1.12, 1.04, 1.28, 0.25, 0.07, 1.09, 1.11, 0.21],
+  Olaf: [1.08, 1.07, 1.26, -0.18, -0.13, 0.88, 1.02, -0.2],
+  Raoul: [1.02, 1.11, 1.33, 0.04, 0.16, 1.28, 1.01, 0.18],
+  Sora: [1.09, 1.01, 1.03, 0.23, 0.26, 1.08, 0.93, 0.11],
+  Arden: [1.01, 1.13, 0.86, 0.14, 0.29, 1.39, 1.03, 0.23],
+  Frank: [0.99, 1.14, 0.93, -0.26, -0.17, 0.88, 0.9, -0.04],
+  Nini: [1.08, 1.04, 1.16, 0.14, 0.19, 1.18, 1.15, 0.28],
+  Gus: [1.12, 1.01, 1.11, 0.05, 0.06, 1.01, 1.09, 0.07],
+  Lucian: [1.01, 1.14, 0.91, -0.11, 0.04, 0.92, 1.05, -0.07],
+  Alba: [1.05, 1.07, 1.05, 0.12, 0.28, 1.28, 1.06, 0.14],
+  Lune: [1.09, 1.02, 0.92, 0.22, 0.12, 1.01, 0.91, 0.15],
+  Benji: [1.11, 1.03, 1.29, 0.16, 0.11, 1.29, 1.17, 0.25],
+  Kat: [1.01, 1.12, 0.92, -0.08, 0.17, 1.06, 1, -0.14],
+  Milo: [1, 1.13, 1.08, -0.23, -0.17, 0.89, 1, -0.16],
+  Sylvie: [1.1, 1.05, 1.32, -0.04, 0.12, 1.35, 1.04, 0.13],
+  Kit: [1.09, 1.03, 1.18, 0.28, -0.05, 1.03, 1.1, 0.11],
+  Vera: [1.06, 1.07, 0.98, 0.13, 0.24, 1.27, 0.92, 0.2],
+  Basil: [1.08, 1.04, 1.21, -0.19, 0.05, 0.99, 0.89, -0.17],
+  Ines: [1.03, 1.11, 1.09, -0.05, 0.1, 1.15, 1.05, 0.08],
+  Petra: [1.09, 1.04, 1.04, 0.22, 0.16, 1.2, 0.97, 0.11],
+  Marcel: [1.04, 1.12, 1.27, -0.02, 0.15, 1.31, 1.17, 0.24],
+  Noor: [1.02, 1.09, 0.91, -0.12, 0.18, 1.22, 0.97, -0.04],
+  Tom: [1, 1.13, 1.06, -0.31, -0.09, 0.79, 0.93, -0.11],
+  Len: [1.11, 1.05, 1.22, -0.04, 0.03, 1.15, 1.1, -0.25],
+  Mira: [1.05, 1.08, 1.05, -0.05, 0.18, 1.2, 0.96, 0.12],
+  Oona: [1.07, 1.06, 0.98, 0.17, 0.29, 1.17, 0.94, 0.1],
+  Ivo: [1.03, 1.11, 1.39, -0.03, 0.01, 1.32, 1.1, -0.03],
+  Selma: [1.01, 1.12, 0.93, 0.07, 0.24, 1.42, 1.02, 0.27],
+  Signe: [1.06, 1.08, 0.97, 0.11, 0.13, 1.19, 0.99, 0.12],
+  Torsten: [1, 1.13, 0.94, -0.2, -0.04, 0.82, 0.92, 0.02],
+}
+const bell = (x) => Math.exp(-x * x)
+const mix = (c, d, t) => new Color(c).lerp(new Color(d), t)
+export function portrait(h, eyes, o) {
+  const name = h.userData.profile
+  const [j, k, n, open, arch, smile, lines, iris] = profiles[name]
+  const { skin, hair, brow = hair, cheek = k, jaw = j, nose = n } = o
+  const [sx, sy, bridge, tip, tilt, full, span, browTilt] = features[name]
+  h.scale.set(sx, sy, 1.039)
+  const cx = 2.85 + 0.36 * (cheek - 6.55) - 0.13 * (bridge - 1)
+  const half = 1.64 + 0.21 * (open - 0.63) + 0.15 * (span - 1)
+  Object.assign(eyes.userData, {
+    center: cx,
+    half,
+    iris,
+    radius: 0.762 + 0.14 * (open - 0.63),
+    patches: [],
+    lids: [],
+  })
+  const lip = o.mouth ?? mix(skin, 0x942536, jaw < 5 ? 0.82 : 0.55)
+  const shadow = mix(skin, 0x45171a, 0.64)
+  const hairInk = mix(brow, 0x211316, 0.53)
+  const lash = 0x28171b
+  // Cross sections from chin to crown. Shape features into the same surface,
+  // including the bridge, orbital recesses, philtrum and cheek pads.
+  const rings = [
+    [-2.64, 0.9, 1.3, 4.25],
+    [-2.36, 2.14, 2.54, 3.56],
+    [-1.86, 2.76 + 0.26 * (jaw - 4), 4.08, 2.42],
+    [-1.05, jaw * 0.84, 5.36, 1.36],
+    [0, jaw, 6.08, 0.68],
+    [0.55, jaw + 0.15, 6.29, 0.49],
+    [1.42, 0.72 * jaw + 0.28 * cheek, 6.64, 0.32],
+    [2.4, 0.45 * jaw + 0.55 * cheek, 6.83, 0.17],
+    [3.4, cheek - 0.29, 6.81, 0.19],
+    [4.65, cheek, 7, 0],
+    [5.42, cheek, 7.06, -0.12],
+    [6.32, cheek - 0.11, 7.13, -0.24],
+    [7.15, cheek, 7.26, -0.19],
+    [8.02, cheek + 0.1, 7.4, -0.15],
+    [9.8, cheek + 0.11, 7.21, -0.16],
+    [11.6, cheek - 0.31, 6.68, -0.21],
+    [13.14, cheek - 1.41, 5.39, -0.25],
+    [14.2, 3.4, 3.61, -0.25],
+    [14.65, 1.48, 1.74, -0.24],
+    [14.74, 0.17, 0.17, -0.28],
+  ]
+  function section(y) {
+    const i = Math.max(
+      1,
+      rings.findIndex((r) => r[0] >= y),
+    )
+    const a = rings[i - 1],
+      b = rings[i]
+    const prev = rings[i - 2] ?? a,
+      next = rings[i + 1] ?? b
+    const span = b[0] - a[0],
+      t = (y - a[0]) / span
+    return a.map(
+      (v, l) =>
+        MathUtils.lerp(v, b[l], t * t * (3 - 2 * t)) +
+        span *
+          t *
+          (1 - t) *
+          (((1 - t) * (b[l] - prev[l])) / (b[0] - prev[0]) - (t * (next[l] - v)) / (next[0] - a[0])),
+    )
+  }
+  const cheekPad = (x, y) => bell((Math.abs(x) - 3.86) / 1.76) * bell((y - 4.45) / 1.38)
+  const orbit = (x, y) => bell((Math.abs(x) - cx) / 1.65) * bell((y - 6.28) / 0.91)
+  function relief(x, y) {
+    return (
+      // The orbital rim rises above the cheek. Older faces have a
+      // deeper hollow under the rim and a longer crease beside the nose.
+      (0.42 + 0.21 * smile) * cheekPad(x, y) +
+      (0.1 + 0.06 * lines) * bell((Math.abs(x) - 2.96) / 1.29) * bell((y - 5.45) / 0.35) -
+      (0.04 + 0.075 * lines) * bell((Math.abs(x) - 3.06) / 1.31) * bell((y - 5.09) / 0.28) -
+      (0.03 + 0.065 * lines) *
+        bell((Math.abs(x) - 1.74 - 0.58 * (3.35 - y)) / 0.34) *
+        bell((y - 2.63) / 1.16) -
+      0.33 * orbit(x, y) +
+      0.29 * bell((y - 7.87) / 0.65) * bell((Math.abs(x) - 2.88) / 1.81) -
+      (0.09 + 0.074 * lines) * bell((Math.abs(x) - 4.47) / 1.05) * bell((y - 2) / 1.32) +
+      (0.94 * nose * bell((y - 5.21) / 2.22) + 0.32 * bell((y - 7.25) / 1.23)) * bell(x / (0.81 * bridge)) +
+      1.51 * nose * bell((y - 3.99 - tip) / 0.77) * bell(x / (0.97 * bridge)) +
+      0.84 * bell((y - 3.67 - 0.4 * tip) / 0.51) * bell((Math.abs(x) - 1.02 * bridge) / (0.54 * bridge)) +
+      0.26 * bell((y - 1.74) / 1.2) * bell(x / 2.63) -
+      0.13 * bell(x / 0.27) * bell((y - 2.64) / 0.48) +
+      0.36 * bell((y + 1.12) / 0.76) * bell(x / 1.91) -
+      0.13 * bell((y - 0.48) / 0.42) * bell(x / 1.78)
+    )
+  }
+  const front = (x, y) => {
+    const [, w, d, z] = section(y)
+    return z + d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) + relief(x, y)
+  }
+  const heights = rings.flatMap(([y], i) =>
+    i === 0
+      ? [y]
+      : Array.from({ length: y > 0 && y < 8.1 ? 4 : 3 }, (_, u) =>
+          MathUtils.lerp(rings[i - 1][0], y, (u + 1) / (y > 0 && y < 8.1 ? 4 : 3)),
+        ),
+  )
+  h.grid(
+    heights.length,
+    76,
+    (r, i, a) => {
+      const y = heights[r],
+        [, w, d, z] = section(y)
+      a -= 0.63 * Math.sin(a)
+      const x = w * Math.sin(a),
+        v = Math.cos(a),
+        f = Math.max(v, 0)
+      const warm = f * (0.39 * cheekPad(x, y) + 0.16 * bell((y - 3.95) / 0.87) * bell(x / 1.58))
+      const c = mix(skin, 0xb43827, warm)
+      const temple = bell((Math.abs(x) - 5.46) / 1.32) * bell((y - 6.94) / 2.33)
+      c.lerp(shadow, 0.19 * temple + 0.15 * bell((y + 1.8) / 1.4))
+      c.lerp(new Color(0xffcc92), 0.044 * f * bell((y - 4.96) / 0.8) * bell((Math.abs(x) - 3.9) / 1.44))
+      const shade =
+        1 -
+        0.22 * bell((y + 2.6) / 1.3) -
+        f *
+          (0.47 * orbit(x, y) +
+            0.29 * bell((y - 3.16) / 0.38) * bell(x / 1.52) +
+            0.15 * bell((y - 0.66) / 0.42) * bell(x / 1.34)) -
+        0.14 * Math.max(0, (y - 9) / 6)
+      // Taper toward the chin and raise the angle of the jaw below
+      // each ear. Keep the centre of the mouth at the original depth.
+      const jawEdge = (1 - f) * bell((y + 0.65) / 2.5)
+      const hollow = bell((y - 2.52) / 1.59) * (1 - f * f)
+      const contour = 1 - (0.052 + 0.013 * lines) * hollow - 0.045 * jawEdge
+      const height = y + (0.68 + 0.16 * (jaw - 4)) * jawEdge
+      return h.vertex(
+        c,
+        x * contour,
+        height,
+        z + d * v + (v > 0 ? relief(x, y) : 0),
+        shade * (1 - 0.138 * jawEdge),
+      )
+    },
+    true,
+    true,
+  )
+  const stroke = (m, c, xy, r, d = 0.05) =>
+    m.stroke(
+      c,
+      xy.map(([x, y, t]) => [x, y, front(x, y) + d, t]),
+      r,
+    )
+  const width = (1.99 + 0.36 * smile + 0.055 * jaw) * span
+  h.userData.mouthWidth = width
+  eyes.userData.tilt = tilt
+  // Model the two vermilion borders as curved sheets tapering together
+  // at the corners. The lower lip rolls out to catch a narrow highlight.
+  const crease = (u) => 1.52 + smile * u * u + 0.09 * u + 0.062 * bell((Math.abs(u) - 0.34) / 0.2)
+  const lips = (h.userData.lips = {})
+  for (const sign of [-1, 1]) {
+    lips[sign > 0 ? 'upper' : 'lower'] = h.vertices.length / 3
+    h.grid(
+      6,
+      27,
+      (i, j) => {
+        const u = j / 13 - 1,
+          t = sign === 1 ? i / 5 : 1 - i / 5
+        const size = (1 - u * u) ** 0.76
+        const y =
+          crease(u) +
+          sign * t * size * full * (sign > 0 ? 0.33 + 0.135 * bell((Math.abs(u) - 0.29) / 0.22) : 0.47)
+        const z = front(u * width, y) + 0.042 + full * size * (0.3 * (1 - t) + 0.19 * Math.sin(t * Math.PI))
+        const color = sign > 0 ? lip : mix(lip, skin, 0.19)
+        return h.vertex(color, u * width, y, z, (sign > 0 ? 0.78 : 1.12) * (0.7 + 0.3 * size))
+      },
+      false,
+    )
+  }
+  // A narrow dark inner surface revealed as the lower lip drops.
+  lips.inside = h.vertices.length / 3
+  h.grid(
+    2,
+    27,
+    (row, j) => {
+      const u = j / 13 - 1,
+        x = u * width,
+        y = crease(u)
+      const z = front(x, y) + 0.04 + full * (1 - u * u) ** 0.76 * 0.27
+      return h.vertex(0x30131b, x, y + (row - 0.5) * 0.04, z)
+    },
+    false,
+  )
+  lips.end = h.vertices.length / 3
+  const mouth = Array.from({ length: 17 }, (_, i) => {
+    const u = i / 8 - 1,
+      x = u * width,
+      y = crease(u),
+      size = (1 - u * u) ** 0.76
+    return [x, y, front(x, y) + 0.073 + full * size * 0.3, 0.3 + 0.7 * size]
+  })
+  h.stroke(mix(0x230b15, lip, 0.09), mouth, 0.089)
+  for (const s of [-1, 1]) {
+    const ear = cheek - 0.07
+    h.oval(skin, s * ear, 4.48, -0.04, 1.13, 2.06, 1.03, -s * 0.25, 16)
+    h.oval(shadow, s * (ear + 0.35), 4.68, 0.78, 0.49, 1.17, 0.23, -s * 0.21)
+    h.stroke(
+      mix(skin, 0xee9761, 0.1),
+      [
+        [s * (ear + 0.37), 3.73, 0.96, 0.21],
+        [s * (ear + 0.18), 4.52, 1],
+        [s * (ear + 0.62), 5.18, 0.99, 0.39],
+      ],
+      0.23,
+    )
+    stroke(
+      h,
+      mix(shadow, 0x260b12, 0.58),
+      [
+        [0.51 * s * bridge, 3.39 + tip * 0.43, 0.13],
+        [0.91 * s * bridge, 3.49 + tip * 0.43],
+        [1.36 * s * bridge, 3.45 + tip * 0.43, 0.06],
+      ],
+      0.151,
+      0.041,
+    )
+    const bx = [
+      [1.16, 7.86 + arch * 0.35 - browTilt, 0.25],
+      [1.72, 8.07 + arch * 0.22 - browTilt, 0.97],
+      [3.37, 8.13 + arch + 0.135 * s, 0.88],
+      [4.26, 8.08 + arch * 0.94 + browTilt, 0.64],
+      [5.32, 7.63 + arch * 0.5 + browTilt, 0.08],
+    ]
+    stroke(
+      h,
+      hairInk,
+      bx.map(([x, y, t]) => [s * x, y, t]),
+      (o.browSize ?? (jaw > 5 ? 0.69 : 0.5)) * 0.62,
+      0.09,
+    )
+    // Individual tapered hairs soften the ridge at both ends of the brow.
+    for (let i = 0; i < 12; i++) {
+      const u = i / 12,
+        k = Math.floor(3 * u),
+        a = bx[k],
+        b = bx[k + 1]
+      const x = MathUtils.lerp(a[0], b[0], 3 * u - k),
+        y = MathUtils.lerp(a[1], b[1], 3 * u - k)
+      const rise = 0.36 - 0.54 * u
+      stroke(
+        h,
+        mix(hairInk, skin, 0.12 + 0.09 * Math.cos(i * 2)),
+        [
+          [s * x, y - 0.21, 0.12],
+          [s * (x + 0.22), y + 0.02, 0.88],
+          [s * (x + 0.49), y + rise, 0.03],
+        ],
+        0.055,
+        0.36,
+      )
+    }
+    const lid = (u, v) => tilt * u + (1 - u * u) * (v > 0 ? open * 1.17 * v : open * 0.84 * v)
+    const eyeZ = (u, v) =>
+      front((cx + u * half) * s, 6.31 + lid(u, v)) + 0.08 + 0.46 * (1 - u * u) * (1 - 0.38 * v * v)
+    const start = eyes.vertices.length / 3
+    eyes.grid(
+      13,
+      31,
+      (r, i) => {
+        const u = i / 15 - 1,
+          v = r / 6 - 1
+        return eyes.vertex(
+          mix(0xfff2df, shadow, 0.13 + 0.26 * u * u),
+          s * (cx + u * half),
+          lid(u, v),
+          eyeZ(u, v),
+          0.97 - 0.34 * Math.max(0, v) - 0.15 * u * u,
+        )
+      },
+      false,
+    )
+    eyes.userData.patches.push([start, eyes.vertices.length / 3])
+    if (s < 0) {
+      // Both eyes must have the same winding for normal-based shading.
+      for (let i = eyes.triangles.length - 12 * 30 * 6; i < eyes.triangles.length; i += 3) {
+        const t = eyes.triangles
+        ;[t[i], t[i + 1]] = [t[i + 1], t[i]]
+      }
+    }
+    for (const v of [-1, 1]) {
+      // The inner edge rides on the lashes. The outside attaches to the
+      // orbital rim, rolling over the eye as the lids close.
+      const begin = eyes.vertices.length / 3
+      eyes.grid(
+        5,
+        31,
+        (r, j) => {
+          const t = r / 4,
+            u = (j / 15 - 1) * v * s,
+            x = s * (cx + u * half)
+          const y = lid(u, v) + v * (v > 0 ? 0.58 : 0.43) * (1 - u * u) * t
+          const z =
+            MathUtils.lerp(eyeZ(u, v) + 0.026, front(x, y + 6.31) - 0.035, t) +
+            0.12 * Math.sin(Math.PI * t) * (1 - u * u)
+          return eyes.vertex(
+            mix(skin, shadow, (v > 0 ? 0.37 : 0.21) * (1 - t)),
+            x,
+            y,
+            z,
+            1 + 0.13 * Math.sin(Math.PI * t),
+          )
+        },
+        false,
+      )
+      eyes.userData.lids.push(begin)
+      const path = Array.from({ length: 9 }, (_, i) => {
+        const u = i / 4 - 1
+        return [s * (cx + u * half), lid(u, v), eyeZ(u, v) + 0.018, 0.19 + (0.92 + 0.21 * u) * (1 - u * u)]
+      })
+      eyes.stroke(v === 1 ? lash : shadow, path, v === 1 ? (jaw < 5 ? 0.139 : 0.105) : 0.052)
+    }
+    stroke(
+      h,
+      shadow,
+      [
+        [s * 1.58, 6.76, 0.05],
+        [s * 2.94, 6.77 + open],
+        [s * 4.62, 6.73, 0.05],
+      ],
+      0.052,
+    )
+    if (lines) {
+      stroke(
+        h,
+        shadow,
+        [
+          [s * 1.93, 5.63, 0.09],
+          [s * 3.15, 5.37],
+          [s * 4.63, 5.76, 0.06],
+        ],
+        0.06 * lines,
+      )
+      stroke(
+        h,
+        shadow,
+        [
+          [s * 1.43, 3.42, 0.04],
+          [s * 2.21, 2.69],
+          [s * 2.62, 1.07, 0.07],
+        ],
+        0.049 * lines,
+      )
+      if (lines === 2)
+        for (let i = 0; i < 2; i++)
+          stroke(
+            h,
+            shadow,
+            [
+              [s * 4.39, 6.18, 0.2],
+              [s * 4.88, 6.12 - i * 0.1],
+              [s * 5.59, 6.37 - i * 0.49, 0.05],
+            ],
+            0.067,
+          )
+    }
+    if (['Signe', 'Kit', 'Fern', 'Nadia', 'Len', 'Lune', 'Oona'].includes(name))
+      for (let i = 0; i < 10; i++) {
+        const x = s * (1.56 + 3.39 * Math.abs(Math.sin(8.2 * i + s))),
+          y = 4.65 + 0.66 * Math.cos(i * 7.89 + s)
+        h.oval(shadow, x, y, front(x, y) + 0.031, 0.083, 0.072, 0.052, 0, 6)
+      }
+  }
+  if (o.hair !== undefined && o.nape !== false) nape(h, o.hair, o.nape ?? {})
+  h.userData.lobe = cheek - 0.29
+  h.userData.faceCount = h.vertices.length / 3
+  // Cropped hair around the back and sides of the skull, from one temple
+  // to the other. Every cut starts from this layer, so a bowed head never
+  // shows a bare occiput under a bun, a row of curls or the band of a hat.
+  // It belongs to the face range of the mesh: roots stay put when loose
+  // hair sways.
+  // A bald head passes a narrower spread: with no hair above it, the band
+  // has to stop at the ear, where the side tuft covers its end.
+  function nape(m, c, { top = 10.4, low = -0.85, burn = jaw < 5 ? 5.7 : 4.5, spread = 1.9 } = {}) {
+    const { smoothstep } = MathUtils
+    const surface = (y, a, lift) => {
+      const [, w, d, z] = section(y)
+      const v = Math.cos(a),
+        f = Math.max(v, 0)
+      const jawEdge = (1 - f) * bell((y + 0.65) / 2.5),
+        hollow = bell((y - 2.52) / 1.59) * (1 - f * f)
+      const contour = 1 - (0.052 + 0.013 * lines) * hollow - 0.045 * jawEdge
+      return [
+        (w + lift) * Math.sin(a) * contour,
+        y + (0.68 + 0.16 * (jaw - 4)) * jawEdge,
+        z + (d + lift) * v,
+      ]
+    }
+    const over = Math.min(top - 0.6, 6.9)
+    // The hairline dips at the centre, climbs behind each ear, passes over
+    // it and comes down again as a short sideburn.
+    const edge = (angle) => {
+      const b = Math.abs(angle)
+      const behind = low + (over - low) * Math.min(1, b / 1.36) ** 2.6
+      const ragged = (0.15 * Math.cos(7.3 * angle) + 0.09 * Math.sin(17 * angle + 1)) * (1 - smoothstep(b, 1, 1.3))
+      return behind + ragged - (over - burn) * smoothstep(b, 1.71, 1.85)
+    }
+    const cols = 67
+    const ridge = (i) => 0.5 + 0.5 * Math.cos(i * 2.1 + 1.3 * Math.sin(i * 0.9))
+    m.userData.faceCount = 1
+    m.grid(
+      12,
+      cols,
+      (j, i) => {
+        const u = (2 * i) / (cols - 1) - 1,
+          t = j / 11,
+          angle = spread * u
+        const y = MathUtils.lerp(top, edge(angle), t)
+        const lift =
+          0.025 +
+          0.3 *
+            (0.78 + 0.34 * ridge(i)) *
+            smoothstep(t, 0, 0.3) *
+            (1 - 0.66 * smoothstep(t, 0.8, 1)) *
+            (1 - smoothstep(Math.abs(u), 0.9, 1))
+        return m.vertex(c, ...surface(y, Math.PI + angle, lift), (0.84 + 0.16 * ridge(i)) * (1 - 0.24 * t * t))
+      },
+      false,
+    )
+    // Short tapered ends soften the hem where it lies against the neck.
+    for (let k = 0; k < 17; k++) {
+      const angle = 1.22 * ((k - 8) / 8) + 0.05 * Math.sin(k * 5.3),
+        a = Math.PI + angle
+      const end = edge(angle),
+        reach = 0.34 + 0.16 * Math.cos(k * 3.7),
+        curl = 0.08 * Math.sin(k * 2.9)
+      const p0 = surface(end + 1.7, a, 0.31),
+        p1 = surface(end + 0.5, a + 0.5 * curl, 0.27),
+        p2 = surface(end - 0.12, a + curl, 0.13)
+      const tip = p2.map((q, axis) => q + reach * (q - p1[axis]))
+      const path = [
+        [...p0, 0.3],
+        [...p1, 1],
+        [...p2, 0.7],
+        [...tip, 0.08],
+      ]
+      m.stroke(c, path, 0.36 + 0.07 * Math.cos(k * 6.1), [Math.sin(a), 0, Math.cos(a)], 0.36, 5)
+    }
+  }
+}
+
+// Shift the iris more than the corners of the eye. At the change of focus
+// the gaze leads the head. Blink down quickly and open more slowly.
+export function eyeMotion(eyes, phase) {
+  const p = eyes.geometry.attributes.position,
+    rest = p.array.slice()
+  const gaze = cornea(eyes)
+  const { center, half, lids } = eyes.userData
+  const travel = new Float32Array(p.count).fill(1)
+  for (const start of lids)
+    for (let r = 0; r <= 4; r++) travel.fill(1 - r / 4, start + 31 * r, start + 31 * (r + 1))
+  const smooth = MathUtils.smoothstep
+  const expression = expressionMotion(eyes.parent, phase)
+  // Personal blink intervals and brief refixations. A fast downstroke
+  // and a slower release keep repeated blinks from reading like a wink.
+  const period = 17.8 + 1.82 * Math.cos(phase * 1.64)
+  const times = [0.09, 0.29, 0.45, 0.73, 0.91].map(
+    (fraction, i) => period * fraction + 0.61 * Math.sin(phase + 2.37 * i),
+  )
+  const duration = 0.19 + 0.032 * Math.sin(3 * phase)
+  const double = Math.cos(phase * 2.83) > 0.28
+  return (t, focus, reduced, cue = {}, attention = {}) => {
+    const open = expression(t, cue, attention, reduced)
+    const cycle = (t + phase) % (9.7 + 0.67 * Math.sin(phase))
+    const beat = (t + phase * 1.78) % period
+    const blink = (u) => smooth(u, 0, duration * 0.34) * (1 - smooth(u, duration * 0.46, duration))
+    let close = 0
+    for (const start of times) close += blink(beat - start)
+    if (double) close += 0.79 * blink(beat - times[3] - 0.305)
+    const lock = (t + 0.71 * phase) % (3.11 + 0.56 * Math.sin(phase))
+    const scan =
+      smooth(lock, 0.49, 0.566) -
+      smooth(lock, 0.91, 1.01) -
+      smooth(lock, 1.47, 1.54) +
+      smooth(lock, 2.21, 2.3)
+    const shut = reduced ? 0 : Math.max(close, eyes.parent.userData.blink ?? 0, cue.blink ?? 0)
+    const glance =
+      smooth(cycle, 0.87, 0.97) -
+      smooth(cycle, 2.19, 2.32) -
+      smooth(cycle, 4.65, 4.76) +
+      smooth(cycle, 5.4, 5.52)
+    const task = 1 - (attention.watch ?? 0) * (attention.focus ?? 1)
+    const dx = reduced
+      ? 0
+      : MathUtils.clamp(
+          (0.146 * glance + 0.086 * scan + 0.36 * (cue.x ?? 0)) * task + 0.31 * focus,
+          -0.48,
+          0.48,
+        )
+    const dy = reduced ? 0 : 0.236 * (cue.y ?? 0) * task + 0.036 * scan
+    gaze.set(dx, dy)
+    for (let i = 0; i < p.count; i++) {
+      const x = rest[3 * i],
+        y = rest[3 * i + 1],
+        u = (Math.abs(x) - center) / half
+      const closure = Math.max(shut, x < 0 && !reduced ? (cue.wink ?? 0) : 0)
+      const rim = eyes.userData.tilt * u
+      const falloff = Math.max(0, 1 - u * u)
+      const seam = rim - 0.16 * falloff
+      const raised = rim + (y - rim) * open + 0.34 * dy * falloff
+      const target = MathUtils.lerp(raised, seam, 0.995 * closure)
+      p.setY(i, y + travel[i] * (target - y))
+      p.setZ(i, rest[3 * i + 2] + travel[i] * falloff * closure * 0.09)
+    }
+    p.needsUpdate = true
+  }
+}

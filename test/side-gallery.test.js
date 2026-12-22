@@ -1,0 +1,179 @@
+import { floorReflections } from '../src/reflections.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector2, Vector3, Color } from 'three'
+import { ground, world } from '../src/navigation.js'
+import { basinGlass, basinPlane, galleryGlass, mirrorPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { shadowPass } from '../src/receivers.js'
+import { locations } from '../src/locations.js'
+
+function fixture() {
+  const scene = new Scene()
+  scene.background = new Color(0x141617)
+  const calls = []
+  const output = { alpha: 0.67, target: null }
+  const renderer = {
+    getRenderTarget: () => output.target,
+    setRenderTarget: (target) => {
+      output.target = target
+    },
+    getClearAlpha: () => output.alpha,
+    setClearAlpha: (a) => {
+      output.alpha = a
+    },
+    render: (s, camera) => {
+      camera.updateMatrixWorld()
+      calls.push({ camera, target: output.target })
+    },
+  }
+  return { scene, calls, output, renderer }
+}
+test('Gilt mirror projects head and heels at the wall angle, reversing the horizontal camera axis', () => {
+  const { scene, renderer, calls } = fixture()
+  const paint = galleryGlass(scene, renderer, null)
+  const wall = mirrorPlane()
+  const mark = { x: 211, y: 215, h: 0 }
+  paint(mark)
+  assert.equal(calls.length, 1)
+  const { camera } = calls[0]
+  assert.equal(camera.layers.mask, 2)
+  for (const h of [0, 32, 64]) {
+    const actor = new Vector3(...world({ ...mark, h }))
+    const clip = actor.clone().project(camera)
+    const reflected = actor.clone().addScaledVector(wall.normal, -2 * wall.distanceToPoint(actor))
+    const image = ground(reflected)
+    assert.ok(Math.abs(321 - 25 * clip.x - image.x) < 1e-6)
+    assert.ok(Math.abs(128 - 63 * clip.y - image.y) < 1e-6)
+    assert.ok(Math.abs(wall.distanceToPoint(actor) + wall.distanceToPoint(reflected)) < 1e-6)
+  }
+})
+test('The gallery skips a hidden mirror and restores the renderer even on interruption', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const bg = scene.background
+  const update = galleryGlass(scene, renderer, null)
+  const pane = scene.getObjectByName('The gilt mirror')
+  update({ x: 470, y: 295, h: 0 })
+  assert.equal(pane.visible, false)
+  assert.equal(calls.length, 0)
+  const near = { x: 215, y: 217, h: 0 }
+  const previous = (output.target = {})
+  update(near)
+  assert.ok(pane.visible)
+  assert.equal(calls.length, 1)
+  let released = false
+  calls[0].target.addEventListener('dispose', () => {
+    released = true
+  })
+  renderer.render = () => {
+    throw new Error('interrupted')
+  }
+  assert.throws(() => update(near), /interrupted/)
+  assert.equal(scene.background, bg)
+  assert.equal(output.target, previous)
+  assert.equal(output.alpha, 0.67)
+  pane.material.dispose()
+  assert.ok(released)
+})
+test('The shadow follows the sunny strip and reverts to room lighting off the runner', () => {
+  const { scene, renderer } = fixture()
+  const cast = shadowPass(renderer)(scene, locations.gallery, 'gallery')
+  const uniforms = scene.getObjectByName('Light-space shadow').material.uniforms
+  const key = { direction: new Vector2(-0.1, 0.5), density: 0.27 }
+  cast({ x: 470, y: 295, h: 0 }, key)
+  assert.ok(Math.abs(uniforms.strength.value - 0.75) < 1e-6)
+  cast({ x: 211, y: 215, h: 0 }, key)
+  assert.equal(uniforms.strength.value, 0.27)
+  assert.deepEqual(key.direction, new Vector2(-0.1, 0.5))
+})
+
+test('All four basin mirrors share a reflected camera aligned to the tilted wall', () => {
+  const { scene, renderer, calls } = fixture()
+  const update = basinGlass(scene, renderer, null)
+  const wall = basinPlane()
+  const near = { x: 507, y: 254, h: 0 }
+  update(near)
+  assert.equal(calls.length, 1)
+  const { camera, target } = calls[0]
+  assert.equal(camera.layers.mask, 2)
+  assert.equal(target.width, 372)
+  assert.equal(target.height, 204)
+  for (const mark of [near, { x: 555, y: 274, h: 0 }]) {
+    for (const height of [0, 31, 62]) {
+      const actor = new Vector3(...world(mark))
+      actor.y += height
+      const clip = actor.clone().project(camera)
+      const image = ground(actor.clone().addScaledVector(wall.normal, -2 * wall.distanceToPoint(actor)))
+      assert.ok(Math.abs(571 - 62 * clip.x - image.x) < 1e-6)
+      assert.ok(Math.abs(220 - 34 * clip.y - 8.2 - image.y) < 1e-6)
+    }
+  }
+})
+
+test('The changing room glass tracks the approach and releases its target on disposal', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const update = basinGlass(scene, renderer, null)
+  const pane = scene.getObjectByName('Mirrors above the basins')
+  const previous = (output.target = {})
+  for (const door of locations.bathhouse.doors.filter((door) => !door.link)) {
+    update(door.arrival)
+    assert.equal(pane.visible, false)
+  }
+  assert.equal(calls.length, 0)
+  for (const x of [381, 385, 389, 410, 440, 485, 520, 555]) {
+    update({ x, y: 260, h: 0 })
+    assert.ok(pane.visible)
+    assert.equal(output.target, previous)
+    assert.equal(output.alpha, 0.67)
+  }
+  assert.equal(calls.length, 8)
+  assert.ok(calls.every(({ target }) => target === calls[0].target))
+  let released = 0
+  calls[0].target.addEventListener('dispose', () => released++)
+  pane.material.dispose()
+  assert.equal(released, 1)
+})
+
+test('The worn suite mirror tracks the approach, the turn and the step away from the desk', () => {
+  const { scene, renderer, calls, output } = fixture()
+  assert.equal(floorReflections(renderer)(scene, locations.suite, 'suite'), undefined)
+  const update = suiteGlass(scene, renderer, null)
+  const wall = suitePlane()
+  const pane = scene.getObjectByName('The tall mirror')
+  const previous = (output.target = {})
+  update({ x: 149, y: 380, h: 0 })
+  assert.equal(pane.visible, false)
+  assert.equal(calls.length, 0)
+  for (const mark of [
+    { x: 630, y: 400, h: 0 },
+    { x: 645, y: 395, h: 0 },
+    { x: 639, y: 389, h: 0 },
+  ]) {
+    update(mark)
+    assert.ok(pane.visible)
+    const { camera, target } = calls.at(-1)
+    assert.equal(target.width, 110)
+    assert.equal(target.height, 224)
+    assert.equal(camera.layers.mask, 2)
+    assert.equal(output.target, previous)
+    assert.equal(output.alpha, 0.67)
+    for (const height of [75, 95, 117]) {
+      const actor = new Vector3(...world(mark))
+      actor.y += height
+      const clip = actor.clone().project(camera)
+      const image = ground(actor.clone().addScaledVector(wall.normal, -2 * wall.distanceToPoint(actor)))
+      assert.ok(Math.abs(725 - 23 * clip.x - image.x) < 1e-6)
+      assert.ok(Math.abs(278 - 47 * clip.y - 18.7 - image.y) < 1e-6)
+      if (mark.x === 645 && height === 117) {
+        assert.ok(Math.abs(clip.x) < 0.62)
+        assert.ok(Math.abs(clip.y) < 0.64)
+      }
+    }
+  }
+  update({ x: 390, y: 267, h: 0 })
+  assert.equal(pane.visible, false)
+  assert.equal(calls.length, 3)
+  let released = 0
+  calls[0].target.addEventListener('dispose', () => released++)
+  pane.material.dispose()
+  assert.equal(released, 1)
+})

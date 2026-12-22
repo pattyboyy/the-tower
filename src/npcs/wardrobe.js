@@ -1,0 +1,345 @@
+import { insignia } from './millinery.js'
+import { Color } from 'three'
+const brass = 0xf4bd62,
+  cream = 0xffedcf,
+  ink = 0x211b26
+const { cos, sin, PI } = Math
+// Dress the outer layer after the room-specific pieces have been cut.
+// Coordinates for embroidery and trim follow the garment's front surface.
+export function details(body, head, limbs, { shirt, build = 1 }) {
+  const name = head.userData.profile
+  insignia(head)
+  const shade = new Color(shirt).multiplyScalar(0.47)
+  const thread = new Color(shirt).lerp(new Color(cream), 0.13)
+  const at = (x, y, depth = 0.32) => [x, y, body.chest(x, y) + depth]
+  const seam = (c, path, r = 0.17, h = 0.09) =>
+    body.stroke(
+      c,
+      path.map(([x, y]) => at(x, y, h)),
+      r,
+    )
+  const pin = (x, y, c = brass, r = 0.68) => body.oval(c, ...at(x, y, 0.56), r, r, 0.49)
+  const collar = (c, edging) => {
+    body.loft(c, [
+      [31.7, 7.4, 6.79, 0.34, 0.58],
+      [33.64, 6.42, 6.36, 0.51],
+      [35.56, 5.44, 5.7, 0.72],
+    ])
+    body.loft(edging, [
+      [35.08, 5.83, 5.99, 0.73],
+      [35.59, 5.65, 5.89, 0.73],
+    ])
+  }
+  const welt = (s, y, c = thread) => {
+    const row = [
+      [3.9 * s, y - 0.67],
+      [6.82 * s, y - 0.26],
+      [9.55 * s, y + 0.23],
+    ]
+    seam(shade, row, 0.62)
+    seam(
+      c,
+      row.map(([x, y]) => [x, y + 0.47]),
+      0.39,
+      0.58,
+    )
+  }
+  function watch(side, band, metal) {
+    const m = limbs[side > 0 ? 1 : 0].lower
+    m.loft(band, [
+      [-16.48, 2.55 * build, 2.74],
+      [-14.49, 2.78 * build, 2.92],
+    ])
+    m.oval(metal, side * 2.62 * build, -15.41, 0, 0.48, 1.7, 1.72)
+    m.oval(cream, side * 3 * build, -15.41, 0, 0.23, 1.31, 1.32)
+    m.stroke(
+      ink,
+      [
+        [side * 3.27 * build, -16.23, 0],
+        [side * 3.27 * build, -15.39, 0],
+        [side * 3.27 * build, -15.12, 0.78],
+      ],
+      0.127,
+    )
+  }
+  function flower(x, y, c) {
+    for (let j = 0; j < 6; j++) {
+      const a = (j * PI) / 3
+      body.oval(c, ...at(x + 1.03 * cos(a), y + 1.03 * sin(a), 0.85), 1.09, 0.62, 0.49, a)
+    }
+    body.oval(brass, ...at(x, y, 1.26), 0.79, 0.81, 0.51)
+  }
+  const epaulettes = (c) => {
+    for (const s of [-1, 1]) {
+      body.oval(c, s * 10.63, 31.52, 0, 4.77, 1.15, 2.56, -s * 0.24)
+      body.oval(brass, s * 7.71, 32.79, 0.69, 0.74, 0.48, 0.72)
+    }
+  }
+  function piping(c) {
+    seam(
+      c,
+      [
+        [-10.5, 29],
+        [-7.5, 27.47],
+        [-4, 26.6],
+        [0, 26.25],
+        [4, 26.6],
+        [7.5, 27.47],
+        [10.5, 29],
+      ],
+      0.32,
+    )
+  }
+  function placket(c, bottom, top) {
+    const path = []
+    for (let y = bottom; y <= top; y += 2) path.push([-0.91, y])
+    seam(shade, path, 0.175)
+    for (let y = bottom + 1; y < top; y += 4.39) pin(0.26, y, c, 0.49)
+  }
+  function braid(c, s) {
+    const m = limbs[s > 0 ? 1 : 0].upper
+    for (let j = 0; j < 2; j++) {
+      const h = -6 - j * 2.29
+      m.stroke(
+        c,
+        [
+          [s * 4.14 * build, h, 2.98],
+          [s * 4.91 * build, h - 1.44, 0],
+          [s * 4.14 * build, h, -2.93],
+        ],
+        0.53,
+      )
+    }
+  }
+  // Combed grey sideburns on the watchmakers and split, brushed beards.
+  // The strands lie flat and side by side in front of the ear, from under
+  // the side tuft down to the lobe. Crossed over one another they read as
+  // a bow tied above the ear.
+  if (['Otto', 'Tom'].includes(name)) {
+    const c = { Otto: 0xb5a693, Tom: 0xc1b7a3 }[name]
+    // Narrower through the cheek on the slighter of the two.
+    const k = head.userData.lobe - 6.35
+    for (const s of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        const u = i / 5,
+          end = 4.5 + 0.5 * cos(i * 2.3) + 0.8 * u
+        const at = (w, y, z) => [s * w * Math.sqrt(1 - (z / 8.2) ** 2), y, z]
+        head.stroke(
+          new Color(c).multiplyScalar(0.84 + 0.16 * cos(i * 7.3)),
+          [
+            [...at(6.3, 10.3, -1.3 + 1.3 * u), 0.3],
+            at(7.12 + 0.5 * k, 8.7, 0.1 + 1.8 * u),
+            at(7.62 + k, 6.7, 1.5 + 1.5 * u),
+            [...at(7.6 + k, end + 0.9, 1.75 + 1.25 * u), 0.7],
+            [...at(7.45 + k, end, 1.9 + 1.1 * u), 0.1],
+          ],
+          0.52,
+          [s, 0, 0.25],
+          0.42,
+        )
+      }
+  }
+  if (['Basil', 'Olaf', 'Gus'].includes(name)) {
+    const c = { Basil: 0x5c301e, Olaf: 0xcaa279, Gus: 0xb85122 }[name]
+    // Overlapping locks follow the jaw, from the cheek down to the chin.
+    const drop = { Olaf: 6.47, Basil: 6.93, Gus: 4.64 }[name]
+    for (let j = -14; j <= 14; j++) {
+      const a = j * 0.115,
+        x = sin(a),
+        front = cos(a)
+      const length = drop * (0.42 + 0.58 * front) + 0.47 * cos(j * 11)
+      const width = 1 + 0.15 * sin(6.9 * j)
+      const path = [
+        [6.66 * x, 1.23 + 4.36 * x * x, 6.64 * front + 0.62, 0.24],
+        [7.08 * x, 0.08 + 2.8 * x * x, 6.39 * front + 1.47, 0.8],
+        [6.65 * x, -1.55 + 1.5 * x * x, 5.72 * front + 2.06, 1],
+        [5.38 * x, -length * 0.69, 4.68 * front + 2.43, 0.73],
+        [4.61 * x + 0.19 * sin(j), -length, 4.14 * front + 1.53, 0.04],
+      ]
+      head.stroke(
+        new Color(c).multiplyScalar(0.9 + 0.23 * cos(j * 7.31)),
+        path,
+        0.86 * width,
+        [x, 0.04, front],
+        0.71,
+        9,
+      )
+      if (j % 2 === 0)
+        head.stroke(
+          new Color(c).lerp(new Color(cream), 0.09),
+          path.map(([x, y, z, w]) => [x + 0.55 * w * sin(a), y, z + 0.59 * w * front, w]),
+          0.088,
+        )
+    }
+  }
+  switch (name) {
+    case 'Nadia':
+      welt(1, 10)
+      welt(-1, 10)
+      flower(8.3, 24.17, 0xc94242)
+      break
+    case 'Pearl':
+      collar(cream, 0x58a6a1)
+      watch(-1, 0x523129, brass)
+      break
+    case 'Otto':
+      collar(shirt, 0x917359)
+      placket(0x9c7543, 11, 30)
+      watch(1, 0x502e22, 0xb1a18f)
+      break
+    case 'Ada':
+      collar(0x367477, cream)
+      piping(cream)
+      placket(0x77452a, 13, 26)
+      break
+    case 'Leon':
+      collar(shirt, 0xe9b87c)
+      break
+    case 'Edith':
+      collar(0x532032, brass)
+      flower(7.3, 23, 0xe8bb89)
+      break
+    case 'Dell':
+      epaulettes(ink)
+      welt(1, 19)
+      pin(6.24, 21.18)
+      break
+    case 'Maris':
+      piping(cream)
+      collar(shirt, cream)
+      break
+    case 'Fern':
+      collar(shirt, 0xc8b47b)
+      flower(6.5, 24.28, 0xe07a3e)
+      break
+    case 'Olaf':
+      collar(0x693224, 0xd99547)
+      placket(brass, 7, 30)
+      break
+    case 'Raoul':
+      welt(-1, 21, 0xcbb296)
+      seam(
+        0x942628,
+        [
+          [5.84, 4],
+          [6, 12],
+          [6.4, 18],
+          [8.3, 25],
+        ],
+        0.16,
+      )
+      break
+    case 'Sora':
+      collar(0x903c32, cream)
+      pin(8.42, 27.53, 0xb94134, 1.1)
+      break
+    case 'Arden':
+      collar(shirt, 0xdd9143)
+      flower(-7, 22, 0xffcb82)
+      break
+    case 'Frank':
+      collar(shirt, 0xaf8d4d)
+      placket(0xb19a7a, 6, 26)
+      for (const s of [-1, 1]) welt(s, 17, 0xa07244)
+      break
+    case 'Nini':
+      collar(shirt, cream)
+      piping(cream)
+      watch(1, cream, 0xc66a2e)
+      break
+    case 'Gus':
+      collar(0x762f27, 0xfebc49)
+      watch(-1, ink, brass)
+      break
+    case 'Lucian':
+      welt(1, 9)
+      welt(-1, 9)
+      pin(0, 10)
+      pin(0, 5)
+      break
+    case 'Alba':
+      flower(7.21, 10.25, 0xf07b3b)
+      watch(1, brass, brass)
+      break
+    case 'Lune':
+      collar(shirt, cream)
+      break
+    case 'Benji':
+      collar(0x20454b, 0xdda853)
+      watch(-1, ink, brass)
+      break
+    case 'Kat':
+      collar(0x602323, 0xdc9442)
+      for (const s of [-1, 1]) welt(s, 6, 0x64272b)
+      seam(
+        brass,
+        [
+          [6, 21],
+          [7.7, 21.72],
+          [9, 21.81],
+        ],
+        0.45,
+      )
+      break
+    case 'Milo':
+        collar(0x53352b, 0xa17243)
+      pin(0.15, 7, 0x482819)
+      pin(0.15, 1, 0x482819)
+      welt(-1, 20)
+      break
+    case 'Sylvie':
+        collar(0x6f2522, brass)
+      epaulettes(0x304b5b)
+      braid(brass, -1)
+        braid(brass, 1)
+      break
+    case 'Kit':
+      watch(-1, 0x49271d, 0x73969b)
+      break
+    case 'Vera':
+      flower(6.71, 22.76, 0xffc86c)
+      break
+    case 'Basil':
+      collar(0x3a4731, 0xb69a51)
+      watch(1, 0x5d3925, brass)
+      break
+    case 'Ines':
+      epaulettes(0x314451)
+      braid(brass, 1)
+      pin(7.63, 21.5, brass, 1.09)
+      break
+    case 'Petra':
+      flower(-4.32, 25.23, 0xf67594)
+      break
+    case 'Marcel':
+      braid(brass, -1)
+      welt(-1, 18, 0xe6a14e)
+      break
+    case 'Noor':
+      for (const s of [-1, 1]) welt(s, 4, 0x65402e)
+      pin(-6.3, 23.18, 0x336859, 1.14)
+      break
+    case 'Tom':
+      placket(brass, 1, 13)
+      watch(-1, 0x422520, brass)
+      break
+    case 'Len':
+      watch(1, ink, 0xe7ae51)
+      welt(1, 20, 0xe9b04b)
+      break
+    case 'Mira':
+      collar(shirt, brass)
+      flower(7, 24, 0xe4a852)
+      break
+    case 'Oona':
+      collar(shirt, 0xfbc758)
+      welt(1, 20, 0xfbc758)
+      break
+    case 'Ivo':
+      welt(-1, 22, 0xbb7b43)
+      break
+    case 'Selma':
+      flower(-7, 24.6, 0xd54e37)
+      break
+  }
+}

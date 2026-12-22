@@ -1,0 +1,657 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { atmosphere } from '../src/atmosphere.js'
+import { environments, wetFloor } from '../src/environments.js'
+import { locations } from '../src/locations.js'
+import { surfaces, receiver } from '../src/receivers.js'
+import { sin, cos, world } from '../src/navigation.js'
+
+test('Shadow and reflection receivers project onto the authored floor at each elevation', () => {
+  for (const [name, room] of Object.entries(locations)) {
+    const floors = surfaces(name, room)
+    assert.ok(floors.length, name)
+    for (const floor of floors) {
+      const geo = receiver(floor)
+      const vertices = geo.attributes.position
+      const points = [floor.boundary, ...floor.obstacles].flat()
+      assert.ok(geo.index.count > 0 && geo.index.count % 3 === 0, name)
+      assert.ok(
+        geo.index.array.every((i) => i < points.length),
+        name,
+      )
+      assert.equal(vertices.count, points.length, name)
+      points.forEach((p, i) => {
+        assert.equal(vertices.getY(i), floor.h, name)
+        assert.ok(Math.abs(vertices.getX(i) + 512 - p.x) < 0.001, name)
+        assert.ok(Math.abs(vertices.getZ(i) * sin + 700 - floor.h * cos - p.y) < 0.001, name)
+      })
+      geo.dispose()
+    }
+  }
+})
+
+test('All locations have moving scenery and can pause it independently of the player', () => {
+  assert.deepEqual(Object.keys(environments).sort(), Object.keys(locations).sort())
+  for (const [name, room] of Object.entries(locations)) {
+    const scene = new T.Scene()
+    const draw = atmosphere(scene, new T.Texture(), name, room)
+    const dust = scene.children.find((m) => m.isPoints)
+    assert.equal(dust.material.stencilFuncMask, 1, name)
+    assert.equal(dust.material.stencilWriteMask, 0, name)
+    const surface = scene.children.find((m) => m.isMesh && !/• (lamp|halation)$/.test(m.name))
+    assert.ok(surface, name)
+    for (const m of scene.children) {
+      assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name)
+      if (m.isMesh) {
+        const geometry = m.geometry
+        // One draw for the fourteen separate quads on the lobby chandelier.
+        // The other unsegmented meshes are single triangulated outlines.
+        const polygons = m.name === 'Atmosphere • opalBulb' && name === 'lobby' ? 14 : 1
+        const triangles =
+          geometry instanceof T.PlaneGeometry
+            ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments
+            : geometry.attributes.position.count - 2 * polygons
+        assert.equal(geometry.index.count, triangles * 3, m.name + ' in ' + name)
+      }
+    }
+    const p = room.doors[0].arrival
+    const player = {
+      illuminate(color, power, x, y) {
+        assert.ok([...color.toArray(), power, x, y].every(Number.isFinite), name)
+      },
+    }
+    draw(1, p, player, 2, false)
+    const state = () =>
+      scene.children.map((m) => [m.material.uniforms.time.value, m.material.uniforms.amount?.value])
+    const before = state()
+    draw(2, p, player, 2, false)
+    assert.notDeepEqual(state(), before, name)
+    const paused = state()
+    draw(4, p, player, 2, true)
+    assert.deepEqual(state(), paused, name)
+  }
+})
+
+test('The side door keeps its boards until he has taken them off', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'lobby', locations.lobby)
+  const door = scene.children.filter((m) => m.name === 'Atmosphere • blackout')
+  assert.equal(door.length, 1)
+  const frame = (dressed) => draw(1, { x: 600, y: 640, h: 0 }, { illuminate() {} }, 2, true, dressed)
+  const bare = () => door[0].material.uniforms.param.value
+  frame()
+  assert.equal(bare(), 0)
+  frame({ bare: true })
+  assert.equal(bare(), 1)
+  // Another night, begun again from the beginning.
+  frame({ bare: false })
+  assert.equal(bare(), 0)
+})
+
+test('The platform signal needs its bulb while the amber hand lamp follows the guard', () => {
+  const scene = new T.Scene()
+  const lantern = new T.Group()
+  lantern.name = 'Departure signal'
+  lantern.add(new T.PointLight(0xff962c, 170))
+  scene.add(lantern)
+  const draw = atmosphere(scene, new T.Texture(), 'platform', locations.platform)
+  const frame = (dressed) => draw(1, { x: 460, y: 265, h: 0 }, { illuminate() {} }, 2, true, dressed)
+  const find = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const glass = find('ferryGlass'), paving = find('ferryPaving')
+  const lens = find('handSignal'), trace = find('amberTrace')
+  frame()
+  assert.ok(!glass.visible && !paving.visible)
+  assert.ok(lens.visible && trace.visible)
+  const initial = lens.position.clone(), mirrored = trace.position.clone()
+  lantern.position.set(3, 14, 0)
+  frame({ greenLamp: true })
+  assert.ok(glass.visible && paving.visible)
+  assert.equal(paving.material.stencilFuncMask, 1)
+  assert.equal(lens.position.x - initial.x, 3)
+  assert.equal(trace.position.x - mirrored.x, 3)
+  assert.ok(Math.abs(trace.position.z - mirrored.z - 14 * cos / sin) < 1e-6)
+  assert.equal(trace.position.y, 0)
+  frame({ greenLamp: false })
+  assert.ok(!glass.visible && !paving.visible)
+  assert.ok(lens.visible && trace.visible)
+})
+
+test('Ripples follow the flood outline and stop at dry or elevated floors', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const player = { illuminate() {} }
+  const count = () =>
+    scene.children.filter((m) => m.material.stencilRef === 2 && m.material.stencilFuncMask === 3 && m.visible)
+      .length
+  const p = { x: 480, y: 575, h: 0 }
+  assert.ok(wetFloor('bathhouse', { x: 496, y: 293, h: 0 }))
+  assert.ok(!wetFloor('bathhouse', { x: 718, y: 330, h: 0 }))
+  assert.ok(wetFloor('storage', p))
+  assert.ok(!wetFloor('storage', { ...p, h: 147 }))
+  assert.ok(!wetFloor('junction', { x: 150, y: 409, h: 0 }))
+  assert.ok(wetFloor('junction', { x: 426, y: 315, h: 0 }))
+  draw(1, p, player, 1, false)
+  assert.equal(count(), 0)
+  player.footfall = { ...p, y: 590 }
+  draw(1.3, p, player, 1, false)
+  assert.equal(count(), 1)
+  draw(1.5, { ...p, y: 585 }, player, 1, false)
+  assert.equal(count(), 1)
+  player.footfall = { ...p, h: 147 }
+  draw(1.6, p, player, 1, false)
+  assert.equal(count(), 1)
+  draw(2.4, { ...p, y: 590 }, player, 1, false)
+  assert.equal(count(), 0)
+})
+
+test('Kitchen curtains hold at the rail, billow without stretching and pause with the room', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'minute', locations.minute)
+  const panels = scene.children.filter((m) => m.name === 'Atmosphere • gingham')
+  assert.equal(panels.length, 2)
+  const frame = (time, paused = false) => draw(time, { x: 280, y: 364, h: 0 }, { illuminate() {} }, 2, paused)
+  const a = new T.Vector3(),
+    b = new T.Vector3()
+  const travel = panels.map(({ geometry }) => {
+    const stride = geometry.parameters.widthSegments + 1
+    const pos = geometry.attributes.position
+    const original = pos.clone()
+    const length = (attr, i) =>
+      a.fromBufferAttribute(attr, i).distanceTo(b.fromBufferAttribute(attr, i - stride))
+    let min = Infinity,
+      max = -Infinity
+    for (let t = 0; t < 24; t += 0.25) {
+      frame(t)
+      for (let j = 0; j < stride; j++)
+        assert.ok(a.fromBufferAttribute(pos, j).equals(b.fromBufferAttribute(original, j)))
+      for (let i = stride; i < pos.count; i++) {
+        assert.ok(Math.abs(length(pos, i) - length(original, i)) < 0.001)
+      }
+      const x = pos.getX(pos.count - stride)
+      min = Math.min(x, min)
+      max = Math.max(x, max)
+    }
+    const paused = pos.array.slice()
+    frame(32, true)
+    assert.deepEqual(pos.array, paused)
+    return max - min
+  })
+  assert.ok(travel[0] > 14 && travel[0] < 30)
+  assert.ok(travel[1] > 2 && travel[1] < 7)
+})
+
+function testFigure(scene, finish) {
+  const root = new T.Group()
+  scene.add(root)
+  const material = new T.MeshStandardMaterial()
+  material.userData.actorFinish = finish
+  const body = new T.Mesh(new T.BufferGeometry(), material)
+  root.add(body)
+  const head = new T.Group()
+  body.add(head)
+  head.userData.castsOnClothes = true
+  head.position.y = 39
+  return {
+    root,
+    head,
+    compile() {
+      const shader = { ...T.ShaderLib.standard, uniforms: {} }
+      material.onBeforeCompile(shader)
+      assert.match(shader.fragmentShader, /reflectedLight.directDiffuse=relight/)
+      assert.doesNotMatch(shader.fragmentShader, /#include <lights_fragment_begin>/)
+      return shader.uniforms
+    },
+  }
+}
+
+test('Rotunda lights follow each traveller between the two ticket windows', () => {
+  const scene = new T.Scene()
+  const a = testFigure(scene, 'resident'), b = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'rotunda', locations.rotunda)
+  const first = a.compile(), second = b.compile()
+  const position = (actor, x, y) => actor.root.position.set(x - 512, 0, (y - 700) / sin)
+  const sources = ({ sourceCount, sources }) => Array.from(
+    { length: sourceCount.value }, (_, i) => sources.value[i * 12],
+  )
+  const frame = () => draw(10.13, { x: 341, y: 290, h: 0 }, { illuminate() {} }, 2, true)
+  position(a, 208, 208)
+  position(b, 395, 285.73)
+  frame()
+  const west = sources(first), east = sources(second)
+  assert.ok(west.includes(321) && !west.includes(445))
+  assert.ok(east.includes(445) && !east.includes(321))
+  position(a, 395, 285.73)
+  position(b, 208, 208)
+  frame()
+  assert.deepEqual(sources(first), east)
+  assert.deepEqual(sources(second), west)
+})
+
+test('The flash follows the bracket, lights the cast and floor together, and clears immediately on reduced motion', () => {
+  const scene = new T.Scene()
+  const figure = testFigure(scene, 'porter')
+  const gun = new T.Group()
+  const bulb = new T.PointLight(0xffefcf, 0, 110)
+  bulb.name = 'Camera flash'
+  bulb.position.set(6, 4, 7)
+  gun.add(bulb)
+  scene.add(gun)
+  const draw = atmosphere(scene, new T.Texture(), 'lighting', locations.lighting)
+  const { sources, sourceCount } = figure.compile()
+  const frame = (reduced = false) => draw(1, { x: 400, y: 430, h: 0 }, { illuminate() {} }, 2, reduced)
+  const lens = scene.getObjectByName('Atmosphere • flashGlass')
+  const pool = scene.getObjectByName('Atmosphere • flashFloor')
+  frame()
+  const n = sourceCount.value
+  assert.ok(!lens.visible && !pool.visible)
+  bulb.intensity = 1150
+  frame()
+  assert.equal(sourceCount.value, n + 1)
+  assert.ok(lens.visible && pool.visible)
+  const initial = lens.position.clone()
+  const base = pool.position.clone()
+  gun.position.set(13, 2, 4)
+  frame()
+  assert.ok(lens.position.distanceTo(initial.add(gun.position)) < 1e-5)
+  assert.equal(pool.position.x - base.x, 13)
+  assert.equal(pool.position.y, 0)
+  gun.rotation.set(0.13, -2.35, 0.5)
+  frame()
+  const data = sources.value.slice(n * 12)
+  assert.equal(data[7], 6)
+  assert.ok(new T.Vector3().fromArray(data).distanceTo(bulb.getWorldPosition(new T.Vector3())) < 1e-5)
+  assert.ok(new T.Vector3().fromArray(data, 8).distanceTo(bulb.getWorldDirection(new T.Vector3())) < 1e-5)
+  frame(true)
+  assert.equal(sourceCount.value, n)
+  assert.ok(!lens.visible && !pool.visible)
+  bulb.intensity = 0
+  frame()
+  assert.equal(sourceCount.value, n)
+})
+
+test('The inspection lamp lights the cast and painted vault even after the hand lets go', () => {
+  const scene = new T.Scene()
+  const figure = testFigure(scene, 'resident')
+  const light = new T.PointLight(0xffab41, 246, 43)
+  light.name = 'Inspection flame'
+  light.position.set(11, 8, 2)
+  figure.root.add(light)
+  const head = new T.Group()
+  head.name = 'Mallet head'
+  scene.add(head)
+  const draw = atmosphere(scene, new T.Texture(), 'barrels', locations.barrels)
+  const { sources, sourceCount } = figure.compile()
+  const spill = scene.getObjectByName('Atmosphere • lantern')
+  const shadow = scene.getObjectByName('Atmosphere • knock')
+  for (const reduced of [false, true]) {
+    if (reduced) scene.attach(light)
+    figure.root.position.x += 32
+    head.userData.contact = reduced ? 0 : 1
+    draw(2, { x: 346, y: 341, h: 0 }, { illuminate() {} }, 2, reduced)
+    const p = light.getWorldPosition(new T.Vector3())
+    const offset = (sourceCount.value - 1) * 12
+    assert.equal(sources.value[offset + 7], 7)
+    assert.ok(new T.Vector3().fromArray(sources.value, offset).distanceTo(p) < 1e-5)
+    assert.ok(spill.position.distanceTo(p) < 1e-5)
+    assert.equal(shadow.visible, !reduced)
+    assert.equal(p.x, 43)
+  }
+})
+
+test('The light on the rotunda compass stays on the inlay, behind passers-by, and pauses with the room', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'rotunda', locations.rotunda)
+  const rose = scene.getObjectByName('Atmosphere • compassRose')
+  const { material, geometry } = rose
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  geometry.computeBoundingBox()
+  const centre = geometry.boundingBox.getCenter(new T.Vector3())
+  assert.ok(Math.abs(centre.x + 512 - 291.4) < 0.01)
+  assert.ok(Math.abs(centre.z * sin + 700 - 271.3) < 0.01)
+  const sample = (t, still) => {
+    draw(t, { x: 291, y: 271, h: 0 }, { illuminate() {} }, 2, still)
+    return material.uniforms.time.value
+  }
+  assert.notEqual(sample(0.4, false), sample(3.2, false))
+  assert.equal(sample(4, true), sample(17, true))
+})
+
+test('Drops from the duct and the puddle beside the trolley share one scenery clock', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'utility', locations.utility)
+  const pool = scene.getObjectByName('Atmosphere • ductPool')
+  const drip = scene.getObjectByName('Atmosphere • condensation')
+  for (const m of [pool, drip]) {
+    const { uniforms } = m.material
+    assert.equal(m.material.stencilFuncMask, 1)
+    assert.equal(m.material.stencilRef, 0)
+    assert.equal(uniforms.phase.value, 0)
+    assert.equal(uniforms.speed.value, 1)
+  }
+  const clock = pool.material.uniforms.time
+  assert.equal(clock, drip.material.uniforms.time)
+  const sample = (t, still) => {
+    draw(t, { x: 161, y: 349, h: 0 }, { illuminate() {} }, 2, still)
+    return clock.value
+  }
+  assert.notEqual(sample(1.9, false), sample(2.25, false))
+  assert.equal(sample(4, true), sample(17, true))
+})
+
+test('The parasol covers ground marks while the actor stencil protects visitors', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'beach', locations.beach)
+  const shade = scene.getObjectByName('Atmosphere • parasol')
+  const prints = scene.getObjectsByProperty('name', 'Atmosphere • footprint')
+  assert.ok(prints.length && prints.every((m) => m.renderOrder < shade.renderOrder))
+  assert.ok(shade.renderOrder > 0)
+  assert.equal(shade.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(shade.material.stencilFuncMask, 1)
+  assert.equal(shade.material.stencilRef, 0)
+})
+
+test('The pier lamps illuminate the crossing and leave the actors at the waterline alone', () => {
+  const scene = new T.Scene()
+  const figure = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'beach', locations.beach)
+  const { sources, sourceCount } = figure.compile()
+  function lamps(x) {
+    draw(2, { x, y: 472, h: 0 }, { illuminate() {} }, 2, true)
+    const centers = []
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (sources.value[i + 7] === 0) centers.push(Math.round(sources.value[i]))
+    }
+    return centers
+  }
+  const shore = lamps(443)
+  assert.ok(!shore.includes(692) && !shore.includes(757))
+  assert.ok(shore.includes(410))
+  const deck = lamps(736)
+  assert.ok(deck.includes(692) && deck.includes(757))
+  assert.deepEqual(lamps(443), shore)
+})
+
+test('Every room supplies finite light footprints that pause with its scenery', () => {
+  for (const [name, room] of Object.entries(locations)) {
+    const scene = new T.Scene()
+    const figure = testFigure(scene, 'porter')
+    const map = new T.Texture()
+    const draw = atmosphere(scene, map, name, room)
+    const { roomPrint, roomScale, sourceCount, sources } = figure.compile()
+    assert.equal(roomPrint.value, map)
+    assert.equal(roomScale.value, room.playerScale)
+    const frame = (t, paused) => draw(t, room.doors[0].arrival, { illuminate() {} }, 1, paused)
+    frame(1, false)
+    const data = sources.value
+    assert.ok(sourceCount.value > 0 && data.length >= 12 * sourceCount.value, name)
+    assert.ok(data.every(Number.isFinite), name)
+    for (let k = 0; k < sourceCount.value * 12; k += 12) {
+      if (data[k + 7] === 1) assert.ok(data[k + 10] > 0, name)
+      else assert.ok(data[k + 2] > 0 && data[k + 3] > 0, name)
+    }
+    const before = data.slice()
+    frame(2, true)
+    assert.deepEqual(data, before, name)
+  }
+})
+
+test('Clothes track the ice spot and each actor’s own pose independently of player position', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const skater = testFigure(scene, 'resident')
+  const draw = atmosphere(scene, new T.Texture(), 'rink', locations.rink)
+  const a = porter.compile(),
+    b = skater.compile()
+  const frame = (time, x) => {
+    porter.root.position.x = x
+    draw(time, { x, y: 282, h: 0 }, { illuminate() {} }, 1, false)
+  }
+  frame(0, 396)
+  const field = b.sources.value
+  const slot = field.findIndex((v, i) => i % 12 === 7 && v === 2) - 7
+  assert.ok(slot >= 0)
+  assert.equal(field[slot], 396)
+  assert.equal(field[slot + 1], 282)
+  const before = field.slice(),
+    head = b.headCenter.value.clone()
+  frame(0, 100)
+  assert.equal(a.actorAnchor.value.x, 100)
+  assert.equal(b.actorAnchor.value.x, 0)
+  assert.deepEqual(b.headCenter.value, head)
+  assert.deepEqual(field, before)
+  skater.head.position.x += 3
+  frame(4.5, 100)
+  assert.equal(b.headCenter.value.x, head.x + 3)
+  assert.equal(a.headCenter.value.x, 100)
+  assert.equal(field[slot], 522)
+  assert.equal(a.sources.value, field)
+})
+
+test('The greenhouse cascade uses the scenery clock and respects the player stencil', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)
+  const falls = scene.getObjectByName('Atmosphere • gardenFountain')
+  assert.ok(falls)
+  assert.equal(falls.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(falls.material.stencilFuncMask, 1)
+  assert.equal(falls.material.stencilRef, 0)
+  const tick = (t, reduced) => {
+    draw(t, { x: 425, y: 589, h: 0 }, { illuminate() {} }, 2, reduced)
+    return falls.material.uniforms.time.value
+  }
+  const initial = tick(1, false)
+  const running = tick(2, false)
+  assert.notEqual(initial, running)
+  assert.equal(tick(3, true), running)
+  assert.equal(tick(6, true), running)
+  assert.notEqual(tick(7, false), running)
+})
+
+test('Storage uses one water level for the shin, the reflection and the leading edge of a step', async () => {
+  const { floorReflections } = await import('../src/reflections.js')
+  const scene = new T.Scene()
+  const actor = testFigure(scene, 'porter')
+  const boot = new T.Group()
+  boot.name = 'Boot'
+  const knee = new T.Group()
+  actor.root.add(knee)
+  knee.add(boot)
+  knee.position.set(2, 14, 0)
+  boot.position.set(-2, -11, 0)
+  const reflect = floorReflections({
+    getClearAlpha: () => 1,
+    setClearAlpha() {},
+    setRenderTarget() {},
+    render() {},
+  })(scene, locations.storage, 'storage')
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const water = scene.getObjectByName('Atmosphere • water')
+  const feet = scene.getObjectByName('Porter reflection').material.uniforms.feet
+  const { floodLevel, floodTime } = actor.compile()
+  const [left, right] = water.material.uniforms.ankles.value
+  const p = { x: 484, y: 574, h: 0 }
+  const player = { illuminate() {}, footfall: p }
+  const frame = (pt, t, reduced = false) => {
+    actor.root.position.set(pt.x - 512, pt.h, (pt.y - 700 + pt.h * cos) / sin)
+    draw(t, pt, player, 2, reduced)
+    reflect(pt, t, reduced)
+  }
+  frame(p, 1)
+  const h = floodLevel.value
+  assert.ok(h > 7 && h < 8)
+  assert.equal(floodTime.value, 1)
+  assert.ok(left.x > p.x && left.x < p.x + 2 && left.z === 1)
+  assert.ok(Math.abs(left.y - p.y + h * cos) < 0.01)
+  assert.equal(right.z, 0)
+  const wake = scene.getObjectByName('Atmosphere • shoeWake')
+  assert.ok(wake.visible)
+  assert.equal(wake.position.y, h)
+  assert.equal(feet.value.y, p.y - 2 * cos * h)
+  frame(p, 2, true)
+  assert.equal(floodTime.value, 1)
+  assert.ok(!wake.visible)
+  boot.position.y = -2
+  frame(p, 3)
+  assert.equal(left.z, 0)
+  assert.ok(!wake.visible)
+  frame({ x: 522, y: 610, h: 0 }, 4)
+  assert.ok(floodLevel.value > 0 && floodLevel.value < h)
+  for (const pt of [
+    { x: 603, y: 615, h: 0 },
+    { ...p, h: 147 },
+  ]) {
+    frame(pt, 5)
+    assert.equal(floodLevel.value, 0)
+    assert.equal(left.z, 0)
+  }
+  const dry = new T.Scene()
+  const visitor = testFigure(dry, 'porter')
+  atmosphere(dry, new T.Texture(), 'junction', locations.junction)
+  assert.equal(visitor.compile().floodLevel, undefined)
+  assert.equal(dry.getObjectByName('Atmosphere • water').material.uniforms.ankles, undefined)
+})
+
+test('Platform Nine lights each coat from the moving hand lamp independently of the green signal', () => {
+  const scene = new T.Scene()
+  const guard = testFigure(scene, 'resident')
+  const elias = testFigure(scene, 'porter')
+  guard.root.position.set(375 - 512, 0, (230 - 700) / sin)
+  const lantern = new T.Group()
+  lantern.name = 'Departure signal'
+  const bulb = new T.PointLight(0xff962c, 170, 48)
+  lantern.add(bulb)
+  guard.root.add(lantern)
+  const draw = atmosphere(scene, new T.Texture(), 'platform', locations.platform)
+  const a = guard.compile(), b = elias.compile()
+  const lamp = ({ sourceCount, sources }) => {
+    for (let i = 0; i < sourceCount.value * 12; i += 12)
+      if (sources.value[i + 7] === 7) return Array.from(sources.value.slice(i, i + 8))
+  }
+  const frame = (x, greenLamp) => {
+    elias.root.position.copy(guard.root.position)
+    elias.root.position.x = x - 512
+    draw(3, { x, y: 230, h: 0 }, { illuminate() {} }, 2, false, { greenLamp })
+  }
+  frame(140, false)
+  const down = lamp(a)
+  assert.equal(down[3], 48)
+  assert.equal(lamp(b), undefined)
+  frame(360, true)
+  assert.deepEqual(lamp(b), down)
+  lantern.position.y = 17
+  lantern.rotation.z = 0.39
+  bulb.intensity = 275
+  frame(360, false)
+  const raised = lamp(a)
+  const lens = lantern.localToWorld(new T.Vector3(0, -3, 6.3))
+  assert.deepEqual(raised, lamp(b))
+  assert.ok(lens.distanceTo(new T.Vector3(...raised)) < 0.001)
+  assert.ok(raised[1] > down[1] + 16 && raised[4] > down[4])
+  guard.root.visible = false
+  frame(360, true)
+  assert.equal(lamp(b)[4], 0)
+  assert.ok(scene.getObjectByName('Atmosphere • ferryGlass').visible)
+})
+
+test('Daycare windows and hanging label pause with the light on the coat', () => {
+  const scene = new T.Scene()
+  const actor = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
+  const floor = scene.getObjectByName('Atmosphere • playroom').material
+  const cards = scene.getObjectByName('Atmosphere • coatPegs').material
+  const { playroomTime } = actor.compile()
+  assert.equal(floor.stencilFuncMask, 5)
+  assert.equal(floor.stencilRef, 4)
+  assert.equal(cards.stencilFuncMask, 1)
+  assert.equal(cards.stencilRef, 0)
+  assert.equal(cards.uniforms.time, playroomTime)
+  assert.equal(floor.uniforms.time, playroomTime)
+  const p = { x: 399, y: 503, h: 0 }
+  const player = { illuminate() {} }
+  draw(1.2, p, player, 2, false)
+  draw(2.4, p, player, 2, true)
+  assert.equal(playroomTime.value, 1.2)
+  draw(3.6, p, player, 2, false)
+  assert.equal(playroomTime.value, 3.6)
+  const hall = new T.Scene()
+  const visitor = testFigure(hall, 'porter')
+  atmosphere(hall, new T.Texture(), 'residential', locations.residential)
+  assert.equal(visitor.compile().playroomTime, undefined)
+  assert.equal(hall.getObjectByName('Atmosphere • coatPegs'), undefined)
+})
+
+test('The dispatch carrier, lamp and exhaust use the same tube on every stroke and pause together', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'dispatch', locations.dispatch)
+  const patches = (name) => scene.getObjectsByProperty('name', 'Atmosphere • ' + name)
+  const carriers = patches('capsule')
+  assert.equal(carriers.length, 3)
+  const frame = (t, reduced = false) => draw(t, { x: 580, y: 415, h: 0 }, { illuminate() {} }, 2, reduced)
+  const center = (mesh) => {
+    const p = mesh.geometry.attributes.position
+    return 512 + (p.getX(0) + p.getX(1)) / 2
+  }
+  for (const carrier of carriers) {
+    const { time, phase } = carrier.material.uniforms
+    const sameTube = (mesh) => Math.abs(center(mesh) - center(carrier)) < 0.01
+    const lamp = patches('lamp').find(sameTube).material.uniforms
+    const vent = patches('vapor').find(sameTube).material.uniforms
+    const arrival = (15 - phase.value) % 15 + 0.79
+    frame(arrival)
+    assert.ok(lamp.amount.value > 0.45)
+    assert.equal(vent.amount.value, 0)
+    assert.equal(carrier.material.stencilFuncMask, 1)
+    frame(arrival + 2.8, true)
+    assert.equal(time.value, arrival)
+    assert.ok(lamp.amount.value > 0.45)
+    frame(arrival + 2.8)
+    assert.equal(lamp.amount.value, 0)
+    assert.ok(vent.amount.value > 0.6)
+    frame(arrival + 5)
+    assert.equal(lamp.amount.value, 0)
+    assert.equal(vent.amount.value, 0)
+  }
+  assert.deepEqual(carriers.map((mesh) => mesh.material.uniforms.phase.value).sort((a, b) => a - b), [0, 5, 10])
+})
+
+test('The junction water stops at the concrete but a hidden boot still touches water', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
+  const water = scene.children.filter((mesh) => mesh.name.endsWith('• water'))
+  assert.equal(water.length, 2)
+  scene.updateMatrixWorld(true)
+  const covers = (p) =>
+    new T.Raycaster(
+      new T.Vector3(...world({ ...p, h: 200 })),
+      new T.Vector3(0, -sin, -cos),
+    ).intersectObjects(water).length > 0
+  const behind = { x: 381, y: 306, h: 0 }
+  assert.ok(wetFloor('junction', behind))
+  assert.ok(!covers(behind))
+  assert.ok(covers({ x: 361, y: 306 }))
+  assert.ok(covers({ x: 513, y: 386 }))
+  const wakes = scene.children.filter((mesh) => mesh.name.endsWith('• shoeWake'))
+  const leak = scene.children.find((mesh) => mesh.name.endsWith('• junctionDrop'))
+  assert.equal(wakes.length, 4)
+  const clock = leak.material.uniforms.time
+  assert.equal(clock, water[0].material.uniforms.time)
+  assert.equal(leak.material.uniforms.speed.value, 1 / 3.3)
+  const player = { illuminate() {}, footfall: behind }
+  draw(3.3, behind, player, 1, false)
+  assert.ok(leak.visible)
+  const wake = wakes.find((mesh) => mesh.visible)
+  assert.deepEqual(wake.position.toArray(), world(behind))
+  assert.equal(wake.material.stencilRef, 2)
+  assert.equal(wake.material.stencilFuncMask, 3)
+  player.footfall = { x: 513, y: 386, h: 0 }
+  draw(3.5, behind, player, 1, true)
+  assert.equal(clock.value, 3.3)
+  assert.ok(!leak.visible && wakes.every((mesh) => !mesh.visible))
+  draw(5.5, behind, player, 1, false)
+  assert.ok(wakes.every((mesh) => !mesh.visible))
+  assert.equal(clock.value, 5.5)
+})

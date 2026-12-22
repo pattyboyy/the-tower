@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Vector3 } from 'three'
+import { residentsIn } from '../src/npcs/residents.js'
+import { locations } from '../src/locations.js'
+
+function ballroom() {
+  const scale = locations.ballroom.playerScale
+  const scene = new Scene()
+  const people = residentsIn('ballroom')
+  const document = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  let updates
+  try {
+    updates = people.map((p) => p.model(scene, p, scale))
+  } finally {
+    if (document === undefined) delete globalThis.document
+    else globalThis.document = document
+  }
+  const roots = people.map((p) => scene.getObjectByName(p.name))
+  const draw = (time, dancing, reduced = false) => {
+    for (const update of updates) update(time, 1 / 30, { x: 490, y: 385, h: 0 }, false, { dancing }, reduced)
+    scene.updateMatrixWorld(true)
+  }
+  return { draw, roots, scale }
+}
+
+test('The dancers keep their grip through the bow and clear one another with both elbows', () => {
+  const { draw, roots, scale } = ballroom()
+  const arms = roots.map((root, i) => root.getObjectsByProperty('name', 'Forearm')[1 - i])
+  const hands = roots.map((root, i) => root.getObjectsByProperty('name', 'Fingers')[1 - i])
+  const previous = []
+  draw(6.6)
+  draw(7.01, 'cadence')
+  for (let frame = 0; frame <= 189; frame++) {
+    draw(7.01 + 2.9 + frame / 30, 'cadence')
+    const [a, b] = hands.map((hand) => hand.getWorldPosition(new Vector3()))
+    assert.ok(a.distanceTo(b) < 0.01)
+    arms.forEach((joint, j) => {
+      const elbow = joint.getWorldPosition(new Vector3())
+      const other = roots[1 - j].getObjectByName('Torso')
+      const local = other.worldToLocal(elbow.clone())
+      const separation = Math.hypot(local.x, Math.max(0, Math.abs(local.y - 15) - 13), local.z)
+      assert.ok(separation > 17, 'Elbow crosses partner at frame ' + frame)
+      if (previous[j]) assert.ok(elbow.distanceTo(previous[j]) / scale < 3, 'Elbow snaps at frame ' + frame)
+      previous[j] = elbow
+    })
+  }
+})
+
+test('The pleated skirt and both coat tails settle on the held beat and stay still in reduced motion', () => {
+  const { draw, roots } = ballroom()
+  const torsos = roots.map((root) => root.getObjectByName('Torso'))
+  const cloth = () => torsos.map((mesh) => mesh.geometry.attributes.position.array.slice())
+  draw(0.43)
+  const first = cloth()
+  draw(1.77)
+  const second = cloth()
+  first.forEach((a, i) => assert.ok(a.some((v, j) => Math.abs(v - second[i][j]) > 1)))
+  draw(6.9)
+  draw(7.01, 'struck')
+  draw(11, 'struck')
+  assert.equal(torsos[1].userData.coatTurn.sweep, 0)
+  for (const mesh of torsos) {
+    assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite))
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+  }
+  draw(12, 'struck', true)
+  const rest = cloth()
+  draw(23, 'struck', true)
+  assert.deepEqual(cloth(), rest)
+})

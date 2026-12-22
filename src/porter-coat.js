@@ -1,0 +1,552 @@
+// A narrow end of the scarf hangs over one shoulder, providing a
+// recognizable patch of red even when the player faces away.
+export function scarfEnd(silk) {
+  const folds = [
+    [-0.7, -31, -2.6, 1.06],
+    [-0.55, -30.21, -2.6, 0.73],
+    [-0.47, -29.86, -2.58, 0.95],
+    [-0.36, -29.1, -2.55, 0.54],
+    [-0.12, -28.73, -2.52, 0.93],
+    [0.27, -24, -2.9, 0.97],
+    [1.56, -19.21, -3.25, 0.68],
+    [2.1, -13, -3.12, 1],
+    [1.55, -7.44, -1.63, 0.87],
+    [0.35, -3.46, -1.21, 0.91],
+    [0, 0.16, -0.27, 1.15],
+    [-0.52, 0.3, 1.21, 1.11],
+    [-1.12, -3.37, 4.17, 0.48],
+    [-1.37, -7.2, 5.2, 0.48],
+  ]
+  const stride = 11
+  const point = (r, i) => {
+    const [x, y, z, shade] = folds[r]
+    const f = i / (stride - 1) - 0.5
+    const wave = Math.sin(f * 11 + r * 0.47)
+    return [
+      x + f * (6.75 + 0.64 * Math.sin(r)),
+      y + f * (r < 5 ? 3 : 0.9),
+      z + 0.41 * wave + (r > 8 ? 2.62 : -0.7) * f,
+      shade * (0.79 + 0.28 * wave),
+    ]
+  }
+  // A pair of narrow bands woven across the end, with a turned selvage.
+  const thread = (r, i) => {
+    const [x, y, z, b] = point(r, i)
+    const outer = i === 0 || i === stride - 1
+    const shade = r === 2 ? 0xffc568 : r === 3 ? 0x811b1b : r === 4 ? 0xff9345 : outer ? 0xff7034 : 0xe93117
+    return silk.vertex(shade, x, y, z, b)
+  }
+  silk.grid(folds.length, stride, thread, false)
+  const at = silk.vertices.length / 3
+  for (let i = 0; i < stride; i++) {
+    const [x, y, z] = point(0, i)
+    silk.stroke(
+      0xb52514,
+      [
+        [x, y + 0.14, z],
+        [x - 0.26, y - 1.27 - 0.67 * Math.sin(i * 7), z - 0.13, 0.44],
+      ],
+      0.19,
+    )
+  }
+  return { count: 8, stride, at }
+}
+
+const ochre = 0xc28a4b,
+  edge = 0x72402a,
+  gold = 0xe9b967,
+  fold = 0x97603a,
+  seam = 0x613626
+
+// Cross-sections and accent strokes use the same local frame as the spine.
+export function overcoat(body) {
+  body.loft(
+    ochre,
+    [
+      [1, 11.72, 8, -0.66, 0.55],
+      [3.5, 11.33, 7.63, -0.51, 0.69],
+      [6, 10.6, 7.28, -0.42, 0.63],
+      [8, 11.61, 7.92, -0.24, 0.96],
+      [11.47, 11.24, 7.59, -0.12, 0.76],
+      [14.53, 11.96, 8.15, 0.28, 0.93],
+      [16, 11.42, 7.87, 0.22, 0.79],
+      [22, 13.65, 8.96, 0.57, 1],
+      [27, 15.18, 9.13, 0.42, 1.05],
+      [31.56, 15.91, 8.18, 0.15, 1.04],
+      [34, 13.71, 7.02, 0.22, 0.94],
+      [36.54, 7.58, 5.43, 0.65, 0.57],
+    ],
+    44,
+    (v, a, i) => {
+      const ripple = Math.sin(8 * a + 0.25 * i) + 0.32 * Math.cos(14 * a - i)
+      v[2] += Math.cos(a) * ripple * 0.36
+      v[1] += Math.sin(3 * a + i) * 0.53
+      v[3] *= (0.83 + 0.16 * ripple) * (1 - 0.54 * Math.sin(a) ** 8)
+      if (v[2] > 0) v[3] *= 0.53 + 0.47 * Math.abs(Math.sin(a))
+    },
+  )
+  // Shirt, neck and loosely tucked vermilion scarf.
+  body.loft(0x995339, [
+    [32, 4.91, 4.64, 2],
+    [39, 4.01, 4.24, 2.38],
+    [45, 4.13, 4.4, 2.6],
+  ])
+  body.panel(0x173747, [
+    [
+      [-0.6, 9, 9],
+      [0.2, 9, 9],
+      [0.78, 9, 9],
+    ],
+    [
+      [-5.8, 26, 10],
+      [0, 26, 10.4],
+      [5.8, 26, 10],
+    ],
+    [
+      [-6.6, 36, 6.3],
+      [0, 37, 8],
+      [6.6, 36, 6.3],
+    ],
+  ])
+  body.loft(
+    0xad251a,
+    [
+      [30, 4.93, 5.68, 4.9, 0.53],
+      [33, 6.45, 6.85, 4.43],
+      [36.1, 7.13, 6.81, 3.6, 0.94],
+      [38.26, 6.14, 5.79, 2.92, 0.9],
+      [39.24, 5.46, 5.22, 2.65, 0.54],
+    ],
+    32,
+    (v, a, r) => {
+      v[1] += Math.sin(a + r * 0.32) * 1.39 - 1.1 * Math.cos(a)
+      v[3] *= 1 + 0.28 * Math.cos(6 * a + r)
+    },
+  )
+  body.stroke(
+    0xf04718,
+    [
+      [-6.1, 35, 7.67, 0.26],
+      [-3.31, 32.71, 10.52],
+      [1.32, 33.32, 11.46],
+      [5.8, 36.62, 8.65, 0.2],
+    ],
+    1.44,
+    [0, 0, 1],
+    0.69,
+  )
+  body.stroke(
+    0xde3916,
+    [
+      [-5.6, 34.17, 8.47, 0.48],
+      [-1.58, 35.96, 10.87],
+      [2.93, 35.35, 10.51],
+      [5.75, 34.04, 8.06, 0.28],
+    ],
+    1.13,
+    [0, 0, 1],
+    0.71,
+  )
+  body.panel(0xdd3415, [
+    [
+      [-1.79, 14.2, 10.61, 0.48],
+      [-1, 12, 10.31],
+      [0.44, 16.5, 10.78, 0.69],
+    ],
+    [
+      [-3.5, 23, 10.74, 0.74],
+      [-1.79, 23.3, 11.21, 1.35],
+      [1.4, 23.47, 10.71, 0.69],
+    ],
+    [
+      [-2.6, 31.5, 11.45, 0.76],
+      [-0.47, 32, 12.28, 1.25],
+      [3.32, 33.1, 11.77, 0.69],
+    ],
+  ])
+  body.stroke(
+    0x7e1716,
+    [
+      [-0.62, 15.32, 10.72, 0.12],
+      [-1, 24, 11.34],
+      [1.62, 32.5, 12, 0.23],
+    ],
+    0.38,
+  )
+  // Popped collar flares away from the jaw, with a darker felt underside.
+  body.grid(
+    4,
+    38,
+    (r, i) => {
+      const a = 0.87 + ((Math.PI * 2 - 1.74) * i) / 37
+      const f = Math.cos(a)
+      // The top edge rounds down to the front corners. Left square, each
+      // corner stood up beside the neck as a thin spike seen from behind.
+      const corner = Math.max(0, 1 - Math.min(i, 37 - i) / 4) ** 2
+      const y = [30, 33.8, 39, 42.7][r] + f * [0, 0, 1.3, 0.6][r] - [0, 0, 0.3, 2.2][r] * corner
+      const radius = [8.4, 8.84, 9.47, 10.42][r]
+      return body.vertex(
+        [edge, fold, ochre, 0xe6ac61][r],
+        radius * Math.sin(a),
+        y,
+        2.61 + radius * f,
+        [0.61, 0.73, 1, 1.15][r],
+      )
+    },
+    false,
+  )
+  for (const s of [-1, 1]) {
+    const line = (c, points, width) =>
+      body.stroke(
+        c,
+        points.map(([x, ...rest]) => [s * x, ...rest]),
+        width,
+      )
+    const flap = (c, rows) =>
+      body.panel(
+        c,
+        rows.map((row) => row.map(([x, ...rest]) => [s * x, ...rest])),
+      )
+    // Notched lapels fold over the shirt and cover the coat's placket.
+    flap(0xeab367, [
+      [
+        [-0.18, 8.1, 9.22, 0.69],
+        [0.52, 8.36, 9.69],
+        [0.95, 8.71, 9.51, 0.46],
+      ],
+      [
+        [2.58, 22, 11.16, 0.89],
+        [4.78, 22.56, 11.42, 1.02],
+        [6.55, 23.37, 10.43, 0.78],
+      ],
+      [
+        [5, 30.1, 11.82, 0.93],
+        [7.94, 29.43, 10.7, 1.1],
+        [11.87, 28.26, 8.84, 0.86],
+      ],
+      [
+        [6.02, 33.07, 11.39, 0.72],
+        [7.54, 32.1, 11.01, 0.68],
+        [9.31, 31.28, 9.94, 0.52],
+      ],
+    ])
+    flap(0xd69952, [
+      [
+        [4.81, 29.63, 11.88, 0.56],
+        [7.56, 31.89, 11.22, 0.85],
+        [12.01, 32.6, 8.38, 0.71],
+      ],
+      [
+        [5.52, 35, 11.58],
+        [8.07, 35.1, 10.19, 1.12],
+        [9.6, 36.6, 8.9, 0.89],
+      ],
+      [
+        [7.75, 41.6, 9.3, 1.24],
+        [8.7, 41.9, 9.1],
+        [9.3, 38.3, 8.9, 0.69],
+      ],
+    ])
+    line(
+      0xffcb7b,
+      [
+        [0.58, 9, 9.7, 0.28],
+        [3.14, 22, 11.43],
+        [5.18, 30, 11.92],
+        [5.7, 35, 11.61],
+        [7.86, 41.55, 9.32, 0.36],
+      ],
+      0.24,
+    )
+    line(
+      edge,
+      [
+        [0.87, 8.4, 9.36],
+        [6.62, 23.57, 10.41],
+        [11.9, 28.26, 8.81, 0.53],
+      ],
+      0.31,
+    )
+    line(
+      0x77432e,
+      [
+        [5.16, 29.41, 11.88],
+        [9.27, 31.4, 10.15],
+        [11.83, 32.33, 8.38, 0.21],
+      ],
+      0.32,
+    )
+    line(
+      fold,
+      [
+        [9.83, 8.1, 3.8, 0.3],
+        [8.4, 11.26, 5.91],
+        [10.4, 13.8, 4.56, 0.1],
+      ],
+      0.37,
+    )
+    // Sloping rain shield across the back and shoulder straps.
+    flap(0xba7842, [
+      [
+        [0, 19.72, -9.44, 0.53],
+        [7.34, 21.1, -7.62, 0.81],
+        [13.41, 23, -3.21, 0.72],
+      ],
+      [
+        [0, 21.9, -9.61],
+        [7.49, 23.2, -8.03, 1.07],
+        [14.42, 24.56, -3.51, 0.78],
+      ],
+      [
+        [0, 29.4, -9.25, 1.02],
+        [8.87, 30, -7.87],
+        [14.74, 31.6, -4.09, 0.7],
+      ],
+      [
+        [0, 35, -6.07, 0.68],
+        [6.74, 35, -5.3, 0.88],
+        [13.42, 34, -3.05, 0.53],
+      ],
+    ])
+    line(
+      edge,
+      [
+        [0, 19.72, -9.54],
+        [7.34, 21.1, -7.68],
+        [13.41, 23, -3.21],
+      ],
+      0.36,
+    )
+    // A turned edge catches light above the shadow of the rain shield.
+    line(0xe4a257, [
+      [0, 20.41, -9.62, 0.45],
+      [6.95, 21.69, -8.02],
+      [12.98, 23.57, -3.72, 0.1],
+    ], 0.19)
+    line(
+      fold,
+      [
+        [0.41, 7, -8.59],
+        [0.36, 15, -8.29],
+        [0.36, 19.64, -9.03],
+      ],
+      0.23,
+    )
+    flap(0xd5934a, [
+      [
+        [8.7, 36.3, -2.6],
+        [8.7, 36.7, 2.6],
+      ],
+      [
+        [12, 35.47, -2.66],
+        [12, 35.94, 2.54],
+      ],
+      [
+        [15, 33, -2],
+        [15, 33.53, 2],
+      ],
+    ])
+    body.oval(gold, 10.57 * s, 36.17, 0.38, 0.87, 0.37, 0.87)
+    for (let j = 0; j < 3; j++) {
+      const y = 10.48 + j * 5.92,
+        z = [7.42, 8.28, 9.84][j]
+      const x = s * (4.54 + j * 1.61)
+      body.oval(0x452825, x, y, z, 1.01, 1.02, 0.57)
+      body.oval(0x96653b, x, y + 0.06, z + 0.28, 0.76, 0.77, 0.45)
+      body.oval(gold, x + 0.13, y + 0.4, z + 0.6, 0.48, 0.29, 0.19)
+    }
+  }
+  // A back tab secures the rain shield over its deep centre fold.
+  body.panel(0x854329, [
+    [
+      [-1.98, 21.34, -9.79],
+      [0, 19.06, -9.87],
+      [1.98, 21.34, -9.79],
+    ],
+    [
+      [-2.09, 25.35, -9.6],
+      [0, 25.44, -9.93],
+      [2.09, 25.35, -9.6],
+    ],
+  ])
+  body.panel(0xd9914c, [
+    [
+      [-1.56, 21.52, -9.91],
+      [0, 19.76, -10.04],
+      [1.56, 21.52, -9.91],
+    ],
+    [
+      [-1.68, 25.36, -9.72],
+      [0, 25.45, -10.11],
+      [1.68, 25.36, -9.72],
+    ],
+  ])
+  body.oval(0x452825, 0, 22.1, -10.05, 1.08, 1.06, 0.53)
+  body.oval(0x96653b, 0, 22.14, -10.49, 0.84, 0.84, 0.33)
+  body.oval(gold, -0.21, 22.58, -10.74, 0.47, 0.22, 0.13)
+  // Leather waist belt, keepers, prong and rolled brass buckle.
+  body.loft(
+    seam,
+    [
+      [2.1, 12.12, 8.79, -0.27, 0.6],
+      [2.66, 12.17, 8.95, -0.27],
+      [5.53, 11.78, 8.68, -0.22],
+      [6.02, 11.71, 8.57, -0.21, 1.52],
+    ],
+    40,
+  )
+  body.stroke(
+    gold,
+    [
+      [-2, 6, 8.82],
+      [-3, 5.76, 8.82],
+      [-3, 2.62, 8.87],
+      [-2.72, 2.32, 8.88],
+      [2.53, 2.32, 8.88],
+      [2.95, 2.74, 8.86],
+      [2.95, 5.76, 8.82],
+      [2.46, 6, 8.82],
+      [-2, 6, 8.82],
+    ],
+    0.49,
+  )
+  body.stroke(
+    0xedb86a,
+    [
+      [-3.2, 4.1, 9.22],
+      [0.75, 4.14, 9.19],
+    ],
+    0.34,
+  )
+  for (const s of [-1, 1])
+    for (const a of [0.78, 2.49]) {
+      const x = s * 8.64,
+        z = 9.18 * Math.cos(a) - 0.27
+      body.stroke(
+        fold,
+        [
+          [x, 1.6, z],
+          [x, 3.94, z],
+          [x * 0.96, 6.67, z],
+        ],
+        0.94,
+      )
+    }
+}
+
+// Each half wraps from the front opening around the hip to the back vent.
+// The weighted hem flexes outwards with the thigh instead of clipping it.
+export function coatPanel(section, s) {
+  const rows = [
+    [-30, 17.48, 12.5, -2.06, 0.43],
+    [-29.42, 17.5, 12.56, -2.06, 0.88],
+    [-28.6, 17.46, 12.54, -2.06, 1.1],
+    [-23, 16.31, 12, -1.62, 0.96],
+    [-15, 15, 11.63, -1.04, 1],
+    [-9, 13.55, 10.46, -0.8, 1],
+    [-5, 13.08, 10.09, -0.29, 0.91],
+    [-2, 12.64, 9.39, -0.41, 0.83],
+    [2.5, 11.86, 8.28, -0.27, 0.6],
+    [4, 10.72, 7.73, -0.2, 0.48],
+  ]
+  section.grid(
+    rows.length,
+    38,
+    (r, column) => {
+      // Turn the cloth back on itself at the vent. The lining is visible
+      // in profile and when a long stride draws the two panels apart.
+      const i = Math.min(35, column)
+      const lip = column - i
+      const [y, w, d, z, shade] = rows[r],
+        t = i / 35
+      const hem = Math.max(0, -y / 30)
+      const a = Math.PI * t + hem ** 2 * (0.29 - 0.30 * t)
+      const vent = Math.max(0, 1 - (35 - i) / 6)
+      const f = Math.cos(a),
+        pleat = (1 - vent) * (Math.sin(a * 9 + s * hem * 0.67) + 0.45 * Math.sin(a * 16 + hem * 1.65))
+      const overlap = (1 - 0.55 * hem) * vent
+      const x = s * ((w + pleat * hem) * Math.sin(a) - 0.5 * f - 1.24 * overlap + (lip === 2 ? 1.6 : 0))
+      const color = lip ? seam : i === 0 || i === 35 ? edge : i === 1 || i === 34 ? 0xe0a558 : ochre
+      return section.vertex(
+        color,
+        x,
+        y + hem * (0.87 * pleat + 1.52 * f + s * 0.52 * (1 - vent)),
+        z + (d + pleat * hem * 1.15) * f - s * vent * 0.44 + lip * 0.43,
+        shade * (0.79 + 0.30 * pleat) * (1 - 0.28 * Math.max(0, 1 - Math.abs(y - 2) / 6)),
+      )
+    },
+    false,
+  )
+  section.panel(0xb57740, [
+    [
+      [5.26 * s, -10.23, 9.94, 0.69],
+      [9.39 * s, -8.96, 8.43],
+      [13 * s, -6.1, 4.38, 0.65],
+    ],
+    [
+      [5.22 * s, -6.75, 10.08, 1.08],
+      [9.35 * s, -5.14, 8.43, 1.26],
+      [12.53 * s, -3.36, 4.71, 0.84],
+    ],
+  ])
+  section.stroke(
+    edge,
+    [
+      [5.3 * s, -10.42, 9.95],
+      [9.39 * s, -9.25, 8.43],
+      [13 * s, -6.21, 4.38],
+    ],
+    0.42,
+  )
+  section.oval(seam, s * 9, -7.72, 8.85, 0.74, 0.73, 0.45)
+  section.oval(gold, s * 9, -7.44, 9.1, 0.51, 0.47, 0.29)
+}
+
+export function keyring(keys, hinge) {
+  keys.stroke(
+    0x472d26,
+    [
+      [0, 1, 0],
+      [0.5, -1, 0.61],
+      [0, -3, 1.5],
+    ],
+    0.88,
+  )
+  const loop = (x, y, z, r, parent = keys) =>
+    parent.stroke(
+      gold,
+      Array.from({ length: 13 }, (_, i) => [
+        x + Math.sin((i * Math.PI) / 6) * r,
+        y + Math.cos((i * Math.PI) / 6) * r,
+        z,
+      ]),
+      0.26,
+    )
+  loop(0.14, -4.74, 1.86, 2.21)
+  for (let [x, y, z, dx] of [
+    [-1.4, -6.85, 2.29, -1],
+    [1.37, -6.9, 2.27, 1.47],
+    [0, -7.59, 2.96, 0.17],
+  ]) {
+    // The porter keeps one mesh. Signe can swing each key from its bow.
+    const blade = hinge ? hinge(x, y, z) : keys
+    if (hinge) x = y = z = 0
+    loop(x, y, z, 0.94, blade)
+    blade.stroke(
+      gold,
+      [
+        [x, y - 0.87, z],
+        [x + dx, y - 5.26, z + 0.55],
+      ],
+      0.39,
+    )
+    blade.stroke(
+      0xffcf75,
+      [
+        [x + dx, y - 4.68, z + 0.49],
+        [x + dx + 1.22, y - 4.68, z + 0.49],
+      ],
+      0.54,
+    )
+  }
+}

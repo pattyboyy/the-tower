@@ -1,0 +1,143 @@
+import test from 'node:test'
+import { Scene, Vector3 } from 'three'
+import assert from 'node:assert/strict'
+import { residentsIn } from '../src/npcs/residents.js'
+import { locations } from '../src/locations.js'
+function desk() {
+  const person = residentsIn('lobby').find((p) => p.profile === 'Marcel')
+  const scene = new Scene()
+  const previous = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  let update
+  try {
+    update = person.model(scene, person, locations.lobby.playerScale)
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+  const root = scene.getObjectByName(person.name)
+  const part = (name) => root.getObjectByName(name)
+  const wrists = root.children.filter((p) => p.name === 'Fingers')
+  const arms = root.children.filter((p) => p.name === 'Shoulder')
+  const note = part('Telephone slip')
+  const pen = part('Fountain pen')
+  const tick = (t, beat, reduced = false) => {
+    update(t, 1 / 60, { x: 505, y: 632, h: 0 }, !!beat, {}, reduced, { beat })
+    scene.updateMatrixWorld(true)
+  }
+  const at = (mesh, pt) => note.worldToLocal(mesh.localToWorld(pt))
+  const tip = (hand) => {
+    const first = hand.userData.tips[3],
+      p = hand.geometry.attributes.position
+    const sum = new Vector3()
+    for (let i = 0; i < 9; i++) sum.add(new Vector3().fromBufferAttribute(p, first + i))
+    return at(hand, sum.multiplyScalar(1 / 9))
+  }
+
+  return { part, wrists, arms, note, pen, tick, at, tip }
+}
+test('Magnus writes both lines, lifts the corner and taps the square even when interrupted', () => {
+  const { part, wrists, arms, note, pen, tick, at, tip } = desk()
+  let t = 3,
+    maxReach = 0,
+    maxStep = 0,
+    writingError = 0
+  let count = 0
+  function run(beat, frames, check = false) {
+    let drawn = 0
+    for (let i = 0; i < frames; i++) {
+      const last = wrists[0].position.clone()
+      tick(t, beat)
+      t += 1 / 60
+      const n = note.geometry.drawRange.count
+      const u = i / 60
+      if (beat === 'wait') {
+        assert.ok(n >= drawn)
+        if ((u > 0.85 && u < 2.06) || (u > 2.35 && u < 2.81) || (u > 3.25 && u < 4.57)) {
+          const p = at(pen, new Vector3(0, -5, 1))
+          const last = note.geometry.index.getX(n - 1)
+          const ink = new Vector3().fromBufferAttribute(note.geometry.attributes.position, last)
+          writingError = Math.max(writingError, p.distanceTo(ink))
+          count++
+        }
+        drawn = n
+      }
+      for (let j = 0; j < 2; j++) {
+        maxReach = Math.max(maxReach, arms[j].position.distanceTo(wrists[j].position))
+        assert.ok(wrists[j].position.toArray().every(Number.isFinite))
+      }
+      if (check) maxStep = Math.max(maxStep, last.distanceTo(wrists[0].position))
+      if (beat === 'square' && i === (frames === 159 ? 121 : 43) && check) {
+        const left = tip(wrists[1]),
+          right = tip(wrists[0])
+
+        assert.ok(left.length() < 0.9)
+        assert.ok(right.distanceTo(new Vector3(-7.47, -0.24, -4.24)) < 0.1)
+      }
+    }
+  }
+  run(null, 4)
+  run('hello', 48, true)
+  run('desk', 30, true)
+  run('wait', 320, true)
+  run('slip', 140, true)
+  run('square', 125, true)
+  run('recording', 164, true)
+  assert.ok(part('Yellow pencil').position.distanceTo(new Vector3(-7, 43.94, 24)) < 0.01)
+  run('desk', 145, true)
+  assert.ok(part('Yellow pencil').position.y > 82)
+  run(null, 80, true)
+
+  assert.ok(maxReach <= 40.5 && count >= 175 && writingError < 0.78 && maxStep < 2.7)
+  maxStep = 0
+  run('hello', 8, true)
+  run('desk', 8, true)
+  run('wait', 12, true)
+  run('slip', 10, true)
+  run('square', 159, true)
+
+  assert.ok(maxReach < 40.5 && maxStep < 3.5)
+})
+test('Magnus holds the reduced poses and puts the pencil down without moving the pen', () => {
+  const { part, wrists, note, pen, tick } = desk()
+  const t = 2
+  for (const beat of ['hello', 'wait', 'slip', 'square', 'recording', null]) {
+    tick(t, beat, true)
+    const state = () => [
+      ...note.matrixWorld.elements,
+      note.geometry.drawRange.count,
+      note.visible,
+      ...pen.matrixWorld.elements,
+      ...part('Yellow pencil').matrixWorld.elements,
+      ...wrists.flatMap((w) => w.matrixWorld.elements),
+    ]
+    const pose = state()
+    tick(t + 19, beat, true)
+    assert.deepEqual(state(), pose)
+  }
+})
+test('The square can be revisited directly and a second choice can cut a tap short', () => {
+  const { part, wrists, note, tick } = desk()
+  const phone = part('Bakelite handset')
+  const head = part('Torso').children.find((c) => c.name === 'Magnus Falk')
+  let t = 3
+  const frame = (cue) => {
+    tick(t, cue)
+    t += 1 / 60
+    const ear = head.localToWorld(new Vector3(10.28, 5, 1))
+    assert.ok(ear.distanceTo(phone.localToWorld(new Vector3(0, 9, 1.57))) < 0.002)
+  }
+  frame('desk')
+  for (let i = 0; i < 132; i++) frame('square')
+  assert.ok(note.visible && note.position.y > 60)
+  const last = wrists.map((w) => w.position.clone())
+  frame('recording')
+  wrists.forEach((w, i) => assert.ok(w.position.distanceTo(last[i]) < 0.15))
+  for (let i = 0; i < 24; i++) frame('recording')
+  for (let i = 0; i < 92; i++) frame(null)
+  assert.equal(note.visible, false)
+})

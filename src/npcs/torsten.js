@@ -1,0 +1,657 @@
+import { cleared, upstairs } from '../air.js'
+import { standing } from '../lift.js'
+import { moustache } from './rounds.js'
+import {
+  figure,
+  box,
+  cos,
+  ease,
+  fold,
+  gold,
+  grip,
+  hairline,
+  lerp,
+  PI,
+  sides,
+  sin,
+  stripe,
+  windowed,
+} from './workshop.js'
+
+// Torsten Lilja on the fourth-floor landing, once his minute on 1440 is over
+// (10.2). He lives next door to 4B, and the relief has the keys. The man who
+// had her kept out is on the wrong side of a door, and it is hers to open.
+
+// Dress shirt and braces: the jacket went to the menders after the Gala. He
+// feels for a key in a pocket he is not wearing. Once his door has been opened
+// for him he reads, and only forgets himself now and then.
+function manager(scene, person, scale, held = false) {
+  const shirt = 0xe6dfcf,
+    hair = 0xb9b4aa,
+    black = 0x1d1c24
+  const rig = figure(scene, person, scale, {
+    yaw: held ? 1.18 : -0.42,
+    hip: held ? 41 : 53,
+    skin: 0xe6ae98,
+    hair,
+    shirt,
+    pants: black,
+    trim: shirt,
+    shoe: 0x17151b,
+    build: 0.98,
+    jaw: 5.36,
+    nose: 1.52,
+    browSize: 0.92,
+    rest: 3,
+  })
+  const { body, head, limbs } = rig
+  body.loft(
+    shirt,
+    [
+      [0, 10.4, 7.2],
+      [3, 10.6, 7.5],
+      [5, 10.9, 7.95],
+      [11, 10.5, 7.8],
+      [22, 13.2, 8.3],
+      [28, 14.2, 8.1],
+      [31, 11.6, 7],
+      [34, 4.7, 5.1],
+    ],
+    24,
+    fold,
+  )
+  // Evening trousers, cut high for braces.
+  body.loft(black, [
+    [-7, 11.3, 8.3],
+    [-2, 11.7, 8.9],
+    [3.4, 11.6, 9],
+  ])
+  for (const s of sides) {
+    body.stroke(
+      0x6d2428,
+      [
+        [s * 6.1, 2.4, body.chest(s * 6.1, 2.4) + 0.5],
+        [s * 6.3, 10, body.chest(s * 6.3, 10) + 0.42],
+        [s * 6.9, 19, body.chest(s * 6.9, 19) + 0.42],
+        [s * 7.4, 26, body.chest(s * 7.4, 26) + 0.5],
+        [s * 7.3, 31, body.chest(s * 7.3, 31) + 0.9],
+        [s * 7, 33.6, 2.2],
+        [s * 6.8, 33.4, -2.6],
+        [s * 6.2, 29, -8],
+        [s * 3.4, 18, -9],
+        [s * 2.4, 3, -8.9],
+      ],
+      1.05,
+      [0, 0, 1],
+      0.42,
+      8,
+    )
+    // The bow was undone at breakfast. Both ends hang.
+    body.stroke(
+      black,
+      [
+        [s * 4.9, 34.2, 3.6, 0.7],
+        [s * 2.9, 33.2, 6.5, 0.8],
+        [s * 1.9, 31, body.chest(s * 1.9, 31) + 0.9],
+        [s * 2.2, 27, body.chest(s * 2.2, 27) + 0.6],
+        [s * 2.5, 23.4 + s, body.chest(s * 2.5, 23.4) + 0.62, 1.2],
+      ],
+      0.92,
+      [0, 0, 1],
+      0.44,
+      8,
+    )
+    // A stiff collar, open since the stud went missing.
+    body.panel(
+      0xf4eee0,
+      [
+        [35.9, 5.5, 1.1, 1],
+        [34.4, 5.7, 1.35, 1],
+        [32.6, 5.9, 1.7, 0.94],
+      ].map(([y, r, open, tone]) =>
+        Array.from({ length: 9 }, (_, i) => {
+          const a = lerp(open / 5.6, PI, i / 8)
+          return [s * r * sin(a), y - 0.5 * (1 - i / 8), r * 1.04 * cos(a) + 0.7, tone]
+        }),
+      ),
+    )
+  }
+  for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.2, 0.5, 0.5, 0.3)
+  const crown = head.vertices.length
+  hairline(head, hair, 0.72, -1)
+  if (held) {
+    // Lift the fringe off his high temples. Keep the root at the crown.
+    for (let i = crown; i < head.vertices.length; i += 3) {
+      const x = head.vertices[i],
+        y = head.vertices[i + 1],
+        z = head.vertices[i + 2]
+      const front = Math.max(0, Math.min(1, (z + 1) / 6))
+      const fringe = front * Math.max(0, Math.min(1, (14.8 - y) / 5))
+      const temple = Math.min(1, Math.abs(x) / 5)
+      head.vertices[i + 1] += fringe * (0.45 + 1.83 * temple + 0.21 * sin(x * 1.4))
+      head.vertices[i + 2] -= fringe * (0.59 + 0.29 * temple)
+      head.vertices[i] -= fringe * 0.82
+    }
+  }
+  moustache(head, 0x9c958b)
+  // Gold armbands, to keep his cuffs out of the ink.
+  for (const { upper } of limbs) stripe(upper, gold, -10.6, 4.82, 4.9, 0.9)
+  return rig
+}
+
+export function torsten(scene, person, scale) {
+  const { root, body, head, part, pose, finish } = manager(scene, person, scale)
+  // The morning after the Gala, folded in four and gone the colour of tea.
+  const paper = part(root, 'The oldest newspaper', -5, 68, 21)
+  box(paper, 0xd3bd8d, 0, 0, 0, 13.4, 17, 0.9)
+  box(paper, 0xbfa677, 0.2, -0.2, 0.62, 13, 16.6, 0.3)
+  for (const side of [-1, 1]) {
+    const z = side > 0 ? 0.86 : -0.52
+    box(paper, 0x4a4037, 0, 5.9, z, 11, 1.7, 0.1)
+    for (let i = 0; i < 7; i++) for (const x of [-3, 3]) box(paper, 0x8c7a5c, x, 3.4 - 1.5 * i, z, 4.7, 0.42, 0.1)
+  }
+  let home = false
+  const update = finish((t, g, r) => {
+    const u = t % 13.6
+    const pat = windowed(u, 7.4, 8.3, 10.2, 11.1)
+    const search = pat * sin(6.2 * u)
+    const read = home ? 1 - pat : 0
+    paper.visible = home
+    const line = sin(0.9 * t)
+    r.focus = 1 - 0.5 * read
+    body.rotation.set(0.05 + 0.02 * read, 0.03 * line, 0)
+    head.rotation.set(0.24 * read + 0.1 * pat, -0.1 * read + (home ? 0.05 : 0.16) * line + 0.12 * pat, 0.03 * pat)
+    paper.position.set(-5, 68 - 5 * pat, 21 - 1.5 * pat)
+    paper.rotation.set(-0.34 - 0.3 * pat, 0.1, 0.03 * line)
+    // With nothing to hold, a thumb goes behind his braces.
+    pose(-1, [-7.6, 5.6, 1], home ? grip(paper, -5.6, -5.2, -0.2) : [-7.9, 58 + 0.4 * line, 11.6], [-0.8, -1, -0.4])
+    // His hand goes to the inside pocket, and finds shirt.
+    pose(1, [8, 5.6, 4], [13.5 - 11 * pat, 47 + 25 * pat + 0.9 * search, 6 + 8.4 * pat], [0.9, -1, -0.5])
+    r.face = { effort: 0.24 * pat, brow: 0.5 * pat, y: -0.5 * read, x: 0.2 * line * read }
+    r.hands = [
+      { curl: 0.6, pinch: 0.35, spread: 0.2 },
+      { curl: 0.28 + 0.14 * pat, spread: 0.24 + 0.1 * search },
+    ]
+  })
+  return visible(root, person, (time, dt, player, active, facts, ...rest) => {
+    home = facts?.collector === 'home'
+    return update(time, dt, player, active, facts, ...rest)
+  })
+}
+
+// He is only on the landing when his minute is over and she has the keys.
+const visible = (root, person, update) => (time, dt, player, active, facts, ...rest) => {
+  root.visible = !person.away?.(facts)
+  const hail = update(time, dt, player, active, facts, ...rest)
+  return root.visible ? hail : undefined
+}
+
+const say = (text, to, when) => ({ text, to, when })
+const back = say('“One more thing.”', 'hub')
+// She stands there with him until he has a key, and comes back to look at him.
+const relief = (s) => standing(s.facts, 'hall', 'hall')
+const outside = (s) => !!s.facts.signeOutside
+const home = (s) => s.facts.collector === 'home'
+const signe = (text) => [['Signe Lindholm', text]]
+// It was behind his post in the lobby the whole time (the pigeonholes, G).
+const point = say('“I found it tonight.” Hold it out to her.', 'door', (s) => relief(s) && s.has('collector-key'))
+const search = { text: '“I’ll look now.”', leave: true, when: (s) => !s.has('collector-key') }
+const sign = {
+  id: 'sign',
+  stat: 'morale',
+  difficulty: 13,
+  miss: 'unsigned',
+  voice: 'Arithmetic',
+  white: true,
+  mods: [
+    [+2, 'His sum no longer comes out', (s) => s.knows.liljaSum],
+    [+1, 'You caught his cup', (s) => s.facts.minute === 'caught'],
+    [+2, 'You have his book by heart', (s) => s.worn('all-correct')],
+    [+1, 'He has read what the paper made of it', (s) => s.visited('reads')],
+    [-1, 'You handed him the Night Book', (s) => s.visited('lend')],
+  ],
+}
+export const landing = {
+  id: 'torsten',
+  name: 'Torsten Lilja',
+  role: 'Fourth floor',
+  title: 'Name, post and business',
+  profile: 'Torsten',
+  seed: 318,
+  model: torsten,
+  // He is not left on the landing while she is up on ten.
+  away: (facts) => !facts.minute || facts.nightKeys !== 'signe' || upstairs(facts),
+  start: 'hello',
+  nodes: {
+    hello: {
+      after: 'hub',
+      minutes: 1,
+      entry: 'The Collector is on the fourth-floor landing in his shirtsleeves, outside his own front door. He has no key to it.',
+      direction: 'A man in shirtsleeves and braces, outside the flat next to yours. He is standing very straight, and it is costing him.',
+      line: (s) =>
+        outside(s)
+          ? '“Vale. There was a woman here with the keys. She has put them down and gone to stand in an alley.”'
+          : !relief(s)
+          ? '“Vale. There was a woman here with the keys. The lift came, and she has gone to hold the door of it.”'
+          : s.met('lilja', 'sent')
+            ? '“Vale. You told me to ask for Miss Lindholm, and I have asked for her. She has asked for my name, my post and my business on this landing.”'
+            : '“Vale. Kindly tell this person who I am. She wants my name, my post and my business on this landing.”',
+      others: (s) => (relief(s) ? signe('“I’ve had the name. It’s not on my sheet.”') : undefined),
+      thought: ['Memory', 'Somebody outside a door, giving a name to whoever has the keys. You have stood in this before. You were on the other side of it.'],
+      choices: [
+        say('“This is Torsten Lilja. He was the Night Manager.”', 'was', relief),
+        say('“Mr Lilja, this is the relief.”', 'late', relief),
+        say('“She went round to the side door.”', 'alone', outside),
+        { text: 'Leave them to it', leave: true, when: relief },
+        { text: 'Leave him there', leave: true, when: (s) => !relief(s) },
+      ],
+    },
+    was: {
+      after: 'hub',
+      line: '“Was,” says Mr Lilja. He tries it for size.',
+      others: signe('“That’s the post, then. What’s the business?”'),
+      choices: [say('“Go on. Tell her.”', 'hub')],
+    },
+    late: {
+      after: 'hub',
+      line: '“The relief.” He looks at the ferry cap, and then at the card in her breast pocket. “You were expected at twenty to midnight, Miss Lindholm.”',
+      others: signe('“I was here at twenty to midnight, Mr Lilja. Ask him. He had my card in his hand.”'),
+      thought: ['Composure', 'They are both looking at you. Stand as if you had expected it.'],
+      choices: [say('“She was here.”', 'hub')],
+    },
+    alone: {
+      after: 'hub',
+      line: '“She says that somebody will open it.” He considers this as he would a forecast. “Is that likely?”',
+      choices: [say('“Yes.”', 'likely'), say('“I don’t know.”', 'likely')],
+    },
+    likely: {
+      after: 'hub',
+      line: '“One used to be able to arrange these things.”',
+      thought: ['Instinct', 'He did arrange it. Two short, one long, and nobody at the door.'],
+      choices: [back],
+    },
+    hub: {
+      line: (s) =>
+        home(s)
+          ? '“Page two,” says Mr Lilja, without looking up. “Do carry on, Vale.”'
+          : relief(s)
+            ? '“I want three things. My door, my papers and my post. I should have thought that was clear.”'
+            : '“I can wait,” says Mr Lilja. “I find I am rather good at it.”',
+      choices: [
+        say('“Where is your key?”', 'key', (s) => relief(s) && !home(s) && !s.visited('key')),
+        { ...point, when: (s) => point.when(s) && !home(s) && s.visited('key') },
+        say('“What does it say?”', 'reads', (s) => home(s) && !s.visited('reads')),
+        say('“He wrote the report, Signe. I only had to copy it.”', 'wrote', (s) => relief(s) && s.knows.lilja && !s.visited('wrote')),
+        say('“You want your post back.”', 'post', (s) => !s.visited('post')),
+        say('“Your jacket is at the Moth, Mr Lilja. Somebody began mending it, and stopped.”', 'jacket', (s) => s.knows.cupSlip && !s.visited('jacket')),
+        say('“Forty-one flats are let, Mr Lilja. Your buyer went under in two years.”', 'sum', (s) => s.knows.carbon && !s.knows.liljaSum),
+        {
+          text: '“There is a correction. It wants your name under it.”',
+          to: 'signed',
+          check: sign,
+          when: (s) => relief(s) && s.visited('wrote') && !s.visited('signed'),
+        },
+        say('“She went round to the side door.”', 'alone', (s) => outside(s) && !s.visited('alone')),
+        { text: 'Leave the landing', leave: true },
+      ],
+    },
+    key: {
+      after: 'hub',
+      line: '“In the lobby, behind my post. I left it where a porter would find it.”',
+      others: [...signe('“Did you tell the porter?”'), ['Torsten Lilja', '“One assumed that he would look.”']],
+      thought: (s) =>
+        s.has('collector-key')
+          ? ['Instinct', 'It is in your pocket. It took you eleven years, and you were only tidying.']
+          : ['Memory', 'Every envelope in that pigeonhole went into it out of your hand. You never once looked to see what was behind them.'],
+      choices: [point, say('“Let him wait.”', 'waits'), search, back],
+    },
+    waits: {
+      after: 'hub',
+      speaker: 'Signe Lindholm',
+      line: (s) =>
+        '“No.” She does not raise her voice. “I don’t leave people on the wrong side of a door. Not even this one. ' +
+        (s.has('collector-key') ? 'You’ve got it on you, haven’t you.”' : 'Go and get it.”'),
+      thought: ['Instinct', 'Eleven years on the other side of yours, and that is what she did with them.'],
+      choices: [point, search, back],
+    },
+    door: {
+      after: 'hub',
+      facts: { collector: 'home' },
+      take: 'collector-key',
+      morale: 1,
+      minutes: 2,
+      entry: 'I gave Signe the Collector’s key, and she opened his door for him. She did not have to think about it.',
+      direction: 'She reads the paper tag, and turns it in the lock. The door goes back on a wall of newspaper, with a path through it the width of one man.',
+      line: (s) =>
+        s.facts.deliveries === 'read-first'
+          ? 'The oldest is face up on its stack, where you left it. He stands and looks at it. “I see. I am to start at the bottom.”'
+          : s.facts.deliveries === 'struck'
+            ? '“Four thousand and seventeen,” says Mr Lilja. He has not counted. “And tomorrow’s?” You tell him there is no tomorrow’s.'
+            : '“Somebody has been taking them in,” says Mr Lilja. He says it quite gently. “I ought to have cancelled.”',
+      others: signe('“You’ll not so much as light a pipe in there. I’ll be round to look.”'),
+      thought: ['Observation', 'He does not go in. He puts one arm round the door frame and draws out the oldest paper there is.'],
+      choices: [say('“Read it out.”', 'reads'), { text: 'Leave him to it', leave: true }],
+    },
+    reads: {
+      after: 'hub',
+      learns: { headline: true },
+      entry: 'The Collector read me the morning after the Gala, aloud, on the landing. He thinks it will want a correction.',
+      line: (s) =>
+        '“‘<i>Relief no-show ends tower strike.</i> The night porter’s report, seen by this newspaper, records that the relief failed to appear.’” He lowers the paper. ' +
+        (relief(s)
+          ? 'The relief is standing four feet away with his key in her hand. '
+          : 'He looks along the landing to where she was standing. ') +
+        '“That will want a correction,” says Mr Lilja.',
+      others: (s) =>
+        relief(s)
+          ? signe(cleared(s) ? '“It’s got one. It could do with another name on it.”' : '“It’s waiting for one that’ll stand up.”')
+          : undefined,
+      choices: [back],
+    },
+    wrote: {
+      after: 'hub',
+      minutes: 1,
+      entry: 'I told Signe who wrote the report, with him standing there.',
+      line: '“That is so.” He does not lower his voice for it. “‘Relief failed to appear.’ I had it ready before dinner. One does not leave a thing like that to the night.”',
+      others: signe('“Before dinner.” She thinks about it. “I was pressing my collar before dinner.”'),
+      choices: [say('“And I copied it out, and signed it. That part is mine.”', 'mine'), say('“His words. I was following an order.”', 'order')],
+    },
+    mine: {
+      after: 'hub',
+      trust: 1,
+      entry: 'The wording was his and the signature was mine. I said so to Signe, in front of him.',
+      speaker: 'Signe Lindholm',
+      line: '“Yes. It is.” She puts the cap straight. “I wanted to see if you’d say it with him in the room.”',
+      choices: [back],
+    },
+    order: {
+      after: 'hub',
+      trust: -1,
+      lean: 'blotter',
+      speaker: 'Signe Lindholm',
+      line: '“So he only wrote it, and you only signed it.” She looks from one of you to the other. “It’s a wonder it got done.”',
+      thought: ['Composure', 'You have just stood next to him. She moved you there with one sentence.'],
+      choices: [back],
+    },
+    post: {
+      after: 'hub',
+      line: (s) =>
+        s.knows.post
+          ? '“I understand that the duties passed to you. One cannot very well have two.” He holds out his hand for the Night Book.'
+          : '“I shall take the round myself tonight.” He holds out his hand for the Night Book.',
+      thought: (s) =>
+        s.worn('return-by-hand') ? ['Duty', 'It is not his. Do not make a scene.'] : ['Duty', 'Give it to him. Go on. You would sleep.'],
+      choices: [say('Give him the book.', 'lend'), say('“No. It stays with the round.”', 'no')],
+    },
+    lend: {
+      after: 'no',
+      direction: 'He opens it at G without having to look for the page, and catches the pencil as it swings on its string.',
+      line: '“‘Side door to remain shut,’” he reads. “Quite right.” He begins to initial it.',
+      others: (s) => (relief(s) ? signe('“Mr Vale,” says Signe.') : undefined),
+      thought: ['Instinct', 'Take it back. Take it back now.'],
+      choices: [say('Take it out of his hands.', 'no')],
+    },
+    no: {
+      after: 'hub',
+      lean: 'key',
+      entry: 'The Collector asked for the Night Book, and did not get it. He is a tenant now, on four.',
+      direction: 'You close it, and keep your hand flat on the cover.',
+      line: '“I see. Then I am a tenant.” He looks along the landing, at the lamps, the wallpaper, the shoes put out. “Who does one complain to?”',
+      thought: ['Duty', 'You, sir.'],
+      choices: [back],
+    },
+    jacket: {
+      after: 'hub',
+      direction: 'His hand is on its way to the inside pocket again. This time he watches it go.',
+      line: '“I sent it down that night. I said there was no hurry.”',
+      thought: ['Observation', 'He has been in his shirtsleeves for eleven years, in a kitchen with no fire in it. He is only now cold.'],
+      choices: [back],
+    },
+    sum: {
+      after: 'hub',
+      learns: { liljaSum: true },
+      direction: 'He does it on his fingers, against his braces.',
+      line: '“Forty-one, from six hundred.” It takes him no time at all. “Then it does not come out. It never came out.” He looks more offended than sorry. “I was quoted something quite different.”',
+      thought: ['Arithmetic', 'You checked his sum most nights for eleven years. You never once checked the figures.'],
+      choices: [back],
+    },
+    signed: {
+      after: 'hub',
+      result: 'sign',
+      learns: { corroborated: true },
+      trust: 1,
+      minutes: 2,
+      entry: 'Torsten Lilja signed the correction. The man who wrote “Relief failed to appear” has put his name to the opposite.',
+      direction: 'He reads it twice, the way he would read an invoice, and holds out his hand for her brass pen.',
+      line: '“‘Relief appeared at 23:40.’” <i>T. Lilja</i>, small and upright. After it, from habit, he begins a title, and stops. “I can only sign as a tenant.”',
+      others: signe('“A tenant’s a witness.” She blows on the ink. “That’s the man who wrote the first one. Let them say it isn’t corroborated.”'),
+      choices: [back],
+    },
+    unsigned: {
+      after: 'hub',
+      result: 'sign',
+      direction: 'He gets as far as taking the pen.',
+      line: '“I do not put my name to a figure I have not checked, Vale. You might have picked that up.”',
+      thought: (s) =>
+        s.knows.liljaSum
+          ? ['Arithmetic', 'He has the sum. He is a tidy man, and it takes them longer.']
+          : ['Arithmetic', 'He is still setting thirty-four wages against six hundred leases. Somebody will have to show him how it came out.'],
+      choices: [back],
+    },
+  },
+}
+
+// The kitchen is a held instant. Its existing observation still owns the
+// conversation, walking destination and outcome. This is only the tableau.
+export function spareMinute(scene, scale) {
+  const person = {
+    name: 'Torsten Lilja',
+    seed: 318,
+    room: 'minute',
+    profile: 'Torsten',
+    look: { x: 258, y: 324, h: 0 },
+  }
+  const { root, body, head, part, pose, fixture, finish } = manager(scene, person, scale, true)
+  const cream = 0xfffcdf,
+    bottle = 0x266364,
+    gilt = 0xda9e4c
+  function china(parent, x, y, z) {
+    const mug = part(parent, 'Stoneware', x, y, z)
+    mug.loft(
+      cream,
+      [
+        [0, 2.78, 2.78],
+        [0.45, 2.84, 2.84],
+        [0.78, 2.7, 2.7],
+        [1.2, 3.4, 3.4],
+        [3.9, 4.61, 4.61],
+        [6.1, 4.92, 4.92],
+        [6.54, 4.95, 4.95],
+      ],
+      32,
+    )
+    stripe(mug, bottle, 4.8, 4.95, 4.95, 0.7)
+    stripe(mug, gilt, 6.43, 5.02, 5.02, 0.22)
+    stripe(mug, bottle, 0.1, 2.87, 2.87, 0.22)
+    const loop = Array.from({ length: 19 }, (_, i) => {
+      const theta = (i / 18) * 3.7 - 0.3
+      return [0, 3.85 + 1.86 * cos(theta), 4.58 + 2.7 * sin(theta)]
+    })
+    mug.stroke(cream, loop, 0.52, [1, 0, 0], 1, 10)
+    return mug
+  }
+  const cup = china(root, 3.7, 60, 35.7)
+  cup.rotation.set(0.39, 0.42, -0.38)
+  const tea = part(root, 'Tea caught in the light', 3.7, 60, 35.7)
+  tea.rotation.copy(cup.rotation)
+  tea.oval(0x622b0b, 0, 6.62, 0, 4.49, 0.21, 4.49)
+  tea.oval(0xfadd8a, 0, 6.79, -2.1, 2.5, 0.074, 0.54)
+  const drops = part(root, 'Loose drops', 3.7, 60, 35.7)
+  drops.rotation.copy(tea.rotation)
+  for (const [x, y, z, r] of [
+    [0, 5.4, 5.33, 0.68],
+    [-0.25, 3.6, 6, 0.44],
+    [0.5, -1.2, 7.8, 0.94],
+    [0.1, -2.75, 8.5, 0.39],
+  ])
+    drops.oval(0xa94d11, x, y, z, r, 0.94 * r, r)
+  const table = fixture([328, 221, 1.7], 'An empty saucer')
+  const plate = part(table, 'Saucer', 0, 0, 0)
+  plate.loft(cream, [
+    [0, 3.5, 3.5],
+    [0.37, 6, 6],
+    [0.96, 7.21, 7.21],
+    [1.21, 7.35, 7.35],
+  ])
+  stripe(plate, bottle, 1.2, 7.3, 7.3, 0.21)
+  const clean = china(table, 0, 7.94, 0)
+  clean.rotation.x = PI
+  const floor = fixture([547, 368, -0.7], 'Four pieces and a handle')
+  const pieces = part(floor, 'Broken stoneware', 0, 0, 0)
+  for (let i = 0; i < 4; i++) {
+    const shard = part(floor, 'Piece ' + i, (i % 2) * 6 - 3, 0.5, Math.floor(i / 2) * 6 - 3)
+    shard.rotation.y = 1.7 * i
+    shard.rotation.z = (i % 2 ? 1 : -1) * 0.24
+    shard.panel(cream, [
+      [
+        [-2.65, 0.72, -1],
+        [1.4, 0.42, -1.92],
+        [2.73, 0.5, -0.71],
+      ],
+      [
+        [-2.71, 1.54, 1.8],
+        [0.4, 0.77, 2.03],
+        [1.9, 0.38, 1.31],
+      ],
+    ])
+    shard.stroke(
+      bottle,
+      [
+        [-2.65, 1.31, 0.91],
+        [0.49, 0.71, 1.07],
+        [2.15, 0.54, 0.83],
+      ],
+      0.17,
+      [0, 1, 0],
+    )
+  }
+  pieces.stroke(
+    cream,
+    Array.from({ length: 19 }, (_, i) => [7 + 2.2 * sin(i * 0.19), 0.61, 1 + 2.3 * cos(i * 0.19)]),
+    0.58,
+    [0, 1, 0],
+    1,
+    9,
+  )
+  let stand = 0,
+    withdraw = 0
+  const hold = finish((t, g, r) => {
+    r.focus = 0
+    body.position.set(0, 41 + 9.8 * stand, 8 * stand)
+    body.rotation.set(0.43 - 0.296 * stand, -0.11, -0.08 + 0.08 * stand)
+    head.rotation.set(-0.23 + 0.48 * stand, -0.39 + 0.06 * stand, 0.026)
+    pose(-1, [-9, 5.6, 16], [-16, 35.7 + 9.3 * stand, 1.7 + 12 * stand], [-1, -0.72, -0.45], -0.29)
+    pose(
+      1,
+      [9, 5.6, 4],
+      [5.1 + 10.1 * withdraw, 47.9 - 5.4 * withdraw + 4 * stand, 33.1 - 15 * withdraw],
+      [1, -0.74, -0.17],
+      1.29 - 0.96 * withdraw,
+    )
+    r.hands = [
+      { curl: 0.29, spread: 0.24 },
+      { curl: 0.26, spread: 0.69 },
+    ]
+    r.face = { brow: 0.57, effort: 0.19 }
+  })
+  hold(0, 0, { x: 340, y: 320, h: 0 }, false, {}, true)
+  const gaze = head.getObjectByName('Eyelids').userData.gaze
+  let held = false,
+    elapsed = 0,
+    line,
+    attention = 0
+  const fragments = floor.children.map((piece) => ({
+    piece,
+    origin: piece.position.clone(),
+    angle: piece.rotation.y,
+  }))
+  const contact = root.position.clone()
+  const swept = floor.position.clone()
+  const impact = root.localToWorld(cup.position.clone().set(4, 0, 39))
+  return (dt, p, speaking, facts, reduced, porter, beat) => {
+    const end = facts?.minute
+    if (!end) held = true
+    if (end && !speaking) held = false
+    const caught = end === 'caught'
+    root.visible = held
+    table.visible = !held && caught
+    floor.visible = !held && (end === 'broken' || end === 'let')
+    if (!held) {
+      floor.position.copy(swept)
+      for (const { piece, origin, angle } of fragments) {
+        piece.position.copy(origin)
+        piece.rotation.y = angle
+      }
+      return
+    }
+    if (end) {
+      elapsed = reduced ? 3 : Math.min(3, elapsed + dt)
+      const u = elapsed
+      const drop = Math.max(0, u - 0.16)
+      const take = ease(drop, 0, 0.28)
+      const release = ease(u, 0, 0.39)
+      withdraw = release
+      stand = ease(u, 0.38, 1.46)
+      if (u < 1.6 || body.position.y < 50) hold(0, 0, { x: 340, y: 320, h: 0 }, false, {}, true)
+      const hit = 0.16 + Math.sqrt(60 / 420)
+      if (caught) {
+        porter.receiveCup(ease(u, 0, 0.32), contact)
+        root.worldToLocal(contact)
+        cup.position.set(3.7, 60, 35.7).lerp(contact, take)
+        cup.position.y -= 1.4 * sin(PI * take)
+        cup.rotation.set(0.39 * (1 - take), 0.42, -0.38 * (1 - take))
+      } else {
+        // Elias reaches too late on the failed check. He stays still on a deliberate release.
+        if (end === 'broken' && !reduced && u < 0.95)
+          porter.receiveCup(0.87 * ease(u, 0.07, 0.38) * (1 - ease(u, 0.51, 0.95)), contact)
+        cup.position.set(3.7, 60 - 420 * drop * drop, 35.7 + 8 * drop)
+        cup.rotation.x = 0.39 + drop * 3.5
+        cup.rotation.z = -0.38 - drop * 1.6
+      }
+      drops.position.y = 60 - 420 * drop * drop
+      drops.visible = drop < 0.35
+      tea.position.copy(cup.position)
+      tea.rotation.copy(cup.rotation)
+      cup.visible = tea.visible = caught || u < hit
+      if (!caught && u >= hit) {
+        floor.visible = true
+        floor.position.copy(impact)
+        const scatter = ease(u, hit, hit + 0.39)
+        for (const [i, { piece, origin, angle }] of fragments.entries()) {
+          const arc = Math.min(1, (u - hit) / (0.21 + 0.034 * i))
+          const rebound = Math.max(0, Math.min(1, (u - hit - 0.21 - 0.034 * i) / 0.134))
+          const bounce = (3 + i * 0.62) * 4 * arc * (1 - arc) + 2.44 * rebound * (1 - rebound)
+          piece.position.set(origin.x * (1 + 1.23 * scatter), origin.y + bounce, origin.z * (1 + 1.5 * scatter))
+          piece.rotation.y = angle + (i - 2) * scatter
+        }
+      }
+    }
+    // The rest of the figure is still. Let his eyes alone answer the visitor.
+    if (beat !== line) {
+      line = beat
+      attention = 0
+    }
+    attention += dt
+    const phone = beat === 'owners' && !reduced ? windowed(attention, 0.09, 0.31, 1.16, 1.44) : 0
+    const badge =
+      beat === 'hello' || beat === 'time' || beat === 'again' || beat === 'slides' || beat === 'yessir' || !beat
+    const lift = beat === 'long' && !reduced ? windowed(attention, 0, 0.4, 0.94, 1.42) : 0
+    const dx = speaking
+      ? -0.07 + 0.47 * phone
+      : Math.max(-0.44, Math.min(0.44, (p.x - 330) * 0.005 - (p.y - 320) * 0.005))
+    const dy = end ? -0.23 * stand : !speaking ? -0.19 : badge ? -0.12 : 0.18 + 0.16 * lift
+    const rate = reduced ? 1 : 1 - Math.exp(-dt * (beat === 'look' ? 2.6 : 13))
+    gaze.x += (dx - gaze.x) * rate
+    gaze.y += (dy - gaze.y) * rate
+  }
+}

@@ -1,0 +1,813 @@
+import { mailTubes } from './cues.js'
+import { pearGallery } from './pear-gallery.js'
+import { ciderPress } from './cider-press.js'
+import { inside } from './navigation.js'
+import { beacon, leader } from './cinema.js'
+
+// Use one shoreline for refraction, wet footsteps and wakes.
+const floods = {
+  horizon: [
+    [588, 365, 604, 343, 628, 320, 669, 306, 670, 332, 648, 342, 621, 352, 596, 369],
+    [55, 240, 75, 222, 103, 231, 114, 251, 146, 264, 113, 260],
+    [181, 279, 214, 277, 254, 295, 245, 301],
+  ],
+  linen: [[228, 396, 266, 381, 294, 387, 284, 413, 304, 417, 267, 436, 240, 437, 228, 425, 243, 412]],
+  platform: [[539, 341, 589, 324, 626, 328, 665, 318, 696, 332, 659, 349, 603, 356]],
+  bathhouse: [
+    [108, 160, 144, 171, 144, 205, 109, 193, 94, 178],
+    [
+      187, 181, 259, 195, 298, 214, 326, 222, 360, 238, 339, 255, 309, 245, 291, 227, 245, 220, 222, 214, 191,
+      217, 176, 208,
+    ],
+    [
+      354, 244, 386, 243, 442, 257, 483, 243, 530, 266, 554, 266, 583, 280, 595, 279, 595, 309, 571, 316, 535,
+      328, 499, 314, 447, 297, 423, 301, 376, 277, 350, 278,
+    ],
+  ],
+  junction: [
+    [302, 307, 365, 269, 386, 283, 400, 277, 400, 303, 322, 354, 304, 361],
+    [
+      403, 265, 461, 227, 467, 313, 533, 360, 574, 378, 565, 431, 509, 399, 508, 355, 480, 339, 460, 349, 409,
+      322,
+    ],
+  ],
+  storage: [
+    [
+      274, 622, 392, 546, 444, 540, 451, 454, 500, 471, 515, 488, 527, 556, 523, 611, 558, 616, 591, 588, 605,
+      607, 505, 680, 432, 658, 422, 593, 395, 604, 386, 672, 343, 667, 286, 643,
+    ],
+  ],
+}
+export const hasWetFloor = (name) => !!floods[name]
+export function wetFloor(name, p) {
+  return p.h === 0 && !!floods[name]?.some((poly) => inside(poly, p.x, p.y))
+}
+
+// All positions measured on the same prints as the walking surfaces.
+// Quadrilaterals run clockwise, starting at the upper-left of each pane.
+const gold = 0xffc572,
+  sun = 0xffe8b0,
+  blue = 0x99dfff,
+  ice = 0xc9f7ff,
+  red = 0xff4429,
+  rose = 0xff4980
+export const environments = {
+  harvest({ lamp, glint, shaft }) {
+    lamp(148, 311, 42, gold, 0.36)
+    shaft(430, 163, 413, 228, 12, 78, sun, 0.19)
+    shaft(571, 108, 553, 177, 12, 74, sun, 0.19)
+    glint(323, 310, 118, 40, gold, 0.21, 0.44, -19)
+  },
+  pears: pearGallery,
+  beekeeper({ scatter, lamp, shaft, plume }) {
+    shaft(186, 246, 288, 386, 33, 113, sun, 0.19)
+    scatter(216, 302, 88, 60, 7, gold, 'moth')
+    scatter(605, 171, 55, 31, 5, gold, 'moth')
+    lamp(668, 254, 83, gold, 0.33, 'fire')
+    plume(418, 210, 16, 39, sun, 0.23, 0.86, 0.1)
+  },
+  cider: ciderPress,
+  barrels({ fire, lamp, glint }) {
+    for (const x of [244, 248, 252]) fire(x, 249, 3, 7)
+    lamp(250, 252, 83, gold, 0.27, 'fire')
+    glint(326, 324, 179, 39, sun, 0.28, 0.39, -45)
+    lamp(692, 85, 115, ice, 0.18, 'tube')
+  },
+  skates({ strip, lamp, glint }) {
+    strip(271, 183, 422, 245, 11, rose, 0.46)
+    lamp(466, 181, 70, sun, 0.27)
+    lamp(540, 210, 70, sun, 0.27)
+    glint(710, 171, 92, 94, rose, 0.26, 0.45, 18)
+    glint(94, 257, 85, 34, ice, 0.31, 0.4, -19)
+  },
+  blade({ lamp, glint, shaft }) {
+    shaft(673, 168, 501, 415, 12, 132, blue, 0.16)
+    lamp(457, 193, 76, sun, 0.28)
+    glint(275, 194, 111, 56, ice, 0.54, 0.82, -30)
+    glint(458, 201, 44, 10, ice, 0.55, 1.13, 3)
+  },
+  rink({ patch, lamp, glint }) {
+    patch(
+      'skateLight',
+      [
+        169, 308, 192, 281, 435, 204, 486, 202, 563, 216, 613, 244, 615, 263, 582, 287, 403, 338, 310, 365,
+        234, 354, 192, 342,
+      ],
+      ice,
+      0.51,
+      1,
+      0,
+      0,
+    )
+    lamp(260, 204, 143, rose, 0.24, 'neon')
+    glint(288, 290, 154, 52, rose, 0.34, 0.56, -26)
+    glint(494, 261, 166, 54, ice, 0.27, 0.54, -24)
+  },
+  organ({ glint, shaft }) {
+    glint(291, 201, 232, 174, gold, 0.24, 0.29, -56)
+    shaft(521, 288, 353, 465, 48, 134, ice, 0.15, 0.42)
+    glint(355, 391, 138, 21, sun, 0.35, 0.5, -31)
+  },
+  cocoa({ plume, glint, lamp }) {
+    for (const [x, y] of [
+      [337, 241],
+      [378, 262],
+      [389, 265],
+      [398, 271],
+    ])
+      plume(x, y, 24, 49, sun, 0.42, 0.8, 0.21)
+    lamp(213, 65, 63, sun, 0.24)
+    glint(450, 474, 220, 60, ice, 0.23, 0.37, 20)
+  },
+  claims({ glint, patch, rect, plume, shaft }) {
+    shaft(426, 112, 374, 302, 16, 89, sun, 0.15)
+    plume(413, 197, 16, 42, sun, 0.36, 0.77, -0.21)
+    glint(662, 331, 117, 14, gold, 0.44, 0.48, -34)
+    glint(439, 316, 175, 54, ice, 0.22, 0.39, 24)
+    patch('clock', rect(364, 182, 6, 7, 1), 0x39201b, 0.9, 1, 0, 0)
+  },
+  watch({ patch, rect, glint, shaft }) {
+    shaft(400, 49, 514, 348, 31, 165, ice, 0.17, 0.37)
+    glint(396, 171, 57, 37, sun, 0.42, 0.43)
+    for (const [i, x] of [492, 507, 527, 544, 555].entries())
+      patch('clock', rect(x, 185 + i * 8.5, 9, 5, 1), 0x2b1811, 0.95, 1 + i * 0.31, 0, i)
+  },
+  pendulum({ shaft, lamp, glint }) {
+    shaft(471, 75, 382, 369, 22, 107, ice, 0.17, 0.31)
+    lamp(447, 346, 125, gold, 0.4, (t) => 0.62 + 0.38 * Math.cos(Math.PI * t))
+    glint(452, 302, 52, 67, gold, 0.33, Math.PI)
+    glint(395, 355, 154, 53, sun, 0.21, 0.52, -8)
+  },
+  twelve({ patch, lamp, glint }) {
+    patch(
+      'backwardsHand',
+      [389, 227, 397, 123, 436, 77, 495, 68, 553, 101, 592, 162, 604, 223, 604, 302],
+      0x24150f,
+      0.86,
+      1,
+      0,
+      0,
+    )
+    lamp(506, 173, 210, gold, 0.18, (t) => 0.77 + 0.23 * Math.cos(t * Math.PI))
+    glint(388, 266, 247, 71, sun, 0.19, 0.22, 48)
+  },
+  minute({ shaft, glint }) {
+    shaft(274, 143, 449, 396, 36, 153, ice, 0.15, 0.23)
+    glint(420, 358, 168, 76, ice, 0.23, 0.24, 41)
+  },
+  clocking({ patch, rect, strip, glint }) {
+    patch('clock', rect(243.8, 226, 5.4, 7, -0.8), 0x551400, 0.96, 1, 0, 0)
+    strip(685, 16, 720, 29, 3, ice, 0.51)
+    glint(342, 285, 149, 48, sun, 0.17, 0.49, -25)
+    glint(684, 176, 108, 18, gold, 0.21, 0.54, 17)
+  },
+  colour({ strip, shaft, patch, rect, glint, plume }) {
+    strip(297, 119, 370, 83, 8, ice, 0.48)
+    shaft(538, 188, 298, 479, 46, 152, sun, 0.14, 0.37)
+    glint(364, 206, 103, 27, sun, 0.27, 0.37, -22)
+    plume(243, 258, 23, 61, ice, 0.18, 0.76, -0.22)
+    patch('clock', rect(137, 204, 14, 19, -3), gold, 0.63, 1, 0, 0)
+  },
+  backdrop({ shaft, lamp, glint }) {
+    for (const [x, y] of [
+      [296, 198],
+      [379, 155],
+      [459, 110],
+    ]) {
+      shaft(x, y, x + 62, y + 238, 36, 84, 0xffedcc, 0.29, 0.29)
+    }
+    lamp(656, 101, 72, ice, 0.17, 'tube')
+    glint(248, 467, 156, 58, sun, 0.2, 0.35, 39)
+  },
+  horizon({ water, tankWater, ripple, glint }) {
+    // Trace the water around the rockwork and the base of the lighthouse.
+    tankWater(
+      [
+        162, 167, 249, 126, 298, 143, 278, 157, 273, 170, 231, 161, 226, 174, 262, 186, 276, 181, 300, 191,
+        289, 196, 325, 205, 335, 217, 389, 230, 414, 216, 450, 211, 437, 190, 479, 204, 493, 221, 478, 223,
+        456, 239, 481, 235, 501, 227, 505, 244, 539, 232, 587, 237, 510, 278,
+      ],
+      0.53,
+    )
+    tankWater([302, 144, 349, 159, 347, 171, 327, 161, 319, 165], 0.38)
+    tankWater([370, 165, 432, 184, 420, 193, 410, 184, 370, 178], 0.36)
+    for (const puddle of floods.horizon) water(puddle, 0.24)
+    ripple(215, 173, 30, 0.44)
+    ripple(428, 230, 49, 0.33)
+    glint(470, 302, 77, 29, gold, 0.23, 0.57, 13)
+  },
+  lighting({ shaft, glint, lamp, scatter }) {
+    shaft(248, 244, 169, 204, 6, 87, gold, 0.25, 0.53)
+    scatter(208, 231, 80, 84, 34, sun)
+    lamp(598, 94, 79, ice, 0.19, 'tube')
+    glint(467, 154, 140, 38, ice, 0.17, 0.53, 40)
+  },
+  rotunda({ patch, rect, shaft, glint, strip, windowLight }) {
+    shaft(732, 213, 548, 350, 46, 116, ice, 0.15)
+    strip(53, 130, 109, 105, 6, sun, 0.46)
+    patch('compassRose', rect(291.4, 271.3, 118, 55), gold, 0.91, 1, 0, 0)
+    glint(393, 207, 190, 62, sun, 0.14, 0.45, 87)
+    // Warm ticket windows above the two pale reflections on the marble.
+    // The direct paths also catch the top of the case and the brass punch.
+    windowLight(321, 154, 192, 241, 22, 92, sun, 0.135)
+    windowLight(445, 196, 338, 302, 27, 109, sun, 0.207)
+  },
+  luggage({ shaft, glint, lamp }) {
+    shaft(323, 85, 446, 405, 54, 158, sun, 0.14, 0.33)
+    glint(277, 431, 178, 23, sun, 0.18, 0.37, 71)
+    lamp(505, 287, 37, gold, 0.27)
+  },
+  winding({ fire, plume, shaft, glint }) {
+    fire(556, 362, 8, 7)
+    plume(453, 154, 98, 115, blue, 0.19, 0.48, 0.42)
+    shaft(192, 204, 278, 427, 29, 110, ice, 0.13)
+    glint(329, 468, 150, 54, blue, 0.2, 0.51, 48)
+  },
+  platform({ rain, water, ripple, patch, rect, glint }) {
+    rain([282, 114, 510, 179, 509, 257, 282, 184], 0.64)
+    patch('haze', rect(398, 186, 231, 74, 69), blue, 0.2, 0.65)
+    water(floods.platform[0], 0.28)
+    ripple(598, 339, 25, 0.67)
+    ripple(649, 335, 18, 0.93)
+    glint(386, 254, 249, 44, blue, 0.16, 0.54, 72)
+  },
+  gondola({ rain, glint, shaft }) {
+    rain([118, 265, 173, 237, 173, 416, 118, 443], 0.57)
+    rain([426, 134, 485, 112, 485, 264, 426, 301], 0.62)
+    for (let i = 0; i < 4; i++) {
+      const x = 232 + 51 * i,
+        y = 208 - 24 * i
+      rain([x, y, x + 45, y - 21, x + 45, y + 67, x, y + 88], 0.37)
+    }
+    glint(358, 394, 284, 52, ice, 0.36, 0.56, -138)
+    shaft(455, 222, 504, 341, 42, 99, blue, 0.16)
+  },
+  reception({ shaft, glint, scatter }) {
+    glint(374, 161, 44, 64, sun, 0.41, 0.41, -19)
+    shaft(681, 130, 542, 267, 81, 158, gold, 0.18, 0.36)
+    scatter(670, 93, 96, 63, 5, sun, 'moth')
+    glint(596, 261, 212, 48, sun, 0.26, 0.37, -87)
+  },
+  cloakroom({ shaft, glint, scatter }) {
+    shaft(306, 116, 253, 308, 20, 105, sun, 0.16)
+    glint(481, 166, 43, 111, sun, 0.38, 0.47)
+    glint(262, 293, 79, 12, gold, 0.43, 0.54, -32)
+    scatter(315, 125, 62, 60, 3, gold, 'moth')
+  },
+  linen({ water, ripple, lamp, shaft }) {
+    water(floods.linen[0], 0.38)
+    ripple(265, 402, 39, 0.36)
+    shaft(596, 151, 364, 353, 48, 184, ice, 0.16)
+    lamp(357, 159, 24, red, 0.47, 'neon')
+  },
+  ballroom({ scatter, glint, lamp, shaft }) {
+    scatter(410, 165, 126, 113, 9, sun, 'moth')
+    for (const [x, y] of [
+      [392, 207],
+      [399, 220],
+      [414, 213],
+      [425, 218],
+      [432, 209],
+    ])
+      lamp(x, y, 30, sun, 0.32)
+    shaft(114, 240, 247, 354, 49, 84, gold, 0.14)
+    glint(407, 362, 240, 87, sun, 0.22, 0.28, -31)
+  },
+  suite({ rain, shaft, plume, scatter, lamp }) {
+    rain([363, 73, 421, 73, 421, 189, 363, 189], 0.51)
+    shaft(391, 160, 451, 418, 74, 181, blue, 0.13, 0.29)
+    plume(644, 304, 13, 23, sun, 0.22, 0.64, -0.2)
+    scatter(651, 267, 48, 44, 2, sun, 'moth')
+    for (const [x, y] of [
+      [374, 97],
+      [405, 124],
+      [408, 161],
+    ])
+      lamp(x, y, 14, red, 0.47, (t) => 0.2 + 0.8 * Math.max(0, Math.sin(2 * t + y)) ** 6)
+  },
+  promenade({ shaft, glint, lamp, scatter }) {
+    shaft(281, 141, 186, 294, 39, 118, gold, 0.21, 0.46)
+    glint(224, 268, 219, 39, sun, 0.22, 0.45, 53)
+    scatter(274, 157, 40, 46, 4, sun, 'moth')
+    lamp(77, 150, 63, ice, 0.23, 'tube')
+    glint(677, 452, 123, 45, ice, 0.19, 0.57, -30)
+  },
+  beach({ water, ripple, lamp, shaft, glint }) {
+    water(
+      [
+        387, 291, 452, 294, 526, 308, 595, 352, 601, 368, 584, 388, 580, 374, 552, 365, 531, 388, 546, 411,
+        508, 437, 441, 454, 385, 457, 323, 451, 284, 439, 273, 409, 281, 393, 256, 381, 226, 395, 202, 375,
+        244, 366, 322, 349, 368, 328,
+      ],
+      0.84,
+    )
+    ripple(480, 330, 64, 0.32)
+    ripple(339, 438, 38, 0.47)
+    lamp(486, 130, 112, gold, 0.21, 'neon')
+    shaft(152, 231, 375, 441, 38, 150, sun, 0.14, 0.34)
+    glint(396, 415, 210, 64, sun, 0.21, 0.42, 18)
+  },
+  bathhouse({ water, ripple, strip, lamp, plume }) {
+    for (const basin of floods.bathhouse) water(basin, 0.33)
+    ripple(526, 285, 42, 0.49)
+    strip(510, 172, 630, 216, 8, ice, 0.65)
+    lamp(325, 142, 103, ice, 0.25, 'tube')
+    plume(481, 300, 115, 91, ice, 0.24, 0.58, 0.27)
+    plume(132, 183, 57, 48, sun, 0.24, 0.74, -0.2)
+  },
+  restaurant({ water, glint, lamp, plume }) {
+    water([681, 265, 707, 254, 737, 269, 711, 282], 0.29)
+    lamp(707, 276, 77, blue, 0.24, 'neon')
+    glint(376, 255, 209, 86, gold, 0.12, 0.36, 26)
+    glint(369, 133, 177, 25, sun, 0.22, 0.34)
+    plume(489, 195, 22, 36, sun, 0.24, 0.73, 0.22)
+  },
+  radio({ lamp, strip, glint }) {
+    strip(42, 55, 72, 39, 8, ice, 0.68)
+    lamp(55, 48, 92, ice, 0.25, 'tube')
+    for (const [x, y] of [
+      [258, 84],
+      [489, 157],
+    ])
+      lamp(x, y, 66, red, 0.33, 'neon')
+    glint(281, 222, 148, 47, red, 0.16, 0.46, 23)
+    glint(525, 301, 135, 47, gold, 0.16, 0.58, 21)
+  },
+  studio({ patch, rect, lamp, glint }) {
+    // The tape heads stay fixed while the two spools turn at different rates.
+    patch('reel', rect(366.2, 170.3, 35, 32.6), sun, 1, 1.12, 0, 0)
+    patch('reel', rect(404, 169.2, 35.6, 32.2), sun, 1, 1.43, 0, 0)
+    patch('crt', [643, 274, 652, 286, 652, 310, 643, 299], ice, 0.51)
+    lamp(464, 95, 78, red, 0.37, 'broadcast')
+    glint(594, 245, 44, 14, gold, 0.45, 2.2, 4)
+    glint(499, 222, 39, 13, gold, 0.36, 2.8, 4)
+  },
+  foley({ shaft, lamp, scatter, glint }) {
+    shaft(519, 73, 354, 338, 9, 194, sun, 0.22, 0.46)
+    lamp(404, 102, 70, ice, 0.22, 'tube')
+    scatter(110, 247, 25, 30, 3, gold, 'moth')
+    glint(567, 201, 65, 97, ice, 0.16, 0.48, 12)
+    glint(235, 387, 175, 51, sun, 0.17, 0.41, 16)
+  },
+  transmitter({ rain, lamp, patch, rect, glint }) {
+    rain([207, 86, 232, 72, 232, 189, 207, 203], 0.52)
+    rain([270, 56, 315, 44, 315, 142, 270, 164], 0.56)
+    for (const [x, y] of [
+      [225, 92],
+      [304, 78],
+      [297, 126],
+      [375, 72],
+    ])
+      lamp(x, y, 27, red, 0.54, 'alarm')
+    for (const [x, y] of [
+      [385, 173],
+      [415, 193],
+      [448, 319],
+      [473, 330],
+      [495, 343],
+    ])
+      lamp(x, y, 33, gold, 0.39, 'fire')
+    patch('crt', rect(336, 136, 10, 10, -2), ice, 0.55)
+    glint(242, 438, 156, 58, blue, 0.14, 0.46, 18)
+  },
+  postal({ lamp, strip, shaft, glint, scatter }) {
+    const mint = 0xa7ffe2
+    strip(268, 62, 302, 77, 8, mint, 0.72)
+    lamp(285, 70, 103, mint, 0.32, 'tube')
+    shaft(285, 73, 248, 222, 32, 129, mint, 0.13)
+    glint(272, 195, 155, 38, mint, 0.15, 0.56, 31)
+    scatter(461, 162, 14, 22, 2, gold, 'moth')
+    strip(650, 295, 695, 314, 12, sun, 0.67, 0.86, true)
+  },
+  sorting({ rain, shaft, glint, plume }) {
+    rain([600, 67, 696, 115, 696, 159, 600, 111], 0.44)
+    rain([723, 133, 764, 154, 764, 193, 723, 173], 0.48)
+    shaft(631, 101, 403, 328, 39, 111, sun, 0.2, 0.44)
+    shaft(684, 133, 486, 307, 12, 58, sun, 0.18, 0.44)
+    glint(449, 290, 156, 41, sun, 0.18, 0.36, -32)
+    plume(531, 268, 25, 47, ice, 0.31, 0.82, -0.27)
+  },
+  dispatch({ patch, rect, lamp, strip, glint, plume }) {
+    strip(49, 219, 77, 205, 7, ice, 0.76)
+    lamp(62, 212, 92, ice, 0.26, 'tube')
+    plume(357, 399, 42, 75, ice, 0.38, 1.3, 0.25)
+    plume(535, 360, 79, 83, ice, 0.36, 1.1, -0.32)
+    lamp(535, 304, 53, gold, 0.37, 'fire')
+    glint(531, 459, 120, 45, ice, 0.24, 0.72, -23)
+    for (const { x, y, w, h, phase, leather, opacity } of mailTubes)
+      patch('capsule', rect(x, y, w, h), leather, opacity, 1, 0, phase)
+  },
+  archive({ lamp, strip, shaft, glint, scatter }) {
+    strip(126, 283, 155, 269, 9, sun, 0.64)
+    lamp(377, 288, 51, 0x73fd94, 0.21)
+    shaft(377, 290, 377, 333, 13, 75, gold, 0.24)
+    scatter(374, 287, 17, 20, 2, gold, 'moth')
+    glint(373, 407, 116, 72, gold, 0.17, 0.56, -19)
+    glint(255, 469, 155, 36, 0x72bfba, 0.15, 0.39, 33)
+  },
+  apartment({ patch, rect, rain, shaft, lamp, strip, plume, glint, scatter }) {
+    rain([56, 352, 153, 310, 153, 392, 56, 426], 0.62)
+    rain([156, 298, 287, 246, 287, 322, 156, 383], 0.68)
+    shaft(164, 315, 391, 493, 72, 208, ice, 0.165, 0.48)
+    lamp(201, 341, 266, blue, 0.19, 'passing')
+    shaft(336, 562, 359, 728, 25, 197, gold, 0.21)
+    strip(320, 569, 351, 569, 18, red, 0.51, 1.7)
+    lamp(352, 669, 244, 0xff802d, 0.15, 'fire')
+    plume(347, 676, 46, 79, sun, 0.53, 0.83, 0.32)
+    plume(876, 645, 65, 123, ice, 0.54, 1.34, -0.23)
+    glint(430, 756, 310, 129, gold, 0.135, 0.58, -41)
+    glint(749, 735, 135, 43, sun, 0.35, 0.58, -33)
+    patch('headlights', rect(447, 727, 480, 250, 92), 0xb6dbff, 0.27, 0.83)
+    lamp(364, 825, 142, blue, 0.095, 'tube')
+    scatter(345, 590, 18, 30, 2, sun, 'moth')
+  },
+  hall({ patch, rect, rain, lamp, strip, shaft, glint, scatter }) {
+    rain([739, 87, 788, 63, 788, 125, 739, 149], 0.7)
+    shaft(763, 97, 828, 294, 39, 145, ice, 0.24)
+    lamp(763, 116, 157, ice, 0.18, 'passing')
+    for (const [x, y] of [
+      [151, 505],
+      [459, 356],
+      [630, 277],
+    ]) {
+      strip(x, y, x + 44, y - 21, 10, gold, 0.82, 0.8, true)
+      glint(x + 52, y + 6, 122, 42, gold, 0.21, 0.78, -26)
+    }
+    patch('headlights', rect(646, 234, 387, 157, -92), ice, 0.32, 0.74)
+    lamp(289, 332, 140, gold, 0.38, 'tube')
+    scatter(288, 344, 12, 22, 2, sun, 'moth')
+    shaft(420, 267, 439, 432, 18, 135, gold, 0.23)
+  },
+  pool({ water, ripple, rain, shaft, glint, plume, lamp }) {
+    water(
+      [
+        280, 647, 414, 574, 494, 631, 499, 649, 532, 674, 539, 664, 594, 631, 602, 638, 608, 624, 644, 606,
+        807, 722, 760, 748, 739, 734, 724, 743, 723, 771, 596, 845, 470, 757, 333, 829, 275, 782, 363, 736,
+        363, 716,
+      ],
+      1.46,
+    )
+    for (const [x, y, w] of [
+      [421, 665, 111],
+      [662, 716, 124],
+      [555, 754, 76],
+      [361, 778, 58],
+    ])
+      ripple(x, y, w)
+    rain([151, 391, 360, 280, 360, 322, 151, 431], 0.48)
+    shaft(305, 268, 520, 566, 65, 212, ice, 0.26)
+    shaft(203, 360, 357, 577, 33, 125, blue, 0.25)
+    glint(364, 517, 264, 73, 0x62e9ff, 0.34, 0.87, -53)
+    glint(769, 823, 225, 47, ice, 0.23, 1, -59)
+    plume(544, 770, 310, 169, ice, 0.14, 0.57, 0.13)
+    lamp(737, 705, 114, ice, 0.31, 'neon')
+  },
+  locker({ lamp, shaft, plume, glint, patch, ripple }) {
+    plume(770, 464, 113, 181, ice, 0.49, 0.85, -0.23)
+    plume(704, 540, 231, 121, ice, 0.29, 0.76, -0.26)
+    shaft(768, 338, 623, 586, 41, 146, blue, 0.21)
+    glint(668, 517, 231, 92, ice, 0.32, 0.81, -66)
+    lamp(451, 376, 148, ice, 0.32, 'tube')
+    glint(440, 464, 226, 106, blue, 0.2, 0.61, -66)
+    // The separate ceiling leak lands on the lower lip of this pool.
+    patch('lockerGlass', [
+      714,585, 731,567, 750,562, 766,533, 783,540, 787,593, 802,607, 776,607, 748,600, 725,601,
+    ], 0x9cfaff, 0.89, 1, 0, 0)
+    ripple(233, 689, 39)
+  },
+  library({ shaft, lamp, glint, scatter, windowLight }) {
+    shaft(875, 427, 350, 815, 69, 262, gold, 0.26, 0.55)
+    shaft(871, 488, 485, 785, 12, 63, sun, 0.27, 0.55)
+    shaft(379, 196, 506, 426, 45, 162, ice, 0.16)
+    glint(500, 734, 321, 86, sun, 0.24, 0.53, -67)
+    lamp(356, 620, 107, ice, 0.275, 'tube')
+    lamp(713, 634, 172, gold, 0.275, 'fire')
+    scatter(706, 595, 38, 17, 2, 0xffedba, 'moth')
+    windowLight(869, 504, 593, 838, 32, 105, 0xffd893, 0.29)
+  },
+  bowling({ lamp, glint, strip, patch, rect, shaft }) {
+    shaft(433, 257, 531, 566, 48, 171, blue, 0.23)
+    strip(231, 446, 458, 563, 8, ice, 0.68, 1.6)
+    glint(345, 505, 280, 52, ice, 0.4, 1.12, 73)
+    glint(406, 478, 263, 45, blue, 0.33, 1.28, 68)
+    for (const [x, y] of [
+      [483, 469],
+      [531, 448],
+      [581, 428],
+    ])
+      patch('crt', rect(x, y, 26, 13, -6), ice, 0.96)
+    lamp(907, 535, 100, rose, 0.37, 'neon')
+    lamp(756, 318, 64, sun, 0.27, 'fire')
+    glint(631, 638, 214, 100, rose, 0.2, 0.9, -34)
+  },
+  utility({ patch, rect, plume, lamp, shaft, glint, strip }) {
+    lamp(324, 169, 184, ice, 0.31, 'tube')
+    strip(314, 172, 334, 164, 9, ice, 0.81, 1.8)
+    shaft(320, 166, 380, 353, 22, 186, ice, 0.19)
+    plume(464, 256, 119, 88, ice, 0.28, 1.41, -0.36)
+    glint(584, 251, 92, 126, gold, 0.33, 0.91)
+    // One clock from the lip of the vent to the dark spill by the trolley.
+    patch('ductPool', rect(173, 377.5, 74, 42), ice, 1, 1, 0, 0)
+    patch('condensation', rect(173, 285, 7, 209), ice, 1, 1, 0, 0)
+    lamp(585, 164, 147, gold, 0.15, 'passing')
+  },
+  laundry({ patch, rect, plume, rain, lamp, shaft, glint }) {
+    for (const [x, y, speed] of [
+      [389, 260, 1.28],
+      [430, 287, -1.06],
+      [472, 315, 1.02],
+      [430, 356, 1.33],
+      [514, 409, -0.87],
+    ]) {
+      patch('drum', rect(x, y, 27, 36, 9), ice, 0.97, speed)
+    }
+    rain([148, 222, 239, 170, 239, 258, 148, 296])
+    shaft(188, 222, 368, 457, 54, 155, ice, 0.23)
+    lamp(308, 339, 78, gold, 0.45, 'neon')
+    glint(408, 633, 145, 61, ice, 0.36, 0.93, 34)
+    plume(268, 378, 125, 121, ice, 0.28, 0.96, 0.48)
+    lamp(561, 314, 147, ice, 0.21, 'tube')
+  },
+  collector({ rain, shaft, lamp, scatter, plume }) {
+    rain([602, 261, 674, 303, 674, 376, 602, 346], 0.62)
+    rain([408, 165, 450, 192, 450, 252, 408, 229])
+    shaft(637, 302, 368, 531, 51, 182, ice, 0.24)
+    shaft(241, 343, 267, 460, 37, 96, gold, 0.36, 0.44)
+    lamp(135, 339, 118, gold, 0.36, 'fire')
+    lamp(599, 366, 233, blue, 0.16, 'passing')
+    scatter(277, 321, 24, 18, 3, sun, 'moth')
+    plume(271, 373, 45, 94, sun, 0.29, 0.65, -0.47)
+  },
+  landing({ rain, strip, glint, shaft, lamp }) {
+    rain([336, 144, 386, 102, 386, 229, 336, 250], 0.58)
+    shaft(360, 174, 558, 397, 47, 138, ice, 0.24)
+    glint(407, 279, 171, 75, blue, 0.25, 0.65, 40)
+    for (const [x, y] of [
+      [115, 176],
+      [681, 206],
+    ]) {
+      lamp(x, y, 80, 0xff7635, 0.42, 'alarm')
+      strip(x - 13, y + 6, x + 12, y - 5, 7, gold, 0.73, 1.85)
+      glint(x - 12, y + 154, 120, 60, gold, 0.21, 0.82)
+    }
+  },
+  corner({ rain, lamp, shaft, plume, glint }) {
+    rain([493, 59, 526, 74, 525, 157, 493, 141], 0.68)
+    shaft(504, 76, 375, 296, 26, 132, ice, 0.28)
+    lamp(490, 118, 181, blue, 0.22, 'passing')
+    plume(509, 192, 77, 95, ice, 0.33, 0.87, -0.28)
+    glint(379, 279, 191, 88, blue, 0.2, 0.81, -49)
+    lamp(294, 244, 115, gold, 0.37, 'tube')
+  },
+  residential({ lamp, strip, glint, shaft, rain }) {
+    rain([700, 42, 747, 62, 746, 123, 700, 99])
+    for (const [x, y] of [
+      [186, 234],
+      [301, 191],
+      [418, 141],
+      [535, 97],
+    ]) {
+      shaft(x, y, x + 25, y + 112, 8, 82, gold, 0.23)
+    }
+    for (const [x, y] of [
+      [104, 327],
+      [339, 246],
+      [455, 201],
+      [575, 154],
+    ])
+      strip(x, y, x + 23, y - 9, 7, sun, 0.76, 0.92, true)
+    glint(289, 278, 191, 66, red, 0.25, 0.53, -36)
+    lamp(420, 143, 119, sun, 0.27, 'tube')
+    lamp(241, 263, 101, gold, 0.28, 'passing')
+  },
+  daycare({ patch, rect, shaft, glint, scatter, lamp }) {
+    shaft(509, 272, 235, 535, 38, 204, sun, 0.31, 0.5)
+    shaft(658, 330, 401, 639, 65, 212, ice, 0.3, 0.61)
+    glint(330, 491, 293, 94, sun, 0.3, 0.41, -37)
+    glint(542, 563, 213, 105, sun, 0.33, 0.55, -27)
+    patch('leaves', rect(446, 528, 406, 163, 48), 0x291b28, 0.36, 0.69)
+    scatter(481, 411, 273, 330, 15, 0xffc75c, 'leaf')
+    lamp(228, 400, 127, gold, 0.15, 'passing')
+  },
+  passage({ shaft, lamp, fire, glint, plume, windowLight, scatter, patch, rect }) {
+    // The stained pane is visible through a hand-width gap in the doors.
+    patch('doorGlass', [643, 60, 767, 151, 555, 469, 373, 334], 0xffdfb4, 1, 0.64)
+    // Across the same widening cone as doorGlass, measured in print units.
+    // The hard edge of each band plays over the coat before scattering.
+    for (const [offset, color, strength] of [
+      [-0.64, 0x86bafd, 0.53],
+      [-0.24, 0xffdb8f, 0.51],
+      [0.16, 0xff8b73, 0.38],
+    ]) {
+      const end = 288
+      const width = 9 + 0.17 * end
+      windowLight(
+        675 + 0.796 * 9 * offset,
+        126 + 0.606 * 9 * offset,
+        675 - 0.606 * end + 0.796 * width * offset,
+        126 + 0.796 * end + 0.606 * width * offset,
+        5,
+        25,
+        color,
+        strength,
+      )
+    }
+    scatter(589, 240, 163, 199, 42, sun)
+    shaft(554, 208, 475, 364, 11, 88, gold, 0.19)
+    glint(356, 436, 146, 74, gold, 0.33, 0.56, 27)
+    lamp(337, 359, 102, gold, 0.27, 'fire')
+    lamp(548, 180, 130, gold, 0.3, 'fire')
+    fire(339, 404, 4, 7)
+    plume(344, 398, 50, 141, sun, 0.24, 0.47, 0.48)
+    plume(225, 469, 197, 93, blue, 0.145, 0.32, 0.17)
+  },
+  chapel({ windowLight, lamp, plume, glint, patch, scatter }) {
+    // The two banks of windows are at different depths behind the pews.
+    for (const [x, y, tint] of [
+      [328, 385, 0xffda89],
+      [419, 341, 0xb5dfff],
+    ]) {
+      patch('naveAir', [x - 29, y - 61, x + 29, y - 88, x + 114, y + 146, x + 6, y + 197], tint, 0.37, 0.51)
+      windowLight(x, y - 44, x + 54, y + 161, 47, 104, tint, 0.21)
+      scatter(x + 33, y + 44, 75, 193, 53, tint)
+    }
+    scatter(503, 437, 115, 198, 20, gold)
+    glint(410, 538, 202, 86, 0xff9279, 0.3, 0.59, -62)
+    lamp(354, 521, 139, gold, 0.23, 'fire')
+    plume(528, 417, 57, 194, sun, 0.43, 0.67, -0.32)
+    plume(341, 527, 80, 171, ice, 0.21, 0.53, 0.36)
+  },
+  lobby({ shaft, lamp, glint, scatter }) {
+    shaft(183, 188, 368, 545, 65, 197, gold, 0.25, 0.42)
+    shaft(211, 183, 409, 521, 18, 66, sun, 0.24, 0.53)
+    glint(351, 526, 281, 139, sun, 0.21, 0.56, 78)
+    glint(576, 347, 183, 62, sun, 0.22, 0.8, 29)
+    for (const [x, y] of [
+      [341, 324],
+      [402, 300],
+      [429, 330],
+      [379, 349],
+      [364, 305],
+    ]) {
+      lamp(x, y, 39, sun, 0.47, 'fire')
+    }
+    lamp(621, 235, 72, red, 0.3, 'alarm')
+    scatter(379, 323, 66, 51, 3, sun, 'moth')
+  },
+  gallery({ patch, rect, shaft, lamp, glint }) {
+    shaft(523, 165, 395, 355, 30, 74, sun, 0.18, 0.51)
+    shaft(533, 204, 433, 344, 8, 25, sun, 0.15, 0.59)
+    shaft(144, 61, 190, 238, 24, 79, gold, 0.2)
+    lamp(231, 145, 109, ice, 0.29, 'tube')
+    glint(318, 239, 282, 81, gold, 0.15, 0.61, 47)
+    glint(464, 291, 121, 57, sun, 0.34, 0.8, -24)
+    patch('galleryDust', rect(472, 241, 149, 154, -47), 0xffebb2, 0.74, 0.37)
+  },
+  security({ patch, rect, lamp, shaft, glint, plume }) {
+    for (const [x, y, w, h] of [
+      [165, 246, 50, 41],
+      [228, 216, 56, 48],
+      [289, 178, 50, 44],
+      [366, 155, 61, 40],
+      [165, 319, 52, 44],
+      [226, 279, 54, 42],
+      [292, 246, 55, 41],
+      [365, 219, 58, 41],
+      [184, 388, 39, 35],
+      [240, 353, 44, 34],
+      [291, 328, 46, 33],
+    ])
+      patch('crt', rect(x, y, w, h, -w * 0.24), 0x8dfff2, 0.99, 1.35)
+    shaft(645, 280, 626, 385, 15, 82, gold, 0.38)
+    lamp(240, 283, 219, 0x55ffd8, 0.21, 'neon')
+    lamp(392, 208, 132, blue, 0.23, 'tube')
+    glint(354, 469, 245, 155, 0x57e3dd, 0.21, 1.3, 54)
+    plume(655, 573, 46, 104, ice, 0.31, 0.81, 0.22)
+  },
+  stairs({ patch, shaft, plume, lamp, glint }) {
+    patch('stairGlass', [420, 102, 493, 143, 492, 398, 420, 295], 0xc2eaff, 0.93)
+    patch('stairGlass', [416, 520, 492, 513, 492, 626, 442, 565], 0xc2eaff, 0.82)
+    shaft(458, 169, 229, 353, 53, 191, blue, 0.28)
+    shaft(480, 528, 258, 729, 40, 137, ice, 0.22)
+    lamp(217, 566, 123, ice, 0.35, 'tube')
+    lamp(431, 319, 213, ice, 0.16, 'passing')
+    glint(293, 486, 206, 88, blue, 0.17, 0.61, 44)
+    plume(483, 699, 146, 181, blue, 0.22, 0.69, -0.25)
+  },
+  executive({ shaft, lamp, glint, plume }) {
+    shaft(339, 134, 453, 289, 49, 126, sun, 0.26, 0.38)
+    shaft(445, 102, 548, 263, 37, 123, gold, 0.22, 0.46)
+    plume(399, 106, 51, 53, 0x795958, 0.36, 0.41, 0.47)
+    glint(383, 268, 360, 94, 0xffd18b, 0.22, 0.37, -72)
+    glint(568, 194, 199, 74, sun, 0.2, 0.47, -37)
+    lamp(164, 309, 133, gold, 0.18, 'passing')
+    lamp(657, 140, 91, sun, 0.23, 'fire')
+  },
+  penthouse({ fire, shaft, glint, plume, lamp, strip }) {
+    fire(591, 317, 24, 15)
+    fire(584, 314, 10, 11)
+    strip(565, 309, 606, 328, 10, gold, 0.74, 3.3)
+    lamp(563, 330, 165, 0xff863a, 0.31, 'fire')
+    lamp(318, 499, 146, 0xff642a, 0.24, 'fire')
+    shaft(179, 268, 362, 651, 43, 213, 0xffbb7f, 0.19, 0.46)
+    shaft(373, 191, 495, 405, 49, 146, sun, 0.18, 0.39)
+    glint(243, 589, 213, 88, blue, 0.21, 0.39, 49)
+    glint(426, 440, 183, 29, ice, 0.34, 0.58, -42)
+    glint(533, 612, 255, 103, gold, 0.23, 0.51, -61)
+    plume(465, 535, 39, 83, sun, 0.25, 0.68, 0.31)
+  },
+  greenhouse({ patch, rect, shaft, scatter, glint, plume }) {
+    shaft(467, 224, 220, 618, 87, 156, sun, 0.34, 0.5)
+    shaft(511, 255, 347, 599, 22, 96, 0xf7ffb0, 0.31, 0.6)
+    shaft(389, 186, 266, 481, 19, 94, sun, 0.23, 0.7)
+    patch('leaves', rect(440, 453, 315, 298), 0x16261d, 0.39, 0.78)
+    scatter(401, 411, 384, 405, 41, 0xa8bc4e, 'leaf')
+    scatter(355, 536, 173, 213, 13, 0xffdb68, 'leaf')
+    plume(438, 607, 256, 187, 0xcceaae, 0.18, 0.56, 0.16)
+    glint(448, 546, 119, 161, sun, 0.3, 0.76)
+    patch('gardenFountain', rect(402, 543, 52, 46), 0xe2fff3, 0.89, 1, 0, 0)
+  },
+  neon({ strip, glint, shaft, plume, lamp }) {
+    strip(93, 259, 193, 135, 19, 0xff58bf, 0.96, 2.5)
+    lamp(146, 200, 194, 0xff1978, 0.32, 'neon')
+    lamp(373, 108, 124, 0x43eedd, 0.29, 'tube')
+    shaft(595, 196, 487, 358, 57, 195, 0xff632b, 0.34, 1.68)
+    glint(517, 290, 227, 115, rose, 0.24, 1.27, 48)
+    plume(355, 229, 192, 113, 0x7ebbc5, 0.2, 0.47, -0.38)
+    glint(698, 283, 111, 86, sun, 0.22, 0.96, 21)
+  },
+  jazz({ shaft, plume, glint, lamp, strip }) {
+    shaft(563, 211, 501, 401, 14, 125, rose, 0.43, 1.18)
+    shaft(360, 201, 450, 457, 12, 154, blue, 0.26, 1.09)
+    shaft(457, 198, 584, 441, 11, 119, gold, 0.34, 0.89)
+    lamp(548, 374, 157, red, 0.28, 'neon')
+    lamp(245, 343, 144, 0xe33751, 0.36, 'neon')
+    plume(467, 454, 267, 194, 0xf4afd3, 0.23, 0.63, 0.14)
+    plume(259, 355, 90, 165, blue, 0.34, 0.79, -0.29)
+    glint(437, 501, 237, 145, rose, 0.28, 0.99, 43)
+    strip(147, 314, 266, 257, 13, rose, 0.62, 2.61)
+  },
+  cinema({ patch, rect, shaft, lamp, plume }) {
+    // Center on the axle between the two flanges. One turn per 48 frames of the 18 fps film.
+    patch('projector', rect(205.05, 295.85, 26, 26), ice, 1, (2 * Math.PI * 18) / 48, 0, 0)
+    patch('film', [566, 228, 703, 292, 703, 441, 566, 374], 0xffe5bc, 1, 1, 0, leader)
+    shaft(185, 304, 656, 329, 10, 188, sun, 0.39, 2.8)
+    shaft(186, 304, 583, 311, 4, 55, ice, 0.22, 2.24)
+    lamp(189, 304, 62, ice, 0.64, (t) => 0.88 + 0.39 * beacon(t))
+    lamp(613, 368, 195, sun, 0.16, (t) => 0.76 + 0.42 * beacon(t))
+    patch('reflectedFilm', rect(570, 466, 217, 101, 48), 0xffe8cb, 1, 1, 0, leader)
+    plume(358, 395, 161, 131, sun, 0.18, 0.63, -0.13)
+    patch('reflectedFilm', rect(418, 561, 368, 192, -43), 0xffe8cf, 1, 1, 1, leader)
+    lamp(489, 412, 205, 0xffe8cb, 0.31, (t) => 0.18 + 1.37 * beacon(t))
+  },
+  tunnel({ plume, glint, lamp, shaft, ripple }) {
+    plume(316, 277, 96, 153, 0xe2eddf, 0.63, 1.8, 0.32)
+    plume(332, 268, 64, 90, ice, 0.37, 2.3, -0.21)
+    plume(511, 216, 123, 67, sun, 0.36, 1.45, 0.3)
+    shaft(428, 164, 492, 250, 31, 111, gold, 0.26)
+    glint(438, 238, 158, 51, sun, 0.3, 0.81, -34)
+    glint(239, 326, 107, 64, sun, 0.24, 0.9, -23)
+    lamp(627, 83, 165, ice, 0.32, 'tube')
+    lamp(225, 235, 85, gold, 0.35, 'fire')
+    ripple(270, 328, 41, 0.81)
+  },
+  junction({ water, ripple, plume, lamp, shaft, glint }) {
+    // The walk passes behind the concrete pier. Cut its silhouette out
+    // of the water stencil only, keeping the wet footstep boundary intact.
+    const west = floods.junction[0]
+    water([...west.slice(0, 8), 400, 289, 382, 282, 368, 290, 368, 324, ...west.slice(10)], 0.68)
+    water(floods.junction[1], 0.69)
+    for (const [x, y] of [
+      [335, 318],
+      [426, 315],
+      [533, 388],
+    ])
+      ripple(x, y, 48, 0.61)
+    plume(401, 296, 121, 106, blue, 0.33, 0.95, -0.37)
+    lamp(113, 349, 142, red, 0.48, 'alarm')
+    lamp(642, 144, 164, 0xff731e, 0.24, 'fire')
+    shaft(543, 294, 539, 427, 17, 104, ice, 0.24)
+    glint(225, 381, 178, 73, red, 0.21, 1.34, -44)
+  },
+  boiler({ fire, lamp, plume, glint, shaft }) {
+    plume(564, 159, 135, 148, blue, 0.48, 1.4, 0.4)
+    plume(690, 238, 121, 182, ice, 0.48, 1.49, -0.35)
+    plume(579, 517, 88, 141, ice, 0.55, 1.8, 0.3)
+    plume(244, 466, 137, 124, blue, 0.35, 0.83, -0.23)
+    fire(646, 579, 32, 26)
+    fire(542, 579, 15, 24)
+    lamp(474, 538, 240, 0xff6817, 0.34, 'fire')
+    glint(499, 633, 221, 97, 0xff7128, 0.32, 1.4, -35)
+    shaft(142, 342, 202, 503, 24, 121, ice, 0.24)
+  },
+  storage({ water, lamp, plume, shaft, ripple, glint }) {
+    water(floods.storage[0], 0.92)
+    ripple(470, 551, 63, 0.56)
+    ripple(361, 606, 85, 0.46)
+    ripple(510, 616, 76, 0.67)
+    shaft(626, 230, 539, 333, 20, 115, ice, 0.28)
+    lamp(511, 163, 134, red, 0.39, 'alarm')
+    glint(457, 586, 65, 112, red, 0.22, 2.8)
+    plume(450, 618, 221, 175, 0xaadbe0, 0.22, 0.61, 0.29)
+  },
+}

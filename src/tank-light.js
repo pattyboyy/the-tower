@@ -1,0 +1,129 @@
+import { Color, MathUtils } from 'three'
+import { sin as pitch, world, point } from './navigation.js'
+
+const amber = 0xffd395
+const x = 359.7, y = 126.95
+const reach = 329
+const [originX, , originZ] = world(point(x, y))
+
+// Only the model tank receives the sweep. Use its actual wave normals, so
+// the streaks break up on the same crests that distort the orange sky.
+export function tankWater(mesh, sweep) {
+  mesh.material.uniforms.islandLight = sweep
+  mesh.material.fragmentShader = 'uniform vec3 islandLight;\n#define ISLAND_LIGHT\n' + mesh.material.fragmentShader
+}
+
+export function tankLamp({ patch, rect, lamp }, beams, sweep) {
+  const lantern = patch('islandGlass', rect(x, y, 52, 43), amber, 1, 1, 0, 0)
+  const beam = patch('islandCone', rect(x, y, 40, 40), amber, 1, 1, 0, 0)
+  beam.renderOrder = lantern.renderOrder - 0.2
+  beam.frustumCulled = false
+  beam.visible = false
+  const pos = beam.geometry.attributes.position
+  const light = { x, y, u: x + reach, v: y, start: 5, end: 69, color: new Color(amber), power: 0, rotating: true }
+  beams.push(light)
+  let lit, start = -Infinity, power = 0, facing = 0
+  lamp(x, y, 68, amber, 0.91, () => power * (0.18 + 0.82 * facing))
+
+  return (time, on, quiet) => {
+    // Re-enter a lit room at full strength. Warm the filament only on the
+    // original switch action. A quiet view always shows the settled state.
+    if (lit === false && on) start = time
+    if (quiet || time < start) start = -Infinity
+    lit = on
+    power = on ? MathUtils.smoothstep(time - start, 0, 0.61) : 0
+    const theta = ((time % 12) * Math.PI) / 6
+    const dx = Math.cos(theta), dz = Math.sin(theta)
+    facing = Math.max(0, dz) ** 24
+    sweep.value.set(dx, dz, power)
+    for (const mesh of [lantern, beam]) {
+      mesh.material.uniforms.param.value = power
+      mesh.material.uniforms.phase.value = theta
+    }
+    light.power = power * 0.48
+    beam.visible = power > 0
+    if (!beam.visible) return
+    light.u = x + reach * dx
+    light.v = y + reach * pitch * dz
+    const k = pitch / Math.hypot(dx, pitch * dz)
+    light.start = 5 * k
+    light.end = 69 * k
+    // Rotate a tight trapezoid in world space. Its projected width changes
+    // through a turn, just like the light on the visitor's clothes.
+    for (let i = 0; i < 4; i++) {
+      const far = i === 1 || i === 2
+      const along = far ? reach : 0
+      const across = (i >= 2 ? 1 : -1) * (far ? 57 : 6)
+      pos.setXYZ(i, originX + along * dx - across * dz, 0, originZ + along * dz + across * dx)
+    }
+    pos.needsUpdate = true
+  }
+}
+
+export const tankReflection = `
+    #ifdef ISLAND_LIGHT
+      vec2 axis=islandLight.xy;
+      vec2 ray=(q-vec2(359.7,174.))/vec2(1.,.425);
+      float across=dot(ray,vec2(-axis.y,axis.x));
+      float along=dot(ray,axis);
+      float path=bell((across+10.*n.x+4.*grainWave)/(8.+.13*abs(along)));
+      // Capillary ripples ride up the long slopes. Break the specular
+      // return into narrow flecks without moving the reflected image.
+      float chop=noiseAt(q*vec2(.53,1.84)+n*2.7+vec2(.46,-.89)*t);
+      float crest=smoothstep(.47,.83,chop+.22*n.y+.21*grainWave);
+      crest*=.42+.58*smoothstep(-.23,.53,n.y);
+      float trail=path*(.061+.85*crest)*clamp(.34+3.65*edgeLight,.23,.84);
+      float buoy=smoothstep(5.,9.,length((q-vec2(214.,158.))*vec2(1.,.61)));
+      float gain=islandLight.z*buoy*smoothstep(0.,16.,along)*(1.-smoothstep(147.,249.,along));
+      float rail=167.+.319*(q.x-162.)-q.y;
+      float shore=q.y-166.-.31*(q.x-231.)+2.8*n.x;
+      float openWater=smoothstep(0.,6.,rail)*mix(1.,smoothstep(0.,8.,shore),smoothstep(207.,249.,q.x)*(1.-smoothstep(324.,366.,q.x)));
+      rgb=expose(rgb,vec3(1.,.82,.56),openWater*gain*trail*1.57,.32);
+    #endif
+`
+
+export const tankFragments = {
+  islandGlass: `
+    vec2 d=q-vec2(359.7,126.95);
+    vec3 stock=paint(q);
+    float side=d.x/4.39;
+    float v=d.y+.62*side*side;
+    float mask=(1.-smoothstep(3.96,4.6,abs(d.x)))*(1.-smoothstep(1.73,2.16,abs(v)));
+    float bar=smoothstep(.1,.38,abs(d.x-.47));
+    float panes=.7+.3*bar;
+    float pulse=pow(max(0.,sin(phase)),24.);
+    float fresnel=bell((d.x-3.42*cos(phase))*1.08);
+    float bands=.91+.09*cos(10.*v);
+    vec3 off=stock*vec3(.15,.22,.28)+vec3(.014,.02,.028);
+    vec3 glass=mix(off,vec3(1.,.64,.27)+vec3(.1,.31,.56)*(fresnel+pulse),param);
+    vec3 base=mix(stock,glass*panes*bands,mask);
+    float halo=bell(length(d)*.19)*(.4+.84*pulse)+.57*pulse*bell(length(d)*.067);
+    float glare=bell(d.y*1.3)*bell(d.x*.072)*pulse;
+    rgb=expose(base,tint,param*(halo+glare*.93),.32);
+    float glassFade=1.-smoothstep(4.6,6.7,length(d*vec2(1.,1.44)));
+    a=fade*max(glassFade,param*pulse*bell(length(d)*.075));
+  `,
+  islandCone: `
+    vec2 ray=(q-vec2(359.7,126.95))/vec2(1.,.425);
+    vec2 axis=vec2(cos(phase),sin(phase));
+    float along=dot(axis,ray);
+    float side=dot(ray,vec2(-axis.y,axis.x));
+    float scale=1.83+.093*max(0.,along);
+    float u=side/scale;
+    float column=bell(u*1.46)+.19*bell(u*.83);
+    float haze=softNoise(q*vec2(.098,.173)+time*vec2(-.54,.11));
+    float sky=q.y-36.-.315*(q.x-265.);
+    float farWall=smoothstep(0.,9.,sky)*smoothstep(259.,268.,q.x)*(1.-smoothstep(600.,610.,q.x));
+    float skirting=smoothstep(.0,.19,edge(p.x));
+    float water=smoothstep(118.,164.,q.y);
+    float limit=1.-smoothstep(234.,326.,along);
+    float foot=1.-smoothstep(95.,156.,along);
+    float fog=column*(.34+.22*haze+.25*foot);
+    float painted=bell((sky-57.)*.021)*farWall;
+    float hot=column*painted*.41;
+    float glimmer=bell(u*6.8)*(.35+.51*foot);
+    vec3 base=paint(q);
+    rgb=expose(base,vec3(1.,.83,.55),.96+hot,.27);
+    a=param*(fog+hot+.31*glimmer)*max(farWall,water)*limit*skirting*smoothstep(2.,8.,along);
+  `,
+}

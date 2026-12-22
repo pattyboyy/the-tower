@@ -1,0 +1,294 @@
+import { Color, Vector3 } from 'three'
+import { ground } from './navigation.js'
+
+// Follow the head, scarf and shoulders in the same projected coordinates
+// as the gap in the carved doors. No additional depth pass is required.
+export function bindDoorGlass(scene, uniforms, scale) {
+  const head = scene.getObjectByName('Elias')
+  const samples = [
+    [head, 6, 9.3],
+    [head?.parent, 30, 14.7],
+    [head?.parent, 13, 13.5],
+  ]
+  const shade = samples.map(() => new Vector3())
+  uniforms.silhouette = { value: shade }
+  if (!head) return
+  const point = new Vector3()
+  return () => {
+    head.updateWorldMatrix(true, false)
+    for (const [i, [joint, height, r]] of samples.entries()) {
+      const { x, y } = ground(point.set(0, height, 0).applyMatrix4(joint.matrixWorld))
+      shade[i].set(x, y, r * scale)
+    }
+  }
+}
+
+// For each wick record the base of the flame in the print and the distance
+// down to its reflection. A zero marks a candle above unpolished stone.
+const candles = [
+  [
+    [280, 570.13, 16],
+    [283.75, 572.13, 12],
+    [286, 560.63, 20.25],
+  ],
+  [
+    [297.25, 561.63, 14],
+    [302.75, 561.13, 10.75],
+    [304.75, 566.88, 6.25],
+  ],
+  [
+    [327, 543.13, 13.25],
+    [330.25, 545.63, 8.5],
+    [334, 545.88, 7],
+  ],
+  [
+    [337.75, 541.88, 10.75],
+    [341.5, 537.88, 13],
+    [345, 536.63, 11.75],
+  ],
+  [
+    [355.25, 529.13, 12],
+    [362.5, 523.63, 12.75],
+    [368.75, 524.13, 11.25],
+  ],
+  [
+    [414, 493.88, 10.75],
+    [415.25, 490.38, 14.5],
+    [417.75, 494.13, 9.5],
+  ],
+  [
+    [420, 486.38, 15],
+    [421.75, 487.63, 13.75],
+    [431, 480.13, 18.5],
+  ],
+  [
+    [509.75, 445.63, 20.25],
+    [517.5, 442.38, 26.75],
+    [512.75, 445.13, 22.25],
+  ],
+  [
+    [523.25, 440.13, 0],
+    [530.75, 433.88, 0],
+    [534.5, 436.38, 0],
+  ],
+  [
+    [581.5, 485.63, 15.5],
+    [594.5, 478.88, 0],
+    [587.5, 466.88, 0],
+  ],
+  [
+    [564.6, 394.1, 0],
+    [568, 399.5, 0],
+    [572.2, 400.9, 0],
+  ],
+  [
+    [598, 419.3, 0],
+    [599.8, 415.3, 0],
+    [604, 419.1, 0],
+  ],
+  [
+    [607.2, 395.3, 0],
+    [611, 396.9, 0],
+    [615.8, 400.5, 0],
+  ],
+  [
+    [469, 377.7, 0],
+    [471.6, 378, 0],
+    [475, 377.7, 0],
+  ],
+  [
+    [513.8, 366.4, 0],
+    [518.4, 365.7, 0],
+    [520.4, 366.9, 0],
+  ],
+]
+
+// Use one draw and one light per group. The lamp in the actor shader and
+// the reflection on the stone share the same flicker, even during a pause.
+export function lightCandles({ patch, rect }, lights) {
+  const groups = candles.map((row, i) => {
+    const x = row[1][0],
+      y = row[1][1]
+    const phase = i * 3.73
+    const left = Math.min(...row.map(([u]) => u)) - 16
+    const right = Math.max(...row.map(([u]) => u)) + 16
+    const top = Math.min(...row.map(([, v]) => v)) - 17
+    const base = Math.max(...row.map(([, v, drop]) => v + Math.max(16, drop + 11)))
+    const bounds = rect((left + right) / 2, (top + base) / 2, right - left, base - top)
+    const light = patch('votive', bounds, 0xffa84a, 0.24, 1, 0, phase)
+    const uniforms = light.material.uniforms
+    uniforms.wicks = { value: row.map((w) => new Vector3(...w)) }
+    uniforms.draft = { value: 0 }
+    const glow = (t) => {
+      const s = phase + t
+      return (
+        0.89 +
+        0.14 * Math.sin(s * 6.17 + 0.84 * Math.sin(t * 3.62)) +
+        0.09 * Math.sin(s * 11.07) +
+        0.054 * Math.sin(s * 18.6)
+      )
+    }
+    lights.push({
+      x,
+      y,
+      size: 23,
+      power: 0.244,
+      color: new Color(0xff9a3e),
+      intensity: uniforms.amount,
+      style: glow,
+    })
+    return { x, y, draft: uniforms.draft }
+  })
+  let last, px, py
+  return (t, p, reduced) => {
+    const dt = t - last
+    if (!reduced && dt > 0) {
+      const speed = Math.max(-1, Math.min(1, (p.x - px - 0.52 * (p.y - py)) / (74 * dt)))
+      for (const { x, y, draft } of groups) {
+        // The votives sit beside the aisle. Let the wake travel just
+        // behind the walker, then draw each flame upright again.
+        const range = ((x - p.x) / 45) ** 2 + ((y + 12 - p.y) / 30) ** 2
+        const gust = speed * Math.exp(-range)
+        draft.value +=
+          (gust - draft.value) * (1 - Math.exp(-dt * (Math.abs(gust) > Math.abs(draft.value) ? 9 : 3.7)))
+      }
+    }
+    last = t
+    px = p.x
+    py = p.y
+  }
+}
+
+// Evaluate the same glass on the floor and along rays through the visitor.
+// Only the cloud cover drifts. The tracery is fixed to the wall.
+export const lancetPattern = `
+ vec4 lancetBeam(vec2 c,float t){
+   float u=c.x*3.1+c.y*.54;
+   float y=c.y-.13*c.x;
+   float lane=floor(u+.5);
+   float x=u-lane;
+   float cut=abs(x)+.36*smoothstep(.16,.81,y);
+   float open=(1.-smoothstep(.34,.49,cut))*smoothstep(-.92,-.59,y)*(1.-smoothstep(.56,.85,y));
+   float bar=abs(fract(y*2.34+.17)-.5);
+   vec2 lead=vec2(x*2.5+y*2.11,x*2.5-y*2.11);
+   vec2 seam=abs(fract(lead)-.5);
+   float panes=.36+.64*smoothstep(.008,.16,min(seam.x,seam.y));
+   vec3 amber=vec3(1.,.66,.24);
+   vec3 ruby=vec3(1.,.115,.097);
+   vec3 blue=vec3(.14,.42,1.);
+   float border=smoothstep(.19,.38,abs(x));
+   float medallion=length(vec2(x,.99*y+.1));
+   vec3 tone=mix(blue,ruby,smoothstep(-.35,.13,sin(lane*2.2+1.6)));
+   tone=mix(tone,amber,border*.69+.09);
+   tone=mix(tone,vec3(1.,.91,.61),.87*bell(medallion*5.)+.74*bell((medallion-.28)*32.));
+   float sky=.56+.44*softNoise(vec2(c.x*4.+t*.19,y*.75-t*.07));
+   float aperture=(.06+1.23*open*panes*(.21+.79*smoothstep(.005,.13,bar)))*sky;
+   return vec4(tone,radial(c)*aperture);
+ }
+`
+
+export const votiveFragments = {
+  naveAir: `
+    float h=p.y;
+    float u=c.x*1.65;
+    float lane=floor(u+.5);
+    float x=u-lane;
+    float beam=bell(3.61*x)+.27*bell((x-.27)*17.)+.18*bell((x+.31)*28.);
+    float density=.45+.63*softNoise(q*.026+vec2(-.31*t,.12*t));
+    float rays=.47+.53*softNoise(vec2(c.x*39.,phase));
+    float band=bell((x+.12)*12.);
+    vec3 glass=mix(vec3(1.,.46,.28),vec3(.36,.65,1.),smoothstep(-.4,.5,lane));
+    rgb=mix(glass,tint,.42+band*.38);
+    a=(.19+beam*rays)*density*fade*smoothstep(.05,.38,h)*(1.-smoothstep(.47,1.,h));
+ `,
+  doorGlass: `
+    vec2 d=q-vec2(675.,126.);
+    float path=dot(d,vec2(-.606,.796));
+    float across=dot(d,vec2(.796,.606));
+    float w=9.+.17*max(0.,path);
+    float u=across/w;
+    float gate=smoothstep(-2.,34.,path)*(1.-smoothstep(148.,334.,path));
+    float dust=.63+.30*softNoise(q*.018+vec2(-.16,.12)*t);
+    float warm=bell(1.73*u)+.51*bell((u-.35)*16.)+.31*bell((u+.38)*27.);
+    float cold=bell((across+.14*path+12.)/(4.+.06*max(0.,path)));
+    float thread=softNoise(vec2(31.*u,1.71));
+    float light=gate*(.43*warm*(.57+.43*thread)+.22*cold)*dust;
+    // Project each occluder down the widening shaft. Keep a little
+    // reflected light in the shadow as the porter reaches the door.
+    float shadow=0.;
+    for(int i=0;i<3;i++){
+      vec2 pt=silhouette[i].xy-vec2(675.,126.);
+      float along=dot(pt,vec2(-.606,.796));
+      float side=dot(pt,vec2(.796,.606));
+      float behind=path-along;
+      float penumbra=2.2+.056*max(0.,behind);
+      float gap=abs(side-u*(9.+.17*along))-silhouette[i].z;
+      float cover=1.-smoothstep(-penumbra,penumbra,gap);
+      shadow=max(shadow,cover*smoothstep(0.,26.,behind)*smoothstep(0.,26.,along));
+    }
+    float through=1.-.87*shadow;
+    // Fine dust is visible only in the open strip of light.
+    vec2 cell=vec2(q.x-.83*time+.9*sin(.88*time+.06*q.y),q.y+1.93*time)/12.;
+    vec2 seed=floor(cell);
+    vec2 delta=fract(cell)-.18-.64*vec2(noiseAt(seed),noiseAt(seed+17.));
+    float dustDot=bell(length(delta)*21.)*smoothstep(.32,.94,noiseAt(seed-27.));
+    float flare=bell(length(d*vec2(.061,.023)));
+    float spill=bell(length((q-vec2(675.,250.))*vec2(.062,.033)));
+    // Keep the colours of the high pane separate until dust scatters the light.
+    float farPane=1.-smoothstep(72.,227.,path);
+    float plum=bell((u-.16)*5.8);
+    float honey=bell((u+.24)*5.);
+    float blue=bell((u+.64)*6.);
+    float lead=1.-.32*bell((u+.057)*18.)-.28*bell((u-.42)*22.);
+    vec3 panes=vec3(.42,.68,1.)*blue+vec3(1.,.66,.18)*honey+vec3(1.,.40,.34)*plum;
+    rgb=mix(tint,vec3(.41,.7,1.),smoothstep(.04,1.,cold)*.84);
+    rgb=mix(rgb,panes,.47*farPane*gate);
+    a=fade*((light*(1.+.38*farPane)*lead+1.26*dustDot*gate*bell(u))*through+.31*flare+.23*spill);
+    // The tall panel foreshortens onto two rows of worn flagstones.
+    if(path>234. && path<378. && abs(u)<1.){
+      float run=path+across*.23;
+      float glass=smoothstep(259.,273.,run)*(1.-smoothstep(327.,343.,run));
+      float bar=1.-.86*bell((run-304.)*.34);
+      float strength=glass*bar*lead*through*fade;
+      vec3 stone=paint(q);
+      float wear=.59+.31*softNoise(q*.27)+.63*lum(stone);
+      vec3 colour=vec3(.11,.47,1.)*blue+vec3(1.,.64,.18)*honey+vec3(1.,.19,.11)*plum;
+      vec3 floorLight=expose(stone,colour,wear*2.28,.12);
+      float shine=.72*strength*max(blue,max(honey,plum));
+      rgb=mix(rgb,floorLight,shine/max(.0001,a+shine));
+      a+=shine;
+    }
+ `,
+  lancets: `
+    vec3 base=paint(q);
+    vec4 pane=lancetBeam(c,t);
+    float relief=clamp(.97+1.62*(lum(base)-lum(blurPaint(q,3.))),.47,1.23);
+    rgb=expose(base,pane.rgb,2.52*relief,.058);
+    a=1.15*pane.a*smoothstep(.08,.36,lum(base));
+ `,
+  votive: `
+    vec3 base=paint(q);
+    float reflected=0.,flame=0.,glow=0.;
+    for(int i=0;i<3;i++){
+      vec2 d=q-wicks[i].xy;
+      float s=t+2.27*float(i);
+      float rise=3.27+.68*sin(7.63*s)+.32*cos(13.8*s);
+      float h=-d.y/rise;
+      float wind=.43*sin(9.65*s)+.17*cos(14.9*s)+1.94*draft;
+      float tip=clamp(h,0.,1.);
+      float x=d.x-wind*tip*tip;
+      float tongue=bell(x/(.69-.41*tip))*smoothstep(-.15,.23,h)*(1.-smoothstep(.58,1.13,h));
+      flame=max(flame,tongue);
+      glow+=.41*bell(length(vec2(d.x,d.y+1.))*.24)+.17*bell(length(d)*.087);
+      if(wicks[i].z>0. && abs(d.x)<3.5){
+        float v=d.y-wicks[i].z;
+        float streak=bell((d.x+.32*wind+.24*sin(4.4*q.y))*.78)*bell(v*.16);
+        reflected+=streak*(.25+.75*softNoise(q*vec2(.61,1.6)));
+      }
+    }
+    float glint=reflected*smoothstep(.18,.53,lum(base));
+    vec3 bounce=expose(base,tint,1.42,.11);
+    rgb=mix(bounce,vec3(1.,.963,.69),clamp(flame*1.18+glint*.69,0.,1.));
+    a=fade*4.15*(glow+flame+.79*glint);
+ `,
+}

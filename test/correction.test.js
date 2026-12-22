@@ -1,0 +1,217 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { peopleIn } from '../src/npcs/index.js'
+import { locations } from '../src/locations.js'
+
+// Oona's desk, with somebody at the other microphone.
+function studio(start = 3) {
+  const scene = new Scene()
+  const painting = new Mesh(undefined, new ShaderMaterial({ uniforms: { plate: { value: new Texture() } } }))
+  scene.add(painting)
+  const original = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  const scale = locations.studio.playerScale
+  const oona = peopleIn('studio').find((p) => p.id === 'oona')
+  const update = oona.model(scene, oona, scale)
+  if (original === undefined) delete globalThis.document
+  else globalThis.document = original
+  const root = scene.children.find((c) => c.getObjectByName('Torso'))
+  const at = (o) => o.getWorldPosition(new Vector3())
+  const hands = root.getObjectsByProperty('name', 'Fingers')
+  let t = start,
+    last = null
+  return {
+    oona,
+    root,
+    finger(control) {
+      const hand = hands[1]
+      const p = new Vector3()
+      const v = new Vector3()
+      const start = hand.userData.tips[3]
+      for (let i = start; i < start + 9; i++) p.add(v.fromBufferAttribute(hand.geometry.attributes.position, i))
+      return control.worldToLocal(hand.localToWorld(p.divideScalar(9)))
+    },
+    // The hand nearer to him, seen from her chair: how high, and how far out.
+    hand: () => root.worldToLocal(at(hands[0])),
+    resetTravel() { last = null },
+    head: () => root.getObjectByName('Torso').getObjectByName('Oona Niemi').rotation.clone(),
+    run(seconds, facts = {}, { reduced = false, active = false } = {}) {
+      for (let i = 0; i < Math.round(seconds * 60); i++) {
+        t += 1 / 60
+        update(t, 1 / 60, { x: 546, y: 432, h: 0 }, active, facts, reduced)
+        scene.updateMatrixWorld(true)
+        const now = hands.map(at)
+        last?.forEach((v, j) => {
+          const d = v.distanceTo(now[j]) / scale
+          assert.ok(d < 5, `hand ${j} jumps ${d.toFixed(1)} at ${t.toFixed(2)}`)
+        })
+        last = now
+      }
+    },
+  }
+}
+
+test('Oona holds him at the second microphone with a hand up, and then drops it', () => {
+  const desk = studio()
+  const { oona } = desk
+  // From anywhere in her own round of the desk.
+  for (const start of [2, 11, 9, 13]) {
+    desk.run(start)
+    assert.equal(oona.facing ?? null, null)
+    desk.run(3, { air: 'mark' })
+    const wait = desk.hand()
+    assert.ok(wait.y > 74, 'her palm is up: ' + wait.y)
+    const { navigation } = locations.studio
+    assert.deepEqual(navigation.route(oona.spot, oona.stand).at(-1), oona.stand, 'he can walk to it')
+    assert.ok(oona.facing.x > oona.stand.x, 'and faces the microphone, not her')
+    const waiting = desk.head()
+    desk.run(1, { air: 'live' })
+    const cue = desk.hand()
+    assert.ok(cue.x < wait.x - 8 && cue.y < wait.y - 8, 'a finger, at him')
+    assert.ok(desk.head().y < waiting.y - 0.4, 'she has stopped looking at the clock')
+    desk.run(4, { air: 'live' })
+    assert.ok(Math.abs(desk.hand().x) < 20, 'and then she listens')
+    desk.run(3, { air: 'out' })
+    assert.equal(oona.stand, oona.spot)
+    assert.equal(oona.facing, null)
+  }
+})
+
+test('Coming in on it, or with motion reduced, she is where she would be', () => {
+  for (const reduced of [false, true]) {
+    const desk = studio()
+    desk.run(0.1, { air: 'mark' }, { reduced })
+    assert.ok(desk.hand().y > 74)
+    const later = studio()
+    later.run(0.1, { air: 'live' }, { reduced })
+    assert.ok(Math.abs(later.hand().x) < 20)
+  }
+})
+
+test('Oona parks the slider to turn the trim, then returns to the same level', () => {
+  for (const start of [19.33, 46.33, 73.33]) {
+    const desk = studio(start - 0.3)
+    const ride = desk.root.getObjectByName('Ride')
+    const dial = desk.root.getObjectByName('Trim')
+    let held,
+      peak = 0
+    for (let i = 1; i <= 236; i++) {
+      desk.run(1 / 60)
+      const elapsed = i / 60 - 0.3
+      if (elapsed < 0 || elapsed > 3.15) {
+        assert.ok(desk.finger(ride).distanceTo(new Vector3(0, 2.65, 0)) < 1e-5)
+      } else {
+        held ??= ride.position.z
+        assert.equal(ride.position.z, held)
+      }
+      if (elapsed < 0.8 || elapsed > 2.14) assert.ok(Math.abs(dial.rotation.y) < 1e-8)
+      else {
+        peak = Math.max(peak, Math.abs(dial.rotation.y))
+        assert.ok(desk.finger(dial).distanceTo(new Vector3(0, 1.37, 0)) < 1e-5)
+      }
+    }
+    assert.ok(peak > 0.74)
+  }
+})
+
+test('An interrupted check goes directly from the ear to the signal, with no unattended slider movement', () => {
+  const desk = studio(20.54)
+  desk.run(1 / 60)
+  const ride = desk.root.getObjectByName('Ride')
+  const cap = ride.position.z
+  const light = desk.root.getObjectByName('On air')
+  assert.equal(light.visible, false)
+  for (let i = 1; i <= 38; i++) {
+    desk.run(1 / 60, { air: 'mark' })
+    assert.ok(desk.hand().y > 63)
+    if (i < 27) assert.equal(ride.position.z, cap)
+    assert.ok(light.visible)
+  }
+  desk.run(0.94, { air: 'out' })
+  assert.equal(light.visible, false)
+  assert.equal(desk.oona.facing, null)
+  assert.equal(desk.oona.stand, desk.oona.spot)
+})
+
+test('The control and hair hold still in reduced motion, including on arrival during a broadcast', () => {
+  for (const air of ['mark', 'live', 'out']) {
+    const desk = studio()
+    const state = () => {
+      desk.run(1 / 60, { air }, { reduced: true })
+      return ['Ride', 'Trim', 'Ponytail', 'On air'].map((name) => {
+        const o = desk.root.getObjectByName(name)
+        return [o.visible, ...o.matrixWorld.elements]
+      })
+    }
+    const first = state()
+    assert.equal(first[3][0], air !== 'out')
+    desk.run(0.4, { air }, { reduced: true })
+    assert.deepEqual(state(), first)
+  }
+})
+
+test('Oona holds the cup through the transfer and leaves her other hand on the fader', () => {
+  const desk = studio(2.7)
+  const get = (name) => desk.root.getObjectByName(name)
+  const phones = get('Monitor set')
+  const hand = get('Fingers')
+  const lead = get('Coiled monitor lead')
+  const ride = get('Ride')
+  const v = new Vector3()
+  const previous = hand.quaternion.clone()
+  for (let i = -1; i < 210; i++) {
+    desk.run(1 / 60, { air: i < 108 ? 'out' : 'mark' }, { active: i >= 0 && i < 108 })
+    const plug = phones.localToWorld(new Vector3(-9.74, 0.06, -1.81))
+    assert.ok(lead.localToWorld(v.set(-7.36, 40, -4)).distanceTo(plug) < 1e-6)
+    assert.ok(desk.finger(ride).distanceTo(v.set(0, 2.65, 0)) < 1e-5)
+    if (i >= 0) assert.ok(previous.angleTo(hand.quaternion) < 0.36)
+    previous.copy(hand.quaternion)
+    if ((i >= 21 && i <= 63) || (i >= 126 && i <= 165)) {
+      const local = phones.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+      const cup = new Vector3(-11.3, 5, 0.14)
+      const p = hand.geometry.attributes.position
+      let gap = Infinity
+      for (let j = 0; j < p.count; j++) gap = Math.min(gap, v.fromBufferAttribute(p, j).applyMatrix4(local).distanceTo(cup))
+      assert.ok(gap < 2.1, 'palm lost contact at frame ' + i)
+    }
+    if (i === 107) assert.ok(phones.position.y < 36 && desk.hand().y < 38)
+  }
+  assert.ok(desk.hand().y > 74 && get('On air').visible)
+})
+
+test('A short conversation can reverse the reach mid-turn without flipping the wrist', () => {
+  for (const [start, frames, air] of [[27.7, 17, 'out'], [19.83, 55, 'live'], [20.55, 89, 'mark']]) {
+    const desk = studio(start - 74 / 60)
+    const wrist = desk.root.getObjectByName('Fingers').quaternion
+    desk.run(73 / 60)
+    const last = wrist.clone()
+    for (let i = 0; i < frames + 130; i++) {
+      desk.run(1 / 60, { air: i < frames ? 'out' : air }, { active: i < frames })
+      assert.ok(wrist.angleTo(last) < 0.36, air + ' at frame ' + i)
+      last.copy(wrist)
+    }
+  }
+})
+
+test('With reduced motion the headphones settle immediately and follow the broadcast state', () => {
+  const desk = studio()
+  const phones = desk.root.getObjectByName('Monitor set')
+  const take = (air) => {
+    desk.resetTravel() // Reduced motion cuts directly between poses.
+    desk.run(1 / 60, { air }, { reduced: true, active: true })
+    return phones.matrixWorld.toArray()
+  }
+  const collar = take('out')
+  assert.ok(phones.position.y < 36)
+  desk.run(0.6, {}, { reduced: true, active: true })
+  assert.deepEqual(take('out'), collar)
+  const ears = take('mark')
+  assert.ok(phones.position.y > 37 && desk.hand().y > 74)
+  assert.deepEqual(take('mark'), ears)
+  assert.deepEqual(take('out'), collar)
+})

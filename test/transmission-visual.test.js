@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Texture, Vector3 } from 'three'
+import { atmosphere } from '../src/atmosphere.js'
+import { locations } from '../src/locations.js'
+import { storm, discharge } from '../src/transmission.js'
+import { signal, playCues } from '../src/cues.js'
+import { point, ground } from '../src/navigation.js'
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 0.0001, a + ' and ' + b)
+function hall() {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'transmitter', locations.transmitter)
+  const mesh = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const u = (name) => mesh(name).material.uniforms
+  const frame = (t, reduced = false, p = point(228, 422)) => draw(t, p, { illuminate() {} }, 1.5, reduced)
+  return { frame, u, mesh }
+}
+
+test('Both discharges coincide with the audible contacts and the coil lights behind the arc', () => {
+  const { frame, mesh, u } = hall()
+  const clicks = []
+  for (let i = 0; i < 12 * 60; i++)
+    playCues('transmitter', i / 60, (i + 1) / 60, (_, sound) => {
+      if (sound === 'arc') clicks.push((i + 1) / 60)
+    })
+  assert.equal(clicks.length, 2)
+  for (const t of clicks) assert.ok(discharge(t) > 0)
+  assert.ok(mesh('coilLight').renderOrder < mesh('arc').renderOrder)
+  for (const t of [0.805, 1.285, 12.805, 25.285]) {
+    frame(t)
+    near(u('arc').amount.value, 1)
+    near(u('coilLight').amount.value, 0.88)
+    near(u('relayGlass').phase.value, 1)
+    assert.ok(mesh('sparks').visible)
+  }
+  for (const t of [0, 0.52, 1.13, 1.45, 11.9]) {
+    frame(t)
+    assert.ok(!mesh('arc').visible && !mesh('coilLight').visible)
+  }
+})
+
+test('The scopes, pilot lights, valves and both switchboards share the identification signal', () => {
+  const { frame, u } = hall()
+  for (const t of [0.13, 0.47, 0.78, 4, 7.3, 12.1, 18.25]) {
+    frame(t)
+    for (const name of ['scope', 'relayBank', 'anodeBank', 'relayIndicators', 'glassValves', 'steelFlight'])
+      near(u(name).param.value, signal(t))
+  }
+})
+
+test('Reducing motion clears flashes immediately and keeps the foot contact current', () => {
+  const { frame, u, mesh } = hall()
+  for (const t of [7.22, 8.05, 26.22, 27.05]) {
+    frame(t)
+    near(u('relayGlass').param.value, 1)
+    frame(t + 0.01, true)
+    near(u('relayGlass').param.value, 0)
+  }
+  near(storm(7.53), 0)
+  frame(0.805)
+  const hold = u('relayBank').param.value
+  for (const t of [0.82, 1.28, 4.3, 8.05]) {
+    frame(t, true, point(608, 391, 36))
+    assert.ok(!mesh('arc').visible && !mesh('sparks').visible)
+    near(u('relayGlass').phase.value, 0)
+    near(u('relayBank').param.value, hold)
+    assert.deepEqual(u('steelFlight').contactPoint.value.toArray(), [608, 391])
+  }
+})
+
+test('Tread highlights stay inside the flight with the original top and bottom landing route', () => {
+  const { mesh } = hall()
+  const corners = mesh('steelFlight').geometry.attributes.position
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = ground(new Vector3().fromBufferAttribute(corners, i))
+    const run = 450 - y + 0.53 * (x - 557)
+    const side = x - 560.3 - 0.621 * run
+    assert.ok(Math.abs(side) > 29 && Math.abs(side) < 36)
+    assert.ok(run < 1 || run > 177)
+  }
+  const upper = point(682, 320, 78),
+    lower = point(482, 479, 0)
+  for (const [a, b] of [
+    [upper, lower],
+    [lower, upper],
+  ]) {
+    const path = locations.transmitter.navigation.route(a, b)
+    assert.deepEqual(path.at(-1), b)
+  }
+})
