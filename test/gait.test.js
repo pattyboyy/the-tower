@@ -1,3 +1,4 @@
+import { onIce } from '../src/glide.js'
 import { railPose } from '../src/rail-pose.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -101,4 +102,61 @@ test('a tight railing limits the near sleeve and boot reach when turning either 
         }
       }
     }
+})
+
+test('The ice stops at the painted rink boards and below the organ loft', () => {
+  assert.ok(onIce(point(210, 320)))
+  assert.ok(onIce(point(530, 251)))
+  assert.ok(!onIce(point(109, 353)))
+  assert.ok(!onIce(point(611, 322)))
+  assert.ok(!onIce(point(530, 251, 85)))
+})
+
+test('Elias transfers weight between flat blades and coasts to a two-foot stop', () => {
+  for (const run of [false, true]) {
+    for (const rate of [15, 60, 144]) {
+      const { legs, advance } = rig()
+      const p = point(0, 320),
+        end = point(640, 320)
+      const plan = routeMotion(),
+        dt = 1 / rate
+      const contacts = []
+      let spread = 0
+      for (let i = 0; i < rate * 7; i++) {
+        const trip = plan(p, p.x < end.x ? [end] : [], 1, run, dt)
+        const d = Math.min(end.x - p.x, trip.distance)
+        p.x += d
+        const pose = advance(d, run, false, 0, dt, trip.remaining, null, null, true)
+        assert.ok(legs.some((leg) => leg.height === 6 && leg.pitch === 0))
+        for (const leg of legs) {
+          assert.ok(leg.height >= 6)
+          assert.ok(leg.s * leg.track > 4)
+          assert.ok(Number.isFinite(leg.foot.quaternion.lengthSq()))
+          spread = Math.max(spread, Math.abs(leg.track))
+        }
+        if (pose.landing && p.x > 100 && trip.remaining > 30) contacts.push(pose.landing.s)
+      }
+      assert.ok(spread > (run ? 20 : 16))
+      assert.ok(contacts.length >= 3)
+      for (let i = 1; i < contacts.length; i++) assert.notEqual(contacts[i - 1], contacts[i])
+      assert.equal(p.x, end.x)
+      for (const leg of legs) {
+        assert.equal(leg.height, 6)
+        assert.equal(leg.track, leg.s * 5.74)
+        assert.equal(leg.reach, leg.s * 3.3)
+      }
+    }
+  }
+})
+
+test('A running stride blends onto ice and releases before a stair step', () => {
+  const { advance } = rig()
+  const stride = (ice, climb = false) => advance(runSpeed / 60, true, climb, 0, 1 / 60, Infinity, null, null, ice)
+  for (let i = 0; i < 60; i++) assert.equal(stride(false).skating, 0)
+  const first = stride(true)
+  assert.ok(first.skating > 0 && first.skating < 0.3)
+  for (let i = 0; i < 40; i++) stride(true)
+  assert.equal(stride(true).skating, 1)
+  assert.ok(stride(false).skating > 0.7)
+  assert.equal(stride(false, true).skating, 0)
 })

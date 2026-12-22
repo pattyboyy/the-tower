@@ -1,3 +1,4 @@
+import { coast, pushOff } from './glide.js'
 import * as T from 'three'
 import { clamp, distance, depth } from './navigation.js'
 
@@ -183,7 +184,7 @@ function finishStride(limbs, remaining, sprint) {
 // the shin rotation at the ankle so the soles stay level on the ground.
 const up = new T.Vector3(0, 1, 0)
 const across = new T.Vector3(1, 0, 0)
-function bend(leg, height, amount, sprint) {
+function bend(leg, height, amount, sprint, skating) {
   const { hip, knee, foot, reach, pitch, side, s } = leg
   hip.position.y = height + leg.drop
   const down = hip.position.y - leg.height
@@ -194,6 +195,7 @@ function bend(leg, height, amount, sprint) {
   hip.rotation.set(thigh, 0, Math.atan2(side, down), 'ZXY')
   knee.rotation.x = angle
   leg.toeOut = s * lerp(0.17, 0.084 - 0.048 * sprint, amount)
+  if (skating) leg.toeOut = lerp(leg.toeOut, leg.edge ?? 0, skating)
   foot.quaternion
     .copy(hip.quaternion)
     .multiply(knee.quaternion)
@@ -205,7 +207,8 @@ function bend(leg, height, amount, sprint) {
 export function gaitCycle(limbs) {
   const gait = { ...walk }
   for (const leg of limbs) leg.orientation = new T.Quaternion()
-  let beat = 0.5,
+  let glide = 0,
+    beat = 0.5,
     amount = 0,
     sprint = 0,
     climb = 0,
@@ -225,12 +228,14 @@ export function gaitCycle(limbs) {
     remaining = distance ? Infinity : 0,
     rail,
     stance,
+    ice = false,
   ) {
     const moving = distance > 1e-6
+    if (!amount) glide = Number(ice)
     const blend = (rate) => 1 - Math.exp(-dt * rate)
     if (remaining > previousRemaining + 0.01 || climbing) settle = null
     if (!settle && !climbing && amount > 0.43 && remaining < lerp(12, 17, sprint) && previousRemaining > 0)
-      settle = finishStride(limbs, remaining + distance, sprint)
+      settle = ice && glide > 0.5 ? coast(limbs, sole) : finishStride(limbs, remaining + distance, sprint)
     previousRemaining = remaining
     const speed = dt > 0 && dt < 0.25 ? distance / dt : moving ? (running ? runSpeed : walkSpeed) : 0
     const fast = running && !climbing ? smoothstep(speed, walkSpeed * 0.83, runSpeed * 0.93) : 0
@@ -244,17 +249,25 @@ export function gaitCycle(limbs) {
     }
     if (amount > 0.99999) amount = 1
     for (const key in gait) gait[key] = lerp(lerp(walk[key], run[key], sprint), stairs[key], climb)
-    beat = (beat + distance / gait.step) % 2
+    // Only the pose changes on ice. Route motion still sets the
+    // speed, distance to the stop and position on every frame.
+    glide = climbing ? 0 : lerp(glide, Number(ice), blend(14))
+    if (glide < 0.001) glide = 0
+    if (glide > 0.999) glide = 1
+    const skating = glide * amount
+    const length = glide ? lerp(gait.step, 92 + 39 * sprint, glide) : gait.step
+    beat = (beat + distance / length) % 2
     const phase = beat * pi
     const swing = Math.cos(phase)
     const shift = Math.sin(phase - 0.13)
     const load = Math.cos(2 * (phase - pi * lerp(0.14, 0.265, sprint)))
-    const lateral = amount * shift * lerp(1.95, 1.13, sprint)
+    const lateral = amount * shift * lerp(lerp(1.95, 1.13, sprint), 4.62, glide)
     let height = lerp(
       55.36,
       lerp(53.28, 52.33, sprint) - lerp(1.16, 3.36, sprint) * load - 1.4 * climb,
       amount,
     )
+    if (skating) height = lerp(height, 50.1 - 2.5 * sprint - 1.46 * Math.cos(2 * phase - 0.62), skating)
     const still = stance ? 1 - amount : 0
     if (still) height -= stance.sink * still
     if (settle) {
@@ -274,6 +287,7 @@ export function gaitCycle(limbs) {
           leg.plant = lerp(planted, natural, smoothstep(cycle / gait.support, 0.51, 1))
           leg.reach = leg.plant + roll(leg.pitch)
         } else leg.plant = null
+        if (skating) pushOff(leg, cycle, sprint, glide, amount, sole)
       }
     }
     for (const leg of limbs) {
@@ -297,12 +311,12 @@ export function gaitCycle(limbs) {
     }
     let landing
     for (const leg of limbs) {
-      bend(leg, height, amount, sprint)
-      const airborne = settle ? leg.height > sole(leg.pitch) + 0.12 : leg.arc > 0 && amount > 0.15
+      bend(leg, height, amount, sprint, skating)
+      const airborne = settle || skating ? leg.height > sole(leg.pitch) + 0.12 : leg.arc > 0 && amount > 0.15
       if (leg.airborne && !airborne && (moving || settle)) landing = leg
       leg.airborne = airborne
     }
     if (landing) steps++
-    return { phase, amount, sprint, slope, swing, shift, load, lateral, height, steps, landing }
+    return { phase, amount, sprint, slope, swing, shift, load, lateral, height, steps, landing, skating }
   }
 }

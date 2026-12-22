@@ -1,3 +1,4 @@
+import { balance, onIce } from './glide.js'
 import * as T from 'three'
 import { landingHeight } from './pool.js'
 import { galleryHeight, ladderFoot, ladderTop } from './amenities.js'
@@ -477,7 +478,7 @@ export function porter(scene, room, scale, navigation) {
     stance.foot = pivotFoot
     stance.tilt = 0.8 * weight
     stance.sink = 0.3 * Math.abs(weight)
-    const { phase, amount, sprint, slope, shift, load, lateral, height, landing } = cycle(
+    const { phase, amount, sprint, slope, shift, load, lateral, height, landing, skating } = cycle(
       dist / scale,
       run,
       climbing,
@@ -486,6 +487,7 @@ export function porter(scene, room, scale, navigation) {
       travel?.remaining,
       rail,
       stance,
+      room === 'rink' && pair === rinkSkate && onIce(p),
     )
     moving = amount
     const rest = (ladder ? 1 - ladderBlend(ladderBeat(p.h)) : 1) * (1 - amount)
@@ -562,6 +564,14 @@ export function porter(scene, room, scale, navigation) {
       rest * (0.035 * Math.sin(time * 0.76) + 0.84 * glance) - 0.103 * drive + 0.38 * gaze + 0.24 * watch,
       -0.02 * rest + 0.03 * lean + 0.024 * shift * amount + 0.048 * bank,
     )
+    if (skating) {
+      const rock = calm ? 0.044 : 0.105
+      body.rotation.x = lerp(body.rotation.x, 0.195 + 0.17 * sprint + 0.046 * load, skating)
+      body.rotation.z -= skating * (rock * shift + 0.12 * bank)
+      body.rotation.y += skating * 0.097 * Math.cos(phase - 0.28)
+      head.rotation.x -= skating * (0.115 + 0.04 * sprint)
+      head.rotation.z += skating * rock * shift * 0.68
+    }
     head.rotation.x += 0.36 * watch - 0.03 * Math.abs(glance) + 0.03 * listen + 0.19 * nod
     head.rotation.z += 0.09 * listen * tip + think * (0.05 + 0.03 * Math.sin(time * 0.43))
     head.rotation.x += think * (0.2 + 0.03 * Math.sin(time * 0.31 + 1))
@@ -642,6 +652,7 @@ export function porter(scene, room, scale, navigation) {
         -s * (0.085 + 0.18 * sprint * forward),
         s * (0.05 + 0.11 * amount * Math.sin(phase - 0.57) * s),
       )
+      if (skating) balance(leg, phase, sprint, skating, bank, calm)
       // Bring the near elbow in against the coat on narrow landings.
       if (rail) {
         const tuck = s > 0 ? rail.right : rail.left

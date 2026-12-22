@@ -1,3 +1,4 @@
+import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
 import { mailTubes } from './cues.js'
 import { pearGallery } from './pear-gallery.js'
@@ -90,10 +91,7 @@ export const environments = {
   rink({ patch, lamp, glint }) {
     patch(
       'skateLight',
-      [
-        169, 308, 192, 281, 435, 204, 486, 202, 563, 216, 613, 244, 615, 263, 582, 287, 403, 338, 310, 365,
-        234, 354, 192, 342,
-      ],
+      iceSheet,
       ice,
       0.51,
       1,
