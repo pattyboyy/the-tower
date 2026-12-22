@@ -1,3 +1,4 @@
+import { keyGlint } from './keyglint.js'
 import { floorMouse } from './whiskers.js'
 import { flyingLetter } from './paper.js'
 import { pulse, signal, hushed } from './cues.js'
@@ -354,13 +355,7 @@ export function nightShift(name, room, fx) {
     default:
       throw new Error('Missing night shift in ' + name)
   }
-  for (const door of room.doors) {
-    if (!door.link || door.link.signed) continue
-    const [x, y] = door.mark,
-      size = Math.max(36, 62 * room.playerScale)
-    patch('keyglint', rect(x, y, size, size), 0xffda88, 1, 1.83, 0, 0)
-    lamp(x, y, size * 1.33, gold, 0.19, (t) => 0.21 + 0.79 * ((1 + Math.cos(t * 1.83)) * 0.5) ** 10)
-  }
+  keyGlint(name, room, fx)
   // What he has done to the room tonight.
   return ({ bare, pledgeReturned }, reduced, time) => {
     if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)

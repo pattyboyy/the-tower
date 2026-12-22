@@ -365,12 +365,39 @@ export const night = {
     a=smoothstep(0.,.63,edge(p.x)*p.y);
   `,
   keyglint: `
-    float r=length(c);
-    float flick=pow(.5+.5*cos(t*.77+.38*sin(.6*t)),18.);
-    float pointLight=bell(r*22.);
-    float glint=bell(c.y*48.)*bell(c.x*5.4)+.55*bell(c.x*54.)*bell(c.y*9.);
-    rgb=mix(tint,vec3(1.,.98,.84),pointLight);
-    a=.72*pointLight+.13*bell(r*4.5)+flick*(.68*glint+.46*bell(r*7.));
+    // Resolve the brass lip across room scales, including the overview.
+    vec2 axis=vec2(cos(param),sin(param));
+    vec2 offset=vec2(dot(c,axis),dot(c,vec2(-axis.y,axis.x)));
+    float pixel=length(dFdx(c));
+    float scale=clamp(pixel*31.,.68,3.);
+    vec2 uv=offset/(scale*vec2(.131,.099));
+    float aa=clamp(pixel/(.12*scale),.035,.48);
+    float r=length(uv);
+    float body=1.-smoothstep(1.-aa,1.+aa,r);
+    float lip=smoothstep(.63-aa,.63+aa,r);
+    float recess=bell(uv.y*6.)*bell(uv.x*1.8);
+    float light=clamp(.48-.54*uv.y-.22*uv.x,0.,1.);
+    vec3 brass=mix(vec3(.24,.107,.036),tint,light);
+    brass=mix(brass,vec3(.98,.72,.34),.54*lip);
+    brass*=1.-.83*recess;
+    float edgeLight=bell((r-.80)/(.10+aa))*(.5-.5*uv.y);
+    brass=mix(brass,vec3(1.,.944,.66),.76*edgeLight);
+    float seat=1.-smoothstep(1.18-aa,1.29+aa,length(uv-vec2(.03,.14)));
+    // A narrow reflection crosses the bevel and throws a streak along it.
+    float sweep=pow(.5+.5*cos(t),12.);
+    vec2 ray=offset-vec2(.185*sin(t),-.041)*scale;
+    float core=bell(length(ray)/max(.052,1.25*pixel));
+    float rayWidth=max(.021,.96*pixel);
+    // Pull in the long streak at close range so it stays on the hardware.
+    float falloff=mix(4.85,2.64,smoothstep(.01,.033,pixel));
+    float streak=bell(ray.y/rayWidth)*bell(ray.x*falloff);
+    float crossLight=bell(ray.x/rayWidth)*bell(ray.y*5.7);
+    float flash=sweep*(1.38*core+1.04*streak+.56*crossLight);
+    float gleam=bell(length(c)*4.4)*(.21+.46*sweep);
+    rgb=mix(vec3(.09,.044,.019),brass,body);
+    rgb=mix(rgb,tint,(1.-seat));
+    rgb=mix(rgb,vec3(1.,.985,.83),clamp(flash,0.,1.));
+    a=fade*max(.85*seat,gleam+flash);
   `,
   blinds: `
     // Window bars are fixed in the building. The passing light changes
