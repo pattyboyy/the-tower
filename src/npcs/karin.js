@@ -1,9 +1,9 @@
 import { gold, ivory, lapels, sides } from './workshop.js'
 
 // The horn follows the front of the beret. Its bell slopes back with the felt.
-function postHorn(head) {
+const beret = (x, y, raise = 0) => [x, y, 10.57 - 0.052 * (x + 1.9) ** 2 - 0.36 * Math.max(0, y - 13.85) + raise]
+export function postHorn(head, front = beret) {
   const brass = 0xd9993d
-  const front = (x, y, raise = 0) => [x, y, 10.57 - 0.052 * (x + 1.9) ** 2 - 0.36 * Math.max(0, y - 13.85) + raise]
   const pipe = (color, path, r, raise) =>
     head.stroke(
       color,

@@ -264,10 +264,6 @@ export function details(body, head, limbs, { shirt, build = 1 }) {
     case 'Lune':
       collar(shirt, cream)
       break
-    case 'Benji':
-      collar(0x20454b, 0xdda853)
-      watch(-1, ink, brass)
-      break
     case 'Kat':
       collar(0xe4c296, 0xb48a58)
       for (const s of [-1, 1]) welt(s, 6, 0x64272b)

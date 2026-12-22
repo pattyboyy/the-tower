@@ -1,3 +1,4 @@
+import { messengerCap, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
 import { brimmedHat } from './millinery.js'
@@ -14,7 +15,6 @@ import {
   hairline,
   curls,
   lapels,
-  cap,
   box,
   stripe,
   spectacles,
@@ -96,37 +96,25 @@ const alone = 11
 // Out through the dispatch room, by way of Nora Åberg's desk.
 const way = [449, 251]
 export function benji(scene, p, scale) {
-  const shirt = 0x397979,
+  const shirt = 0x24515a,
     hair = 0x2e2221
   const { root, head, body, part, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
     hair,
-    skin: 0xe7b494,
+    skin: 0xe2aa87,
     shirt,
     pants: 0x263951,
     shoe: 0x75391f,
-    short: true,
-    trim: ivory,
+    trim: 0x19313b,
     build: 1.06,
     jaw: 6.1,
     rest: 8.58,
   })
   jacket(body, shirt, -4, 1.05)
   stripe(body, 0x243646, 1, 12.56, 9.12, 3)
-  body.panel(0x335164, [
-    [
-      [-11, 26, 6],
-      [-4, 26, 10],
-    ],
-    [
-      [-10, 18, 7],
-      [-4, 17, 10],
-    ],
-  ])
-  box(body, ivory, -7.4, 24, 9, 7, 1.8, 0.8)
+  postalTunic(body)
   curls(head, hair, 14, 6.55, 9.1, 2.04)
-  cap(head, 0x193c52, 0x25576d)
-  head.oval(gold, 0, 13, 8.33, 2, 1.7, 0.51)
+  messengerCap(head)
   for (const { foot } of limbs) workBoot(foot)
   const parcel = part(root, 'String-tied parcel')
   wrapping(parcel)

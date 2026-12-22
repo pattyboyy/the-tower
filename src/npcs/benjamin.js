@@ -1,0 +1,276 @@
+import { postHorn } from './karin.js'
+import { gold, sides } from './workshop.js'
+
+const navy = 0x1a2a40
+const leather = 0x281d20
+
+// A peaked post cap. Keep the visor up and close to the forehead so he
+// can look over the parcel at the clerk, even part way through a nod.
+export function messengerCap(head) {
+  head.loft(
+    navy,
+    [
+      [9.35, 7.49, 8.28, 0, 0.64],
+      [10.88, 7.91, 8.56],
+      [11.41, 8.44, 8.86, 0.18],
+      [13.22, 9.57, 9.47, 0.26],
+      [15.03, 10.03, 9.63, 0.09, 1.13],
+      [15.57, 9.82, 9.42, 0.13],
+      [16.37, 7.46, 7.61, 0.08, 0.99],
+      [17.41, 3.42, 4.36, 0, 0.96],
+      [17.55, 0.42, 0.68],
+    ],
+    32,
+    (v, a, i) => {
+      const ease = Math.min(1, i / 4)
+      const fold = Math.sin(5 * a + 0.39 * i)
+      v[1] += ease * (0.12 * v[2] - 0.087 * v[0] + 0.16 * fold * Math.min(1, (8 - i) / 3))
+      v[3] *= 1 + 0.1 * fold * Math.min(1, (8 - i) / 3)
+    },
+  )
+  // A rolled seam catches a fine line of light around the crown.
+  head.stroke(
+    0x334453,
+    Array.from({ length: 33 }, (_, i) => {
+      const a = (Math.PI * i) / 16
+      const x = 10.01 * Math.sin(a),
+        z = 0.09 + 9.63 * Math.cos(a)
+      return [x, 15.08 + 0.12 * z - 0.087 * x + 0.16 * Math.sin(5 * a + 1.56), z]
+    }),
+    0.126,
+    undefined,
+    1,
+    4,
+  )
+  head.loft(
+    leather,
+    [
+      [9.24, 7.74, 8.37],
+      [9.67, 7.97, 8.65],
+      [10.76, 8.13, 8.79],
+      [11, 8.02, 8.7],
+    ],
+    28,
+  )
+  const angles = Array.from({ length: 21 }, (_, i) => Math.PI * (i / 20 - 0.5))
+  const brim = (a, u) => [
+    Math.sin(a) * (7.17 + 0.78 * u),
+    9.63 + 1.05 * Math.cos(a) - 0.33 * u,
+    2.37 + Math.cos(a) * (5.73 + 2.69 * u),
+  ]
+  head.panel(
+    0x231e22,
+    [0, 0.55, 1].map((u) => angles.map((a) => brim(a, u))),
+  )
+  head.stroke(
+    0x15141c,
+    angles.map((a) => brim(a, 1)),
+    0.22,
+    undefined,
+    1,
+    4,
+  )
+  head.stroke(
+    0x866146,
+    angles.map((a) => brim(a, 0.88)),
+    0.081,
+    undefined,
+    1,
+    3,
+  )
+  head.stroke(
+    0x52392a,
+    angles.map((a) => [7.99 * Math.sin(a), 10.64 + 0.43 * Math.cos(a), 1.54 + 7.57 * Math.cos(a)]),
+    0.245,
+    undefined,
+    1,
+    5,
+  )
+  postHorn(head, (x, y, raise = 0) => {
+    const u = x - 2.08
+    return [u, y + 0.54, 9.42 + 0.29 * (y - 13.45) - 0.052 * u * u + raise]
+  })
+  for (const s of sides) {
+    head.oval(0xb97437, s * 7.73, 10.64, 2.54, 0.38, 0.85, 0.87, 0, 9)
+    head.oval(gold, s * 8, 10.76, 2.64, 0.19, 0.46, 0.47, 0, 7)
+    // Light catches the crest of each lock, leaving a dark undercurl.
+    const curl = (path, shade) => {
+      const points = path.map(([x, y, z, r]) => [s * x, y, z, r])
+      head.stroke(shade, points, 0.81, [0, 0, 1], 0.82, 6)
+      head.stroke(
+        0xad633b,
+        points.map(([x, y, z, r]) => [x + s * 0.33 * r, y + 0.34 * r, z + 0.5 * r, r]),
+        0.107,
+        undefined,
+        1,
+        3,
+      )
+    }
+    curl(
+      [
+        [3.2, 10.48, 6.12, 0.38],
+        [4.39, 9.35, 6.45, 1],
+        [5.18, 8.8, 5.91, 1.29],
+        [6.45, 8.41, 5.03, 1.13],
+        [7.43, 8.7, 4.15, 0.79],
+        [7.74, 9.47, 3.65, 0.13],
+      ],
+      0x553021,
+    )
+    curl(
+      [
+        [6.67, 9.6, 3.38, 0.68],
+        [6.98, 8.03, 3.26, 1.31],
+        [6.71, 6.91, 3.38, 1.06],
+        [6.28, 6.3, 3.57, 0.48],
+        [6.34, 5.63, 3.18, 0.09],
+      ],
+      0x40231a,
+    )
+    curl(
+      [
+        [6.51, 8.8, -2.36, 0.82],
+        [7.28, 7.7, -2.69, 1.44],
+        [7.58, 6.35, -2.46, 0.81],
+        [8.02, 6.75, -2.42, 0.12],
+      ],
+      0x432719,
+    )
+    curl(
+      [
+        [5.41, 6.7, -4.86, 0.88],
+        [5.98, 5.61, -5.14, 1.45],
+        [6.69, 4.21, -4.25, 1.04],
+        [6.97, 3.58, -3.31, 0.16],
+      ],
+      0x48261d,
+    )
+    curl(
+      [
+        [2.8, 7.6, -7.55, 1.2],
+        [3.9, 6.18, -7.24, 1.52],
+        [4.2, 4.19, -6.74, 1.2],
+        [3.6, 3.8, -6.62, 0.7],
+        [3.2, 4.27, -6.7, 0.18],
+      ],
+      0x40221b,
+    )
+    if (s < 0)
+      curl(
+        [
+          [0.29, 10.03, 7.14, 0.19],
+          [1.49, 9.02, 7.63, 0.91],
+          [2.55, 8.72, 7.41, 0.98],
+          [2.86, 8.07, 7.29, 0.72],
+          [2.28, 7.8, 7.37, 0.09],
+        ],
+        0x472a1c,
+      )
+  }
+}
+
+export function postalTunic(body) {
+  const at = (x, y, d = 0.28) => [x, y, body.chest(x, y) + d]
+  // The overlap runs all the way from the belt to the throat.
+  const row = [3.5, 7, 10, 14, 17, 20, 23, 26, 28, 30, 31.8]
+  body.panel(
+    0x1c393e,
+    row.map((y) => [-1.65, -0.3, 1.7].map((x) => at(x, y))),
+  )
+  body.stroke(
+    0x122627,
+    row.map((y) => at(1.73, y, 0.34)),
+    0.18,
+    undefined,
+    1,
+    4,
+  )
+  body.stroke(
+    0x688076,
+    row.map((y) => at(1.48, y, 0.38)),
+    0.08,
+    undefined,
+    1,
+    3,
+  )
+  body.loft(
+    0x183338,
+    [
+      [31.37, 7.96, 7.05, 0.3],
+      [32.4, 7.78, 6.99, 0.51],
+      [35.84, 5.67, 5.99, 0.71],
+      [36.09, 5.48, 5.91, 0.7],
+    ],
+    24,
+  )
+  body.loft(
+    0xe5cca0,
+    [
+      [35.72, 5.79, 6.11, 0.71],
+      [36.22, 5.51, 5.91, 0.71],
+    ],
+    24,
+  )
+  for (const y of [6, 12.8, 19.64, 26.5, 33.75]) {
+    const z = y > 32 ? 7.24 : at(0, y, 0.35)[2]
+    body.oval(0x382321, 0, y, z, 0.99, 1.02, 0.33, 0, 10)
+    body.oval(0xc28137, 0, y, z + 0.25, 0.83, 0.87, 0.45, 0, 10)
+    body.oval(gold, -0.18, y + 0.27, z + 0.64, 0.36, 0.21, 0.09, 0.28, 6)
+  }
+  // Braid and a dark tab on the free shoulder.
+  const shoulder = [
+    [6.33, 34.12],
+    [8.43, 33.45],
+    [10.74, 32.29],
+    [13.1, 31.34],
+  ]
+  const seam = (u) => shoulder.map(([x, y]) => [x, y - 0.32 * u * u, 2.12 * u])
+  body.panel(0x19343c, [-1, 0, 1].map(seam))
+  for (const s of sides) body.stroke(0x88734a, seam(s), 0.14, undefined, 1, 4)
+  body.oval(0xc98c3a, 7.72, 33.95, 0, 0.88, 0.42, 0.88, 0, 8)
+  // The satchel strap rides over one shoulder. Sample the shaped twill
+  // at each edge so the leather follows the chest through the turn.
+  const path = [
+    [3.39, -10.34],
+    [6, -9.47],
+    [10, -8.51],
+    [14, -7.76],
+    [18, -7.04],
+    [21, -6.78],
+    [24, -6.62],
+    [27, -6.96],
+    [29, -7.49],
+    [30.13, -7.64],
+  ]
+  const ribbon = (y, x, u, d = 0.56) => at(x + 1.78 * u, y, d - 0.13 * u * u)
+  const lines = (u) => [
+    ...path.map(([y, x]) => ribbon(y, x, u)),
+    [-7.82 + 1.76 * u, 31.81 + 0.59 * u, 5.89 + 0.72 * u],
+    [-8.43 + 1.71 * u, 33.13 + 0.8 * u, 4.22 + 0.41 * u],
+    [-8.68 + 1.68 * u, 33.77 + 0.85 * u, 2.09],
+    [-8.72 + 1.69 * u, 33.91 + 0.86 * u, 0.14],
+    [-8.64 + 1.69 * u, 33.68 + 0.86 * u, -2.42],
+    [-8.48 + 1.68 * u, 32.76 + 0.84 * u, -4.42 - 0.4 * u],
+    [-8.06 + 1.72 * u, 31.26 + 0.57 * u, -5.96 - 0.61 * u],
+    [-7.83 + 1.72 * u, 29.63, -7.01 - 0.73 * u],
+    [-7.68 + 1.66 * u, 26, -7.96 - 0.49 * u],
+    [-8.02 + 1.69 * u, 20, -8.13],
+    [-8.22 + 1.69 * u, 12, -6.75],
+    [-10.51 + 1.69 * u, 2, -6.33],
+  ]
+  const strips = [-1, -0.54, 0, 0.54, 1].map(lines)
+  body.panel(
+    0x673524,
+    strips[0].map((_, i) => strips.map((strip) => strip[i])),
+  )
+  for (const s of sides) body.stroke(s === 1 ? 0xbc8250 : 0x301e19, lines(s), 0.17, undefined, 1, 4)
+  const buckle = [
+    [-1, 23.2],
+    [1, 23.2],
+    [1, 27.64],
+    [-1, 27.64],
+    [-1, 23.2],
+  ].map(([s, y]) => at(-6.86 + 1.92 * s, y, 0.92))
+  body.stroke(0xbd803f, buckle, 0.31, undefined, 1, 5)
+  body.stroke(gold, [at(-6.81, 23.3, 1), at(-6.79, 26.36, 1.07)], 0.18, undefined, 1, 4)
+}

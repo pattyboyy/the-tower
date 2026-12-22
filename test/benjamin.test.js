@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Raycaster, Scene, Vector3 } from 'three'
+import { locations } from '../src/locations.js'
+import { residentsIn } from '../src/npcs/residents.js'
+import { point } from '../src/navigation.js'
+
+function counter() {
+  const scene = new Scene()
+  const saved = globalThis.document
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    }),
+  }
+  try {
+    const animate = residentsIn('sorting').map((p) => p.model(scene, p, locations.sorting.playerScale))
+    const visitor = point(454, 322)
+    const step = (t, facts = {}, reduced = false) => {
+      for (const update of animate) update(t, 1 / 60, visitor, false, facts, reduced)
+      scene.updateMatrixWorld(true)
+    }
+    const boy = scene.getObjectByName('Benjamin Vik')
+    const head = boy.getObjectByName('Eyelids').parent
+    const hands = boy.getObjectsByProperty('name', 'Fingers')
+    const bundle = boy.getObjectByName('Bundle of letters')
+    const letter = boy.getObjectByName('Envelope')
+    return { head, hands, bundle, letter, step }
+  } finally {
+    if (saved === undefined) delete globalThis.document
+    else globalThis.document = saved
+  }
+}
+function hits(part, x, y, slope = 0) {
+  const start = part.localToWorld(new Vector3(x, y + slope * (22 - 6.6), 22))
+  const direction = new Vector3(0, -slope, -1).transformDirection(part.matrixWorld)
+  return new Raycaster(start, direction).intersectObject(part, false)
+}
+
+test('The cap leaves a sightline to both eyes and the satchel strap clears the turning shoulder', () => {
+  const { head, step } = counter()
+  const coat = head.parent
+  for (const t of [1, 7, 8.5, 11, 14, 18.6]) {
+    step(t)
+    for (const side of [-1, 1]) {
+      const eye = hits(head, side * 2.85, 6.31, 0.47)[0]
+      assert.ok(eye.face.a < head.userData.faceCount)
+    }
+    // The leather must remain in front of the twill, including when the
+    // elbow is lifted to bring the parcel up to the counter.
+    for (const y of [18, 21, 24.4, 29, 30]) {
+      const [strap, coatFront] = hits(coat, -6.75, y)
+      const gap = coat.worldToLocal(strap.point).z - coat.worldToLocal(coatFront.point).z
+      assert.ok(gap > 0.1 && gap < 1.1, 'chest at ' + t + ' / ' + y)
+    }
+    for (const z of [-4, -2, 0, 2, 4]) {
+      const top = coat.localToWorld(new Vector3(-8.6, 50, z))
+      const down = new Vector3(0, -1, 0).transformDirection(coat.matrixWorld)
+      const [strap, shoulder] = new Raycaster(top, down).intersectObject(coat, false)
+      const gap = coat.worldToLocal(strap.point).y - coat.worldToLocal(shoulder.point).y
+      assert.ok(gap > 0.15 && gap < 1.9, 'shoulder at ' + t + ' / ' + z)
+    }
+  }
+})
+test('Benjamin holds the bundle with one hand and draws the loose envelope with the other', () => {
+  const { step, hands, letter, bundle } = counter()
+  const facts = { parcel: 'returned', boy: 'round' }
+  const inProp = (part, hand) => part.worldToLocal(hand.getWorldPosition(new Vector3()))
+  for (let i = 0; i < 128; i++) {
+    step(i / 20, facts)
+    assert.ok(bundle.visible && letter.visible)
+    const support = inProp(bundle, hands[1])
+    assert.ok(Math.abs(support.x) < 1.1 && Math.abs(support.y + 4.5) < 0.3 && Math.abs(support.z) < 2.2)
+    // On entering with a route already assigned he is 60 seconds into
+    // the 6.4-second loop. Check both the pull and the reading pose.
+    const phase = (60 + i / 20) % 6.4
+    if (phase > 1.21 && phase < 4.59) {
+      const grip = inProp(letter, hands[0])
+      assert.ok(grip.distanceTo(new Vector3(-6.5, -2, 0.4)) < 0.01)
+    }
+  }
+})

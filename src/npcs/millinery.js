@@ -173,7 +173,6 @@ export function insignia(head) {
     case 'Kat':
       head.oval(dusk, -1.73, 17.36, 0, 0.68, 1.15, 0.68, 0.16)
       break
-    case 'Benji':
     case 'Ines':
     case 'Sylvie':
     case 'Dell':
