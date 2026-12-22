@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { inspectionGlobe } from '../lantern.js'
 import { point } from '../navigation.js'
 import { nape, braces, firkinShadow } from './cooper.js'
 import {
@@ -181,17 +182,11 @@ export function olaf(scene, p, scale) {
     0.28,
   )
   lamp.oval(gold, 0, -21.9, 7.5, 0.8, 0.8, 0.32)
-  // Bellied glass, brightest at the height of the flame.
-  lamp.loft(
-    0xfdb650,
-    [
-      [-21.2, 4.4, 4.4, 0, 0.78],
-      [-19.4, 4.95, 4.95, 0, 1.02],
-      [-16.4, 5.2, 5.2, 0, 1.4],
-      [-13.4, 5, 5, 0, 1.12],
-      [-10.6, 4.4, 4.4, 0, 0.82],
-    ],
-    20,
+  // Rolled brass lip under the shade, just above the guard wires.
+  lamp.stroke(
+    gold,
+    Array.from({ length: 21 }, (_, i) => [6.74 * cos((i * PI) / 10), -10.64, 6.74 * sin((i * PI) / 10)]),
+    0.22,
   )
   // Hood, then a pierced chimney under a rain cap.
   lamp.loft(
@@ -248,6 +243,7 @@ export function olaf(scene, p, scale) {
   glow.name = 'Inspection flame'
   glow.position.set(0, -16.1, 0)
   lamp.add(glow)
+  const burn = inspectionGlobe(lamp, glow)
   const mallet = part(root, 'Cooper’s mallet')
   // An ash handle that swells toward the butt, wedged through a
   // barrel-turned head bound with two iron rings.
@@ -648,10 +644,12 @@ export function olaf(scene, p, scale) {
     // The lamp: in his hand, then on the firkin, where it stays.
     const down = ease(b, 0.3, 1.3)
     const spot = [17.4, top + 23.1, 20.4]
+    const inspect = read + check
+    burn(t, inspect)
     const swingLamp = [
-      -20 + 0.61 * shift + 9 * read + 16 * arc,
+      -20 + 0.61 * shift - 16 * read - 11 * check + 16 * arc,
       53 + 0.71 * bob + 23 * check + 28 * read - 12 * search + 12 * r.hello * (1 - check) * (1 - read) * (1 - doing),
-      8 + 8.42 * sweep + 12 * (check + read) + 15 * search,
+      8 + 8.42 * sweep + 6 * (check + read) + 15 * search,
     ]
     const bail = blend(swingLamp, spot, down)
     bail[1] += 7 * sin(PI * down)
@@ -817,7 +815,8 @@ export function olaf(scene, p, scale) {
     else hold2 = onKey
     if (q > 7.6) hold2 = q < 8.2 ? blend(onKey, add(swap, left), ease(q, 7.6, 8.2)) : add(other, left)
     if (set) hold2 = blend(add(setting, left), idle, ease(d, 1.6, 2.6))
-    pose(-1, foot(-1), hold2, [-1, -1, -0.91])
+    // Tuck his elbow in as he lifts the lamp clear of his sleeve.
+    pose(-1, foot(-1), hold2, [-1 + 1.12 * inspect, -1, -0.91 + 1.27 * inspect])
     r.face = {
       brow: 0.65 * listen + 0.4 * watching + 0.5 * admire,
       effort: 0.6 * read + 0.46 * check + 0.7 * swing + 0.4 * thud,

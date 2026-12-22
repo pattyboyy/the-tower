@@ -281,6 +281,48 @@ test('The end of the mallet meets the stave face on, then clears the shoulder on
   assert.equal(count, 1)
 })
 
+test('Olaf holds the flame clear of his coat and the glass follows the light to the firkin', () => {
+  const room = vault()
+  const lamp = room.find('Caged inspection lamp')
+  const glass = room.find('Inspection glass')
+  const light = room.find('Inspection flame')
+  const flame = glass.material.uniforms.flame.value
+  const check = () => {
+    assert.ok(room.apart(glass, light) < 0.001)
+    assert.ok(Math.abs(flame.y * 246 - light.intensity) < 0.001)
+    assert.ok(flame.y > 0.92 && flame.y < 1.08)
+  }
+  let raised = 0
+  room.run(14, {}, () => {
+    check()
+    if (light.userData.inspection < 0.99) return
+    raised++
+    const offset = (room.at(light).x - room.at('Torso').x) / locations.barrels.playerScale
+    assert.ok(offset > 13, 'Inspection light tucked behind the coat')
+    assert.ok(room.apart(lamp, room.hands[0]) < 0.01)
+  })
+  assert.ok(raised > 160)
+  room.run(36, { barrel: 'broached' }, check)
+  assert.equal(lamp.parent, room.find('The strike barrel'))
+  const placed = room.at(glass)
+  const start = flame.clone()
+  room.run(0.4, { barrel: 'broached' }, check)
+  assert.deepEqual(room.at(glass), placed)
+  assert.ok(!flame.equals(start))
+})
+
+test('Reduced motion holds the inspection flame still, including after the lamp is set down', () => {
+  for (const facts of [{}, { barrel: 'broached' }]) {
+    const room = vault()
+    const light = room.find('Inspection flame')
+    const flame = room.find('Inspection glass').material.uniforms.flame.value
+    room.run(0.1, facts, undefined, { reduced: true })
+    const pose = () => [room.at(light), light.intensity, flame.clone()]
+    const held = pose()
+    room.run(0.5, facts, () => assert.deepEqual(pose(), held), { reduced: true })
+  }
+})
+
 test('Until then he goes along the row, and the glasses are upside down', () => {
   const room = vault()
   const places = new Set()

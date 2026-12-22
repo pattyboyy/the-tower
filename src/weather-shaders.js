@@ -196,11 +196,20 @@ const fragments = {
     a=1.;
   `,
   lantern: `
+    // The lamp is carried low along the row, then raised beside the stave.
+    // Let the far lobe slide up the face of the cask during an inspection.
+    vec2 d=c+param*vec2(.39,.22);
+    float r=length(d*vec2(1.,1.13));
+    float pool=bell(1.82*r);
+    float heart=bell(3.4*length(c));
+    float u=d.x+.26*d.y+.12*sin(phase);
+    float wire=bell(7.*sin(7.2*u+.36*sin(phase)));
+    float hoops=bell((abs(d.y+.09*d.x)-.22)*14.);
+    float shade=1.-.24*wire-.15*hoops;
     vec3 base=paint(q);
-    float radius=length(c);
-    float pool=bell(1.84*radius);
-    rgb=expose(base,tint,1.23*pool,.049);
-    a=fade*(1.-smoothstep(.27,.88,radius));
+    float beam=shade*pool*(1.66+.96*param);
+    rgb=expose(base,tint,beam,.067)+vec3(.22,.085,.018)*heart;
+    a=fade*(1.-smoothstep(.45,1.,length(c)));
   `,
   knock: `
     a=fade*bell(2.19*length(c));
