@@ -140,7 +140,7 @@
   gap: 14px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 14px var(--gutter) 16px;
-  background: linear-gradient(#17262bff 72%, #17262b00);
+  background: linear-gradient(#17262b calc(100% - 5px), #17262b00);
 }
 #panel.conversation #paper img {
   width: 58px;
@@ -208,13 +208,157 @@
 .conversation .roll.miss .tag {
   color: #f28c64;
 }
-/* What a roll was made of, under the roll. */
+/* The dice share a line with the exact arithmetic. Keep older throws
+   compact so that the current speaker and the choices remain in view. */
 .conversation .said small.mods {
+  --ink: #8ad3c7;
+  --size: 31px;
   display: block;
-  margin-top: 3px;
-  font: 500 14px/1.35 var(--small);
-  letter-spacing: 0.02em;
-  color: #9fc4bd;
+  margin-top: 9px;
+  padding: 8px 0;
+  border-block: 1px solid #c9ae743b;
+  background: linear-gradient(90deg, #08131677, transparent);
+  font: 500 18px/1.3 var(--small);
+  color: #dfd6c1;
+  font-variant-numeric: tabular-nums;
+}
+.conversation .miss small.mods {
+  --ink: #f28c64;
+}
+.mods .equation {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+.mods .sum {
+  color: var(--ink);
+  font: 600 23px/1 var(--small);
+  vertical-align: -1px;
+}
+.mods .stake {
+  color: #f28c64;
+}
+.mods .factors {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+  font-size: 14px;
+  color: #c2b699;
+}
+.mods .factors > span {
+  display: flex;
+  gap: 6px;
+}
+.mods .factors b {
+  flex: 0 0 1.4em;
+  text-align: right;
+}
+.mods .pair {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: calc(3.5 * var(--size));
+  background: radial-gradient(ellipse 23% 14% at 25% 90%, #010708aa, transparent),
+    radial-gradient(ellipse 23% 14% at 75% 90%, #010708aa, transparent);
+  height: calc(1.42 * var(--size));
+  perspective: 340px;
+}
+.mods .die {
+  --top: #ffefc4;
+  --base: #d3ad73;
+  --pip: #3e3024;
+  --rest: -8deg;
+  --spin: 1;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform-style: preserve-3d;
+  transform: rotateZ(var(--rest)) rotateX(-13deg) rotateY(calc(-13deg * var(--spin)));
+}
+.mods .die + .die {
+  --top: #43716e;
+  --base: #153839;
+  --pip: #fff0c0;
+  --rest: 7deg;
+  --spin: -1;
+}
+.mods .facet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3,1fr) / repeat(3,1fr);
+  place-items: center;
+  padding: 11%;
+  border-radius: 12%;
+  background: linear-gradient(145deg,var(--top),var(--base));
+  box-shadow: inset 0 1px 1px #fff9, inset 0 -1px 2px #0008;
+  backface-visibility: hidden;
+  transform: var(--side, rotateY(0deg)) translateZ(calc(var(--size) * .5));
+}
+.mods .facet:nth-child(2) { --side: rotateX(90deg); }
+.mods .facet:nth-child(3) { --side: rotateY(90deg); filter: brightness(.78); }
+.mods .facet:nth-child(4) { --side: rotateY(180deg); }
+.mods .facet:nth-child(5) { --side: rotateX(-90deg); }
+.mods .facet:nth-child(6) { --side: rotateY(-90deg); filter: brightness(.8); }
+.mods .pip {
+  width: 65%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pip);
+  box-shadow: inset 0 1px 1px #0006, 0 1px .5px #fff6;
+}
+.mods .p1 { grid-area: 1 / 1; }
+.mods .p3 { grid-area: 1 / 3; }
+.mods .p4 { grid-area: 2 / 1; }
+.mods .p5 { grid-area: 2 / 2; }
+.mods .p6 { grid-area: 2 / 3; }
+.mods .p7 { grid-area: 3 / 1; }
+.mods .p9 { grid-area: 3 / 3; }
+.conversation .past .said small.mods {
+  --size: 19px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 14px;
+}
+@media (max-width: 390px), (max-height: 530px) {
+  .conversation .said small.mods {
+    --size: 21px;
+    padding: 5px 0;
+    font-size: 14px;
+  }
+  .mods .equation { gap: 6px; }
+  .mods .sum { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toss .die { animation: settle-die .58s both; }
+  .toss .die + .die { animation-delay: 65ms; }
+}
+@keyframes settle-die {
+  0% {
+    transform: translateY(-34%) rotateZ(calc(-46deg * var(--spin)))
+      rotateX(-220deg) rotateY(calc(-133deg * var(--spin)));
+    animation-timing-function: ease-in;
+  }
+  42% {
+    transform: translateY(5%) rotateZ(calc(-19deg * var(--spin)))
+      rotateX(-99deg) rotateY(calc(-88deg * var(--spin)));
+    animation-timing-function: ease-out;
+  }
+  62% {
+    transform: translateY(-13%) rotateZ(4deg)
+      rotateX(-43deg) rotateY(calc(-31deg * var(--spin)));
+    animation-timing-function: ease-in;
+  }
+  83% {
+    transform: translateY(2%) rotateZ(var(--rest))
+      rotateX(-7deg) rotateY(calc(-11deg * var(--spin)));
+  }
+  100% {
+    transform: translateY(0) rotateZ(var(--rest))
+      rotateX(-13deg) rotateY(calc(-13deg * var(--spin)));
+  }
 }
 .conversation .notice {
   margin: 0 0 8px;
@@ -236,6 +380,7 @@
 }
 /* Replies: a number, a dash, the line. */
 .conversation .choice {
+  flex-shrink: 0;
   border-top: 0;
   padding: 6px 0;
   gap: 0;
@@ -316,9 +461,19 @@
   pointer-events: none;
 }
 #odds b {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font: 600 28px/1 var(--small);
   color: #f7ebce;
+}
+#odds b::after {
+  content: '';
+  flex: 1;
+  height: 5px;
+  border-block: 1px solid #dfbc7855;
+  padding-block: 2px;
+  background: linear-gradient(90deg, #dfbc78, #f4db9f var(--chance), #dfbc781a var(--chance)) content-box;
 }
 #odds span {
   display: block;
@@ -333,10 +488,12 @@
   display: block;
   font-style: normal;
 }
+.mods .for,
 #odds .for,
 .conversation .odds .for {
   color: #8ad3c7;
 }
+.mods .against,
 #odds .against,
 .conversation .odds .against {
   color: #f28c64;

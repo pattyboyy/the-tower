@@ -1,3 +1,4 @@
+import { dicePair } from './dice.js'
 import './conversation.css'
 import { speakerPortrait } from './speakers.js'
 import { conversation, passive, tier } from './dialogue.js'
@@ -31,16 +32,24 @@ export const mindful = (within) => (within?.news ?? []).map(([kind, text]) => no
 export const checkTag = (check) =>
   `<span class="tag ${check.white ? 'white' : 'red'}">[${check.voice ?? cap(check.stat)} – ${tier(check.difficulty)} ${check.difficulty}]</span> `
 export const checkCard = (check, { chance, base, parts = [], locked }) =>
-  `<b>${chance}%</b><span>${check.voice ?? cap(check.stat)} · ${tier(check.difficulty)} ${check.difficulty}</span>` +
+  `<b style="--chance:${chance}%">${chance}%</b><span>${check.voice ?? cap(check.stat)} · ${tier(check.difficulty)} ${check.difficulty}</span>` +
   `<i>${cap(check.stat)} ${base}</i>` +
   parts.map(([label, n]) => `<i class="${n > 0 ? 'for' : 'against'}">${signed(n)} ${label}</i>`).join('') +
   `<u>${locked ? 'Shut until something changes.' : check.white ? 'White check. It opens again when something changes.' : 'Red check. One try.'}</u>`
-// What the dice did, in small type under the voice that rolled them.
-export const dice = (result, difficulty) =>
-  `<small class="mods">${result.a} + ${result.b} + ${result.stat} = ${result.a + result.b + result.stat} against ${difficulty}` +
-  (result.cost ? ` · −1 ${cap(result.cost)}` : '') +
-  (result.parts?.length ? '<br>' + result.parts.map(([label, n]) => signed(n) + ' ' + label).join(' · ') : '') +
-  '</small>'
+export const dice = (result, difficulty) => {
+  const { a, b, stat, cost, parts } = result
+  const loss = cost ? ' <span class="stake">· −1 ' + cap(cost) + '</span>' : ''
+  const factors = (parts ?? [])
+    .map(([label, n]) => `<span><b class="${n > 0 ? 'for' : 'against'}">${signed(n)}</b> ${label}</span>`)
+    .join('')
+  return (
+    '<small class="mods"><span class="equation">' + dicePair(a, b) +
+    `<span>${a} + ${b} + ${stat} = <strong class="sum">${a + b + stat}</strong> against ${difficulty}${loss}</span>` +
+    '</span>' +
+    (factors ? `<span class="factors">${factors}</span>` : '') +
+    '</small>'
+  )
+}
 
 // One floating card for whichever check he is pointing at: the chance, then
 // every modifier by name. It hangs off the panel so the log cannot clip it.
@@ -67,7 +76,7 @@ export function turn({ open, heading, illustration = '', past, passages, notices
     // The eye is taken to where this step starts: his own line when the
     // passage is new, and the newest line after each Continue.
     const mark = shown === first ? 0 : shown - 1
-    const face = speakerPortrait(passages, shown)
+    const face = speakerPortrait(passages, shown) ?? passages[shown - 1].listener
     const name = face?.name ?? heading.name
     const role = name === heading.name ? heading.role : (face.role ?? heading.name)
     const content = `
@@ -76,7 +85,10 @@ export function turn({ open, heading, illustration = '', past, passages, notices
         ${illustration}<div class="past">${past.join('')}</div>
         ${passages
           .slice(0, shown)
-          .map((p, i) => said(p, (i === shown - 1 ? 'fresh' : '') + (i === mark ? ' newest' : '')))
+          .map((p, i) => {
+            const current = (i === shown - 1 ? 'fresh' : '') + (i === mark ? ' newest' : '')
+            return said(p, current + (p.toss && shown === first ? ' toss' : ''))
+          })
           .join('')}
         ${done ? notices : ''}
       </div>`
@@ -245,10 +257,10 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     for (const c of node.choices) if (c.check) checks[c.check.id] = c.check
   // Everything already read in this conversation, oldest first.
   const past = []
-  function say(node, last = '') {
+  function say(last = '', thrown, listener) {
     sync()
     // That can finish a thought. The odds on the page are the ones he will roll.
-    node = chat.current()
+    const node = chat.current()
     // The end of the dancing is worth turning round for.
     watch?.(node.watch, node.key)
     // Whatever this passage gave him to do, or finished, is said under it.
@@ -277,6 +289,8 @@ export function startConversation(person, { progress, open, close, sync, voice, 
         text: (direction ?? '') + dice(result, rolled.difficulty),
         kind: 'voice roll ' + (result.pass ? 'pass' : 'miss'),
         lead: !direction,
+        toss: result === thrown,
+        listener,
       })
     } else if (direction) passages.push({ who: node.speaker ?? person.name, text: direction, kind: 'npc' })
     passages.push({ who: node.speaker ?? person.name, text: line, kind: 'npc', aloud: true })
@@ -309,6 +323,9 @@ export function startConversation(person, { progress, open, close, sync, voice, 
         label,
         () => {
           if (c.locked) return tone(146.83, 0, 0.4, 0.04)
+          // Some replies lead back to a saved check. Only animate a
+          // newly stored roll, including a reopened white check.
+          const previous = check && progress.people[person.id].rolls[check.id]
           const next = chat.choose(index)
           if (!next) {
             sync()
@@ -316,7 +333,9 @@ export function startConversation(person, { progress, open, close, sync, voice, 
             return
           }
           past.push(...passages.map((p) => said(p)), notices)
-          say(next, c.text)
+          const roll = check && progress.people[person.id].rolls[check.id]
+          const listener = check && speakerPortrait(passages, passages.length)
+          say(c.text, roll !== previous ? roll : undefined, listener)
         },
         // A reply he has already used is still there, and dimmer.
         c.locked ? 'dark' : !check && !c.leave && visited.includes(c.to) ? 'seen' : '',
@@ -344,5 +363,5 @@ export function startConversation(person, { progress, open, close, sync, voice, 
       spoken: () => voice?.(aloud && Math.min(7, 0.5 + aloud / 15)),
     })
   }
-  say(chat.current())
+  say()
 }

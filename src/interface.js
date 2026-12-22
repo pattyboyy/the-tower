@@ -612,7 +612,8 @@ export function gameUI(view, walk, callCat) {
     ]
     const away = (label = 'Step away.') => reply(label, close, '[Leave.]')
     // A roll speaks as the stat that made it, with the dice in small type under it.
-    const rolled = (roll) => ({
+    const rolled = (roll, toss = false) => ({
+      toss,
       who: cap(check.stat),
       tag: '[' + tier(check.difficulty) + ': ' + (roll.pass ? 'Success' : 'Failure') + ']',
       text: (roll.pass ? check.pass : check.miss) + dice(roll, check.difficulty),
@@ -650,7 +651,7 @@ export function gameUI(view, walk, callCat) {
             tone(result.pass ? 659.26 : 138.59, 0.21)
             const won = result.pass ? receive(check.give) : ''
             sync()
-            after([you(check.question), rolled(result)], { notices: won })
+            after([you(check.question), rolled(result, true)], { notices: won })
           }),
         )
         cards.unshift(() => checkCard(check, { chance: odds(stat(), check.difficulty), base: stat() }))
