@@ -1,3 +1,4 @@
+import { condensation } from './clef.js'
 import { washFragments } from './lather.js'
 import { coatCheck, checkTools } from './cloakroom.js'
 import { wellProjection } from './pendulum.js'
@@ -142,6 +143,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  windowClue: condensation,
   ...washFragments,
   coatCheck,
   ...orchardFragments,
@@ -847,6 +849,7 @@ export function fragmentShader(kind) {
   const swing = kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
   const playroom = kind === 'playroom' ? '#define NURSERY_LIGHTS\n' : ''
+  const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
   const brass = kind === 'coatCheck' ? checkTools : ''
-  return brass + playroom + kitchen + swing + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return trails + brass + playroom + kitchen + swing + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

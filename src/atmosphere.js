@@ -1,3 +1,4 @@
+import { windowClue } from './clef.js'
 import { landingFixtures } from './landing.js'
 import { cloakroom } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
@@ -429,11 +430,13 @@ export function atmosphere(scene, map, name, room) {
     flash,
     lantern: signals?.lamp ?? lantern,
   })
+  const breath = name === 'apartment' ? windowClue(patch, optics) : null
   const color = new T.Color()
   return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0) => {
     departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value)
+    breath?.(dressed.windowRead, t, reduced)
     landing?.(clock.value, p, reduced)
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)

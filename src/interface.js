@@ -400,6 +400,7 @@ export function gameUI(view, walk, callCat) {
       feet: progress.wearing?.feet,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
       portraitReleased: !!progress.people.asta?.visited?.includes('released'),
+      windowRead: progress.read.includes('window'),
       chairKnown: !!progress.knows?.chair,
       boothKey: !!progress.knows?.boothKey,
       scarf: !!progress.knows?.scarf,
