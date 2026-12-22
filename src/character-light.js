@@ -1,3 +1,4 @@
+import { pearWindow, pearCoat } from './espalier.js'
 import { orchardMask } from './pear-gallery.js'
 import { Vector3 } from 'three'
 import { lightPatterns, breakfastProjection } from './weather-shaders.js'
@@ -12,7 +13,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, flood, stairClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -83,6 +84,7 @@ export function characterLighting(
   // Keep the full shader if another family of effects joins the set.
   const studio = flash && !lantern && !spots.length && !projections.length
   trimPerActor ||= !!studio
+  if (pearClock) uniforms.pearTime = pearClock
   const orchard = orchardClock && !flash && !lantern && !spots.length && !projections.length
   if (orchard) uniforms.orchardTime = orchardClock
   const windowLight = gallery && !projections.length && !spots.length && !flash && !lantern
@@ -107,7 +109,7 @@ export function characterLighting(
   }
   const handLamp = lantern?.signal && !beams.length && !spots.length && !projections.length && !flash
   if (playroom) uniforms.playroomTime = playroom
-  const variant = playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -289,6 +291,10 @@ function bind(material, slots, uniforms, variant) {
 }
 
 const lighting = `
+#ifdef PEAR_LIGHTS
+uniform float pearTime;
+${pearWindow}
+#endif
 #ifdef ORCHARD_LIGHTS
 uniform float orchardTime;
 ${orchardMask}
@@ -513,7 +519,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
       amount=2.65*exp(-dot(c,c));
       #endif
       L=normalize(vec3(-c.x*.31,1.,.24-c.y*.29));
-    #elif defined(KITCHEN_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
+    #elif defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
     #elif defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
@@ -622,6 +628,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      vec3 ray=normalize(vec3(.79,1.,-1.));
      color*=mix(vec3(.94,.98,1.),vec3(.62,.65,.73),smoothstep(308.,430.,floorPt.x));
      color+=vec3(1.,.675,.338)*mask*(6.27*response(n,viewRay,ray,base,finish,rim)+.27*base+.095*sqrt(base)+1.17*rim*sqrt(base));
+  #endif
+  #ifdef PEAR_LIGHTS
+    ${pearCoat}
   #endif
   #ifdef STAIR_LIGHTS
      // Let the painted switchback cut off the window light between floors.

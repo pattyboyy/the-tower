@@ -1,3 +1,4 @@
+import { pearWindow, pearSun, pearGlass } from './espalier.js'
 import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
 import { napkin } from './paperkey.js'
@@ -146,6 +147,8 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  pearGlass,
+  pearSun,
   wickGlass,
   recital: reflectedPicture,
   napkin,
@@ -851,6 +854,7 @@ export function fragmentShader(kind) {
   const steel = kind === 'dialShade' || kind === 'steelFlight' ? 'uniform vec2 contactPoint;\n' : ''
   const deck = kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
+  const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''
   const orchard = kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''
   const swing = kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
@@ -859,5 +863,5 @@ export function fragmentShader(kind) {
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
   const brass = kind === 'coatCheck' ? checkTools : ''
-  return watcher + score + trails + brass + playroom + kitchen + swing + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

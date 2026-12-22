@@ -1,3 +1,4 @@
+import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
 import { landingFixtures } from './landing.js'
@@ -313,6 +314,7 @@ export function atmosphere(scene, map, name, room) {
     lamp(x, y, size * 1.32, color, power * 1.24, name === 'gondola' ? cabinFixture(x) : undefined)
     scatter(x, y + size * 0.13, size * 1.16, size, 27, color)
   }
+  if (name === 'harvest') espalier(patch)
   if (name === 'hall') {
     // Register after the hallway lamps so their phases stay put. Lay the
     // weave beneath the moving light and keep the actors in front.
@@ -424,6 +426,7 @@ export function atmosphere(scene, map, name, room) {
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
     stairClock: name === 'stairs' ? clock : null,
+    pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
     trimLamps: name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
     basicLights: ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
