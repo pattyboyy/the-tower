@@ -269,17 +269,8 @@ export function details(body, head, limbs, { shirt, build = 1 }) {
       watch(-1, ink, brass)
       break
     case 'Kat':
-      collar(0x602323, 0xdc9442)
+      collar(0xe4c296, 0xb48a58)
       for (const s of [-1, 1]) welt(s, 6, 0x64272b)
-      seam(
-        brass,
-        [
-          [6, 21],
-          [7.7, 21.72],
-          [9, 21.81],
-        ],
-        0.45,
-      )
       break
     case 'Milo':
         collar(0x53352b, 0xa17243)

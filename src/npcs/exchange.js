@@ -1,3 +1,4 @@
+import { clerkDetails, postalCoat } from './karin.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
 import { brimmedHat } from './millinery.js'
 import { postalBraid, feltBeret, stampTrim, wrapping, impression, envelopes, fittings, ledger } from './postal.js'
@@ -312,12 +313,15 @@ export function benji(scene, p, scale) {
 }
 export function kat(scene, p, scale) {
   const hair = 0x5a2c1d,
-    shirt = 0xa34529
+    shirt = 0x892e20
   const { body, root, head, part, fixture, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
     shirt,
     hair,
-    skin: 0xf0b38a,
+    skin: 0xecaa81,
+    jaw: 5.38,
+    cheek: 6.69,
+    mouth: 0x993f31,
     pants: 0x303840,
     shoe: ink,
     trim: 0x6e2829,
@@ -325,11 +329,11 @@ export function kat(scene, p, scale) {
     rest: 8.58,
   })
   jacket(body, shirt, -11)
-  snaps(body)
+  postalCoat(body)
   hairline(head, hair, 5)
   const plait = postalBraid(body, head, part, hair)
   feltBeret(head)
-  spectacles(head, ink)
+  clerkDetails(head)
   const stamp = part(root, 'Cancellation stamp')
   // An inked rubber die on a black mount with a brass date band, a
   // brass ferrule and a turned handle under the red knob.

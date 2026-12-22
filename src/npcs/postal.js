@@ -112,7 +112,7 @@ export function feltBeret(head) {
     v[1] += v[0] * (j < 2 ? 0.04 : 0.16) + 0.18 * fold
     v[3] *= 1 + 0.06 * fold
   }
-  head.loft(0x3b5956, rows, 36, seam)
+  head.loft(0x233e39, rows, 36, seam)
   head.loft(
     0x32232a,
     [
@@ -129,7 +129,7 @@ export function feltBeret(head) {
       seam(v, a, j)
       return v
     })
-    head.stroke(0x668079, path.slice(3), 0.115)
+    head.stroke(0x41574a, path.slice(3), 0.115)
   }
   head.oval(0x2a3b3b, -1.42, 16.97, 0, 0.86, 0.76, 0.94)
   head.stroke(

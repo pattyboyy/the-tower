@@ -172,7 +172,6 @@ export function insignia(head) {
       break
     case 'Kat':
       head.oval(dusk, -1.73, 17.36, 0, 0.68, 1.15, 0.68, 0.16)
-      medallion(3.12, 13.71, 8.45)
       break
     case 'Benji':
     case 'Ines':
