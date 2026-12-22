@@ -401,3 +401,49 @@ for (const pair of ['orchard-boots', 'skates']) {
     }
   })
 }
+
+test('Only a loaded skate scores the rink, and reduced motion clears the marks', (t) => {
+  const scale = locations.rink.playerScale
+  const { scene, player } = model(t, scale, 'rink')
+  const cuts = scene.getObjectByName('Elias blade cuts')
+  const p = point(220, 320)
+  const end = point(460, 320)
+  player.face(p, end)
+  const dt = 1 / 60
+  const stride = 117 * scale * dt
+  let time = 0
+  function cross(frames) {
+    for (let i = 0; i < frames; i++) {
+      p.x += stride
+      time += dt
+      player.update(p, end, stride, false, time, dt)
+    }
+  }
+  cross(30)
+  assert.equal(cuts.visible, false)
+  player.footwear('skates')
+  cross(112)
+  assert.equal(cuts.visible, true)
+  const { position, cut } = cuts.geometry.attributes
+  const count = cuts.geometry.drawRange.count / 6
+  // The returning foot leaves a gap, with a brief overlap between strokes.
+  assert.ok(count > 90 && count < 150)
+  assert.ok(position.array.every(Number.isFinite))
+  assert.ok(cut.array.every(Number.isFinite))
+  for (let i = 0; i < count * 4; i += 4) {
+    assert.ok(cut.getX(i + 2) > cut.getX(i))
+    assert.ok(Math.abs(position.getX(i) - position.getX(i + 2)) < 6)
+    assert.ok(Math.abs(position.getZ(i) - position.getZ(i + 2)) < 6)
+  }
+  player.reduceMotion(true)
+  cross(3)
+  assert.equal(cuts.visible, false)
+  assert.equal(cuts.geometry.drawRange.count, 0)
+  player.reduceMotion(false)
+  cross(1)
+  assert.equal(cuts.visible, false)
+  cross(20)
+  assert.equal(cuts.visible, true)
+  player.update(p, null, 0, false, time + 2, dt)
+  assert.equal(cuts.visible, false)
+})

@@ -1,3 +1,4 @@
+import { bladeCuts } from './blade-cuts.js'
 import { balance, onIce } from './glide.js'
 import * as T from 'three'
 import { landingHeight } from './pool.js'
@@ -374,6 +375,7 @@ export function porter(scene, room, scale, navigation) {
       leg.bendBoot?.()
     }
   }
+  const trace = room === 'rink' ? bladeCuts(scene, scale) : null
   const cycle = gaitCycle(limbs)
   const clearance = railPose(room, scale)
   const drapeScarf = scarfMotion(silk, weave)
@@ -478,6 +480,7 @@ export function porter(scene, room, scale, navigation) {
     stance.foot = pivotFoot
     stance.tilt = 0.8 * weight
     stance.sink = 0.3 * Math.abs(weight)
+    const ice = trace && pair === rinkSkate && onIce(p)
     const { phase, amount, sprint, slope, shift, load, lateral, height, landing, skating } = cycle(
       dist / scale,
       run,
@@ -487,7 +490,7 @@ export function porter(scene, room, scale, navigation) {
       travel?.remaining,
       rail,
       stance,
-      room === 'rink' && pair === rinkSkate && onIce(p),
+      !!ice,
     )
     moving = amount
     const rest = (ladder ? 1 - ladderBlend(ladderBeat(p.h)) : 1) * (1 - amount)
@@ -752,6 +755,7 @@ export function porter(scene, room, scale, navigation) {
         s = Math.sin(actor.rotation.y)
       footfall = { x: p.x + c * x + s * z, y: p.y + sin * (c * z - s * x), h: p.h, yaw: actor.rotation.y }
     }
+    trace?.(time, root.position, actor.rotation.y, limbs, dist && ice ? skating : 0, calm)
     return stepCount
   }
   return {
