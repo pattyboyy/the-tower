@@ -6,8 +6,9 @@ import { scenicLoft } from './scenic-loft.js'
 import { dawnWorks } from './dawn-works.js'
 import { transmission } from './transmission.js'
 import { world, sin } from './navigation.js'
+import { beltCorners } from './mail-belt.js'
 import { flyingLetter } from './paper.js'
-import { pulse, mailTubes, drops, signal, sand } from './cues.js'
+import { pulse, lettersPerSecond, mailTubes, drops, signal, sand } from './cues.js'
 
 const amber = 0xffbc59,
   ivory = 0xfff1c7,
@@ -103,7 +104,7 @@ export function stageEffects(name, fx) {
       flyingLetter(patch, [290, 146], [214, 181], 44, 16, 10, 0.13)
       break
     case 'sorting':
-      patch('conveyor', [275, 345, 348, 306, 359, 312, 284, 352], ivory, 0.97, 1, 0, 0)
+      patch('conveyor', beltCorners, ivory, 0.97, lettersPerSecond, 0, 0)
       flyingLetter(patch, [358, 333], [408, 394], 25, 13, 7, 0.52)
       patch('haze', rect(508, 268, 226, 91, -51), ivory, 0.17, 0.69)
       spill(648, 113, 182, 90, ivory, (t) => 0.3 * pulse(t % 14, 2, 5), 41)

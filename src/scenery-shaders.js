@@ -1,3 +1,4 @@
+import { conveyor } from './mail-belt.js'
 import { stokerFragments } from './stoker.js'
 import { booth, handset } from './carrier.js'
 import { crossing } from './harbour.js'
@@ -393,27 +394,7 @@ export const scenery = {
     rgb=mix(under,vec3(.09,.064,.046)+glow*mix(tint,vec3(.46,.62,.48),.66*step(2.5,phase)),stone);
     a=fade*max(max(grey,stone),max(kick*min(1.,press*3.),min(1.,plume*2.5)));
   `,
-  // Roller highlights and addressed letters with a stamp, seams and contact shadow.
-  conveyor: `
-    float cell=p.x*3.25+t*.67;
-    vec2 z=vec2((fract(cell)-.5)*3.1,c.y*1.56);
-    float id=floor(cell);
-    z.y+=.22*sin(id*19.)+.045*sin(45.*t+q.x);
-    z.x+=.07*z.y*sin(id*9.);
-    vec2 d=abs(z)-vec2(.88,.81);
-    float seam=max(d.x,d.y);
-    float shade=max(abs(z.x-.06)-.93,abs(z.y-.16)-.82);
-    vec3 stock=mix(vec3(.71,.43,.19),tint,step(.36,hash(id)));
-    vec2 uv=.5+.5*z;
-    float stamp=step(.51,z.x)*step(z.y,-.27);
-    float ink=step(abs(z.x+.06),.41)*step(.24,uv.y)*step(uv.y,.68)*step(.68,fract(uv.y*8.));
-    stock=mix(stock,vec3(.54,.105,.055),stamp)*(.91+.1*noiseAt(q*1.4)-.56*ink);
-    float rollers=.12*sin(2.8*q.x+q.y*3.4+17.*t);
-    rgb=mix(paint(q)*(1.+rollers),vec3(.055,.04,.023),.82*(1.-smoothstep(-.05,.17,shade)));
-    stock*=.64+.48*blurPaint(q,4.);
-    rgb=mix(rgb,stock,1.-smoothstep(-.02,.055,seam));
-    a=fade;
-  `,
+  conveyor,
   boxes: `
     vec2 grid=p*vec2(23.,6.);
     vec2 slot=fract(grid);

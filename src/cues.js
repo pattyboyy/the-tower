@@ -5,6 +5,7 @@ export const ident = [
   [0.31, 659.25],
   [0.66, 493.88],
 ]
+export const lettersPerSecond = 0.67
 // The pneumatic receivers share one fifteen-second cycle with the
 // pre-charge lamps and release valves. The sound cues repeat every five.
 export const mailTubes = [
@@ -162,7 +163,7 @@ export const score = {
     [14, 4.2, 415, 'paper'],
   ],
   sorting: [
-    [1 / 0.67, 0.28, 281, 'roller'],
+    [1 / lettersPerSecond, 0.28, 281, 'roller'],
     [7, 3.36, 357, 'paper'],
   ],
   dispatch: [
