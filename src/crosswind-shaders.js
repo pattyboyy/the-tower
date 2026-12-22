@@ -6,7 +6,45 @@ export function cabinLights({ patch, rect }) {
 
   patch('railLight', rect(374, 152, 284, 54, -72), 0xffde96, 0.82, 1, 0, 0)
   patch('railLight', rect(548, 181, 32, 42), 0xffda88, 0.78, 1, 1, 0)
-  patch('plinth', rect(681, 299, 98, 45, 6), 0x120b11, 0.88)
+  patch('plinth', rect(684, 299, 98, 45, -4.4), 0x120b11, 0.88)
+}
+
+// The terminal's last steel upright passes the car once, as the
+// conductor takes it out. Each opening clips the same moving structure.
+// Coordinates follow the paint, including the two narrow front lights.
+export function departureLights({ patch }) {
+  const openings = [
+    [687, 137, 702, 130, 702, 181, 687, 175],
+    [648, 115, 680, 100, 680, 174, 648, 159],
+    [570, 76, 612, 96, 612, 145, 570, 140],
+    [526, 92, 554, 86, 554, 140, 526, 144],
+    [426, 135, 485, 112, 485, 263, 426, 293],
+    [341, 151, 376, 134, 376, 221, 341, 237],
+    [293, 175, 328, 158, 328, 243, 293, 259],
+    [246, 198, 279, 182, 279, 269, 246, 287],
+    [216, 214, 233, 205, 233, 293, 216, 301],
+    [119, 265, 175, 237, 175, 415, 119, 443],
+  ]
+  const windows = openings.map((points) => patch('lineTower', points, 0xffc17a, 0.94, 0, 0, 0))
+  const pool = patch('lineSpill', [111, 444, 612, 209, 733, 288, 231, 535], 0xffbf79, 0.85, 0, 0, 0)
+  const set = (mesh, x, visible) => {
+    mesh.visible = visible
+    if (visible) mesh.material.uniforms.phase.value = x
+  }
+  for (const patch of [...windows, pool]) patch.visible = false
+  let moving = false
+  return (age) => {
+    const running = age > 1.07 && age < 6.5
+    if (!moving && !running) return
+    moving = running
+    const u = Math.max(0, age - 1.07)
+    const x = 770 - 185 * (u - 0.81 * (1 - Math.exp(-u / 0.81)))
+    for (let i = 0; i < windows.length; i++) {
+      const [left, , right] = openings[i]
+      set(windows[i], x, running && x > left - 96 && x < right + 96)
+    }
+    set(pool, x, running && x > -45 && x < 759)
+  }
 }
 
 export function cabinFixture(x) {
@@ -80,6 +118,47 @@ export const crosswind = {
     float glow=(1.48*hub+spill)*strike;
     rgb=expose(b,tint,3.*glow,.082);
     a=fade*smoothstep(.01,.14,lum(b));
+  `,
+  lineTower: `
+    // Riveted lattice, two enamel shades, backlight through sea mist.
+    vec3 base=paint(q);
+    float x=q.x-phase;
+    float y=q.y+.41*q.x-399.;
+    float z=mod(y+12.,24.)-12.;
+    float truss=min(abs(x-z*.64),abs(x+z*.64));
+    float strut=abs(abs(x)-7.6);
+    float steel=1.-smoothstep(.42,1.62,min(truss,strut-1.08));
+    float joint=1.-smoothstep(1.1,2.6,length(vec2(strut,abs(z)-12.)));
+    float lit=bell((strut-.9)*2.)+.55*bell((truss-.49)*3.);
+    vec3 iron=vec3(.067,.075,.084)+lit*vec3(.143,.12,.087)+.042*softNoise(.42*q);
+    iron+=joint*vec3(.16,.13,.096);
+    float v=min(abs(y),abs(y+43.));
+    float h=x+12.;
+    float bar=(1.-smoothstep(.3,1.7,v))*step(abs(x+6.),10.);
+    float hood=1.-smoothstep(3.8,5.1,length(vec2(h,v*1.85)));
+    float opal=1.-smoothstep(1.3,2.9,length(vec2(h,v*.74)));
+    float fog=bell(length(vec2(h*.72,v))*.04);
+    float flame=bell(length(vec2(h,v))*.137);
+    float metal=max(max(steel,joint),max(bar,hood));
+    rgb=mix(base,iron,metal);
+    rgb=expose(rgb,tint,(1.19-.78*metal)*fog+5.7*flame,.18);
+    rgb=mix(rgb,vec3(1.,.955,.78),opal);
+    a=smoothstep(0.,.054,min(edge(p.x),edge(p.y)))*max(metal,smoothstep(.0,.08,fog));
+  `,
+  lineSpill: `
+    // Light breaks across the varnished floor as the steel goes by.
+    vec3 base=paint(q);
+    float h=p.y;
+    float u=q.x-120.*h;
+    float x=u-phase+12.;
+    float wet=smoothstep(.08,.29,lum(base));
+    float n=softNoise(q*vec2(.15,.52));
+    float d=x+(n-.5)*12.;
+    float line=bell(d*.086)+.36*bell((d-19.)*.115);
+    float light=(.52*bell(x*.018)+line*(.43+n))*(.7+wet);
+    float mask=smoothstep(.016,.15,lum(base))*bell((h-.48)*2.);
+    rgb=expose(base,tint,light,.11);
+    a=fade*mask*(1.-smoothstep(67.,123.,abs(x)));
   `,
   plinth: `
     float edgeDistance=length(max(abs(c)-vec2(.41,.17),0.));

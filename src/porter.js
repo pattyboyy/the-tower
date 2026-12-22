@@ -5,6 +5,8 @@ import { world, depth, upper, clamp, sin } from './navigation.js'
 
 import { climbingPose, ladderBeat, ladderBlend } from './ladder.js'
 import { railPose } from './rail-pose.js'
+import { orchardBoot, rinkSkate, tuck } from './footwear.js'
+import { bootFlex } from './npcs/ice-costume.js'
 import { gaitCycle } from './gait.js'
 import { Section, pigmentMap } from './porter-mesh.js'
 import { portrait, animateEyes } from './porter-head.js'
@@ -85,6 +87,8 @@ const wool = [0.86, 0, 1],
   silk = [0.49, 0, 1],
   skin = [0.68, 0, 0]
 const finishes = new Map([
+  [0xc2d4d7, [0.24, 0.47, 0]],
+  [0xe3ddc4, [0.56, 0, 0]],
   ...[0xe9b967, 0xeab566, 0xedb86a, 0xffcf75, 0x96653b].map((c) => [c, brass]),
   ...[0x492b23, 0x452825, 0x472d26, 0x77432e].map((c) => [c, hide]),
   ...[0xad251a, 0xf04718, 0xde3916, 0xdd3415, 0x7e1716].map((c) => [c, silk]),
@@ -98,7 +102,10 @@ const defaults = new Map([
   ['Porter keys', brass],
 ])
 class PorterPart extends Section {
-  finishes = []
+  begin() {
+    super.begin()
+    this.finishes = []
+  }
   vertex(c, ...args) {
     this.finishes.push(...(finishes.get(c) ?? defaults.get(this.name) ?? wool))
     return super.vertex(c, ...args)
@@ -346,6 +353,26 @@ export function porter(scene, room, scale, navigation) {
   const rim = new T.DirectionalLight(0xff7634, 3.3)
   rim.position.set(-2, 4, -5)
   scene.add(fill, light, rim)
+  // The gait, waterline and shadows all hold the original ankle nodes.
+  // Refit only their geometry when the player changes shoes.
+  let pair = boot
+  function footwear(id) {
+    const next = id === 'orchard-boots' ? orchardBoot : id === 'skates' ? rinkSkate : boot
+    if (pair === next) return
+    pair = next
+    for (const leg of limbs) {
+      const { foot, s } = leg
+      foot.geometry.dispose()
+      foot.geometry = new T.BufferGeometry()
+      foot.begin()
+      pair(foot, s)
+      foot.finish()
+      leg.tuck ??= tuck(leg.knee)
+      leg.tuck(pair !== boot)
+      leg.bendBoot = pair === boot ? null : bootFlex(leg)
+      leg.bendBoot?.()
+    }
+  }
   const cycle = gaitCycle(limbs)
   const clearance = railPose(room, scale)
   const drapeScarf = scarfMotion(silk, weave)
@@ -685,6 +712,7 @@ export function porter(scene, room, scale, navigation) {
       const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
       leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0))
       climb?.(leg)
+      leg.bendBoot?.()
       // A stair has a separate support height under each boot. Allow
       // the rear shadow to fade with the toe roll and clear the riser.
       const step = climbing && !ladder && Math.abs(slope) > 0.035
@@ -717,6 +745,7 @@ export function porter(scene, room, scale, navigation) {
   }
   return {
     update,
+    footwear,
     keyLight,
     setFacts(facts) {
       keys.visible = !facts.nightKeys || facts.nightKeys === 'elias'

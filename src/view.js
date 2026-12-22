@@ -343,11 +343,11 @@ export async function createView(canvas) {
     room.breakfast?.(dt, player, speaker?.id === 'lilja', facts, reduced, room.player, speaker?.beat)
     room.player.acknowledge(hail)
     if (!reduced) room.windTime = t
-    room.mechanism?.(room.windTime ?? 0, facts)
+    const departure = room.mechanism?.(room.windTime ?? 0, facts, reduced)
     room.butterflies?.(dt, player, reduced)
     room.drafts?.(room.windTime ?? 0, dt, player, reduced)
     room.resident?.update(dt, player, reduced)
-    room.atmosphere(t, player, room.player, camera.zoom * renderer.getPixelRatio(), reduced, dressed, facts?.air)
+    room.atmosphere(t, player, room.player, camera.zoom * renderer.getPixelRatio(), reduced, dressed, facts?.air, departure)
     room.cast(player, room.player.keyLight)
     room.reflect?.(player, t, reduced)
     room.glass?.(player)
@@ -377,6 +377,7 @@ export async function createView(canvas) {
     // What he has moved or taken down, for the painting to show.
     dress(next) {
       dressed = next
+      room.player.footwear(dressed.feet)
     },
     study(value) {
       studying = value
@@ -415,6 +416,7 @@ export async function createView(canvas) {
       room = next
       feeds.enter(room)
       room.player.setFacts(facts)
+      room.player.footwear(dressed.feet)
       room.player.reduceMotion(reduced)
       room.player.attend(!!speaker?.listen)
       room.player.study(studying)

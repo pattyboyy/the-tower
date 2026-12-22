@@ -102,6 +102,7 @@ export function bootFlex({ foot, calf }) {
   const inverse = new Quaternion()
   const tilt = new Quaternion()
   const last = new Vector3()
+  const previous = new Quaternion(0, 0, 0, 0)
   // Rotation about the ankle cannot leave a sphere centred at its pivot.
   foot.geometry.computeBoundingSphere()
   const bounds = foot.geometry.boundingSphere
@@ -109,10 +110,19 @@ export function bootFlex({ foot, calf }) {
   bounds.center.setScalar(0)
   return () => {
     inverse.copy(foot.quaternion).invert()
-    axis.subVectors(calf.position, foot.position).normalize().applyQuaternion(inverse)
-    if (last.distanceToSquared(axis) < 1e-14) return
-    last.copy(axis)
-    tilt.setFromUnitVectors(up, axis)
+    if (calf) {
+      // The skaters' feet and calves are siblings in the rig.
+      axis.subVectors(calf.position, foot.position).normalize().applyQuaternion(inverse)
+      if (last.distanceToSquared(axis) < 1e-14) return
+      last.copy(axis)
+      tilt.setFromUnitVectors(up, axis)
+    } else {
+      // Elias's ankle is a child of the calf. Cancel its local turn at
+      // the cuff so the outside seam follows the shin, even on stairs.
+      if (previous.equals(inverse)) return
+      previous.copy(inverse)
+      tilt.copy(inverse)
+    }
     for (let j = 0; j < moving.length; j++) {
       const i = moving[j][0], t = moving[j][1]
       const k = i * 3

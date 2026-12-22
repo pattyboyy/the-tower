@@ -41,7 +41,16 @@ test('All locations have moving scenery and can pause it independently of the pl
     assert.equal(dust.material.stencilWriteMask, 0, name)
     const surface = scene.children.find((m) => m.isMesh && !/• (lamp|halation)$/.test(m.name))
     assert.ok(surface, name)
-    for (const m of scene.children) {
+    // The articulated knocker shares this scene with the flat atmosphere shaders.
+    const plate = scene.getObjectByName('Apartment 4B door plate')
+    if (name === 'hall') {
+      assert.ok(plate.isGroup)
+      plate.traverse((part) => {
+        if (part.isMesh) assert.ok(part.geometry.attributes.position.array.every(Number.isFinite))
+      })
+    }
+    const layers = scene.children.filter((m) => m !== plate)
+    for (const m of layers) {
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name)
       if (m.isMesh) {
         const geometry = m.geometry
@@ -63,7 +72,7 @@ test('All locations have moving scenery and can pause it independently of the pl
     }
     draw(1, p, player, 2, false)
     const state = () =>
-      scene.children.map((m) => [m.material.uniforms.time.value, m.material.uniforms.amount?.value])
+      layers.map((m) => [m.material.uniforms.time.value, m.material.uniforms.amount?.value])
     const before = state()
     draw(2, p, player, 2, false)
     assert.notDeepEqual(state(), before, name)

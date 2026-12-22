@@ -327,3 +327,77 @@ test('Elias reaches the painted fourth-floor button with an extended finger and 
   for (let f = 0; f < 60; f++) player.update(spot, null, 0, false, (time += 1 / 60), 1 / 60)
   assert.deepEqual(position.array, idle)
 })
+
+test('A change of shoes preserves both ankle joints, shares the coat material and frees the old pair', (t) => {
+  const { scene, player } = model(t, 1)
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const original = boots[0].geometry.attributes.position.array.slice()
+  const trouser = boots[0].parent.geometry.attributes.position.array.slice()
+  const material = boots[0].material
+  let retired = 0
+  const shapes = new Set()
+  for (const id of ['skates', 'orchard-boots', 'shoes']) {
+    for (const boot of boots) boot.geometry.addEventListener('dispose', () => retired++)
+    player.footwear(id)
+    const pair = boots.map(foot => foot.geometry)
+    player.footwear(id)
+    shapes.add(pair[0].attributes.position.count)
+    if (id !== 'shoes') assert.notDeepEqual(boots[0].parent.geometry.attributes.position.array, trouser)
+    for (const [i, foot] of boots.entries()) {
+      assert.equal(foot, scene.getObjectsByProperty('name', 'Boot')[i])
+      assert.equal(foot.material, material)
+      assert.equal(foot.geometry, pair[i])
+      const { attributes, index } = foot.geometry
+      assert.ok(attributes.finishKind)
+      for (const attr of Object.values(attributes)) {
+        assert.equal(attr.count, attributes.position.count)
+        assert.ok(attr.array.every(Number.isFinite))
+      }
+      assert.ok(index.array.every(j => j < attributes.position.count))
+    }
+  }
+  assert.equal(shapes.size, 3)
+  assert.equal(retired, 6)
+  player.footwear(undefined)
+  assert.deepEqual(boots[0].geometry.attributes.position.array, original)
+  assert.deepEqual(boots[0].parent.geometry.attributes.position.array, trouser)
+})
+
+for (const pair of ['orchard-boots', 'skates']) {
+  test(pair + ' keeps the sole planted and the cuff on the shin through the entire stride', (t) => {
+    const { scene, player } = model(t, 1)
+    player.footwear(pair)
+    const boots = scene.getObjectsByProperty('name', 'Boot')
+    const at = point(512, 700)
+    player.face(at, point(512, 720))
+    const sample = new T.Vector3()
+    const localBind = new T.Vector3()
+    const bind = boots.map(foot => foot.geometry.attributes.position.clone())
+    for (let frame = 0; frame < 120; frame++) {
+      at.y += sin * 1.95
+      player.update(at, null, 1.95, false, frame / 60, 1 / 60)
+      scene.updateMatrixWorld()
+      let floor = Infinity
+      for (const [j, foot] of boots.entries()) {
+        const local = foot.geometry.attributes.position
+        for (let i = 0; i < local.count; i++) {
+          sample.fromBufferAttribute(local, i)
+          if (bind[j].getY(i) >= 7.8) {
+            sample.applyQuaternion(foot.quaternion)
+            assert.ok(sample.distanceTo(localBind.fromBufferAttribute(bind[j], i)) < 0.00001)
+          } else if (bind[j].getY(i) <= 0) {
+            assert.equal(sample.y, bind[j].getY(i))
+            floor = Math.min(floor, sample.applyMatrix4(foot.matrixWorld).y)
+          }
+        }
+      }
+      assert.ok(Math.abs(floor) < 0.2, 'floor at frame ' + frame + ' was ' + floor)
+    }
+    player.reduceMotion(true)
+    player.update(at,null,0,false,3,1)
+    scene.updateMatrixWorld()
+    for (const foot of boots) {
+      assert.ok(Math.abs(new T.Box3().setFromObject(foot, true).min.y) < 0.01)
+    }
+  })
+}

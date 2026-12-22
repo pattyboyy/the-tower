@@ -1,3 +1,4 @@
+import { floorMouse } from './whiskers.js'
 import { flyingLetter } from './paper.js'
 import { pulse, signal, hushed } from './cues.js'
 
@@ -32,10 +33,6 @@ export function nightShift(name, room, fx) {
   function mist(x, y, w, h, slope = 0, color = ice) {
     patch('drift', rect(x, y, w, h, slope), color, 0.29, 0.76)
   }
-  function mouse(x, y, w, slope) {
-    const size = 14 * room.playerScale
-    patch('scurry', rect(x, y, w, size, slope), dark, 0.96, 1, w / (size * 0.61), 0.7)
-  }
   function paper(x, y, u, v, height, w = 14, period = 13, offset = 0) {
     flyingLetter(patch, [x, y], [u, v], height, w, period, -offset / period)
   }
@@ -61,7 +58,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let sidedoor, grinder, junctionDrop
+  let sidedoor, grinder, junctionDrop, scurry, tray
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -70,7 +67,7 @@ export function nightShift(name, room, fx) {
       sweep(401, 469, 303, 130, 68, ice, 0.43)
       break
     case 'hall':
-      mouse(403, 423, 435, -91)
+      scurry = floorMouse(fx, room.playerScale, 403, 423, 435, -91)
       sweep(517, 344, 381, 87, -79)
       break
     case 'pool':
@@ -103,7 +100,7 @@ export function nightShift(name, room, fx) {
       plume(318, 265, 102, 119, gold, 0.44, 1.38, 0.39)
       break
     case 'barrels':
-      mouse(414, 287, 282, -56)
+      scurry = floorMouse(fx, room.playerScale, 414, 300, 282, -56)
       plume(246, 240, 32, 65, gold, 0.38, 0.73, 0.19)
       break
     case 'skates':
@@ -137,6 +134,7 @@ export function nightShift(name, room, fx) {
       break
     case 'claims':
       figure(403, 184, 359, 109, 56)
+      tray = patch('watchTray', [322.61, 162.95, 342.94, 168.94, 335.61, 173.58, 315.54, 167.27], 0xefab50, 1, 1, 0, 0)
       paper(422, 257, 485, 321, 46, 11, 16, 6)
       break
     case 'watch':
@@ -179,7 +177,7 @@ export function nightShift(name, room, fx) {
       break
     case 'luggage':
       paper(316, 326, 361, 392, 126, 13, 16, 5)
-      mouse(413, 383, 214, 47)
+      scurry = floorMouse(fx, room.playerScale, 413, 383, 214, 47)
       break
     case 'winding':
       arc(484, 284, 12.8, 4.1)
@@ -249,7 +247,7 @@ export function nightShift(name, room, fx) {
       fx.glint(343, 117, 209, 61, gold, 0.29, 0.39, 39)
       break
     case 'sorting':
-      mouse(425, 341, 241, 51)
+      scurry = floorMouse(fx, room.playerScale, 428, 317, 216, -46)
       break
     case 'dispatch':
       plume(568, 330, 56, 94, ice, 0.34, 1.05, 0.25)
@@ -272,7 +270,7 @@ export function nightShift(name, room, fx) {
       figure(361, 185, 47, 100, -12)
       break
     case 'corner':
-      mouse(307, 373, 294, -69)
+      scurry = floorMouse(fx, room.playerScale, 307, 384, 214, -95)
       sweep(307, 373, 294, 68, -69, ice)
       break
     case 'residential':
@@ -283,7 +281,7 @@ export function nightShift(name, room, fx) {
       patch('coatPegs', rect(120, 416, 51, 38), gold, 1, 1, 0, 0)
       break
     case 'passage':
-      mouse(442, 379, 255, 57)
+      scurry = floorMouse(fx, room.playerScale, 442, 391, 244, -66)
       mist(413, 325, 279, 96, 62)
       break
     case 'chapel':
@@ -330,7 +328,7 @@ export function nightShift(name, room, fx) {
       scatter(295, 311, 101, 69, 18, gold)
       break
     case 'tunnel':
-      mouse(482, 270, 276, -60)
+      scurry = floorMouse(fx, room.playerScale, 482, 246, 276, -60)
       mist(482, 275, 289, 86, -63)
       break
     case 'junction':
@@ -355,7 +353,9 @@ export function nightShift(name, room, fx) {
     lamp(x, y, size * 1.33, gold, 0.19, (t) => 0.21 + 0.79 * ((1 + Math.cos(t * 1.83)) * 0.5) ** 10)
   }
   // What he has done to the room tonight.
-  return ({ bare }, reduced, time) => {
+  return ({ bare, pledgeReturned }, reduced, time) => {
+    if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)
+    scurry?.(time, reduced)
     if (junctionDrop) junctionDrop.visible = !reduced
     if (grinder) grinder.visible = !reduced && (time + 7.6) % 11 < 1.13
     if (sidedoor) sidedoor.material.uniforms.param.value = Number(!!bare)

@@ -1,4 +1,4 @@
-import { punchTool, travelCard, punchBeat, caseTrim, timetable, serviceCap } from './railway.js'
+import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
 import { brimmedHat } from './millinery.js'
 import { postalBraid, feltBeret, stampTrim, wrapping, impression, envelopes, fittings, ledger } from './postal.js'
 import {
@@ -791,9 +791,7 @@ export function sylvie(scene, p, scale) {
   tie(body, 0xc94333, true)
   for (const s of sides) snaps(body, gold, 3 * s)
   curls(head, hair, 16, 6.6, 7, 2.24)
-  cap(head, shirt, ink, 8)
-  stripe(head, gold, 10.5, 8.32, 8.76, 1)
-  serviceCap(head, hair)
+  const wear = conductorCap(root, head, body, part, hair, shirt)
   for (const { lower } of limbs) cuff(lower, gold)
   const punch = part(root, 'Brass ticket punch')
   const squeeze = punchTool(punch, part)
@@ -801,30 +799,39 @@ export function sylvie(scene, p, scale) {
   root.rotation.y = route.yaw + PI
   const schedule = part(root, 'Folded timetable')
   const unfold = timetable(schedule, part)
-  return finish((t, g, r) => {
+  let previous,
+    started = -Infinity,
+    last,
+    decision,
+    age
+  const perform = finish((t, g, r) => {
+    const off = decision === 'struck',
+      order = decision === 'running'
+    const busy = off ? ease(age, 0, 0.42) : order ? windowed(age, 0, 0.42, 1.71, 2.25) : 0
+    const dip = busy * windowed(age, 0.19, 0.6, 1.14, 2.17)
     const { away, back, visit } = route.run(t)
-    const read = windowed(back, 1.24, 2.48, 4.19, 5.52)
+    const read = (1 - busy) * windowed(back, 1.24, 2.48, 4.19, 5.52)
     const meet = windowed(away, 0.63, 1.51, 2.48, 3.17)
     const { feed, bite: clip } = punchBeat(away)
     squeeze(clip)
     const notice = windowed(away, -1.61, -0.37, 3.81, 5.79)
     const check = windowed(away, 0.28, 1.12, 2.16, 2.81)
-    r.focus = 1 - 0.92 * Math.max(meet, read)
-    const signal = windowed(away, 3.08, 3.72, 4.36, 5.25)
+    r.focus = 1 - 0.92 * Math.max(meet, read, dip)
+    const signal = (1 - busy) * windowed(away, 3.08, 3.72, 4.36, 5.25)
     const glance = windowed(away, 2.81, 3.36, 3.97, 4.42)
     const repeat = visit % 3 === 2 ? windowed(away, 4.4, 4.63, 4.76, 5.06) : 0
     const beckon = windowed(away, 3.68, 3.93, 4.08, 4.4) + repeat
     body.position.x = -3.41 * meet + 1.71 * signal
     body.position.z = -0.96 * meet
     body.rotation.set(
-      0.08 + 0.064 * check + 0.032 * clip,
+      0.08 + 0.064 * check + 0.032 * clip + 0.071 * dip,
       0.24 * meet + 0.22 * signal,
       0.08 * meet - 0.047 * signal,
     )
     head.rotation.set(
-      0.16 - 0.14 * notice + 0.33 * check + 0.18 * read + 0.063 * clip,
+      0.16 - 0.14 * notice + 0.33 * check + 0.18 * read + 0.063 * clip + 0.23 * dip,
       -0.27 * (1 - notice) - 0.26 * check + (visit % 2 ? -0.41 : 0.55) * glance + 0.46 * read,
-      0.045 - 0.13 * beckon,
+      0.045 - 0.13 * beckon - 0.16 * dip,
     )
     punch.position.set(
       -19 + 16.3 * meet - 3.6 * sin(PI * meet),
@@ -832,7 +839,7 @@ export function sylvie(scene, p, scale) {
       19 + 4.85 * meet + 6.5 * feed,
     )
     punch.rotation.set(0.24 * (1 - meet), 0.34 * (1 - meet), -0.32 * (1 - meet))
-    const welcome = r.hello * (1 - notice) * (1 - read)
+    const welcome = (1 - busy) * r.hello * (1 - notice) * (1 - read)
     const palm = blend(
       [
         16 + (visit % 2 ? -18 : 24) * signal + 2.5 * beckon,
@@ -856,7 +863,12 @@ export function sylvie(scene, p, scale) {
     press.quaternion.copy(punch.quaternion)
     press.rotateX(-1.19)
     press.rotateY(0.72)
-    pose(1, [8, 5.6, 6], hand, [1, -1, -0.39], -0.75 * signal)
+    // The first pose has already resolved the head tilt and breathing.
+    const { reach, hat, contact } = wear(age, off, order, t)
+    const target = blend(hand, contact, reach)
+    target[0] += 8 * sin(PI * reach)
+    target[2] += 9 * sin(PI * reach)
+    pose(1, [8, 5.6, 6], target, [1, -1, -0.39], -0.75 * signal - 0.52 * reach)
     if (read > 0) {
       const palm = limbs[1].hand,
         free = palm.quaternion.clone()
@@ -864,6 +876,14 @@ export function sylvie(scene, p, scale) {
       palm.rotateZ(-1.35)
       palm.rotateY(PI / 2)
       palm.quaternion.slerp(free, 1 - read)
+    }
+    if (reach > 0) {
+      const palm = limbs[1].hand
+      const free = palm.quaternion.clone()
+      palm.quaternion.copy(hat.quaternion)
+      palm.rotateZ(-2.75)
+      palm.rotateY(PI)
+      palm.quaternion.slerp(free, 1 - reach)
     }
     const permit = windowed(away, 2.14, 2.68, 3.26, 4.61)
     r.face = {
@@ -876,12 +896,21 @@ export function sylvie(scene, p, scale) {
     r.hands = [
       { curl: 0.52 + 0.15 * meet + 0.31 * clip, bend: 0.12 * clip },
       {
-        curl: 0.22 + 0.29 * beckon,
+        curl: 0.22 + 0.29 * beckon + 0.31 * reach,
         spread: 0.81 * welcome + 0.4 * signal,
         point: signal * (1 - beckon),
-        pinch: 0.56 * read,
+        pinch: 0.56 * read + 0.9 * reach,
         bend: -0.34 * beckon + 0.14 * welcome,
       },
     ]
   })
+  return (time, dt, player, active, facts, reduced) => {
+    decision = facts?.car
+    if (reduced || last === undefined || time < last) started = -Infinity
+    else if (previous !== decision) started = time
+    age = Math.min(time - started, 3)
+    last = time
+    previous = decision
+    return perform(time, dt, player, active, facts, reduced)
+  }
 }

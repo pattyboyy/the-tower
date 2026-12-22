@@ -1,3 +1,4 @@
+import { boilerWorks } from './stoker.js'
 import { mailTubes } from './cues.js'
 import { pearGallery } from './pear-gallery.js'
 import { ciderPress } from './cider-press.js'
@@ -789,16 +790,20 @@ export const environments = {
     shaft(543, 294, 539, 427, 17, 104, ice, 0.24)
     glint(225, 381, 178, 73, red, 0.21, 1.34, -44)
   },
-  boiler({ fire, lamp, plume, glint, shaft }) {
-    plume(564, 159, 135, 148, blue, 0.48, 1.4, 0.4)
-    plume(690, 238, 121, 182, ice, 0.48, 1.49, -0.35)
-    plume(579, 517, 88, 141, ice, 0.55, 1.8, 0.3)
-    plume(244, 466, 137, 124, blue, 0.35, 0.83, -0.23)
+  boiler(fx) {
+    const { fire, lamp, plume, glint, shaft } = fx
+    const leaks = [
+      plume(564, 159, 135, 148, blue, 0.48, 1.4, 0.4),
+      plume(690, 238, 121, 182, ice, 0.48, 1.49, -0.35),
+      plume(579, 517, 88, 141, ice, 0.55, 1.8, 0.3),
+      plume(244, 466, 137, 124, blue, 0.35, 0.83, -0.23),
+    ]
     fire(646, 579, 32, 26)
     fire(542, 579, 15, 24)
     lamp(474, 538, 240, 0xff6817, 0.34, 'fire')
     glint(499, 633, 221, 97, 0xff7128, 0.32, 1.4, -35)
     shaft(142, 342, 202, 503, 24, 121, ice, 0.24)
+    fx.boilerWorks = boilerWorks(fx, leaks)
   },
   storage({ water, lamp, plume, shaft, ripple, glint }) {
     water(floods.storage[0], 0.92)

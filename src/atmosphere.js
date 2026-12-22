@@ -1,3 +1,4 @@
+import { landingFixtures } from './landing.js'
 import { cloakroom } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
 import { neighbors } from './cues.js'
@@ -18,7 +19,7 @@ import { beacon, bindProjector } from './cinema.js'
 import { boardwalkLights } from './boardwalk.js'
 import { studioFlash } from './flash.js'
 import { inspectionLight, vaultLights } from './lantern.js'
-import { cabinLights, cabinFixture, motorLights } from './crosswind-shaders.js'
+import { cabinLights, departureLights, cabinFixture, motorLights } from './crosswind-shaders.js'
 import { bindDoorGlass, lightCandles } from './votive.js'
 import { bindPinsetter } from './pinsetter.js'
 import { stageBrass } from './npcs/brass.js'
@@ -362,6 +363,7 @@ export function atmosphere(scene, map, name, room) {
   const flash = name === 'lighting' ? studioFlash(scene, fx) : null
   const torchPass = name === 'security' ? inspectionBeam(scene, patch, rect) : null
   const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
+  const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -371,6 +373,7 @@ export function atmosphere(scene, map, name, room) {
     blendSrcAlpha: T.ZeroFactor,
     blendDstAlpha: T.OneFactor,
   })
+  const departing = name === 'gondola' ? departureLights(fx) : null
   const updateDust = particles(scene, clouds, room.playerScale, map, dimensions)
   const wet = hasWetFloor(name)
   const flooded = name === 'storage' || name === 'junction'
@@ -425,11 +428,14 @@ export function atmosphere(scene, map, name, room) {
     lantern: signals?.lamp ?? lantern,
   })
   const color = new T.Color()
-  return (t, p, player, zoom, reduced, dressed = {}, air) => {
+  return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0) => {
+    departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value)
+    landing?.(clock.value, p, reduced)
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)
+    fx.boilerWorks?.(dressed.steam, clock.value, reduced)
     island?.(clock.value, !!dressed.islandLamp, reduced)
     if (signals) signals.update(dressed.greenLamp)
     flash?.update(reduced)

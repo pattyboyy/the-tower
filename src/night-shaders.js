@@ -1,6 +1,111 @@
 // Coordinates follow each surface in the painting. Clock phase is in seconds
 // for timed events, so the mechanical cues and their lighting stay together.
 export const night = {
+  // A row of cases catches one moving window reflection. The dial hands
+  // never advance. After the pledge is returned only the red pile remains.
+  watchTray: `
+    vec2 grid=p*vec2(7.,5.);
+    vec2 slot=floor(grid);
+    float index=slot.x+7.*slot.y;
+    float brass=hash(index+.173);
+    vec2 local=fract(grid)-vec2(.48,.54);
+    local.x += .036*(brass-.5);
+    float r=length(local);
+    float graininess=softNoise(q*4.)+.4*softNoise(q*13.);
+    float wall=smoothstep(0.,.12,min(edge(p.x),edge(p.y)));
+    a=smoothstep(0.,.065,min(edge(p.x),edge(p.y)));
+    float seam=bell((abs(local.y+.04)-.50)*22.);
+    rgb=vec3(.50,.152,.14)*(.66+.37*graininess-.17*seam)*(.67+.33*wall);
+    if (param<.5 && index<34.) {
+      float width=clamp(length(fwidth(grid))*.28,.026,.21);
+      vec3 metal=mix(vec3(.71,.69,.61),tint,brass);
+      vec2 d=local+vec2(0.,.357);
+      float bow=1.-smoothstep(.014,.014+width,abs(length(d)-.064));
+      rgb=mix(rgb,metal,bow*.73);
+      float shadow=1.-smoothstep(.23,.45,length(local-vec2(.025,.07)));
+      rgb*=1.-shadow*.72;
+      float rim=1.-smoothstep(.307-width,.307+width,r);
+      float face=1.-smoothstep(.246-width,.246+width,r);
+      float glint=bell((local.y+.13*local.x+.21)*14.);
+      float light=bell((p.x+.32*p.y-.64-.86*sin(.92*t))*8.);
+      vec3 edgeMetal=metal*(.56+.32*glint+.51*light);
+      float hands=min(length(local-clamp(dot(local,vec2(-.866,.5)),0.,.201)*vec2(-.866,.5)),
+                      length(local-clamp(dot(local,vec2(-.174,-.985)),0.,.153)*vec2(-.174,-.985)));
+      vec3 dial=vec3(.96,.90,.76)*(.78+.12*brass);
+      dial*=1.-.75*(1.-smoothstep(.007,.012+width,hands));
+      rgb=mix(rgb,edgeMetal,rim);
+      rgb=mix(rgb,dial,face);
+      rgb+=vec3(.82,.94,1.)*glint*rim*(.12+.61*light);
+      vec2 tag=local-vec2(.324,-.26);
+      float paper=max(abs(tag.x-.29*tag.y)-.062,abs(tag.y)-.098);
+      rgb=mix(rgb,vec3(.82,.68,.49),.83*(1.-smoothstep(-width,width,paper)));
+    }
+    // Project the shadow of the passing coat on the velvet. Drawing
+    // the glass over this patch would restore the old faces in shadow.
+    float coat=((q.x-403.)/359.+1.04)*359./109.-.47*mod(time+.9,17.)+.023;
+    rgb*=.96-.39*(1.-smoothstep(.11,.26,abs(coat)));
+  `,
+  // The door opens out at an angle. Its light catches the parquet,
+  // then dies where the runner crosses the wedge. Two soft interruptions
+  // move with the porter's stance on the return to the threshold.
+  lampGap: `
+    float x=p.x;
+    float h=p.y;
+    float hinge=smoothstep(.025,.18,x);
+    float jamb=1.-smoothstep(.66+h*.15,.97,x);
+    float runner=smoothstep(0.,.19,.97-.45*x-h);
+    float pool=hinge*jamb*runner*exp(-3.4*h);
+    float seam=bell((h-.044)*47.)*smoothstep(0.,.26,edge(x));
+    float u=x-param;
+    float shadow=(bell((u-.063)*16.)+bell((u+.063)*16.))*smoothstep(.008,.19,h)*speed;
+    vec3 base=paint(q);
+    float grade=lum(base);
+    float joinery=clamp(.74+3.4*(grade-lum(blurPaint(q,2.4))),.42,1.);
+    float beam=(pool*(1.1+1.42*joinery)+.63*seam);
+    rgb=expose(base,tint,beam,.14);
+    rgb*=1.-.66*shadow;
+    a=smoothstep(0.,.05,min(edge(x),edge(h)))*smoothstep(.016,.086,grade);
+  `,
+  doorPlateShade: `
+    vec2 v=q-vec2(351.2,318.8);
+    v.y+=v.x*.072;
+    vec2 outside=max(abs(v)-vec2(13.,5.3),0.);
+    float pad=bell(length(outside)*.57);
+    vec2 e=(v-vec2(1.+3.4*param,13.7-2.74*param))/vec2(5.48,5.66-1.9*param);
+    float ring=bell((length(e)-1.)*(3.65-1.4*param));
+    a=fade*max(.87*pad,.77*ring*(1.-.53*param));
+  `,
+  brushedLift: `
+    vec3 door=paint(q);
+    float brightness=lum(door);
+    float polish=smoothstep(.058,.22,brightness);
+    float graininess=softNoise(vec2(q.x*2.6,q.y*.056));
+    float x=p.x+.031*(graininess-.5);
+    // A rain-streaked blue window in the satin metal. Interrupt it
+    // at each return, leaving the dark gap between the leaves.
+    float u=x-.051*p.y+.017*sin(time*.42);
+    float seam=bell((p.x-.671)*53.);
+    float reflection=bell((u-.32)*3.4)+.45*bell((u-.119)*17.);
+    float shaft=bell((p.y-.22)*2.41);
+    float rivulet=softNoise(vec2(x*43.,p.y*9.-time*1.24));
+    float pass=bell((mod(time,10.)-3.9)*.86);
+    float cool=reflection*shaft*(.62+.5*rivulet+.43*pass);
+    float side=bell((x-.87)*7.)+.1*graininess;
+    rgb=expose(door,tint,cool*1.5,.073);
+    rgb=expose(rgb,vec3(1.,.55,.26),side*(.41+.55*param),.07);
+    rgb*=1.-.37*seam;
+    a=fade*polish;
+  `,
+  liftJewel: `
+    vec3 base=paint(q);
+    float d=length(c);
+    float glow=bell(d*2.9);
+    float bulb=bell(length(c*vec2(6.,5.)));
+    float tail=bell(c.x*2.4)*bell(c.y*38.);
+    float lamp=.27+.73*param;
+    rgb=expose(base,tint,(glow*1.34+bulb*4.5+tail*1.77)*lamp,.18);
+    a=radial(c);
+  `,
   ferryGlass: `
     vec2 d=q-vec2(469.25,132.25);
     vec2 lens=vec2(d.x-.08*d.y,d.y)/vec2(3.15,5.0);
@@ -452,24 +557,67 @@ export const night = {
     a*=fade*smoothstep(.21,.61,lum(sky));
   `,
   scurry: `
-    float s=mod(t,18.);
-    // The mouse dashes, stops to sniff, then bolts for the baseboard.
-    float x=.43*smoothstep(.3,1.63,s)+.68*smoothstep(3.08,4.72,s)-.047;
-    float moving=clamp(1.-smoothstep(1.27,1.7,s)+smoothstep(3.,3.41,s),0.,1.);
-    vec2 v=vec2((p.x-x)*param,c.y+.045*sin(29.*s)*moving+.095*sin(8.*x));
-    float body=length((v+vec2(.05,.02))*vec2(.81,1.51))-.39;
-    float head=length((v-vec2(.37,-.01))*vec2(.84,1.12))-.16;
-    float snout=length((v-vec2(.48,.031))*vec2(.9,1.55))-.122;
-    float ear=length(v-vec2(.285,-.161-.017*sin(15.*s)))-.079;
-    float tail=abs(v.y-.082-.097*sin(v.x*4.+x*46.))-.021;
-    tail=max(tail,abs(v.x+.86)-.56);
-    float feet=length(vec2(abs(v.x)-.23-.07*cos(s*29.)*moving,v.y-.212))-.061;
-    float shape=min(snout,min(min(body,feet),min(tail,min(head,ear))));
-    float fur=1.-smoothstep(-.016,.043,shape);
-    float shadow=bell(length((v-vec2(0.,.25))*vec2(1.66,5.)));
-    a=fade*max(fur,.61*shadow);
-    rgb=vec3(.025,.019,.017)+vec3(.159,.128,.108)*fur*(.63-v.y+.19*noiseAt(q*3.));
-    rgb+=vec3(.47,.36,.26)*bell(length(v-vec2(.405,-.047))*36.);
+    // y measures height over the sloping floor. Keep the ears upright
+    // and shorten the body as it runs away from the viewer.
+    float s=mod(time+.7,18.);
+    float run=speed;
+    float stride=sin(phase), reach=cos(phase);
+    float lift=.074*run*max(0.,stride);
+    float shorten=sqrt(1.+param*param);
+    vec2 v=vec2(c.x*1.9*shorten,c.y*.92);
+    float aa=clamp(fwidth(v.x)*.55,.012,.15);
+    float listen=1.-run;
+    float perch=listen*smoothstep(1.76,2.12,s)*(1.-smoothstep(2.45,2.91,s));
+    float sniff=listen*(.5+.5*sin(9.*s+.61*sin(14.*s)));
+    float flick=listen*pow(.5+.5*sin(13.*s),8.);
+    vec2 fur=vec2(v.x,v.y+lift+.014*sniff+.23*param*v.x);
+    fur.y+=perch*(.12+.28*fur.x);
+    float belly=length((fur-vec2(-.095,-.042))*vec2(.63+.052*run*reach,1.25))-.245;
+    float rump=length((fur-vec2(-.228,-.054))*vec2(.93,1.12))-.236;
+    float back=min(rump,belly)-.026*bell((rump-belly)*11.);
+    vec2 head=v-vec2(.275+.039*reach*run-.09*perch,-.043+.094*sniff-.065*listen-lift-.208*perch);
+    head.y+=param*head.x*.67+.38*perch*head.x;
+    float skull=length(head*vec2(.94,1.06))-.162;
+    vec2 muzzle=head-vec2(.125,.047+.035*sniff);
+    float snout=length(muzzle*vec2(.63,1.14))-.102+.23*muzzle.x;
+    vec2 ear=head-vec2(-.068-.073*flick,-.148+.067*flick+.035*run);
+    float outer=length(ear*vec2(1.17,.94))-.112;
+    float farEar=length((head-vec2(.018,-.135+.04*run))*vec2(1.32,1.))-.1;
+    vec2 nose=muzzle-vec2(.107,.014);
+    float tip=length(nose)-.037;
+    float shape=min(min(outer,farEar),min(min(skull,snout),min(tip,back)));
+
+    // Plant hind and fore paws on opposite beats. Curl the tail low
+    // along the floor, with the tip still following the previous stride.
+    vec2 hind=v-vec2(-.23-.14*reach*run,.171-run*.099*max(0.,stride));
+    vec2 front=v-vec2(.226+.115*reach*run+.031*perch,.171-run*.108*max(0.,-stride)-.21*perch);
+    float paws=min(length(hind*vec2(.58,1.)),length(front*vec2(.69,1.)))-.048;
+    float leg=min(length((hind+vec2(.025,.076))*vec2(.95,.73)),length((front+vec2(.033,.065))*vec2(1.04,.81)))-.074;
+    float along=clamp((-v.x-.353)/1.17,0.,1.);
+    float wave=sin(5.7*along+phase*.24+.94*sin(3.*s));
+    float tailY=.072+.075*along+.094*wave*along+.063*run*sin(phase-6.2*along)-lift*(1.-along);
+    float tail=max(abs(v.y-tailY)-(.037-.026*along),abs(v.x+.923)-.596);
+    float edge=min(shape,min(min(paws,leg),tail));
+    float cover=1.-smoothstep(-aa,aa,edge);
+    float shadow=bell(length(vec2(1.94*v.x,8.*(v.y-.206))));
+    shadow+=.48*bell((v.y-.218)*16.)*bell((v.x+.72)*1.61);
+    vec3 umber=vec3(.173,.124,.109);
+    vec3 coat=mix(umber,vec3(.408,.319,.246),smoothstep(-.13,.22,-fur.y));
+    coat*=.84+.24*noiseAt(37.*fur)+.14*softNoise(13.*fur);
+    coat+=vec3(.27,.18,.104)*bell((shape+.021)*22.)*smoothstep(-.05,.18,-fur.y);
+    coat+=vec3(.112,.078,.055)*bell((fur.y-.097)*19.);
+    coat=mix(coat,vec3(.51,.266,.19),.93*bell(length(ear)*12.));
+    coat=mix(coat,vec3(.55,.327,.22),1.-smoothstep(-aa,aa,tip));
+    vec2 eye=head-vec2(.068,-.031);
+    coat*=1.-.982*bell(length(eye)*17.);
+    coat+=vec3(.82,.67,.49)*bell(length(eye+vec2(-.015,.023))*51.);
+    vec3 limbs=mix(vec3(.162,.101,.079),vec3(.43,.262,.183),1.-smoothstep(-aa,aa,min(paws,tail)));
+    rgb=mix(vec3(.032,.018,.012),mix(limbs,coat,1.-smoothstep(-aa,aa,shape)),cover);
+    // Fine pale whiskers part as the nose tips up.
+    float whisker=abs(abs(nose.y+.02)-.045-.32*nose.x);
+    float hairs=bell(whisker/max(.012,aa))*bell((nose.x-.043)*8.2);
+    rgb=mix(rgb,vec3(.78,.61,.428),.48*hairs);
+    a=max(max(cover,.316*hairs),.68*shadow)*fade;
   `,
   sparks: `
     float age=mod(t,param);

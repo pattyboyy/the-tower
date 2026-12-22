@@ -1,3 +1,5 @@
+import { velvetTray } from './pledge.js'
+import { keepsake } from './keepsakes.js'
 import { cast, peopleIn, stance } from './npcs/index.js'
 import { contactLabels } from './contact-labels.js'
 import { noteOn, odds, rollCheck, stateOf, tier } from './dialogue.js'
@@ -395,15 +397,18 @@ export function gameUI(view, walk, callCat) {
     el('clock').textContent = hhmm(progress.minutes)
     view.setFacts(progress.facts)
     view.dress({
+      feet: progress.wearing?.feet,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
       portraitReleased: !!progress.people.asta?.visited?.includes('released'),
       chairKnown: !!progress.knows?.chair,
       boothKey: !!progress.knows?.boothKey,
       scarf: !!progress.knows?.scarf,
       panorama: progress.facts.view,
+      steam: progress.facts.steam,
       quayMinute: 17 + progress.minutes,
       islandLamp: !!progress.knows?.lamp,
       greenLamp: !!progress.knows?.greenLamp,
+      pledgeReturned: progress.facts.pledge === 'returned',
     })
     for (const person of buttons.length ? peopleIn(room) : [])
       if (person.away?.(progress.facts)) {
@@ -626,7 +631,8 @@ export function gameUI(view, walk, callCat) {
         taskNews.splice(0).map((item) => notice(headline(item), 'task ' + item[0])).join('') +
         notices +
         mindful(within)
-      turn({ open, heading, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })
+      const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
+      turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })
       past.push(...passages.map((p) => said(p)), all)
     }
     // Once he has done the thing, all that is left is its check, if it has one.
@@ -1068,16 +1074,17 @@ export function gameUI(view, walk, callCat) {
   // pages of the Night Book.
   function pockets() {
     const { wearing, owned, hands, kept, desk } = progress
-    const entry = (id) => '<h3>' + items[id].name + '</h3><p>' + about(progress, id) + '</p>'
+    const entry = (id) =>
+      '<article class="belonging">' + keepsake(id) + '<h3>' + items[id].name + '</h3><p>' + about(progress, id) + '</p></article>'
     const worn = Object.entries(places)
       .map(([place, name]) => {
         const item = items[wearing[place]]
+        const onPeg = wearing[place] === 'greatcoat' && progress.facts.coat === 'left'
         const bare = place === 'lapel' ? 'Nothing<small>−1 Duty</small>' : 'Bare'
         return (
           '<div class="row worn">' +
-          name +
-          '<span>' +
-          (wearing[place] === 'greatcoat' && progress.facts.coat === 'left'
+          '<div class="slot">' + (onPeg ? '' : keepsake(wearing[place])) + '</div><b>' + name + '</b><span>' +
+          (onPeg
             ? 'On its peg, at Island Light'
             : item
               ? item.name + (shifts(item) ? '<small>' + shifts(item) + '</small>' : '')
@@ -1090,7 +1097,7 @@ export function gameUI(view, walk, callCat) {
     const again = (act) => redo(act, pockets)
     if (grown(progress, 'refundable') && kept.includes('tickets') && !progress.knows.ticketSpent)
       options.push([
-        '<span><small>For good</small>Tear the stubs off the tickets</span>',
+        '<span><small>For good</small>Tear the stubs off the tickets</span>' + keepsake('tickets'),
         again(() => tear(progress)),
       ])
     for (const id of owned) {
@@ -1098,20 +1105,20 @@ export function gameUI(view, walk, callCat) {
       if (wearing[item.place] === id) continue
       const change = shifts(item)
       options.push([
-        '<span><small>' + places[item.place] + (change ? ' · ' + change : '') + '</small>Put on: ' + item.name + '</span>',
+        '<span><small>' + places[item.place] + (change ? ' · ' + change : '') + '</small>Put on: ' + item.name + '</span>' + keepsake(id),
         again(() => wear(progress, id)),
       ])
     }
     for (const place of Object.keys(places))
       if (wearing[place] && removable(place))
-        options.push(['Take off: ' + items[wearing[place]].name, again(() => strip(progress, place))])
+        options.push(['Take off: ' + items[wearing[place]].name + keepsake(wearing[place]), again(() => strip(progress, place))])
     for (const id of hands)
       if (items[id].eat) {
         const good = Object.entries(items[id].eat)
           .map(([stat, n]) => stat[0].toUpperCase() + stat.slice(1) + ' +' + n)
           .join(', ')
         options.push([
-          '<span><small>' + good + '</small>' + (items[id].drink ? 'Drink: ' : 'Eat: ') + items[id].name + '</span>',
+          '<span><small>' + good + '</small>' + (items[id].drink ? 'Drink: ' : 'Eat: ') + items[id].name + '</span>' + keepsake(id),
           again(() => eat(progress, id)),
         ])
       }
@@ -1119,7 +1126,7 @@ export function gameUI(view, walk, callCat) {
       'pockets',
       'What you have',
       'Worn, held and kept',
-      worn +
+      '<div class="outfit">' + worn + '</div><div class="satchel">' +
         '<div class="label section">In your hands · ' +
         hands.length +
         ' of 2</div>' +
@@ -1135,9 +1142,13 @@ export function gameUI(view, walk, callCat) {
         '<div class="label section">Kept · ' +
         kept.length +
         '</div>' +
-        (kept.map(entry).join('') || '<p><i>Nothing yet. Papers and keys go here.</i></p>'),
+        (kept.map(entry).join('') || '<p><i>Nothing yet. Papers and keys go here.</i></p>') + '</div>',
       options,
     )
+    const controls = document.createElement('div')
+    controls.className = 'kit-actions'
+    controls.append(...paper.querySelectorAll('.choice'))
+    paper.append(controls)
   }
   function ending() {
     outside = false

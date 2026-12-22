@@ -45,10 +45,13 @@ export class Section extends T.Mesh {
     this.name = name
     this.renderOrder = 1
     this.position.set(x, y, z)
+    parent.add(this)
+    this.begin()
+  }
+  begin() {
     this.vertices = []
     this.pigment = []
     this.triangles = []
-    parent.add(this)
   }
   vertex(c, x, y, z, shade = 1) {
     const id = this.vertices.length / 3

@@ -1,4 +1,4 @@
-import { box, gold, ink, ivory, PI, sin, cos, sides, windowed } from './workshop.js'
+import { box, cap, ease, grip, lerp, stripe, gold, ink, ivory, PI, sin, cos, sides, windowed } from './workshop.js'
 
 // Both actors sample the same insertion, squeeze and withdrawal. The open
 // throat slides over the ticket before the spring-loaded arm moves.
@@ -145,7 +145,7 @@ export function travelCard(ticket, part) {
 
 // A wound chignon below a peaked service cap. Use the same centre line
 // for the gold pin and the ridges that wrap around the outer twist.
-export function serviceCap(head, hair) {
+export function serviceCap(head, hair, hat = head) {
   head.fabric = [0.58, -0.4, 0.48]
   head.oval(hair, 0, 5.52, -9.11, 5.36, 5.27, 4.53, 0, 16)
   for (let j = 0; j < 3; j++) {
@@ -183,7 +183,7 @@ export function serviceCap(head, hair) {
     0.32,
   )
   head.oval(0xd75b38, 3.85, 7.79, -12.75, 0.98, 0.97, 0.8, 0, 7)
-  head.loft(
+  hat.loft(
     0x23465d,
     [
       [10.98, 8.03, 8.59],
@@ -199,7 +199,7 @@ export function serviceCap(head, hair) {
       p[3] *= 1 + 0.053 * sin(5 * a)
     },
   )
-  head.loft(
+  hat.loft(
     0x9c3423,
     [
       [13.62, 9.84, 9.99, 1],
@@ -210,7 +210,7 @@ export function serviceCap(head, hair) {
       v[1] += 0.63 * cos(a)
     },
   )
-  head.loft(
+  hat.loft(
     0xf2c179,
     [
       [14.34, 10.01, 10.14, 1],
@@ -221,9 +221,84 @@ export function serviceCap(head, hair) {
       v[1] += 0.63 * cos(a)
     },
   )
-  for (const s of sides) head.oval(gold, s * 8.22, 11.27, 1.4, 0.56, 0.84, 0.85, 0, 8)
+  for (const s of sides) hat.oval(gold, s * 8.22, 11.27, 1.4, 0.56, 0.84, 0.85, 0, 8)
 }
 
+// The pin holds the bun. Only the cap comes away when Order 87 is struck.
+export function conductorCap(root, head, body, part, hair, shirt) {
+  const hat = part(root, 'Conductor cap')
+  cap(hat, shirt, ink, 8)
+  stripe(hat, gold, 10.5, 8.32, 8.76, 1)
+  serviceCap(head, hair, hat)
+  // Rolled leather sweatband and the inside lining show as the hat turns.
+  hat.loft(
+    0x261a21,
+    [
+      [9.4, 7.8, 8.48],
+      [9.1, 7.42, 8.04],
+      [9.4, 6.94, 7.52],
+      [13.4, 6.1, 6.7],
+      [14.21, 0.1, 0.1],
+    ],
+    24,
+  )
+  for (const side of sides) {
+    for (let i = 0; i < 6; i++) {
+      const a = (0.14 + i * 0.46) * side
+      head.stroke(
+        i % 2 ? 0x392326 : 0x422d2e,
+        [
+          [0.7 * side, 15.98, 0.65 * cos(a), 0.34],
+          [3.8 * sin(a), 14.99, 4.1 * cos(a) - 0.8],
+          [5.97 * sin(a + 0.38 * side), 12.6, 6.32 * cos(a + 0.38 * side) - 0.9],
+          [5.2 * sin(a + 0.58 * side), 10.6, 6 * cos(a + 0.58 * side) - 1, 0.2],
+        ],
+        0.69,
+      )
+    }
+  }
+  const slip = part(hat, 'Folded running order', 6.89, 10.02, -4.87)
+  slip.rotation.set(0.06, 0.58, -0.08)
+  box(slip, 0xeacb94, 0, 0, 0, 0.35, 4.1, 6.43)
+  box(slip, 0xbd422a, 0.19, 0.92, 0, 0.06, 0.44, 5.8)
+  box(slip, ink, 0.19, 0.22, -0.38, 0.06, 0.22, 4.2)
+  // Keep the contact in cap space as the wrist turns. The shoulder
+  // follows a shorter arc than the crown, with a small dip at the end.
+  return (time, off, order, t) => {
+    const lift = off ? ease(time, 0.62, 1.13) : 0
+    const lower = off ? ease(time, 1.04, 2.02) : 0
+    const carry = off ? ease(time, 0.82, 1.7) : 0
+    const hold = off ? windowed(time, 1.62, 2.04, 2.12, 2.55) : 0
+    const tip = order ? windowed(time, 0.54, 0.87, 1.11, 1.53) : 0
+    const reach = off ? ease(time, 0.06, 0.58) : order ? windowed(time, 0.06, 0.58, 1.31, 2.01) : 0
+    const base = grip(body, ...grip(head, 0, 11, 0))
+    const target = [
+      lerp(base[0], 29 + 1.4 * sin(t * 1.22), carry) + 3.7 * sin(PI * carry),
+      lerp(base[1] + 9.3 * lift + 2 * tip, 52.8 + 0.7 * sin(t * 1.63), lower) - 2 * hold,
+      lerp(base[2], 11.3 + 1.2 * sin(t * 0.97), carry) + 12.9 * sin(PI * carry) + 2 * tip,
+    ]
+    hat.quaternion.multiplyQuaternions(body.quaternion, head.quaternion)
+    hat.rotateX(-0.12 * tip)
+    hat.rotation.x = lerp(hat.rotation.x, -0.53, carry)
+    hat.rotation.y = lerp(hat.rotation.y, -0.38, carry)
+    hat.rotation.z = lerp(hat.rotation.z, 1.37 + 0.17 * hold, lower)
+    hat.position.set(0, 0, 0)
+    const offset = grip(hat, 0, 11, 0)
+    hat.position.set(...target.map((v, i) => v - offset[i]))
+    const tuck = ease(time, 0.65, 1.18)
+    slip.visible = order && time > 0.54
+    if (slip.visible) {
+      slip.scale.setScalar(ease(time, 0.54, 0.71))
+      slip.position.set(
+        lerp(8.64, 6.89, tuck) + 0.62 * sin(PI * tuck),
+        lerp(7.7, 10.02, tuck),
+        lerp(2.6, -4.87, tuck),
+      )
+      slip.rotation.y = lerp(-0.27, 0.58, tuck)
+    }
+    return { reach, hat, contact: grip(hat, 10.4, 8.2, 2.9) }
+  }
+}
 export function caseTrim(bag, part) {
   const hide = 0x512518,
     cord = 0xb56e39,

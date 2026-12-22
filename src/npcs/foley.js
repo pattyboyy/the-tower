@@ -237,6 +237,47 @@ export function leon(scene, p, scale) {
     cans.oval(0x34595a, s * 8.9, 6, 0, 1.7, 5, 4.8)
     cans.oval(0x2a2d33, s * 10.2, 6, 0, 1.9, 4.2, 4)
     cans.oval(0xb9a06a, s * 11.95, 6, 0, 0.35, 1.5, 1.5)
+    // Champagne trim and radiating slots in a dark bakelite grille.
+    cans.fabric = [0.32, 0.61, 0.11]
+    const hoop = (x, radius, metal, gauge) =>
+      cans.stroke(
+        metal,
+        Array.from({ length: 25 }, (_, j) => {
+          const a = (j * PI) / 12
+          return [s * x, 6 + radius * sin(a), radius * cos(a)]
+        }),
+        gauge,
+        undefined,
+        1,
+        6,
+      )
+    hoop(11.28, 3.49, 0xa27749, 0.19)
+    hoop(11.41, 3.1, 0x101822, 0.23)
+    hoop(11.95, 1.68, 0x64422c, 0.14)
+    cans.oval(0x294853, s * 12.27, 6, 0, 0.14, 1.18, 1.18)
+    cans.stroke(
+      0xe1bd80,
+      [
+        [s * 12.42, 5.78, -0.56],
+        [s * 12.42, 6.22, 0.56],
+      ],
+      0.18,
+    )
+    cans.fabric = null
+    for (let j = 0; j < 16; j++) {
+      const a = (j * PI) / 8
+      cans.stroke(
+        0x14111b,
+        [
+          [s * 11.96, 6 + 1.94 * sin(a), 1.94 * cos(a)],
+          [s * 11.71, 6 + 2.79 * sin(a), 2.79 * cos(a)],
+        ],
+        0.142,
+        undefined,
+        1,
+        5,
+      )
+    }
     for (const f of [-1, 1])
       cans.stroke(
         0x878d92,
@@ -375,6 +416,10 @@ export function leon(scene, p, scale) {
   }
   const there = reaches(2, 0),
     back = reaches(0, there)
+  // Listen for the visitor to come to a stop, without dropping the pole.
+  const finger = settle(0.51)
+  const introduction = once()
+  let greeting = 0
   const raise = settle(0.8),
     slip = settle(2.8),
     resume = settle(0.6)
@@ -395,10 +440,10 @@ export function leon(scene, p, scale) {
     const live = ease(work, 0, 1)
     const u = t % 11,
       taking = take(u)
-    const cue = taking.cue * live,
+    const cue = lerp(taking.cue * live, 1, greeting),
       play = taking.play * live,
-      approve = taking.approve * live
-    const adjust = live * (Math.floor(t / 11) % 3 === 1 ? windowed(u, 2.19, 2.88, 4.47, 5.47) : 0)
+      approve = taking.approve * live * (1 - greeting)
+    const adjust = (1 - greeting) * live * (Math.floor(t / 11) % 3 === 1 ? windowed(u, 2.19, 2.88, 4.47, 5.47) : 0)
     // At the door he gives the sign, then holds up the flat of his hand until
     // he has what he came for.
     const go = at && rap !== null ? windowed(rap, 0, 0.35, 0.8, 1.2) : 0
@@ -407,14 +452,14 @@ export function leon(scene, p, scale) {
     const hush = ease(off, 0.7, 1)
     const listen = live * windowed(u, 3.46, 4.23, 6.59, 7.2) + 0.8 * wait + 0.55 * hush
     const signal = Math.min(1, cue + approve + go + wait + got)
-    const again = live * (Math.floor(t / 11) % 3 === 2 ? windowed(u, 7.71, 8.07, 8.62, 9.18) : 0)
+    const again = (1 - greeting) * live * (Math.floor(t / 11) % 3 === 2 ? windowed(u, 7.71, 8.07, 8.62, 9.18) : 0)
     const nod = live * windowed(u, 7.68, 7.95, 7.99, 8.28) + windowed(got, 0.4, 0.8, 1.6, 2)
     r.focus = (1 - 0.69 * play - 0.84 * (cue + approve)) * (1 - 0.7 * carried) * (1 - 0.45 * hush)
     body.position.x = shift - 1.29 * signal
     body.position.y += bob - 1.42
     body.rotation.set(0.08 + 0.073 * play - 0.05 * carried, -0.1 * signal, 0.044 * listen)
     head.rotation.set(
-      0.08 + 0.31 * play + 0.17 * nod - 0.076 * signal + 0.13 * wait,
+      0.08 + 0.31 * play + 0.17 * nod - 0.076 * signal + 0.09 * greeting + 0.13 * wait,
       0.12 * signal + hush * 0.34 * sin(0.23 * t),
       -0.16 * listen,
     )
@@ -436,11 +481,11 @@ export function leon(scene, p, scale) {
     boom.position.set(...pole.slice(0, 3))
     boom.rotation.set(pole[3], pole[4], 0)
 
-    const wave = blend(grip(boom, 2, 0, 0), [22 - 4 * approve, 101 - 4 * approve, 20], signal * (1 - carried))
+    const wave = blend(grip(boom, 2, 0, 0), [22 - 4 * approve, 101 - 4 * approve, 20 + 5 * greeting], signal * (1 - carried))
     wave[2] += 10.6 * sin(PI * signal)
     wave[0] += 5 * again * sin(u * 8)
     wave[1] += 4 * again * cos(u * 8)
-    const palm = blend(wave, [14.5, 94, 7.5], adjust)
+    const palm = blend(wave, grip(cans, 14.97, 4.95, 1.35), adjust)
     palm[2] += 10 * sin(PI * adjust)
     // One hand is free on the way over. It is also the one that takes the
     // headphones off, and sees them down to his collar.
@@ -453,7 +498,7 @@ export function leon(scene, p, scale) {
     )
     right[2] += 6 * sin(PI * ease(off, 0.06, 0.3))
     pose(-1, foot(-1), grip(boom, 0, 0, lerp(lerp(13, 35, carried), 51, ease(off, 0, 0.32))))
-    pose(1, foot(1), right, [1, -0.87, -0.52], 0.72 * signal * (1 - carried))
+    pose(1, foot(1), right, [1, -0.87, -0.52], (0.72 + 0.09 * greeting) * signal * (1 - carried))
 
     const flat = wait * (1 - got)
     r.face = {
@@ -467,7 +512,7 @@ export function leon(scene, p, scale) {
     r.hands = [
       { curl: 0.78 + 0.12 * signal },
       {
-        curl: lerp(0.81 - 0.68 * signal - 0.52 * adjust, 0.42, open) + 0.1 * flat,
+        curl: lerp(0.81 - 0.68 * signal - 0.52 * adjust + 0.52 * greeting, 0.42, open) + 0.1 * flat,
         spread: 0.71 * (approve + got) + 0.46 * adjust + 0.2 * flat,
         point: 0.92 * (cue + go),
         bend: 0.22 * nod,
@@ -475,13 +520,16 @@ export function leon(scene, p, scale) {
       },
     ]
   })
-  return (time, dt, player, active, facts, reduced) => {
+  return (time, dt, player, active, facts, reduced, speech) => {
     const want = knocking(facts),
       struck = facts?.occupancy === 'struck'
     const jump = before === null || reduced
     const step = jump ? 0 : Math.min(Math.max(time - before, 0), 0.1)
     before = time
     if (jump) s = want ? there : 0
+    const hello = active && speech?.beat === 'hello' && !want && !struck && s === 0 && off === 0
+    const listening = introduction(time, hello, reduced)
+    greeting = ease(finger(listening !== null && listening < 2.12, step, jump), 0, 1)
     // They go back on before he goes anywhere.
     off = slip(struck && !want && s === 0 && up === 0, step, jump)
     const moving = want ? s !== there : s !== 0

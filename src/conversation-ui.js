@@ -56,7 +56,7 @@ function tip() {
 // One page of the log, for a person or for a thing: the passages come one
 // speaker at a time, and the replies wait for the last of them.
 // `cards` runs beside `replies`: the odds card of each reply that is a check.
-export function turn({ open, heading, image, past, passages, notices, replies, cards = [], spoken, reached }) {
+export function turn({ open, heading, image, illustration = '', past, passages, notices, replies, cards = [], spoken, reached }) {
   // How many passages are on the page. The rest wait for Continue.
   const first = Math.max(1, passages.findIndex((p) => !p.lead) + 1)
   let shown = first
@@ -68,7 +68,7 @@ export function turn({ open, heading, image, past, passages, notices, replies, c
     const content = `
       <header><div><h2>${heading.name}</h2><div class="label">${heading.role}</div><div class="topic">${heading.title}</div></div></header>
       <div class="log" tabindex="-1" aria-live="polite">
-        <div class="past">${past.join('')}</div>
+        ${illustration}<div class="past">${past.join('')}</div>
         ${passages
           .slice(0, shown)
           .map((p, i) => said(p, (i === shown - 1 ? 'fresh' : '') + (i === mark ? ' newest' : '')))

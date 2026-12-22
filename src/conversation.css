@@ -487,3 +487,18 @@
   background: #ffe6a6;
   outline: 1px solid #3c271eaa;
 }
+
+/* A close look at the pledges. Let the sheet grow for the illustration
+   on short phones so the binding and both choices are in reach. */
+#panel.conversation .velvet-tray {
+  display: block;
+  width: 100%;
+  max-height: min(38vh, max(108px, calc(100vh - 292px)));
+  margin: 0 auto 1em;
+  stroke: none;
+}
+@media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
+  #game #panel.conversation:has(.velvet-tray) {
+    max-height: 94%;
+  }
+}

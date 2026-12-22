@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Texture } from 'three'
+import { atmosphere } from '../src/atmosphere.js'
+import { locations } from '../src/locations.js'
+import { sin } from '../src/navigation.js'
+
+function boiler() {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'boiler', locations.boiler)
+  const find = (kind) => scene.children.filter((m) => m.name.endsWith(' ' + kind))
+  const relief = find('relief')[0].material.uniforms
+  const key = find('hardwood')[0]
+  const leaks = find('vapor')
+  const vent = leaks.pop()
+  assert.equal(leaks.length, 4)
+  return (t, steam, quiet = false) => {
+    draw(t, { x: 540, y: 650, h: 0 }, { illuminate() {} }, 1, quiet, { steam })
+    return {
+      needle: relief.param.value,
+      lever: relief.phase.value,
+      signature: relief.speed.value,
+      drop: key.position.z * sin,
+      x: key.position.x,
+      roll: key.material.uniforms.phase.value,
+      vent: vent.visible,
+      leaks: leaks.map((v) => v.material.uniforms.amount.value),
+    }
+  }
+}
+
+test('B1 releases the relief lever once, drops and skids the wedge and bleeds pressure gradually', () => {
+  const read = boiler()
+  const before = read(1)
+  const start = read(2, 'struck')
+  const falling = read(2.2, 'struck')
+  const bounce = read(2.6, 'struck')
+  const floor = read(4, 'struck')
+  const settled = read(15, 'struck')
+  assert.equal(start.drop, 0)
+  assert.ok(falling.lever > before.lever && falling.vent)
+  assert.ok(falling.drop > 0 && falling.drop < bounce.drop && bounce.drop < floor.drop)
+  assert.ok(floor.drop > 65 && floor.x < bounce.x)
+  assert.ok(start.needle > falling.needle && falling.needle > floor.needle && floor.needle > settled.needle)
+  assert.ok(falling.leaks.every((n, i) => n > 0 && n < before.leaks[i]))
+  assert.ok(!settled.vent && settled.leaks.every((n) => n === 0))
+  assert.deepEqual(boiler()(1, 'struck'), settled)
+  assert.deepEqual(read(16, 'struck'), settled)
+})
+
+test('B1 turns the wedge onto its side for winter and only initials the unchanged Gala setting for kept', () => {
+  const read = boiler()
+  const before = read(1)
+  read(2, 'tenants')
+  const turning = read(2.6, 'tenants')
+  const winter = read(6, 'tenants')
+  assert.ok(turning.x < -6 && turning.roll > 0 && turning.roll < 1)
+  assert.ok(Math.abs(winter.x) < 1e-6 && winter.drop === 0 && winter.roll === 1)
+  assert.ok(Math.abs(winter.needle + 0.17) < 1e-6)
+  assert.ok(winter.leaks.every((n, i) => n > 0 && n < before.leaks[i]))
+  assert.deepEqual(boiler()(2, 'tenants'), winter)
+  assert.deepEqual(boiler()(1, 'kept'), { ...before, signature: 1 })
+})
+
+test('B1 reduced motion settles immediately, including when enabled halfway through a release', () => {
+  for (const choice of ['struck', 'tenants', 'kept']) {
+    const read = boiler()
+    read(1)
+    read(2, choice)
+    read(2.1, choice)
+    const final = read(2.2, choice, true)
+    assert.deepEqual(read(20, choice, true), final)
+    assert.deepEqual(boiler()(1, choice, true), final)
+    assert.equal(final.vent, false)
+    assert.ok(!read(21, choice).vent)
+    assert.deepEqual(read(22, undefined, true), boiler()(0, undefined, true))
+  }
+})

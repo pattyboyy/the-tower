@@ -1,3 +1,4 @@
+import { stokerFragments } from './stoker.js'
 import { booth, handset } from './carrier.js'
 import { crossing } from './harbour.js'
 // Local coordinates on the illustrated surface. Each panel is rendered only
@@ -19,6 +20,7 @@ const parasolEdge = `
 `
 
 export const scenery = {
+  ...stokerFragments,
   compassRose: `
     // The warm and cool reflections pick up the existing inlay. Read
     // the brass from the plate to retain the green marble and its chips.

@@ -1,4 +1,14 @@
-import { Group, ShaderMaterial, DoubleSide, ReplaceStencilOp } from 'three'
+import {
+  PlaneGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  CanvasTexture,
+  SRGBColorSpace,
+  Group,
+  ShaderMaterial,
+  DoubleSide,
+  ReplaceStencilOp,
+} from 'three'
 import { pigmentMap } from './porter-mesh.js'
 import { point, world } from './navigation.js'
 import { Tailored, costume } from './npcs/atelier.js'
@@ -160,8 +170,8 @@ function lever(m) {
     [
       [0, 0, 11, 1.5],
       [0, 13, 12, 0.83],
-      [0, 27, 16],
-      [0, 27, 21, 1.2],
+      [0, 22.4, 13],
+      [0, 22.4, 17, 1.2],
     ],
     2.45,
   )
@@ -169,20 +179,20 @@ function lever(m) {
     worn,
     [
       [-1, 4, 13.3],
-      [-1, 16, 15],
-      [-1, 27, 18],
+      [-1, 15, 14],
+      [-1, 22.4, 14.5],
     ],
     0.57,
   )
-  m.oval(brass, 0, 27, 20, 4.1, 4.1, 2)
+  m.oval(brass, 0, 22.4, 16, 4.1, 4.1, 2)
   m.fabric = [0.29, 0.06, 0.37]
   m.stroke(
     0x98251d,
     [
-      [0, 27, 21, 0.78],
-      [0, 27, 24, 1.06],
-      [0, 27, 31, 0.87],
-      [0, 27, 35, 1.12],
+      [0, 22.4, 17, 0.78],
+      [0, 22.4, 20, 1.06],
+      [0, 22.4, 24, 0.87],
+      [0, 22.4, 28, 1.12],
     ],
     3.7,
     undefined,
@@ -190,8 +200,8 @@ function lever(m) {
     12,
   )
   m.fabric = metal
-  m.oval(brass, 0, 27, 35, 4.4, 4.4, 1.5)
-  m.oval(black, 0, 27, 36, 2.8, 2.8, 1.2)
+  m.oval(brass, 0, 22.4, 28, 4.4, 4.4, 1.5)
+  m.oval(black, 0, 22.4, 29, 2.8, 2.8, 1.2)
   m.finish()
 }
 
@@ -199,7 +209,7 @@ export function conductor(scene) {
   const root = new Group()
   scene.add(root)
   root.position.set(...world(point(685, 298)))
-  root.rotation.y = -0.37
+  root.rotation.y = 0.21
   const clock = { value: 0 }
   const finish = hardware(clock)
   const m = new Tailored(root, finish, 'Conductor’s quadrant')
@@ -233,13 +243,6 @@ export function conductor(scene) {
   const order = new Tailored(root, finish, 'Running order', 11, 75, -7)
   order.rotation.z = -0.18
   box(order, 0xe7cfa6, 0, 0, 0, 17, 32, 0.4)
-  for (const [y, w] of [
-    [13, 14],
-    [10, 9],
-    [9, 13],
-    [6, 12],
-  ])
-    box(order, 0x67302a, 0, y, 0.26, w, 0.64, 0.1)
   order.finish()
   const handle = new Tailored(root, finish, 'STOP · HOTEL · QUAY', 0, 64, 0)
   lever(handle)
@@ -258,14 +261,112 @@ export function conductor(scene) {
   pull.oval(brass, 0, -3, 0, 2.8, 3.2, 2.8)
   hoop(pull, brass, 0, -25, 0, 3.2, 0.84, 4.6)
   pull.finish()
-  return (seconds, facts) => {
+  labels(root, order)
+  return carryLever(handle, order, pull, clock)
+}
+
+// Lettering is painted once, in the local planes of the printed sheet
+// and the enamel arc. It stays behind the real brass handle.
+function lettering(parent, label, width, height, x, y, z, draw) {
+  if (typeof document === 'undefined') return
+  const board = document.createElement('canvas')
+  board.width = 512
+  board.height = 256
+  const g = board.getContext?.('2d')
+  if (!g?.fillText) return
+  draw(g)
+  const map = new CanvasTexture(board)
+  map.colorSpace = SRGBColorSpace
+  const face = new Mesh(
+    new PlaneGeometry(width, height),
+    new MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  )
+  face.position.set(x, y, z)
+  face.name = label
+  face.renderOrder = 1
+  parent.add(face)
+}
+
+function labels(root, order) {
+  lettering(root, 'Enamel stops', 30, 15, 0, 71.5, 8.56, (g) => {
+    g.translate(256, 256)
+    g.textAlign = 'center'
+    g.font = 'bold 49px Georgia'
+    for (const [word, a, color] of [
+      ['QUAY', -1.06, '#c8b57c'],
+      ['HOTEL', -0.07, '#fce5b1'],
+      ['STOP', 1.21, '#fac294'],
+    ]) {
+      g.save()
+      g.rotate(a)
+      g.fillStyle = color
+      g.fillText(word, 0, -141, 134)
+      g.restore()
+    }
+  })
+  lettering(order, 'Quay station', 16.8, 8.4, 0, 11.6, 0.47, (g) => {
+    const paper = g.createLinearGradient(0, 0, 25, 256)
+    paper.addColorStop(0, '#edd8aa')
+    paper.addColorStop(1, '#c4a57a')
+    g.fillStyle = paper
+    g.fillRect(0, 0, 512, 256)
+    g.fillStyle = '#8f3823'
+    g.fillRect(13, 12, 486, 8)
+    g.textAlign = 'center'
+    g.font = 'bold 96px Georgia'
+    g.fillText('OUT 23:30', 256, 112, 480)
+    g.fillStyle = '#33241b'
+    g.font = 'bold 72px Georgia'
+    g.fillText('QUAY STATION', 256, 191, 471)
+    g.fillRect(16, 219, 480, 5)
+  })
+}
+
+// Take up the slack at STOP. Feel the intermediate notch, then coast
+// onto the end stop with a small recoil.
+function carryLever(handle, order, pull, clock) {
+  // A first frame or a stopped clock displays a saved decision at rest.
+  let last, started
+  return (seconds, facts, reduced = false) => {
+    const travel = facts.night === 'roofs'
+    if (!travel) started = undefined
+    else if (reduced || last === undefined || seconds < last) started = -Infinity
+    else if (started === undefined) started = seconds === last ? -Infinity : seconds
+    last = seconds
+    const age = travel ? Math.min(7, seconds - started) : 0
+    const step = (a, b) => {
+      const v = Math.min(1, Math.max(0, (age - a) / (b - a)))
+      return v * v * (3 - 2 * v)
+    }
+    const kick = Math.max(0, age - 1.09)
+    const release =
+      age >= 2.6
+        ? 1.34
+        : -0.672 -
+          0.038 * step(0, 0.09) +
+          0.762 * step(0.09, 0.54) +
+          1.288 * step(0.53, 1.09) -
+          0.085 * sin(21 * kick) * Math.exp(-6 * kick)
+    handle.rotation.z = release
     clock.value = seconds
-    handle.rotation.z = facts.night === 'roofs' ? 1.34 : -0.672
     order.visible = facts.car === 'running'
+    const tug = age < 5 ? Math.max(0, age - 1.06) : 0
+    order.rotation.z = -0.18 + 0.066 * Math.exp(-1.85 * tug) * sin(12 * tug)
     const t = seconds % 18
     const ring = (u) => (u > 0 ? Math.exp(-3.3 * u) * sin(15 * u) : 0)
     pull.rotation.z =
-      0.029 * sin(3.1 * seconds) + 0.54 * ring(t - 2.93) - 0.45 * ring(t - 3.53) + 0.19 * ring(t - 7)
+      0.029 * sin(3.1 * seconds) +
+      0.54 * ring(t - 2.93) -
+      0.45 * ring(t - 3.53) +
+      0.19 * ring(t - 7) +
+      0.38 * Math.exp(-1.86 * tug) * sin(8 * tug)
+    // Atmospheric light follows the same departure clock.
+    return age
   }
 }
 
@@ -312,8 +413,6 @@ export function windingGear(scene) {
     const recoil = Math.max(0, age - 0.29)
     wheel.rotation.z =
       (-Math.PI / 3) *
-      (Math.floor(turn) +
-        stroke * stroke * (3 - 2 * stroke) +
-        0.075 * sin(recoil * 26) * Math.exp(-recoil * 10))
+      (Math.floor(turn) + stroke * stroke * (3 - 2 * stroke) + 0.075 * sin(recoil * 26) * Math.exp(-recoil * 10))
   }
 }
