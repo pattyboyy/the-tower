@@ -5,6 +5,36 @@ const brass = 0xf4bd62,
   silk = 0xffedcf,
   dusk = 0x452231
 
+// Each course follows the curl of Frida's brim. Use open strips here:
+// a capped ring would put a flat disc through the dipped straw.
+function plait(m, width, radius, base, height) {
+  const count = 6
+  m.grid(count * 2 + 1, 96, (row, _, a) => {
+    const t = row / (2 * count)
+    const w = (radius - 0.3) * (1 - t) + (width + 0.43) * t
+    const d = (radius - 0.68) * (1 - t) + (width + 0.95) * t
+    const curl = 0.79 * sin(2 * a - 0.42) * (1 - 0.72 * t)
+    const stitch = row % 2
+    const twist = cos(32 * a + row * 1.58)
+    const y = base + 1.06 + curl + stitch * (0.095 + 0.035 * twist)
+    const tone = row === 2 || row === 3 ? 0xb76838 : stitch ? 0xf6c979 : 0xc48043
+    return m.vertex(tone, w * sin(a), y, d * cos(a), (1 - 0.23 * t) * (1 + 0.19 * twist))
+  })
+  // The shallow well in the crown stays free for the moth's feet.
+  const relief = [-0.57, -0.14, 0.09, 0.16, 0.12]
+  m.grid(relief.length, 72, (row, _, a) => {
+    const w = width - 0.62 - row * 0.49
+    const y = base + height + relief[row]
+    return m.vertex(
+      row % 2 ? 0xb56d34 : 0xeaba68,
+      w * sin(a),
+      y,
+      (w + 0.6) * cos(a),
+      0.93 + 0.18 * cos(24 * a + row * 1.1),
+    )
+  })
+}
+
 // The brim and top crease are one continuous piece, with a rolled
 // edge and a separate grosgrain ribbon. +Z is the front of the hat.
 export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
@@ -56,21 +86,14 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
     40,
   )
   if (straw) {
-    for (const k of [10, 11.1, 12.21, 13.54])
-      m.loft(
-        k < 13 ? 0xc68b42 : 0x945436,
-        [
-          [1.03, k, k - 0.47],
-          [1.09, k + 0.24, k - 0.22],
-        ],
-        72,
-        (v, a) => {
-          v[1] += base + 0.79 * sin(2 * a - 0.42) * (0.28 + (0.72 * (k - width)) / (radius - width))
-        },
-      )
+    plait(m, width, radius, base, height)
+    // Pin the small spray to the outside of the ribbon.
     for (let j = 0; j < 4; j++) {
-      m.oval(0x456733, -6.59 - j * 0.62, base + 2.6, 0.97 + j * 1.42, 0.96, 0.72, 2.5, 0.37)
-      flower(m, -7.41 + j * 0.43, base + 3.32 + (j % 2), j * 1.23 + 2.37, j % 2 ? 0xffb633 : silk, 0.72)
+      const angle = -0.99 + (j - 1.5) * 0.146
+      const x = (width + 0.85) * sin(angle),
+        z = (width + 1.2) * cos(angle)
+      m.oval(j % 2 ? 0x486436 : 0x789145, x, base + 2.38, z, 1.34, 0.92, 2.36, 0.37)
+      flower(m, x - 0.71, base + 3.02 + (j % 2) * 1.29, z + 1.34, j % 2 ? 0xffb633 : silk, j === 2 ? 1.04 : 0.74)
     }
   }
 }

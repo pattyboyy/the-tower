@@ -1,3 +1,4 @@
+import { silkMoth } from './silk-moth.js'
 import { Quaternion, Vector3 } from 'three'
 import { point, world } from '../navigation.js'
 import { hushed } from '../cues.js'
@@ -997,48 +998,6 @@ export function maris(scene, p, scale) {
   }
 }
 
-// The last one out. It comes down off the lamp on to her hat, and opens and
-// shuts its wings there for as long as anybody cares to look.
-function silkMoth(part, hat) {
-  const moth = part(hat, 'The twentieth moth')
-  moth.oval(0xe9dfc9, 0, 0.7, 0.3, 0.85, 0.75, 2.1)
-  moth.oval(0xf3ecdc, 0, 0.95, -1.5, 0.95, 0.85, 0.95)
-  const wings = sides.map((s) => {
-    moth.stroke(
-      0x9c8560,
-      [
-        [s * 0.3, 1.2, -2.2],
-        [s * 1.1, 1.7, -3.2],
-        [s * 2, 1.6, -3.7, 0.4],
-      ],
-      0.2,
-    )
-    const wing = part(moth, 'Moth wing', s * 0.5, 0.8, 0)
-    wing.oval(0xf4eee0, s * 3.1, 0.02, -0.9, 3.3, 0.16, 2, s * 0.02)
-    wing.oval(0xe6dcc6, s * 2.2, -0.04, 1.7, 2.3, 0.14, 1.8)
-    wing.oval(0xb79f78, s * 3.7, 0.17, -0.9, 0.62, 0.06, 0.62)
-    return { s, wing }
-  })
-  const cue = once()
-  return (time, happened, reduced) => {
-    const u = cue(time, happened, reduced)
-    moth.visible = u !== null && u > 5
-    if (!moth.visible) return
-    const landed = ease(u, 7.4, 7.9)
-    const [x, y, z] = keys(u, [
-      [5, 27, 13, 20],
-      [5.9, 22, 31, 4],
-      [6.8, 9, 28, -7],
-      [7.7, 1.5, 17.9, 1.5],
-    ])
-    const flutter = 1 - landed
-    moth.position.set(x, y + 0.8 * flutter * sin(17 * u), z)
-    moth.rotation.set(0.2 * flutter, 0.7 + 1.8 * flutter, 0)
-    moth.scale.setScalar(lerp(0.5, 1, ease(u, 5, 6)))
-    const beat = flutter * (0.35 + 0.75 * sin(31 * u)) + landed * (0.16 + 0.5 * windowed(time % 7.3, 1.2, 2.4, 2.8, 4.6))
-    for (const { s, wing } of wings) wing.rotation.z = s * beat
-  }
-}
 // Frida Östman, among the pots and, later on, at the end of her own bed. The hat
 // is on her head, or a thing of its own when she is going to take it off.
 export function ostman(scene, p, scale, o) {
