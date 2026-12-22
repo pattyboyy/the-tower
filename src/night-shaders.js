@@ -436,6 +436,67 @@ export const night = {
     rgb=expose(b,tint,2.9,.23);
     a=radial(c)*smoothstep(.045,.31,edgeLight)*(.16+.84*pow(sparkle,6.));
   `,
+  mirrorBall: `
+    // Reconstruct the visible hemisphere in the same tilted view as the
+    // room. The tile rows turn past the lamps, the painted rim stays put.
+    vec2 v = c * vec2(1.,-1.);
+    float r2 = dot(v,v);
+    float z = sqrt(max(.00001,1.-r2));
+    float lat = asin(clamp(.905*v.y+.425*z,-1.,1.));
+    float lon = atan(v.x,.905*z-.425*v.y);
+    float row = floor(lat*7.);
+    float count = max(8.,floor(44.*cos((row+.5)/7.)+.5));
+    vec2 grid = vec2((lon-t)*count/6.2831853+.37*row,lat*7.);
+    vec2 id = floor(grid);
+    vec2 uv = abs(fract(grid)-.5);
+    float seed = hash(mod(id.x,count)+row*47.);
+    // Filter the grout as the tiles turn edge-on.
+    float cover = smoothstep(.32,.93,max(fwidth(lon)*count/6.2831853,fwidth(lat)*7.));
+    float bevel = mix(1.-smoothstep(.33,.51,max(uv.x,uv.y)),.72,cover);
+    float angle = (id.x+.5-.37*row)*6.2831853/count+t+.07*(seed-.5);
+    float lift = (row+.5)/7.+.06*(seed-.5);
+    vec3 n = vec3(sin(angle)*cos(lift),sin(lift),cos(angle)*cos(lift));
+    vec3 ray = reflect(vec3(0.,-.425,-.905),n);
+    float ice = pow(max(0.,dot(ray,normalize(vec3(-.75,.27,.55)))),29.);
+    float red = pow(max(0.,dot(ray,normalize(vec3(.95,-.14,-.22)))),18.);
+    float key = pow(max(0.,dot(ray,normalize(vec3(.44,.8,.5)))),39.);
+    float rail = bell(9.*(ray.y+.45))*smoothstep(-.5,.7,ray.z);
+    vec3 tiles = vec3(.08,.16,.19) + rail*vec3(.26,.51,.42) + ice*vec3(.52,1.,1.4)
+      + red*vec3(1.4,.23,.08) + key*vec3(1.5,1.24,.75);
+    vec3 base = paint(q);
+    rgb = mix(base*.48,base*.74+tiles*(.52+.58*seed),bevel);
+    a = (1.-smoothstep(.8,.99,r2))*(.52+.4*max(key,max(red,ice)));
+  `,
+  mirrorFloor: `
+    // A moving facet sweeps the reflected light through twice its own
+    // angle. Unproject the parquet before laying out the diverging rows.
+    vec2 d = (q-vec2(413.4,402.))*vec2(1.,1./.425);
+    float radius = length(d);
+    float angle = atan(d.x,d.y);
+    float row = radius/41.+.62*sin(3.7*angle+1.1)+.4*sin(2.1*t+angle);
+    vec2 cell = vec2((angle-2.*t)*12.+.48*floor(row),row);
+    vec2 tile = floor(cell);
+    float seed = hash(tile.x+tile.y*37.);
+    float tintMix = hash(tile.y-tile.x*19.);
+    vec2 uv = fract(cell)-.5+.33*(vec2(seed,tintMix)-.5);
+    // A few panes are crooked, spreading their light across the grain.
+    float skew = (seed-.5)*1.24;
+    vec2 shape = abs(mat2(1.,skew,-skew,1.)*uv)*vec2(1.19,.94);
+    float pane = max(shape.x,shape.y);
+    float fleck = 1.-smoothstep(.022,.16+.047*seed,pane);
+    float r2 = dot(uv,uv);
+    float halo = exp(-30.*r2)*(1.-smoothstep(.065,.11,r2));
+    vec3 b = paint(q);
+    float fibre = clamp(.64+4.8*(lum(b)-lum(blurPaint(q,2.7))),.29,1.);
+    vec3 light = mix(vec3(.29,.87,1.),vec3(1.,.51,.24),smoothstep(.38,.64,tintMix));
+    rgb = expose(b,light,3.8,.23);
+    float beat = mod(time,30.);
+    float solo = smoothstep(14.,15.61,beat)*(1.-smoothstep(17.21,19.1,beat));
+    float edgeFade = 1.-smoothstep(.53,1.,length((q-vec2(450.,559.))/vec2(140.,74.)));
+    float grainMask = smoothstep(.012,.105,lum(b));
+    edgeFade *= .54+.46*grainMask;
+    a = edgeFade*(.71+.45*solo)*(.9*fleck+.39*halo)*fibre*(.25+.85*seed);
+  `,
   dance: `
     // Grazing light on lacquer. An elongated reflection follows the spot.
     vec2 offset=c-vec2(.59*cos(t),.27*sin(t*1.71));

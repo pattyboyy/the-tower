@@ -318,11 +318,20 @@ export function nightShift(name, room, fx) {
       patch('bulbs', rect(600, 160.7, 130, 19, 32.59), 0xff8932, 1)
       mist(546, 314, 216, 91, 49, lilac)
       break
-    case 'jazz':
+    case 'jazz': {
       patch('dance', rect(446, 571, 271, 115, -46), 0xff6048, 0.61, 0.56, 0, 0)
       patch('dance', rect(454, 567, 248, 115, -46), 0x5aafff, 0.47, -0.35, 0, 1.6)
       lamp(474, 522, 163, 0xff8a59, 0.24, (t) => 0.72 + 0.42 * Math.cos(t * 1.13))
+      // Both patches use the same spindle. Keep the floor below the booths.
+      const turn = Math.PI / 90
+      patch('mirrorBall', rect(413.4, 259.3, 34.4, 34.4), ice, 1, turn, 0, 0)
+      patch('mirrorFloor', [
+        335, 580, 369, 548, 394, 524, 451, 493, 480, 506, 494, 526, 527, 522,
+        540, 503, 582, 523, 561, 551, 590, 575, 580, 604, 527, 615, 499, 601,
+        469, 611, 410, 627, 375, 611, 339, 612,
+      ], ice, 1, turn, 0, 0)
       break
+    }
     case 'cinema':
       mist(415, 311, 422, 92, 9, gold)
       scatter(295, 311, 101, 69, 18, gold)

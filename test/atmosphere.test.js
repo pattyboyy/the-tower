@@ -664,3 +664,34 @@ test('The junction water stops at the concrete but a hidden boot still touches w
   assert.ok(wakes.every((mesh) => !mesh.visible))
   assert.equal(clock.value, 5.5)
 })
+
+test('The Jazz Bar mirror and its pools turn together and obey the actor and floor masks', () => {
+  const scene = new T.Scene()
+  const room = locations.jazz
+  const draw = atmosphere(scene, new T.Texture(), 'jazz', room)
+  const patch = (name) => scene.children.find((part) => part.name.endsWith(' ' + name))
+  const ball = patch('mirrorBall')
+  const floor = patch('mirrorFloor')
+  const mirror = ball.material.uniforms
+  const reflected = floor.material.uniforms
+  assert.equal(mirror.time, reflected.time)
+  assert.equal(mirror.speed.value, reflected.speed.value)
+  assert.equal(mirror.phase.value, reflected.phase.value)
+  assert.ok(mirror.speed.value > 0)
+  assert.equal(ball.material.stencilFuncMask, 1)
+  assert.equal(ball.material.stencilRef, 0)
+  assert.equal(floor.material.stencilFuncMask, 5)
+  assert.equal(floor.material.stencilRef, 4)
+  const origin = new T.Vector3()
+  ball.geometry.computeBoundingBox()
+  ball.geometry.boundingBox.getCenter(origin)
+  assert.ok(Math.abs(origin.x + 512 - 413.4) < 0.01)
+  assert.ok(Math.abs(origin.z * sin + 700 - 259.3) < 0.01)
+  const p = room.doors[0].arrival
+  const player = { illuminate() {} }
+  draw(14, p, player, 1, false)
+  draw(16, p, player, 1, true)
+  assert.equal(reflected.time.value, 14)
+  draw(17, p, player, 1, false)
+  assert.equal(mirror.time.value, 17)
+})

@@ -175,7 +175,9 @@ export function atmosphere(scene, map, name, room) {
         stencilWriteMask: 2,
         stencilZPass: T.ReplaceStencilOp,
       })
-    if (['blinds', 'dance', 'scurry', 'headlights', 'fronds', 'playroom', 'stained', 'lancets'].includes(kind))
+    if (
+      ['blinds', 'dance', 'mirrorFloor', 'scurry', 'headlights', 'fronds', 'playroom', 'stained', 'lancets'].includes(kind)
+    )
       Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
     if (kind === 'letter' && param === 1) Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
     if (['skateLight', 'dance', 'blinds', 'headlights', 'stained', 'lancets'].includes(kind)) {
