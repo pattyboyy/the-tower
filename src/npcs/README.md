@@ -20,7 +20,7 @@ The travel path must fit inside the reserved space on the room floor in [tower.j
 
 Signe Lindholm is the first example. The cast registry, conversation engine and UI are shared. Each character owns its dialogue and model.
 
-1. Add a story module like [signe.js](signe.js). Choose stable IDs for the character, nodes and checks. Put a PNG portrait directly in `public` and reference it by root path. The standalone packer includes it automatically.
+1. Add a story module like [signe.js](signe.js). Choose stable IDs for the character, nodes and checks. Give the character a square WebP portrait at `public/portraits/<id>.webp` using a lowercase alphabetic ID. The cast and offline packer pick it up automatically. You can also set an explicit root PNG path as Signe does. Register additional speakers in a shared conversation by their exact printed names in [speakers.js](../speakers.js).
 2. Register the character in [index.js](index.js). Use room coordinates for `look` (the NPC’s feet), `height` (projected pixels at authoring scale) and `spot` (where Elias stops). Reserve clearance around their feet in the room’s navigation surface. Check paths from each entrance.
 3. Supply a model factory like [signe-model.js](signe-model.js). It receives the scene, character and room scale. Add geometry to the scene and return an update function receiving time, frame duration, player position, speaking state, shared facts and reduced motion preference. Models are built with their room and released on exit. The scene already supplies lighting.
 4. Run `npm test` and add a walkthrough under `e2e`. Verify clicks on the character and label, keyboard choices, leaving and returning, full-room zoom, narrow screens and the offline build.

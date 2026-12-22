@@ -2,10 +2,10 @@ import { readFileSync, writeFileSync, appendFileSync, readdirSync } from 'node:f
 import { extname } from 'node:path'
 
 // Pack the production build for opening directly from the filesystem.
-// Only the original, unchanged artwork and fonts are embedded.
+// Keep each painting, portrait and font in its own embedded resource.
 const read = (file) => readFileSync('dist/' + file, 'utf8')
 const data = (file) => {
-  const type = { '.woff': 'font/woff', '.woff2': 'font/woff2', '.png': 'image/png' }[extname(file)]
+  const type = { '.woff': 'font/woff', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp' }[extname(file)]
   return 'data:' + type + ';base64,' + readFileSync('dist/' + file).toString('base64')
 }
 let html = read('index.html')
@@ -23,8 +23,9 @@ html = html
 // per-string limit. Only materialize the selected data URL in game code.
 const target = 'dist/Apartment 4B.html'
 writeFileSync(target, html)
-for (const file of readdirSync('dist')) {
-  if (!file.endsWith('.png') || file === 'porter.png') continue
+const paintings = readdirSync('dist').filter((file) => file.endsWith('.png') && file !== 'porter.png')
+const portraits = readdirSync('dist/portraits').filter((file) => /^[a-z]+\.webp$/.test(file))
+for (const file of [...paintings, ...portraits.map((name) => 'portraits/' + name)]) {
   appendFileSync(
     target,
     '<script type="application/octet-stream" id="/' + file + '">' + data(file) + '</script>\n',

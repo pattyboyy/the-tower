@@ -106,7 +106,7 @@ The user-supplied painting in `public/loft.png` is camera-projected onto a hand-
 - `src/railings.js` traces handrails in painting coordinates. The cap path drives picking and foreground masks. Add the post drop to get the floor line and set the supporting height or the two flight heights. Keep the walking perimeter at least 20 unscaled porter units away in the ground plane. Run `node --test test/railings.test.js` after moving an edge or landing.
 - `src/foreground.js` projects the solid caps, posts and translucent glazing. `src/threshold.js` opens the library ladder and clock gallery crossings. `src/rail-pose.js` limits each arm and the boot reach near a rail, taking the porter's heading and elevation into account.
 - `src/floors.js` connects floor surfaces with stair paths, including intermediate turns. Floor heights distinguish overlapping landings and catwalks.
-- `src/view.js` loads the next painting on approach and releases the previous scene on arrival. The offline build embeds the original PNGs individually, so the single HTML file is approximately 2.05 GB.
+- `src/view.js` loads the next painting on approach and releases the previous scene on arrival. The offline build embeds the original PNGs individually, so the single HTML file is approximately 2.07 GB.
 - `src/stage-effects.js` places the moving details on floors 3, 6 and 10. `src/cues.js` shares timing between the scenery and the stereo sounds. `src/paper.js` animates the letters and their shadows. `src/reflections.js` renders the porter’s reflection on selected floors.
 - `src/gait.js` controls acceleration, braking, weight transfer, foot placement and transitions between walking and running. `src/porter.js` animates Elias’s upper body, coat, scarf and keys. Boot contacts trigger footsteps and ripples. The `porter-head`, `porter-coat` and `porter-limbs` modules sculpt each piece in local joint coordinates. `src/porter-mesh.js` batches details into one mesh per joint and generates the brush texture.
 - `src/story.js` and `src/interface.js` handle the original mystery, dialogue and optional two-dice checks. Checks compare two six-sided dice plus the current health or morale to a difficulty. Their results add detail without blocking progress.
@@ -118,6 +118,8 @@ Run `npm test` for navigation and foreground depth checks and `npm run e2e` for 
 [Character authoring guide](src/npcs/README.md) covers scene placement, branching dialogue, lasting decisions and save compatibility.
 
 ## Portraits
+
+The dialogue panel follows 42 speakers, including the two dancers who share one conversation. [Signe](public/signe.png) supplied the visual reference for the [41 additional paintings](public/portraits). The built-in image generation tool created them from these [portrait prompts](portrait-prompts.json). The game loads a portrait when its speaker appears. The offline edition embeds every painting.
 
 The built-in image generation tool produced [Signe Lindholm](public/signe.png) with the following prompt.
 

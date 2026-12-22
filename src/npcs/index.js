@@ -62,7 +62,10 @@ export const rides = [
   post('boiler', 'boiler', pipes),
 ]
 // What each of them says about eleven o'clock.
-for (const person of [...cast, ...visits, ...rides]) person.remark = remarks[person.id]
+for (const person of [...cast, ...visits, ...rides]) {
+  person.remark = remarks[person.id]
+  person.portrait ??= '/portraits/' + person.id + '.webp'
+}
 // And what Signe says about the floor she is on.
 for (const person of [...cast, ...rides]) if (person.id === 'signe') person.musing = musing
 const byRoom = new Map()

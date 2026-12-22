@@ -1,4 +1,5 @@
 import './conversation.css'
+import { speakerPortrait } from './speakers.js'
 import { conversation, passive, tier } from './dialogue.js'
 import { items, voices } from './items.js'
 import { play, tempo, tone } from './sound.js'
@@ -56,17 +57,21 @@ function tip() {
 // One page of the log, for a person or for a thing: the passages come one
 // speaker at a time, and the replies wait for the last of them.
 // `cards` runs beside `replies`: the odds card of each reply that is a check.
-export function turn({ open, heading, image, illustration = '', past, passages, notices, replies, cards = [], spoken, reached }) {
+export function turn({ open, heading, illustration = '', past, passages, notices, replies, cards = [], spoken, reached }) {
   // How many passages are on the page. The rest wait for Continue.
   const first = Math.max(1, passages.findIndex((p) => !p.lead) + 1)
   let shown = first
+  let image, previous
   function draw() {
     const done = shown >= passages.length
     // The eye is taken to where this step starts: his own line when the
     // passage is new, and the newest line after each Continue.
     const mark = shown === first ? 0 : shown - 1
+    const face = speakerPortrait(passages, shown)
+    const name = face?.name ?? heading.name
+    const role = name === heading.name ? heading.role : (face.role ?? heading.name)
     const content = `
-      <header><div><h2>${heading.name}</h2><div class="label">${heading.role}</div><div class="topic">${heading.title}</div></div></header>
+      <header><div><h2>${name}</h2><div class="label">${role}</div><div class="topic">${heading.title}</div></div></header>
       <div class="log" tabindex="-1" aria-live="polite">
         ${illustration}<div class="past">${past.join('')}</div>
         ${passages
@@ -79,10 +84,22 @@ export function turn({ open, heading, image, illustration = '', past, passages, 
       shown++
       draw()
     }
-    open('talk', heading.name, '', content, done ? replies : [['Continue <i aria-hidden="true">▶</i>', more, 'continue']])
+    open('talk', name, '', content, done ? replies : [['Continue <i aria-hidden="true">▶</i>', more, 'continue']])
     const paper = document.getElementById('paper')
     const header = paper.querySelector('header')
-    if (image) header.prepend(image)
+    const portrait = face?.src
+    if (portrait) {
+      // Keep the offline data URL out of the transcript and reuse the
+      // decoded image until the other person takes over.
+      if (previous !== portrait) {
+        image = new Image()
+        image.alt = ''
+        image.style.aspectRatio = '1'
+        image.src = window.roomArt ? window.roomArt(portrait) : portrait
+        previous = portrait
+      }
+      header.prepend(image)
+    }
     if (passages[shown - 1].aloud) spoken?.()
     reached?.(passages[shown - 1], done)
     // That line goes to the top of the column, or as near it as the page
@@ -228,14 +245,6 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     for (const c of node.choices) if (c.check) checks[c.check.id] = c.check
   // Everything already read in this conversation, oldest first.
   const past = []
-  // Keep large offline portrait data out of the dialogue markup. A resident
-  // without a painted portrait is framed by the camera instead.
-  let image
-  if (person.portrait) {
-    image = new Image()
-    image.alt = ''
-    image.src = window.roomArt ? window.roomArt(person.portrait) : person.portrait
-  }
   function say(node, last = '') {
     sync()
     // That can finish a thought. The odds on the page are the ones he will roll.
@@ -318,7 +327,6 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     turn({
       open,
       heading: { name: person.name, role: person.role, title: person.title },
-      image,
       past,
       passages,
       notices,
