@@ -29,6 +29,37 @@ function ballroom() {
   return { draw, roots, scale }
 }
 
+function checkGrip(hands, scale) {
+  // Mirrored hands meet on the inside of the palm, with separate wrists.
+  const [left, right] = hands.map((hand, i) => {
+    const inward = i ? 1 : -1
+    const vertices = hand.geometry.attributes.position
+    let depth = 0
+    for (let j = 0; j < hand.userData.digits[0]; j++) depth = Math.max(depth, inward * vertices.getX(j))
+    return hand.localToWorld(new Vector3(inward * depth, 0, 0))
+  })
+  assert.ok(left.distanceTo(right) / scale < 0.06, 'Palm surfaces lose contact')
+  const [a, b] = hands.map((hand) => hand.getWorldPosition(new Vector3()))
+  assert.ok(a.distanceTo(b) / scale > 3.4, 'Wrists overlap')
+}
+
+test('The waltz maintains palm contact through the flourish, dip, close turn and reduced motion', () => {
+  const { draw, roots, scale } = ballroom()
+  const hands = roots.map((root, i) => root.getObjectsByProperty('name', 'Fingers')[1 - i])
+  for (let frame = 0; frame < 168; frame++) {
+    draw(frame / 5)
+    checkGrip(hands, scale)
+  }
+  draw(34, 'cadence', true)
+  checkGrip(hands, scale)
+  const pose = () =>
+    hands.map((hand) => [hand.matrixWorld.toArray(), hand.geometry.attributes.position.array.slice()])
+  const rest = pose()
+  draw(39, 'cadence', true)
+  checkGrip(hands, scale)
+  assert.deepEqual(pose(), rest)
+})
+
 test('The dancers keep their grip through the bow and clear one another with both elbows', () => {
   const { draw, roots, scale } = ballroom()
   const arms = roots.map((root, i) => root.getObjectsByProperty('name', 'Forearm')[1 - i])
@@ -38,8 +69,7 @@ test('The dancers keep their grip through the bow and clear one another with bot
   draw(7.01, 'cadence')
   for (let frame = 0; frame <= 189; frame++) {
     draw(7.01 + 2.9 + frame / 30, 'cadence')
-    const [a, b] = hands.map((hand) => hand.getWorldPosition(new Vector3()))
-    assert.ok(a.distanceTo(b) < 0.01)
+    checkGrip(hands, scale)
     arms.forEach((joint, j) => {
       const elbow = joint.getWorldPosition(new Vector3())
       const other = roots[1 - j].getObjectByName('Torso')

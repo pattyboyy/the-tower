@@ -238,7 +238,9 @@ test('The dancers stay connected throughout a turn', () => {
   for (let i = 0; i <= 4 * 168; i++) {
     const hands = couple.map(({ scene, pose }, j) => {
       pose(i / 20)
-      return scene.getObjectsByProperty('name', 'Fingers')[1 - j].getWorldPosition(new Vector3())
+      // The centre of the hold is on each palm's inner face.
+      const hand = scene.getObjectsByProperty('name', 'Fingers')[1 - j]
+      return hand.localToWorld(new Vector3(j ? 1.74 : -1.74, 0, 0))
     })
     assert.ok(hands[0].distanceTo(hands[1]) < 0.01)
   }

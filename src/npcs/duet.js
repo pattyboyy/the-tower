@@ -115,10 +115,13 @@ function waltz(rig, partner) {
       dip,
     }
     const reach = 31.5 - 6.5 * close + 1.26 * sin(((b - 0.25) * PI) / 3)
+    // The palms face one another across the centre of the turn. Stop
+    // each arm half a palm thickness short of the shared contact plane.
+    const wristDepth = 18 - 1.74
     const clasp = [
       partner ? -reach : reach,
       86.6 - 7 * close - 10 * dip + 9 * flourish + lift * 2.1 + 0.52 * sin((b * PI) / 3),
-      18,
+      wristDepth,
     ]
     for (const s of sides) {
       const local = b + (s > 0 ? 1 : 0),
@@ -161,14 +164,14 @@ function waltz(rig, partner) {
         s > 0 !== partner
           ? clasp
           : partner
-            ? [13 + 0.94 * sway(b), height(false) + 31, 33.8 - 1.24 * sway(b)]
+            ? [13 + 0.94 * sway(b), height(false) + 32.6, 34.6 - 1.24 * sway(b)]
             : [-12 - 0.9 * sway(b - 0.134), height(true) + 23.5, 36.6 + 0.83 * sway(b - 0.134)]
       if (open) {
         // Lead the joined hands out in front before the bow. As the
         // shoulders open, let the elbows fall back towards the ribs.
         const joins = s > 0 !== partner
         const rest = joins
-          ? turned([-side * (25 + 6 * bow), 66 - 7 * bow, 18])
+          ? turned([-side * (25 + 6 * bow), 66 - 7 * bow, wristDepth])
           : partner
             ? [21.1, 43 - 2 * bow, 7.2]
             : [-3, 61 - 9 * bow, 13 + 9 * bow]
@@ -184,14 +187,19 @@ function waltz(rig, partner) {
       }
       pose(s, foot, palm, [s, -0.65, 0.15])
     }
+    // Both thumbs lead into the turn. Unwind the opening shoulders
+    // and lower the fingers together as the couple faces the audience.
+    const hand = rig.limbs[partner ? 0 : 1].hand
+    hand.rotation.set(0, (-side * PI) / 2 - out, PI, 'YZX')
+    hand.rotateX(side * (0.37 - 0.21 * open) - 2.08 * open - 0.19 * bow + 0.16 * flourish - 0.13 * dip)
     // A glance on the approach, a squeeze, then the partner answers.
     const delay = partner ? 0.43 : 0
     const answer = windowed(b - delay, 1.66, 2.61, 3.86, 5.46) + windowed(b - delay, 7.89, 8.7, 9.35, 10.96)
     const squeeze = windowed(b - delay, 4.05, 4.74, 5.87, 6.67)
     const joined = {
-      curl: 0.45 + 0.23 * squeeze + 0.11 * dip,
-      pinch: 0.3 + 0.34 * flourish,
-      roll: 0.08 * flourish,
+      curl: 0.19 + 0.065 * squeeze + 0.04 * dip,
+      pinch: 0.14 + 0.14 * flourish,
+      spread: 0.22,
     }
     const free = { curl: 0.21 + 0.12 * dip, spread: 0.32 + 0.44 * flourish, bend: 0.12 * flourish }
     r.hands = partner ? [joined, free] : [free, joined]
