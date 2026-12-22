@@ -538,6 +538,66 @@ export const scenery = {
     // The pier next to the impact stays dry.
     float bank=smoothstep(507.1,508.,q.x);
     a=fade*bank*min(1.,drop+spark+.91*(crest+trough));`,
+  basinLeak: `
+    // A 56-unit square around the leak. The low point of the trap
+    // is param units above the impact. Phase zero is the sound cue.
+    vec2 d=p*56.-vec2(28.,40.);
+    float elapsed=fract(t)/speed;
+    float untilHit=1./speed-elapsed;
+    float fall=clamp(1.-untilHit/.42,0.,1.);
+    float gather=1.-smoothstep(.45,1.36,untilHit);
+    float glint=0.,shadow=0.;
+    vec2 bend=vec2(0.);
+    if(gather>0.){
+      float size=.36+.45*gather;
+      float sag=.95*gather;
+      float h=(param-sag)*(1.-fall*fall);
+      vec2 bead=(d+vec2(0.,h))/vec2(size,size*(1.2+1.85*fall));
+      float skin=bell(length(bead)*.87);
+      float core=bell(length(bead-vec2(.18,.36))*1.4);
+      float pin=bell(length(bead+vec2(.22,.4))*1.6);
+      float neck=bell(2.36*d.x)*bell((d.y+param+.12-1.4*fall)*.68);
+      glint+=gather*(.44*skin+1.71*pin+.62*neck*(1.-smoothstep(.15,.36,fall)));
+      shadow+=gather*.89*core;
+      // The inverted streak runs up to meet the drop as it lands.
+      vec2 mirror=vec2(d.x-.45*sin(2.*q.y),d.y-h);
+      glint+=.56*bell(.85*mirror.x)*bell(.32*mirror.y)*smoothstep(.67,1.,fall);
+    }
+    if(elapsed<1.58){
+      vec2 water=d/vec2(1.,.425);
+      float r=length(water);
+      vec2 dir=water/max(r,.001);
+      float age=elapsed/1.58;
+      float arc=.17*sin(5.*dir.x+7.*dir.y+speed*19.)+.16*sin(q.y*2.1-.48*q.x);
+      float wave=r+arc-23.*(1.-pow(1.-age,1.85));
+      float wake=wave+3.35+.41*sin(5.*dir.x);
+      float crest=bell(1.32*wave)+.65*bell(1.7*wake)+.3*bell(1.8*(wake+2.65));
+      float trough=bell(1.15*(wave-1.02))+.5*bell(1.26*(wake-1.02));
+      float shine=abs(dot(dir,vec2(.47,-.88)));
+      float facets=.72+.28*sin(q.x*1.23+q.y*1.73);
+      float energy=pow(1.-age,1.32);
+      glint+=energy*crest*(.23+1.54*shine*shine)*facets;
+      shadow+=.71*energy*trough;
+      bend=energy*(crest-trough)*dir*vec2(2.1,1.1);
+      if(elapsed<.38){
+        // The central rebound overtakes a handful of low, splayed beads.
+        float u=elapsed/.38;
+        float lift=4.*u*(1.-u);
+        float jet=bell(d.x*1.73)*bell((d.y+4.45*lift)*.99);
+        glint+=(1.-u*u)*(1.45*jet+.63*bell(1.11*d.x)*bell((d.y+2.3*lift)*.48));
+        for(int i=0;i<6;i++){
+          float j=float(i);
+          float theta=j*2.4+speed*8.;
+          vec2 spray=vec2(cos(theta),.425*sin(theta))*(1.+u*(5.+mod(j,3.)*2.));
+          spray.y-=(2.2+2.*hash(j+speed))*lift;
+          glint+=1.42*bell(length((d-spray)*vec2(2.58,2.17)))*(1.-u*u);
+        }
+      }
+    }
+    vec3 wet=paint(q+bend)*(1.-.68*shadow);
+    rgb=expose(wet,tint,glint,.38);
+    a=fade*min(1.,glint*1.55+shadow*1.52);
+  `,
   drip: `
     float seconds=fract(t)/speed;
     float fall=clamp(1.+(seconds-1./speed)/.43,0.,1.);

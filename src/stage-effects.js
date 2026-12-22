@@ -169,8 +169,10 @@ export function stageEffects(name, fx) {
       break
     case 'bathhouse': {
       for (const [x, y, hit, period] of drops) {
-        const height = (hit - y) / 0.6
-        patch('drip', rect(x, y + 0.4 * height, 36, height), ivory, 0.87, 1 / period, height / 36, 0)
+        const leak = patch('basinLeak', rect(x, hit - 12, 56, 56), 0xd4fff9, 0.96, 1 / period, hit - y, 0)
+        tracks.push((t, contact, reduced) => {
+          leak.visible = !reduced
+        })
       }
       const stutter = (t) => pulse(t % 12, 4, 0.37) + pulse(t % 12, 4.48, 0.69)
       fx.bathTube = lamp(571, 193, 157, blue, 0.32, (t) => 0.65 - 2.5 * stutter(t))

@@ -2,7 +2,7 @@ import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
-import { mailTubes } from './cues.js'
+import { drops, mailTubes } from './cues.js'
 import { pearGallery } from './pear-gallery.js'
 import { ciderPress } from './cider-press.js'
 import { inside } from './navigation.js'
@@ -308,9 +308,11 @@ export const environments = {
     shaft(152, 231, 375, 441, 38, 150, sun, 0.14, 0.34)
     glint(396, 415, 210, 64, sun, 0.21, 0.42, 18)
   },
-  bathhouse({ water, ripple, strip, lamp, plume }) {
+  bathhouse({ water, patch, rect, strip, lamp, plume }) {
     for (const basin of floods.bathhouse) water(basin, 0.33)
-    ripple(526, 285, 42, 0.49)
+    // The broader, slower return over the open water follows the first trap.
+    const [x, , hit, period] = drops[0]
+    patch('ring', rect(x, hit, 68, 68 * 0.425), 0xbff4ff, 0.36, 1 / period, 0, 0)
     strip(510, 172, 630, 216, 8, ice, 0.65)
     lamp(325, 142, 103, ice, 0.25, 'tube')
     plume(481, 300, 115, 91, ice, 0.24, 0.58, 0.27)

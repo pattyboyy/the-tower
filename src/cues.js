@@ -13,10 +13,11 @@ export const mailTubes = [
   { x: 629, y: 281.9, w: 13, h: 24.8, lampY: 280, phase: 5, leather: 0x914032, opacity: 0.79 },
   { x: 525, y: 216.8, w: 15, h: 39.6, lampY: 214, phase: 10, leather: 0x825035, opacity: 0.77 },
 ]
+// Bathhouse traps in the painted room: x, outlet y, puddle y, seconds per drop.
 export const drops = [
-  [514, 240, 268, 3.7],
-  [558, 250, 291, 5.1],
-  [580, 263, 301, 2.6],
+  [520.8, 245.3, 275.5, 3.7],
+  [555.2, 257.6, 291, 5.1],
+  [587.4, 269.6, 300, 2.6],
 ]
 export const ringTimes = [1, 1.54, 9, 9.54]
 
