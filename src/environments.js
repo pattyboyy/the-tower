@@ -419,7 +419,7 @@ export const environments = {
     glint(430, 756, 310, 129, gold, 0.135, 0.58, -41)
     glint(749, 735, 135, 43, sun, 0.35, 0.58, -33)
     patch('headlights', rect(447, 727, 480, 250, 92), 0xb6dbff, 0.27, 0.83)
-    lamp(364, 825, 142, blue, 0.095, 'tube')
+    fx.recital = fx.television()
     scatter(345, 590, 18, 30, 2, sun, 'moth')
   },
   hall({ patch, rect, rain, lamp, strip, shaft, glint, scatter }) {

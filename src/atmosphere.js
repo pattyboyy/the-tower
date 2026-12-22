@@ -1,3 +1,4 @@
+import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
 import { landingFixtures } from './landing.js'
 import { cloakroom } from './cloakroom.js'
@@ -263,6 +264,7 @@ export function atmosphere(scene, map, name, room) {
   }
   const sweep = name === 'horizon' ? { value: new T.Vector3() } : null
   const fx = {
+    television: () => firstTape(patch, rect, lights),
     patch,
     rect,
     shaft,
@@ -438,6 +440,7 @@ export function atmosphere(scene, map, name, room) {
     dress(dressed, reduced, clock.value)
     breath?.(dressed.windowRead, t, reduced)
     fx.dinner?.(dressed.tableRead, t, reduced)
+    fx.recital?.(dressed.tvRead, clock.value, reduced, p)
     landing?.(clock.value, p, reduced)
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)
