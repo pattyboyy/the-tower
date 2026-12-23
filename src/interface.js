@@ -1,3 +1,4 @@
+import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
 import { velvetTray } from './pledge.js'
@@ -535,7 +536,13 @@ export function gameUI(view, walk, callCat) {
     el('game').classList.remove('talking')
     panel.classList.remove('conversation')
   }
+  let journalFaces
   function close() {
+    if (mode === 'journal') {
+      journalFaces?.disconnect()
+      // Release the decoded faces and standalone data URLs while hidden.
+      for (const image of paper.querySelectorAll('.miniature img')) image.removeAttribute('src')
+    }
     if (mode === 'talk') endConversation()
     mode = ''
     actions = []
@@ -552,6 +559,7 @@ export function gameUI(view, walk, callCat) {
   }
   // An option is its text, what it does and, for a dark one, a class.
   function open(type, title, label, content, options = [], left = false) {
+    if (mode === 'journal') journalFaces?.disconnect()
     if (mode === 'talk' && type !== 'talk') endConversation()
     if (panel.hidden) previousFocus = document.activeElement
     mode = type
@@ -836,17 +844,20 @@ export function gameUI(view, walk, callCat) {
     const encounters = [...cast, ...scenes, ida, ferry, island]
       .map((person) => {
         const note = noteOn(person, progress)
-        return note
-          ? '<h3>' +
-              person.title +
-              '</h3><div class="label">' +
-              person.name +
-              ' · ' +
-              (person.id === 'signe' ? hers(progress.facts) : person === ida ? 'The quay' : person === ferry ? 'The last ferry' : person === island ? 'Island Light' : locations[person.room].title) +
-              '</div><p>' +
-              note +
-              '</p>'
+        if (!note) return ''
+        // Only illustrate the name printed on this entry. A telephone or
+        // an overheard scene must not give away the person at the other end.
+        const portrait = portraits.get(person.name)
+        const location = person.id === 'signe' ? hers(progress.facts)
+          : person === ida ? 'The quay'
+          : person === ferry ? 'The last ferry'
+          : person === island ? 'Island Light'
+          : locations[person.room].title
+        const face = portrait
+          ? `<span class="miniature"><img width="54" height="54" alt="" decoding="async" data-face="${portrait}"></span>`
           : ''
+        const byline = `<div class="label">${person.name} · <span>${location}</span></div>`
+        return `<div class="encounter">${face}<div><h3>${person.title}</h3>${byline}</div></div><p>${note}</p>`
       })
       .join('')
     const proofs = proved(progress).length
@@ -920,6 +931,19 @@ export function gameUI(view, walk, callCat) {
       [ledgerTitle(), ledger],
       ...(progress.facts.night ? [['How the night ended', ending]] : []),
     ])
+    // The standalone edition reads each portrait out of an embedded
+    // resource. Wait until the entry approaches the panel in either direction.
+    const faces = paper.querySelectorAll('.miniature img')
+    if (!faces.length) return
+    journalFaces ??= new IntersectionObserver((entries, observer) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting || !target.isConnected || mode !== 'journal') continue
+        observer.unobserve(target)
+        const path = target.dataset.face
+        target.src = window.roomArt ? window.roomArt(path) : path
+      }
+    }, { root: panel, rootMargin: '300px 0px' })
+    for (const image of faces) journalFaces.observe(image)
   }
   const pips = (n) => '●'.repeat(n) + '○'.repeat(3 - n)
   const engravings = {
