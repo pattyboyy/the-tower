@@ -27,6 +27,8 @@ function alley() {
     const get = (name) => scene.getObjectByName(name)
     return {
       step,
+      card: get('Lane four • score card'),
+      pencil: get('Scoring pencil'),
       ball: get('Sea glass • drilled resin'),
       pit: get('Ball in pit'),
       pins: get('Maple pins'),
@@ -122,4 +124,45 @@ test('Lennart finishes a live delivery before taking his seat and the deck holds
   } finally {
     hushed.delete('bowling')
   }
+})
+
+test('Lennart braces the card through two pencil strokes and has free hands for the return', () => {
+  const { card, pencil, hands, step } = alley()
+  const previous = hands.map((hand) => hand.position.clone())
+  const world = new Vector3()
+  const tip = (hand, digit, object) => {
+    const first = hand.userData.tips[digit]
+    const pad = new Vector3()
+    for (let i = first; i < first + 9; i++) pad.add(world.fromBufferAttribute(hand.geometry.attributes.position, i))
+    return object.worldToLocal(hand.localToWorld(pad.divideScalar(9)))
+  }
+  let strokes = 0, touching = false
+  for (let frame = 120; frame <= 300; frame++) {
+    const t = frame / 60
+    step(t)
+    for (const [i, hand] of hands.entries()) {
+      if (frame > 120) assert.ok(hand.position.distanceTo(previous[i]) < 2.4, 'hand jump at ' + t)
+      previous[i].copy(hand.position)
+    }
+    if (t < 3.17 || t > 4.07) continue
+    assert.ok(card.visible)
+    const point = card.worldToLocal(pencil.getWorldPosition(world))
+    assert.ok(Math.abs(point.x) < 7 && Math.abs(point.z) < 4 && point.y >= 0.38)
+    const down = point.y < 0.42
+    if (!touching && down) strokes++
+    touching = down
+    const index = tip(hands[0], 3, pencil)
+    assert.ok(Math.hypot(index.x, index.z) < 1.5 && index.y > 2 && index.y < 4, 'pencil grip at ' + t)
+    const support = tip(hands[1], 2, card)
+    assert.ok(support.y < -0.8 && support.y > -2 && Math.abs(support.x) < 7, 'card support at ' + t)
+  }
+  assert.equal(strokes, 2)
+  for (const t of [5.48, 6.22, 11.999, 15.5, 27.5]) {
+    step(t)
+    assert.ok(!card.visible)
+  }
+  step(39.5)
+  assert.ok(card.visible)
+  step(39.5, {}, true)
+  assert.ok(!card.visible)
 })

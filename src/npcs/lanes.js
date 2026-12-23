@@ -18,6 +18,7 @@ import {
   curtain,
 } from './workshop.js'
 import { makeShadow } from '../porter.js'
+import { scoreCard } from './score-card.js'
 import { lanesClosed } from '../cues.js'
 import { bowlingGrip, drill } from './bowling-grip.js'
 
@@ -65,17 +66,20 @@ export function len(scene, person, scale) {
     144,
     fold,
   )
+  body.loft(ivory, [
+    [31.5, 7.4, 6.5, 0.62], [33.2, 6.83, 6.16, 0.57], [35.4, 5.63, 5.82, 0.5],
+  ])
   for (const s of sides) {
-    body.panel(0xffbf47, [
-      [
-        [s * 1, 26, 9.4],
-        [s * 7, 23, 8.9],
-      ],
-      [
-        [s * 4.1, 35, 4.2],
-        [s * 8.25, 32, 5.3],
-      ],
+    // Roll the collar over the curved shirt and lift the points off it.
+    const at = (x, y, h) => [s * x, y, body.chest(s * x, y) + h]
+    const edge = [at(1.18, 27.5, 0.88), at(5.2, 26.1, 1.38), at(9, 23.3, 1.79)]
+    body.panel(ivory, [
+      edge,
+      [at(2.2, 29, 0.96), at(5.3, 28.5, 1.45), at(8.86, 27, 1.25)],
+      [at(3.31, 31.24, 0.89), at(6, 31, 1.24), at(9.42, 30, 1.08)],
+      [[s * 3, 35, 5.8], [s * 5.9, 33.85, 4.7], [s * 8.9, 31.9, 4.6]],
     ])
+    body.stroke(0xf3bb58, edge, 0.29)
     head.oval(hair, s * 1.74, 2.36, 7.49, 2.35, 0.94, 0.86, -s * 0.3)
   }
   hairline(head, hair, 3)
@@ -135,6 +139,7 @@ export function len(scene, person, scale) {
     stripe(upper, 0xf6b142, -10, 5.75, 5.3, 0.67)
     if (s < 0) stripe(lower, ink, -16, 3.7, 3.66, 5)
   }
+  const score = scoreCard(part, root, body)
   const ball = part(root, 'Sea glass • drilled resin')
   const radius = 7.59
   ball.oval(0x08748a, 0, 0, 0, radius, radius, radius, 0, 36)
@@ -237,7 +242,13 @@ export function len(scene, person, scale) {
     r.focus = windowed(u, 1.08, 1.77, 3.32, 4.04) + windowed(u, 8.21, 8.71, 9.57, 10.16)
     const retrieve = windowed(u, 3.3, 5.1, 6.6, 8.48)
     const drive = windowed(u, 10.85, 11.98, 12, 12.1) + 1 - ease(u, 0.68, 2.51)
-    const [offset, height, lean, turn] = keys(u, [
+    // On the quiet delivery he starts back early, making time to
+    // mark the card. Advance his foot placements with his shoulders.
+    const writing = !done && round === 0 && u > 2.09 && u < stop
+    const stride = writing ? keys(u, [
+      [2.09, 2.09], [2.46, 2.64], [3.4, 4.23], [3.96, 4.81], [stop, stop],
+    ])[0] : u
+    const [offset, height, lean, turn] = keys(stride, [
       [0, 6, 34, 1.12, 0],
       [0.62, 7, 38, 0.88, 0.25],
       [2.3, 0, 53, 0.12, 0.12],
@@ -253,7 +264,7 @@ export function len(scene, person, scale) {
     ])
     body.position.set(3 * drive, height + 0.21 * sin(u * PI), offset)
     body.rotation.set(lean, turn, -0.2 * drive, 'YXZ')
-    const anticipate = windowed(u, 2.94, 3.72, 4.09, 4.98)
+    const anticipate = windowed(stride, 2.94, 3.72, 4.09, 4.98)
     const lane = windowed(u, 6.62, 7.37, 7.79, 8.54)
     body.position.y -= 1.5 * (anticipate + lane)
     head.rotation.set(
@@ -366,8 +377,9 @@ export function len(scene, person, scale) {
       )
       r.focus = down * (1 - glance)
     }
+    const card = score(writing ? u : 0, r, head)
     for (const s of sides) {
-      const foot = footprint(u, marks[s < 0 ? 0 : 1])
+      const foot = footprint(stride, marks[s < 0 ? 0 : 1])
       const hand = s < 0 ? right : left
       const bend = [
         s * cos(yaw),
@@ -375,8 +387,15 @@ export function len(scene, person, scale) {
         -0.55 - s * sin(yaw) - (s > 0 ? 1.24 * windowed(u, 9.34, 10.4, 11.13, 11.91) : 0),
       ]
       if (!done) {
-        pose(s, foot, grip.aim(s,hand,pos), bend)
-        grip.turn(s,limbs[s<0?0:1].hand)
+        const palm = limbs[s < 0 ? 0 : 1].hand
+        if (card) {
+          const elbow = new T.Vector3(s, -1, -0.6).applyQuaternion(body.quaternion)
+          pose(s, foot, blend(hand, card.point(s), card.reach), blend(bend, elbow.toArray(), card.reach))
+          card.turn(s, palm)
+        } else {
+          pose(s, foot, grip.aim(s, hand, pos), bend)
+          grip.turn(s, palm)
+        }
         continue
       }
       const step = ease(rested, s < 0 ? 0 : 0.75, s < 0 ? 0.85 : 1.6)
@@ -412,6 +431,15 @@ export function len(scene, person, scale) {
         roll: 0.21 * anticipate + 0.34 * coax,
       },
     ]
+    if (card) {
+      const w = card.reach
+      r.face.y = lerp(r.face.y, -0.69, w)
+      r.face.effort += 0.38 * w
+      r.hands[0].curl += 0.39 * w
+      r.hands[0].pinch = w
+      r.hands[1].curl += 0.17 * w
+      r.hands[1].pinch = 0.73 * w
+    }
     grip.fingers(r.hands)
     if (done) {
       r.face = { y: -0.34 * down * (1 - glance), effort: 0.2 * rub, smile: 0.16 * down }
