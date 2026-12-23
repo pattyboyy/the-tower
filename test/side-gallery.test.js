@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector2, Vector3, Color } from 'three'
 import { ground, world } from '../src/navigation.js'
-import { basinGlass, basinPlane, galleryGlass, mirrorPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -176,4 +176,38 @@ test('The worn suite mirror tracks the approach, the turn and the step away from
   calls[0].target.addEventListener('dispose', () => released++)
   pane.material.dispose()
   assert.equal(released, 1)
+})
+
+test('Radio Hall uses one reflection for both panes and skips the far ends of the corridor', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const update = radioGlass(scene, renderer, null)
+  const pane = scene.getObjectByName('Radio Hall booth glass')
+  assert.equal(pane.material.stencilFuncMask, 1)
+  assert.equal(pane.material.stencilRef, 0)
+  const previous = (output.target = {})
+  update({ x: 138, y: 185, h: 0 })
+  assert.equal(pane.visible, false)
+  assert.equal(calls.length, 0)
+  // The painted wall is fixed in projection. A point on it must not
+  // drift as the porter crosses the gap or reverses direction.
+  for (const x of [332, 375, 396, 375, 332]) {
+    update({ x, y: 229 + (x - 332) * 0.312, h: 0 })
+    assert.ok(pane.visible)
+    const { camera, target } = calls.at(-1)
+    assert.equal(camera.layers.mask, 2)
+    assert.equal(target, calls[0].target)
+    assert.equal(output.target, previous)
+    for (const u of [345, 385, 418, 449]) {
+      const point = new Vector3(...world({ x: u, y: 213 + (u - 330) * 0.312, h: 0 }))
+      point.y = 75
+      const clip = point.clone().project(camera)
+      assert.ok(Math.abs(clip.x) < 1 && Math.abs(clip.y) < 1)
+      assert.ok(Math.abs(392 - 63 * clip.x - u) < 1e-6)
+      assert.ok(Math.abs(161.5 - 41 * clip.y - ground(point).y) < 1e-6)
+    }
+  }
+  update({ x: 660, y: 326, h: 0 })
+  assert.equal(pane.visible, false)
+  assert.equal(calls.length, 5)
+  pane.material.dispose()
 })

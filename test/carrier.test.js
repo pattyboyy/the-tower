@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture } from 'three'
+import { Mesh, MeshStandardMaterial, Scene, ShaderLib, Texture } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
 import { ringTimes, signal } from '../src/cues.js'
@@ -46,5 +46,27 @@ test('The engineer crosses both panes on one clock and the rack follows the two 
       assert.equal(patch.time.value, t)
       assert.equal(patch.param.value, signal(t))
     }
+  }
+})
+
+test('Booth light follows the porter with the red sweep running or paused', () => {
+  const scene = new Scene()
+  const material = new MeshStandardMaterial()
+  material.userData.actorFinish = 'porter'
+  scene.add(new Mesh(undefined, material))
+  const draw = atmosphere(scene, new Texture(), 'radio', locations.radio)
+  const shader = { ...ShaderLib.standard, uniforms: {} }
+  material.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader, /#define RADIO_LIGHTS/)
+  const rug = scene.children.find(m => m.name.endsWith(' boothCarpet'))
+  assert.equal(rug.material.stencilFuncMask, 1)
+  const { contactPoint } = rug.material.uniforms
+  const { sources, sourceCount } = shader.uniforms
+  for (const [x, y, t, quiet] of [[332, 229, 5, false], [396, 249, 6, false], [360, 238, 7, true]]) {
+    draw(t, { x, y, h: 0 }, { illuminate() {} }, 1, quiet)
+    assert.deepEqual(contactPoint.value.toArray(), [x, y])
+    const offset = (sourceCount.value - 1) * 12
+    assert.equal(sources.value[offset + 7], 3)
+    assert.ok(Math.abs(sources.value[offset + 10] - 0.91 * (quiet ? 6 : t)) < 1e-5)
   }
 })

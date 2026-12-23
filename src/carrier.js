@@ -111,3 +111,32 @@ export const booth = `
     rgb=mix(base,figure,.99*mask)+glow*(.017+.088*beam+.087*joint+.027*bell((p.y-.96)*19.))*(.76+.48*lint);
     a=fade;
 `
+
+// A ray from the studio falls left across the runner. Project each
+// surface back to the wall, including the wide post and two thin joins.
+export const boothLight = `
+  float boothLight(vec2 foot,float height){
+    float depth=foot.y-213.-.312*(foot.x-330.);
+    float x=foot.x+.94*depth;
+    float rise=depth+.35*height;
+    float span=max(min(x-330.,391.-x),min(x-403.,454.-x));
+    float edge=smoothstep(-7.,6.,span);
+    float joint=min(abs(x-334.5),abs(x-417.15));
+    float clear=.63+.37*smoothstep(.7,3.9,joint);
+    float light=smoothstep(8.,22.,rise)*(1.-smoothstep(32.,49.,rise));
+    return light*edge*clear*mix(.58,1.,smoothstep(365.,430.,x));
+  }
+`
+
+export const boothCarpet = `
+    float light=boothLight(q,0.);
+    vec2 d=q-contactPoint;
+    float along=d.y-.312*d.x;
+    float lateral=d.x+.94*along;
+    float shadow=(1.-smoothstep(5.,15.,abs(lateral)))*smoothstep(-4.,3.,along)
+      *(1.-smoothstep(17.,36.,along));
+    vec3 wool=paint(q);
+    float nap=.74+.43*softNoise(q*vec2(3.1,5.6));
+    rgb=expose(wool,tint,1.62*nap,.078);
+    a=fade*light*(1.-.86*shadow);
+`

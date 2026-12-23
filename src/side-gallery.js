@@ -130,6 +130,38 @@ export function suiteGlass(scene, renderer, map) {
   })
 }
 
+// Both booth windows lie in the same wall. The brass post between
+// them splits the image, not the camera or the actor's stride.
+export function radioGlass(scene, renderer, map) {
+  const normal = new T.Vector3(-0.312, 0, sin).normalize()
+  const hinge = new T.Vector3(...world({ x: 330, y: 213, h: 0 }))
+  return reflectedGlass(scene, renderer, map, {
+    wall: new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge),
+    center: { x: 392, y: 161.5, h: 0 },
+    width: 126,
+    height: 82,
+    pixels: [189, 123],
+    rise: 0,
+    name: 'Radio Hall booth glass',
+    fragment: `
+      vec2 q=vec2(329.,202.5)+pane*vec2(126.,-82.);
+      float h=q.y-.312*(q.x-330.);
+      float across=max(min(q.x-330.,391.-q.x),min(q.x-403.,454.-q.x));
+      float mask=smoothstep(0.,1.7,min(across,min(h-123.,162.-h)));
+      if(mask<=0.)discard;
+      // Bright dials and the white lip of the sill burn through the coat.
+      vec3 ink=texture2D(plate,vec2(q.x/800.,1.-q.y/400.)).rgb;
+      float transmit=smoothstep(.01,.117,ink.g);
+      vec2 uv=vec2(1.-pane.x,pane.y);
+      vec4 echo=textureLod(silver,uv,.42);
+      vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
+      vec3 image=coat*vec3(.75,.95,1.12)+vec3(.021,.037,.062);
+      float strength=(.36-.28*transmit)*(1.-.26*step(403.,q.x));
+      gl_FragColor=vec4(image,mask*echo.a*strength);
+    `,
+  })
+}
+
 function reflectedGlass(scene, renderer, map, { wall, center, width, height, pixels, rise, name, fragment }) {
   const flip = (v) => v.addScaledVector(wall.normal, -2 * wall.distanceToPoint(v))
   const at = flip(new T.Vector3(...world(center)))

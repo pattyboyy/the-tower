@@ -1,3 +1,4 @@
+import { boothLight } from './carrier.js'
 import { westLight, westCoat } from './sunset.js'
 import { loftProjection, loftCoat } from './organ-light.js'
 import { cafeProjection, cafeCoat } from './glissade.js'
@@ -18,7 +19,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, pool, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -122,7 +123,7 @@ export function characterLighting(
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
   if (west) uniforms.westTime = sunset.clock
-  const variant = west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -355,6 +356,9 @@ uniform float bathTime, tubeLight;
 #ifdef WELL_LIGHTS
 uniform float wellTime;
 #endif
+#ifdef RADIO_LIGHTS
+${boothLight}
+#endif
 #ifdef NURSERY_LIGHTS
 uniform float playroomTime;
 #endif
@@ -566,7 +570,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     #elif defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
-    #elif defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
+    #elif defined(RADIO_LIGHTS) || defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
     }else{
       // The open door admits a moving stripe from the corridor.
       vec2 delta=floorPt-footprint.xy;
@@ -642,6 +646,14 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
   float edgeLight=rim*smoothstep(-.44,.36,dot(n,ray));
   color*=mix(vec3(.68,.77,.89),vec3(.97,.95,.92),sun.w);
   color+=sun.rgb*sun.w*(4.1*response(n,viewRay,ray,base,finish,rim)+.77*edgeLight*sqrt(base));
+  #endif
+  #ifdef RADIO_LIGHTS
+    float through=boothLight(floorPt,actorWorld.y);
+    vec3 studio=normalize(vec3(.33,1.,-.58));
+    float edge=rim*smoothstep(-.52,.44,dot(n,studio));
+    color*=mix(vec3(1.),vec3(.63,.73,.84),through);
+    vec3 lit=3.2*response(n,viewRay,studio,base,finish,rim);
+    color+=vec3(.23,.58,1.)*through*(lit+.92*edge*(.17+sqrt(base))+.096*base+.03*sqrt(base));
   #endif
   #ifdef BAGGAGE_LIGHTS
     // Project onto the carpet along the light from the high wire glass.

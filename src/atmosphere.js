@@ -393,6 +393,11 @@ export function atmosphere(scene, map, name, room) {
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
   const pool = name === 'pool' ? poolLight(patch, clock) : null
   const order = name === 'foley' ? patch('cueSheet', rect(315, 250, 52, 47), 0xffe3af, 1, 1, 0, 0) : null
+  const boothFoot = name === 'radio' ? new T.Vector2() : null
+  if (boothFoot) {
+    const rug = patch('boothCarpet', rect(365, 250, 188, 58, 29.33), 0x45deff, 1)
+    rug.material.uniforms.contactPoint = { value: boothFoot }
+  }
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -443,6 +448,7 @@ export function atmosphere(scene, map, name, room) {
     kitchen: hemLight,
     lobby: name === 'lobby',
     playroom: name === 'daycare' ? clock : null,
+    radio: !!boothFoot,
     baggage: name === 'luggage',
     dialClock: name === 'twelve' ? clock : null,
     wellClock: name === 'pendulum' ? clock : null,
@@ -456,8 +462,8 @@ export function atmosphere(scene, map, name, room) {
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
-    trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
-    basicLights: ['postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
+    trimLamps: !!boothFoot || !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
+    basicLights: ['radio', 'postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
     trimPerActor: !!east || name === 'library' || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
@@ -502,6 +508,7 @@ export function atmosphere(scene, map, name, room) {
     updateStage(clock.value, player.footfall, reduced, p)
     updateShore?.()
     updateDoorGlass?.()
+    boothFoot?.set(p.x, p.y)
     dialFoot?.set(p.x, p.y)
     if (updateProjector) {
       updateProjector(p)
