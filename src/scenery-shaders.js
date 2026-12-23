@@ -22,6 +22,39 @@ const parasolEdge = `
 
 export const scenery = {
   ...stokerFragments,
+  directoryGlass: `
+    // Flatten the slope of the brass rail in the original painting.
+    vec2 sheet=q-vec2(486.,148.);
+    sheet.y-=.55*sheet.x;
+    float x=sheet.x,y=sheet.y;
+    vec3 paper=paint(q);
+    float lamp=bell((x-28.)/(16.+.42*max(0.,y)))*bell((y-8.)/44.);
+    float bar=(1.-smoothstep(10.,12.,abs(x-28.)))*bell((y-7.3)*1.45);
+    float pool=smoothstep(6.,8.,y)*lamp;
+    float warmth=.98+.014*sin(t*2.31)+.01*sin(t*5.27);
+    vec3 lit=paper*(1.+vec3(.89,.59,.18)*pool*warmth);
+    lit+=vec3(.84,.56,.24)*(bar*.74+.17*lamp*bell((y-7.)*.29));
+
+    // Fine pencil marks across the two banks of type, softened at a distance.
+    float row=floor((y-2.)/2.72);
+    float stop=hash(row+19.*step(41.,x));
+    float d=abs(mod(y-2.,2.72)-1.36);
+    float aa=max(.11,.52*fwidth(y));
+    float rule=(1.-smoothstep(.095,.16+aa,d))*.22/(.22+aa);
+    float leftBank=smoothstep(2.,3.,x)*(1.-smoothstep(18.+7.*stop,19.+7.*stop,x));
+    float rightBank=smoothstep(45.,46.,x)*(1.-smoothstep(60.+9.*stop,61.+9.*stop,x));
+    float ink=(leftBank+rightBank)*step(.07,stop)*smoothstep(7.,10.,y)*(1.-smoothstep(86.,90.,y));
+    lit=mix(lit,mix(vec3(.53,.095,.04),vec3(.078,.06,.062),step(41.,x)),rule*ink);
+
+    // Only the painted blue reflection catches light from the rainy arch.
+    float cool=smoothstep(.011,.19,paper.b-paper.r);
+    float passage=sin(.49*t+.38*sin(t*.68));
+    float pane=bell((x-25.-10.*passage)/10.);
+    float rain=noiseAt(vec2(3.*x,.31*q.y-7.*t));
+    lit+=vec3(.15,.32,.4)*cool*pane*(.38+.62*rain);
+    rgb=lit;
+    a=fade;
+  `,
   compassRose: `
     // The warm and cool reflections pick up the existing inlay. Read
     // the brass from the plate to retain the green marble and its chips.

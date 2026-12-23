@@ -547,7 +547,7 @@ export const environments = {
     scatter(277, 321, 24, 18, 3, sun, 'moth')
     plume(271, 373, 45, 94, sun, 0.29, 0.65, -0.47)
   },
-  landing({ rain, strip, glint, shaft, lamp }) {
+  landing({ rain, strip, glint, shaft, lamp, patch }) {
     rain([336, 144, 386, 102, 386, 229, 336, 250], 0.58)
     shaft(360, 174, 558, 397, 47, 138, ice, 0.24)
     glint(407, 279, 171, 75, blue, 0.25, 0.65, 40)
@@ -559,6 +559,7 @@ export const environments = {
       strip(x - 13, y + 6, x + 12, y - 5, 7, gold, 0.73, 1.85)
       glint(x - 12, y + 154, 120, 60, gold, 0.21, 0.82)
     }
+    patch('directoryGlass', [484, 141, 561, 183.35, 561, 285.35, 484, 243], gold, 0.96, 1, 0, 0)
   },
   corner({ rain, lamp, shaft, plume, glint }) {
     rain([493, 59, 526, 74, 525, 157, 493, 141], 0.68)

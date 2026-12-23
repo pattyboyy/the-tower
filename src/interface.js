@@ -2,6 +2,7 @@ import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
+import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
 import { keepsake } from './keepsakes.js'
 import { cast, peopleIn, stance } from './npcs/index.js'
@@ -652,6 +653,7 @@ export function gameUI(view, walk, callCat) {
         taskNews.splice(0).map((item) => notice(headline(item), 'task ' + item[0])).join('') +
         notices +
         mindful(within)
+      if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
       turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })
       past.push(...passages.map((p) => said(p)), all)

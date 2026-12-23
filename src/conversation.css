@@ -810,3 +810,28 @@
     max-height: 94%;
   }
 }
+
+/* A framed detail follows the current inspection as the paper scrolls. */
+#panel.conversation .directory-glass {
+  width: 100%;
+  height: auto;
+  max-height: clamp(82px, 24vh, 200px);
+  margin: 0 auto 14px;
+  stroke: none;
+  pointer-events: none;
+}
+@media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
+  #game #panel.conversation:has(.directory-glass) {
+    max-height: 82%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .directory-glass.catching-light .window-glare {
+    animation: directory-reflection 1.45s ease-out;
+  }
+}
+@keyframes directory-reflection {
+  from { transform: translateX(-66px); opacity: .24; }
+  46% { opacity: 1; }
+  to { transform: translateX(0); }
+}

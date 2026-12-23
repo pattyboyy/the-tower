@@ -86,8 +86,11 @@ export function turn({ open, heading, illustration = '', past, passages, notices
         ${passages
           .slice(0, shown)
           .map((p, i) => {
-            const current = (i === shown - 1 ? 'fresh' : '') + (i === mark ? ' newest' : '')
-            return said(p, current + (p.toss && shown === first ? ' toss' : ''))
+            const current = (i === shown - 1 ? 'fresh' : '') + (p.toss && shown === first ? ' toss' : '')
+            const anchor = i === mark ? 'newest' : ''
+            // Scroll the close-up into view with the line it illustrates.
+            if (p.inset) return `<div class="${anchor}">${p.inset}${said(p, current)}</div>`
+            return said(p, current + ' ' + anchor)
           })
           .join('')}
         ${done ? notices : ''}
