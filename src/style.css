@@ -1939,6 +1939,14 @@ p i {
   width: 58px;
   height: 58px;
 }
+.belonging .frame-nine {
+  grid-column: 1 / -1;
+  width: min(100%, 388px);
+  justify-self: center;
+  margin-top: 8px;
+  stroke: none;
+  pointer-events: none;
+}
 .belonging h3 {
   color: #ffe9c0;
   margin: 0;

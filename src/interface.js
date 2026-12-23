@@ -2,6 +2,7 @@ import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
+import { frameNine } from './frame-nine.js'
 import { bulbDocket } from './bulb-docket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
@@ -1100,7 +1101,8 @@ export function gameUI(view, walk, callCat) {
   function pockets() {
     const { wearing, owned, hands, kept, desk } = progress
     const entry = (id) =>
-      '<article class="belonging">' + keepsake(id) + '<h3>' + items[id].name + '</h3><p>' + about(progress, id) + '</p></article>'
+      '<article class="belonging">' + keepsake(id) + '<h3>' + items[id].name + '</h3><p>' + about(progress, id) +
+      '</p>' + (id === 'door-print' ? frameNine('print', true) : '') + '</article>'
     const worn = Object.entries(places)
       .map(([place, name]) => {
         const item = items[wearing[place]]

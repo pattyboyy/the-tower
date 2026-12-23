@@ -1,3 +1,4 @@
+import { frameNine } from './frame-nine.js'
 import { dicePair } from './dice.js'
 import './conversation.css'
 import { speakerPortrait } from './speakers.js'
@@ -296,7 +297,8 @@ export function startConversation(person, { progress, open, close, sync, voice, 
         listener,
       })
     } else if (direction) passages.push({ who: node.speaker ?? person.name, text: direction, kind: 'npc' })
-    passages.push({ who: node.speaker ?? person.name, text: line, kind: 'npc', aloud: true })
+    const inset = person.id === 'frank' ? frameNine(node.key, progress.reducedMotion) : ''
+    passages.push({ who: node.speaker ?? person.name, text: line, kind: 'npc', aloud: true, inset })
     for (const [who, text] of node.others ?? []) passages.push({ who, text, kind: 'npc', aloud: true })
     for (const [who, text, need] of [...(thoughts ?? []), ...(thought ? [thought] : [])])
       passages.push({ who, text, kind: 'voice', tag: need ? `[${passive[need]}: Success]` : '' })
