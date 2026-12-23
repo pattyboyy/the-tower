@@ -388,7 +388,7 @@ export function petra(scene, person, scale) {
 }
 
 export function marcel(scene, person, scale) {
-  const shirt = 0x842032,
+  const shirt = 0x601b2a,
     skin = 0xe4b29a,
     hair = 0x261f22
   const { root, head, body, limbs, pose, part, finish, settleBody } = figure(scene, person, scale, {
@@ -401,7 +401,8 @@ export function marcel(scene, person, scale) {
     build: 1.02,
     cheek: 6.22,
     jaw: 5.82,
-    browSize: 0.85,
+    browSize: 0.82,
+    mouth: 0x9a5047,
   })
   body.loft(
     shirt,
@@ -417,11 +418,15 @@ export function marcel(scene, person, scale) {
     24,
     fold,
   )
-  stripe(body, ink, 31, 7.8, 6.62, 4.8)
-  stripe(body, gold, 35.48, 7.95, 6.81, 0.68)
-  for (const { s, upper, lower } of limbs) {
-    for (let j = 0; j < 6; j++) body.oval(gold, s * 4.4, 5 + 4 * j, 8.25 + 0.46 * sin(j * 0.36), 0.76, 0.76, 0.62)
-    for (const y of [-14, -12]) stripe(lower, gold, y, 3.53, 3.62, 0.89)
+
+  for (const { s, upper } of limbs) {
+    for (let j = 0; j < 6; j++) {
+      const x = s * 4.53,
+        y = 7 + 3.9 * j,
+        z = body.chest(x, y) + 0.2
+      body.oval(0x441b25, x, y, z, 0.93, 0.96, 0.43, 0, 6)
+      body.oval(gold, x, y, z + 0.36, 0.71, 0.71, 0.37, 0, 7)
+    }
     stripe(upper, 0x481a2a, -13, 4.93, 4.74, 1.81)
   }
   hairline(head, hair, 2)

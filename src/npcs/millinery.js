@@ -203,21 +203,6 @@ export function insignia(head) {
             0.24,
           )
       break
-    case 'Marcel':
-      for (let i = 0; i < 12; i++) {
-        const a = (i * PI) / 6
-        head.stroke(
-          0x7c1f22,
-          [
-            [8.54 * sin(a), 16.55, 9.11 * cos(a)],
-            [6.77 * sin(a), 17.24, 7.73 * cos(a)],
-            [0, 17.26, 0, 0.14],
-          ],
-          0.14,
-        )
-      }
-      head.oval(brass, 0, 17.36, 0, 1.31, 0.54, 1.39)
-      break
     case 'Noor': {
       // The front edge rises from the ear, leaving her part and the two
       // temple curls exposed. Most of the fabric falls behind the crown.

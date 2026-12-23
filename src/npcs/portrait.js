@@ -33,7 +33,7 @@ const profiles = {
   Basil: [5.5, 6.45, 1.45, 0.59, 0.18, -0.13, 2, 0x798579],
   Ines: [4.82, 6.25, 1.32, 0.57, 0.24, 0.32, 1, 0x573b24],
   Petra: [4.38, 6.7, 1.09, 0.72, 0.58, 0.45, 0, 0x5a776b],
-  Marcel: [5.53, 6.51, 1.31, 0.61, 0.27, 0.28, 1, 0x573125],
+  Marcel: [5.53, 6.51, 1.31, 0.56, 0.11, -0.06, 1.67, 0x59654e],
   Noor: [4.44, 6.52, 1.25, 0.68, 0.46, 0.1, 0, 0x7c4928],
   Tom: [5.47, 6.44, 1.55, 0.43, 0.19, -0.16, 2, 0x567268],
   Len: [6.1, 7.06, 1.29, 0.56, -0.22, 0.27, 1, 0x795031],
@@ -75,7 +75,7 @@ const features = {
   Basil: [1.08, 1.04, 1.21, -0.19, 0.05, 0.99, 0.89, -0.17],
   Ines: [1.03, 1.11, 1.09, -0.05, 0.1, 1.15, 1.05, 0.08],
   Petra: [1.09, 1.04, 1.04, 0.22, 0.16, 1.2, 0.97, 0.11],
-  Marcel: [1.04, 1.12, 1.27, -0.02, 0.15, 1.31, 1.17, 0.24],
+  Marcel: [1.04, 1.12, 1.18, -0.02, 0.03, 0.91, 1.03, 0.11],
   Noor: [1.02, 1.09, 0.91, -0.12, 0.18, 1.22, 0.97, -0.04],
   Tom: [1, 1.13, 1.12, -0.31, 0.16, 0.87, 1.03, 0.22],
   Len: [1.11, 1.05, 1.22, -0.04, 0.03, 1.15, 1.1, -0.25],
@@ -522,6 +522,21 @@ export function portrait(h, eyes, o) {
   if (o.hair !== undefined && o.nape !== false) nape(h, o.hair, o.nape ?? {})
   h.userData.lobe = cheek - 0.29
   h.userData.faceCount = h.vertices.length / 3
+  if (name === 'Marcel') {
+    // Keep the mole and the under-eye creases on the sculpted cheek.
+    const x = -4.33, y = 3.49
+    h.oval(0x693d31, x, y, front(x, y) + 0.04, 0.19, 0.21, 0.13, 0, 7)
+    for (const side of [-1, 1]) {
+      const crease = Array.from({ length: 7 }, (_, j) => {
+        const u = j / 6
+        const arc = Math.sin(Math.PI * u)
+        const px = side * (1.6 + 3.26 * u)
+        const py = 5.45 - 0.26 * arc + 0.12 * u
+        return [px, py, front(px, py) + 0.042, 0.14 + 0.86 * arc]
+      })
+      h.stroke(0xb5836e, crease, 0.092, [0, 0, 1], 0.74, 5)
+    }
+  }
   if (name === 'Torsten') managerFace(h, front, section, hair)
   // Cropped hair around the back and sides of the skull, from one temple
   // to the other. Every cut starts from this layer, so a bowed head never

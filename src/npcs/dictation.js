@@ -3,9 +3,10 @@ import { ease, grip, sin, cos, gold, ink, PI, hoop, stripe, sides, lerp, windowe
 
 export function livery(head, body, hair) {
   // A raised velvet crown with a narrow cord, divided into six gores.
-  const wine = 0x711328,
+  const wine = 0x531727,
     braid = 0xc78440,
     midnight = 0x351726
+  const crown = head.vertices.length
   head.loft(
     wine,
     [
@@ -30,13 +31,16 @@ export function livery(head, body, hair) {
     head.stroke(
       0x4b1325,
       [
-        [x * 8.38, 11.95, z * 9.14],
-        [x * 8.76, 15.35, z * 9.37],
-        [x * 8.12, 16.51, z * 8.75],
-        [x * 4, 16.8, z * 4.35],
+        [x * 8.23, 11.95, z * 8.89],
+        [x * 8.58, 15.35, z * 9.26],
+        [x * 7.64, 16.52, z * 8.17],
+        [x * 4, 16.82, z * 4.35],
         [0, 17, 0],
       ],
-      0.115,
+      0.14,
+      [0, 1, 0],
+      1,
+      5,
     )
   }
   head.oval(gold, 0, 16.98, 0, 1.09, 0.37, 1.09)
@@ -52,6 +56,16 @@ export function livery(head, body, hair) {
     0.27,
   )
   head.oval(gold, 0, 12.95, 9.81, 0.43, 0.7, 0.25)
+  for (const s of sides) head.oval(gold, s * 6.21, 11.68, 5.99, 0.54, 0.65, 0.49, 0, 8)
+  // Lift the whole front edge above the forelock. The six seams and the
+  // badge must follow the velvet when he bends over the pad.
+  for (let j = crown; j < head.vertices.length; j += 3) {
+    const x = head.vertices[j],
+      z = head.vertices[j + 2]
+    head.vertices[j + 1] += 1.05 + 0.221 * z - 0.054 * x
+  }
+  forelock(head, hair)
+  collar(body, wine, midnight, braid)
   for (const s of sides) {
     const at = s * 12.51
     body.oval(midnight, at, 30.89, 0, 5.68, 1.64, 5.68)
@@ -76,18 +90,6 @@ export function livery(head, body, hair) {
       )
     }
     body.oval(gold, at, 32.87, 0, 1.34, 0.36, 1.36)
-    head.stroke(
-      hair,
-      [
-        [s * 0.3, 2.54, 7.86, 0.38],
-        [s * 2.23, 2.32, 7.81],
-        [s * 4.21, 1.48, 7.37, 0.68],
-        [s * 5.08, 2.28, 6.54, 0.04],
-      ],
-      0.84,
-      [0, 0, 1],
-      0.92,
-    )
     body.stroke(
       braid,
       Array.from({ length: 10 }, (_, i) => {
@@ -98,6 +100,143 @@ export function livery(head, body, hair) {
       0.154,
     )
   }
+}
+
+function forelock(head, hair) {
+  // A soft roll between the forehead and the gold cord, combed back over the ears.
+  for (let i = 0; i < 6; i++) {
+    const u = i / 5
+    head.stroke(
+      i % 3 === 1 ? 0x614232 : hair,
+      [
+        [-5.52 + 0.64 * u, 8.57 + 1.63 * u, 3.86, 0.22],
+        [-4.6 + 0.91 * u, 9.85 + 1.7 * u, 5.54, 0.85],
+        [-2.34 + 1.78 * u, 10.22 + 2.54 * u, 7.13, 1.14],
+        [0.75 + 1.3 * u, 9.86 + 2.28 * u, 7.65, 1.17],
+        [3.54 + 0.64 * u, 9.57 + 2.17 * u, 6.48, 0.98],
+        [5.88 + 0.15 * u, 8.71 + 1.29 * u, 4.63, 0.6],
+        [6.2, 7.43, 3, 0.13],
+      ],
+      0.69,
+      [0, 0, 1],
+      1.06,
+      5,
+    )
+  }
+  for (const s of sides) {
+    head.stroke(
+      hair,
+      [
+        [s * 5.2, 10, 4.8, 0.3],
+        [s * 6.2, 9.4, 4.21],
+        [s * 6.54, 8.66, 3.41],
+        [s * 6.4, 6.08, 2.23, 0.13],
+      ],
+      0.81,
+    )
+    head.stroke(
+      0x6c5744,
+      [
+        [s * 5.02, 9.21, 5.41, 0.32],
+        [s * 6.3, 8.87, 4.45],
+        [s * 6.82, 7.9, 3.36, 0.6],
+        [s * 6.49, 6, 2.4, 0.08],
+      ],
+      0.19,
+    )
+  }
+}
+
+function collar(body, wine, midnight, braid) {
+  body.loft(
+    midnight,
+    [
+      [30.7, 6.75, 6.35],
+      [31.48, 7.42, 7.28],
+      [35.37, 6.6, 6.15],
+      [35.61, 6.28, 5.82],
+      [35.72, 4.12, 4.73, 0, 0.41],
+    ],
+    18,
+  )
+  const trim = Array.from({ length: 17 }, (_, i) => {
+    const a = 0.62 + (i * (2 * PI - 1.24)) / 16
+    return [6.62 * sin(a), 35.31, 6.16 * cos(a)]
+  })
+  body.stroke(gold, trim, 0.21, [0, 1, 0], 1, 5)
+  // Round the shirtfront above the two folded points.
+  const bib = [
+    [35.81, 3.43, 6.55],
+    [33.5, 3.64, 7.53],
+    [31.3, 3.24, 8.39],
+    [30.61, 2.99, 8.79],
+    [28.91, 0.24, 9.17],
+  ]
+  body.panel(
+    0xc09670,
+    bib.map(([y, w, z]) => [-1, -0.5, 0, 0.5, 1].map((u) => [u * w, y, z - 0.56 * u * u, 1 - 0.34 * u * u])),
+  )
+  body.panel(
+    0x331628,
+    [
+      [34.45, 0.92, 7.56],
+      [32.45, 0.82, 8.34],
+      [30.1, 1.25, 9.08],
+      [28.91, 0.14, 9.53],
+    ].map(([y, w, z]) => [-1, 0, 1].map((u) => [u * w, y, z - 0.19 * u * u, 1.2 - 0.52 * u * u])),
+  )
+  body.oval(wine, 0, 33.65, 7.86, 1.18, 1.13, 0.53, 0, 8)
+  body.stroke(
+    0x8d4954,
+    [
+      [-0.86, 34, 8.24, 0.24],
+      [0, 34.22, 8.33],
+      [0.85, 34, 8.23, 0.24],
+    ],
+    0.14,
+  )
+  for (const s of sides) {
+    body.panel(
+      0xe8ceb0,
+      [
+        [35.71, 0.21, 3.6, 6.97],
+        [34.36, 1.39, 3.53, 7.69],
+        [32.5, 1.81, 3.21, 8.41],
+        [31.51, 2.43, 2.54, 8.73],
+      ].map(([y, a, b, z]) => [0, 0.6, 1].map((u) => [s * lerp(a, b, u), y, z - 0.43 * u * u, 1.03 - 0.36 * u])),
+    )
+    const edge = bib.map(([y, w, z]) => [s * w, y, z + 0.06])
+    body.stroke(midnight, edge, 0.45)
+    body.stroke(
+      braid,
+      edge.map(([x, y, z]) => [x, y, z + 0.39]),
+      0.157,
+    )
+    body.stroke(
+      gold,
+      [
+        [s * 3.47, 35.81, 6.61],
+        [s * 5.62, 35.46, 3.37],
+        [s * 6.53, 35.31, 1.31],
+      ],
+      0.21,
+    )
+    const curve = Array.from({ length: 10 }, (_, j) => {
+      const x = s * (3.49 + j * 0.95),
+        y = 28.94 + 0.44 * j
+      return [x, y, body.chest(x, Math.min(29.55, y)) + 0.22 - j * 0.29]
+    })
+    body.stroke(0x361322, curve, 0.16, [0, 0, 1], 1, 4)
+  }
+  // Let the seam meet the top of the belt without running over it.
+  body.stroke(
+    0x401724,
+    [29, 26, 23, 20, 17, 14, 11, 8, 6.2].map((y) => [0, y, body.chest(0, y) + 0.09]),
+    0.15,
+    [0, 0, 1],
+    1,
+    5,
+  )
 }
 
 // He keeps a sharpened pencil above the free ear. The pen and pad

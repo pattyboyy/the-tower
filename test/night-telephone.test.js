@@ -141,3 +141,57 @@ test('The square can be revisited directly and a second choice can cut a tap sho
   for (let i = 0; i < 92; i++) frame(null)
   assert.equal(note.visible, false)
 })
+
+test('The six seams follow the tilted crown when Magnus bows to the pad', () => {
+  const { part, tick } = desk()
+  const head = part('Torso').getObjectByName('Magnus Falk')
+  const p = head.geometry.attributes.position
+  const crown = []
+  // Measure in head space. Upright seams would poke through the low back of the cap.
+  let front = -Infinity,
+    back = -Infinity
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    if (y < 14) continue
+    if (z > 7) front = Math.max(front, y)
+    if (z < -7) back = Math.max(back, y)
+    if (Math.hypot(x, z) > 6) {
+      assert.ok(y - 0.221 * z + 0.054 * x < 18.1)
+      crown.push(i)
+    }
+  }
+  assert.ok(Number.isFinite(back) && front - back > 3)
+  const shape = () => crown.flatMap((i) => [p.getX(i), p.getY(i), p.getZ(i)])
+  const rest = shape()
+  tick(1, 'wait')
+  tick(2.6, 'wait')
+  assert.deepEqual(shape(), rest)
+  tick(7, 'slip', true)
+  assert.deepEqual(shape(), rest)
+})
+
+test('Both gold bands run all the way around each sleeve on the bending cloth', () => {
+  const { arms } = desk()
+  assert.equal(arms.length, 2)
+  for (const sleeve of arms) {
+    const { position, color } = sleeve.geometry.attributes
+    // Group the unposed rings by distance along the sleeve. Shading varies
+    // around each fold, but the ratio of green to red separates gold from wine.
+    const rings = new Map()
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i)
+      if (y > -29 || y < -35) continue
+      if (!rings.has(y)) rings.set(y, new Set())
+      rings.get(y).add(color.getY(i) > 0.3 * color.getX(i))
+    }
+    const runs = []
+    for (const y of [...rings.keys()].sort((a, b) => a - b)) {
+      const ring = rings.get(y)
+      assert.equal(ring.size, 1, 'broken band')
+      if (ring.has(true) !== runs.at(-1)) runs.push(ring.has(true))
+    }
+    assert.deepEqual(runs, [false, true, false, true, false])
+  }
+})

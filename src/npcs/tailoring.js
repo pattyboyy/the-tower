@@ -4,6 +4,7 @@ import { Color, Vector3, Quaternion, MathUtils } from 'three'
 
 const { sin, cos, PI } = Math
 const down = new Vector3(0, -1, 0)
+const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62 }
 
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from
@@ -13,6 +14,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
   const leg = upper.name === 'Thigh',
     name = (relative ? upper.parent.parent : upper.parent).userData.profile
   const style = cuts[name][3]
+  const stripe = !leg && sleeveStripes[name]
   const legTape =
     leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
   if (leg && style === 'boot') {
@@ -100,8 +102,8 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const seam = !bare && (j === 7 || j === 21) ? 0.65 : 1
       const tape = legTape && j === (side < 0 ? 21 : 7)
       const leather = leg && style === 'boot' && distance > 12.7
-      const trim = !leg && name === 'Lune' && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
-      const cloth = trim ? 0xb9eaff : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : c
+      const trim = stripe && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
+      const cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : c
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
       return upper.vertex(
@@ -380,7 +382,7 @@ export function sleeve(upper, lower, s, o, relative = false) {
       ])
   }
   // Dye the bands into the sleeve so bends cannot expose a gap at the wrist.
-  if (name === 'Lune') {
+  if (sleeveStripes[name]) {
     rows.splice(rows.findIndex(([d]) => d === 13), 1,
       [10.6, 3.56, 3.81], [10.81, 3.63, 3.85], [11.51, 3.61, 3.8],
       [11.68, 3.51, 3.72], [12.52, 3.45, 3.67], [12.72, 3.52, 3.72],
