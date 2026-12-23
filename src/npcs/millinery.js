@@ -227,75 +227,53 @@ export function insignia(head) {
       head.oval(brass, 0, 17.36, 0, 1.31, 0.54, 1.39)
       break
     case 'Noor': {
-      // The hood closes over the skull as a dome. Ending in a cone with a
-      // flat cap, it sat on her head like a lampshade.
+      // The front edge rises from the ear, leaving her part and the two
+      // temple curls exposed. Most of the fabric falls behind the crown.
+      const olive = 0x414627
       const wrap = [
-        [6, 7.63, 7, -1.86],
-        [9, 8.31, 8.11, -0.57],
-        [12, 8.1, 8.16, -0.19],
-        [14.3, 7.35, 7.62, -0.4],
-        [16, 6.05, 6.5, -0.7],
-        [17.2, 4.3, 4.8, -0.9],
-        [17.9, 2.3, 2.6, -1],
-        [18.15, 0.3, 0.35, -1],
+        [-5.6, 5.39, 3.56, -4.56],
+        [-2.6, 7.82, 5.12, -5.04],
+        [2.2, 8.7, 6.17, -4.36],
+        [7.8, 9.1, 8.02, -3.2],
+        [12.4, 8.84, 8.36, -2.41],
+        [14.76, 7.91, 7.87, -2.04],
+        [16.12, 5.28, 6.43, -1.54],
+        [16.67, 2.97, 4.12, -1.48],
+        [16.96, 0.3, 0.36, -1.6],
       ]
-      // The brim tips forward over the brow; the tilt eases out up the crown.
-      const droop = (i, a) => 2.63 * [1, 1, 1, 0.55, 0.25, 0.08, 0, 0][i] * cos(a) + 0.44 * sin(a)
-      head.loft(0x316a5e, wrap, 48, (v, a, i) => {
-        v[1] += droop(i, a)
-        v[3] *= 0.84 + 0.14 * cos(6 * a + i * 0.7)
+      head.loft(olive, wrap, 44, (v, a, i) => {
+        const pleat = cos(8 * a + 0.37 * i)
+        v[1] += (0.76 * sin(a) + 0.14 * pleat) * (1 - i / 8)
+        v[3] *= 0.96 + 0.18 * pleat
       })
-      // A point just proud of the scarf at row `r` (fractional) and angle `a`.
-      const on = (r, a, size) => {
-        const i = Math.min(Math.floor(r), wrap.length - 2),
-          f = r - i
-        const at = (k) => {
-          const [y, w, d, z] = wrap[k]
-          return [1.05 * w * sin(a), y + droop(k, a), z + 1.05 * d * cos(a)]
-        }
-        const p = at(i),
-          q = at(i + 1)
-        return [...p.map((v, k) => v + (q[k] - v) * f), size]
-      }
-      // Below the hood the visible cloth is the under-layer of her model
-      // (see noor in counters.js); these rows mirror it.
-      const under = [
-        [-5, 7.9, 5.6, -4.2],
-        [1, 8.4, 6.6, -2.89],
-        [8, 8.2, 7.4, -1.71],
-        [13, 7.46, 7.36, -0.6],
-      ]
-      const low = (y, a, size) => {
-        const i = y > 8 ? 2 : y > 1 ? 1 : 0,
-          f = (y - under[i][0]) / (under[i + 1][0] - under[i][0])
-        const m = (k) => under[i][k] + (under[i + 1][k] - under[i][k]) * f
-        return [1.05 * m(1) * sin(a), y, m(3) + 1.05 * m(2) * cos(a), size]
-      }
-      // Folds fall from the crown and spread toward the collar at the back.
-      for (let k = -3; k <= 3; k++) {
-        head.stroke(
-          [0x224c41, 0x448777, 0x29584c][(k + 3) % 3],
-          Array.from({ length: 13 }, (_, n) => {
-            const a = PI + k * (0.13 + 0.025 * n) + 0.05 * sin(2.1 * k + 0.42 * n),
-              size = n % 12 ? 1 : 0.4
-            return n < 6 ? on(4.5 - 0.46 * n, a, size) : low(9.5 - 2 * (n - 6), a, size)
-          }),
-          0.7,
-          [sin(PI + 0.3 * k), 0.3, cos(PI + 0.3 * k)],
-          0.34,
-        )
-      }
       for (const s of [-1, 1]) {
-        const path = [
-          [0.46, 11.34, 9.26],
-          [s * 5.83, 9.43, 7.24],
-          [s * 7.59, 3.21, 3.32],
-          [s * 6.24, -3.1, 6.05],
-          [s * 2.04, -7.59, 8.28],
+        const edge = [
+          [0, 15.64, 5.14, 0.69],
+          [4.98 * s, 14.41 + s * 0.66, 4.39],
+          [7.68 * s, 11.63, 3.72],
+          [8.4 * s, 7.16, 2.9, 1.24],
+          [7.45 * s, 2.19, 2.7, 1.13],
+          [5.35 * s, -1.21, 3.9],
+          [2.86 * s, -3.54, 5.54],
+          [0.58 * s, -4.55, 6.27, 0.83],
         ]
-        head.stroke(0xd59643, path, 0.24)
+        head.stroke(olive, edge, 1.47)
+        head.stroke(0x919055, edge.map(([x, y, z, w = 1]) => [x, y, z + 1.37 * w, w]), 0.22)
+        for (let i = 0; i < 3; i++) {
+          const a = Math.PI + s * (0.21 + i * 0.53)
+          head.stroke(
+            i === 1 ? 0x383d22 : 0x676835,
+            wrap.slice(1, 8).map(([y, w, d, z], j) => {
+              const b = a + s * 0.08 * sin(j)
+              return [w * sin(b), y, z + d * cos(b), j === 6 || j === 0 ? 0.12 : 1]
+            }),
+            0.56,
+          )
+        }
+        head.stroke(olive, [[0, -4.3, 6.1], [s * 1.8, -6.2, 7.35, 1.21], [s * 3.2, -8.93 + s, 7.24, 0.63], [s * 3.56, -10.6 + s, 7, 0.05]], 1.32)
       }
-      medallion(5.64, -3.65, 6.07)
+      head.oval(0x383e21, 0, -4.58, 6.64, 1.96, 1.61, 1.44)
+      medallion(0.36, -4.74, 7.91)
       break
     }
     case 'Petra':

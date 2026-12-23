@@ -1511,6 +1511,36 @@ test('Reduced motion holds the balance wheel, vise, case and loupe through a con
   }
 })
 
+test('Nora looks over the rims at her visitor, then resumes reading without moving the card', () => {
+  const visitor = { x: 327, y: 381, h: 0 }
+  const take = (speaking) => {
+    const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+    const head = scene.getObjectByName('Eyelids').parent
+    const slip = scene.getObjectByName('Misfiled index card')
+    const samples = []
+    for (let i = 0; i <= 132; i++) {
+      pose(i / 30, false, visitor, speaking)
+      if ([75, 99, 132].includes(i)) {
+        samples.push({ pitch: head.rotation.x, yaw: head.rotation.y, card: slip.matrixWorld.clone() })
+      }
+    }
+    pose(3.3, true, visitor, speaking)
+    const still = head.matrixWorld.clone()
+    pose(4.4, true, visitor, false)
+    assert.deepEqual(head.matrixWorld.elements, still.elements)
+    return samples
+  }
+  const quiet = take(false)
+  const speaking = take(true)
+  for (const i of [0, 1, 2]) assert.deepEqual(speaking[i].card.elements, quiet[i].card.elements)
+  for (const i of [0, 2]) {
+    assert.equal(speaking[i].yaw, quiet[i].yaw)
+    assert.equal(speaking[i].pitch, quiet[i].pitch)
+  }
+  assert.ok(speaking[1].pitch < quiet[1].pitch - 0.16)
+  assert.ok(speaking[1].yaw < quiet[1].yaw - 0.46)
+})
+
 test('Nora lifts the loose card clear of the tabs and exposes the catalogue file only as she pulls', () => {
   const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
   const tray = scene.getObjectByName('Index tray')

@@ -15,7 +15,6 @@ import {
   earring,
   hairline,
   lapels,
-  spectacles,
   box,
   sides,
   ivory,
@@ -844,7 +843,7 @@ export function marcel(scene, person, scale) {
 export function noor(scene, person, scale) {
   const skin = 0xeebfa3,
     hair = 0x362326,
-    shirt = 0xb28149
+    shirt = 0x9e5b32
   const { root, body, head, part, fixture, pose, finish } = figure(scene, person, scale, {
     skin,
     shirt,
@@ -873,51 +872,59 @@ export function noor(scene, person, scale) {
   )
   stripe(body, 0x472835, 6, 11.48, 8.66, 3.7)
   body.oval(gold, 0, 7.8, 8.81, 2.4, 1.48, 0.58)
-  lapels(body, 0xf0ba65, 0x45303d)
-  // The under-layer of the scarf. It reaches forward far enough to cover
-  // the ears and ends in a soft rolled hem on the shoulders instead of a
-  // square cut. Its back line is mirrored by the folds in millinery.js.
-  head.loft(
-    0x29554c,
-    [
-      [-8.7, 7.9, 5.5, -4.2, 0.8],
-      [-7.9, 8.5, 6, -4.2, 0.9],
-      [-5, 7.9, 5.6, -4.2],
-      [1, 8.4, 6.6, -2.89],
-      [8, 8.2, 7.4, -1.71],
-      [13, 7.46, 7.36, -0.6],
-      [16, 4.52, 5],
-    ],
-    28,
-    (v, a, r) => {
-      if (r < 2) v[1] += 0.45 * cos(5 * a + 0.6)
-    },
-  )
-  for (const s of sides) {
+  lapels(body, 0xc07a43, 0xf1d5a4)
+  // Follow the fitted chest between the collar points, including the dart.
+  body.panel(0xf1d5a4, Array.from({ length: 18 }, (_, i) => {
+    const y = 31 - i
+    return [-1, -0.5, 0, 0.5, 1].map((u) => {
+      const x = u * (y - 13) * 0.269
+      return [x, y, body.chest(x, y) + 0.53]
+    })
+  }))
+  for (const y of [16, 21, 26]) body.oval(0xa47740, 0, y, body.chest(0, y) + 0.81, 0.52, 0.52, 0.24)
+
+  // A side part and a deep wave left loose under the kerchief. Keep the
+  // inside of each curl dark at the cheek, with a fine lit outer edge.
+  const wave = [
+    [5.4, 11.7, 3.9, 0.68],
+    [3.2, 13.68, 5.72, 1.09],
+    [-0.48, 13.1, 6.93, 1.19],
+    [-3.62, 11.61, 7.06, 0.98],
+    [-6.15, 10.37, 6.37, 0.72],
+    [-7.01, 11.31, 3.8, 0.14],
+  ]
+  head.stroke(0x4b2a20, wave, 2.39)
+  for (const offset of [-0.87, 0, 0.79]) {
     head.stroke(
-      0x316a5e,
-      [
-        [0.5, 11, 7.76],
-        [s * 5.8, 9, 5.83],
-        [s * 7.4, 3, 1.89],
-        [s * 6, -3, 4.56],
-        [s * 2, -8, 6.7],
-      ],
-      1.44,
+      offset ? 0x75422a : 0x9c6036,
+      wave.map(([x, y, z, w]) => [x, y + offset * w, z + w * (2.39 - 0.34 * Math.abs(offset)), w]),
+      0.15,
     )
   }
-  head.stroke(
-    0x407963,
-    [
-      [-6, 6, 1.7],
-      [-6, -4, 5],
-      [1, -8, 6],
-      [6, -9, 3],
-      [9, -11, 1],
-    ],
-    2.5,
-  )
-  spectacles(head, ink, 2.23)
+  for (const s of sides) {
+    head.oval(hair, 5.94 * s, 9.9, 3.64, 2.44, 3.95, 2.84, s * 0.34)
+    const curl = [
+      [s * 4.5, 12.4, 4.9, 0.86],
+      [s * 6.45, 10.1, 5.4, 1.2],
+      [s * 7.66, 7.7, 5.23],
+      [s * 6.4, 5.3, 4.97, 0.69],
+      [s * 5.67, 3.08, 5.57, 0.61],
+      [s * 6.46, 1.33 + s, 6.05, 0.38],
+      [s * 5.08, 0.58 + s, 5.86, 0.06],
+    ]
+    head.stroke(0x49261c, curl, 1.32)
+    head.stroke(0x99532b, curl.map(([x, y, z, w = 1]) => [x, y, z + 1.28 * w, w]), 0.14)
+    // The short hair at the nape is outside the knot at the back.
+    for (let i = 0; i < 3; i++) {
+      head.oval(i === 1 ? 0x512b21 : hair, s * (6.59 - i * 2.36), -3.3 - i * 0.54, -7.57 - i, 3.14, 4.45, 3.4, -s * 0.31)
+    }
+    // Halfway down the bridge so she can look over the wire.
+    hoop(head, ink, 3.07 * s, 5.19, 8.06, 2.47, 0.185, 1.72)
+    head.stroke(ink, [[5.46 * s, 5.71, 8.06], [6.94 * s, 6.28, 4.8], [7.26 * s, 6.83, 0.3]], 0.16)
+    head.oval(gold, 5.55 * s, 5.7, 8.13, 0.27, 0.24, 0.2)
+    head.stroke(0xedc481, [[s * 3.98, 3.56, 8.2, 0.2], [s * 4.73, 3.94, 8.22], [s * 5.32, 4.56, 8.18, 0.1]], 0.12)
+  }
+  head.stroke(ink, [[-0.68, 5.64, 8.16], [0, 6, 8.68], [0.68, 5.64, 8.16]], 0.22)
   // Raised brass label holders catch the desk lamp along the upper lip.
   function label(piece, y, z, side, width) {
     const layer = (c, x, h, depth, w, height) => box(piece, c, x, y + h, z + side * depth, w, height, 0.14)
@@ -1005,7 +1012,8 @@ export function noor(scene, person, scale) {
     box(files, i % 3 ? 0xe8cb95 : 0xb89a6c, 0, 4.53, 1.28 * i + 0.67, 16.53, 7.12, 0.81)
     box(files, guides[i % 3], 5.1 * ((i % 3) - 1), 8.39, 1.28 * i + 0.67, 3.28, 1.38, 0.74)
   }
-  return finish((t, g, r) => {
+  let listening = 0
+  const update = finish((t, g, r) => {
     const { at, foot, shift, bob, lag, leadTurn } = route(t)
     const read = windowed(at(0), 1.16, 2.13, 4.29, 5.43)
     const show = windowed(at(1), 0.1, 0.89, 2.14, 3.2)
@@ -1013,12 +1021,21 @@ export function noor(scene, person, scale) {
     const open = windowed(at(2), 0.92, 1.62, 2.51, 3.31)
     r.focus = 1 - 0.88 * Math.max(read, reach)
     const compare = windowed(at(0), 2.4, 2.95, 3.36, 4.01)
+    // Her eyes leave the card a beat before she raises her chin. Only
+    // glance across the rims when someone is close enough to notice.
+    const attention = Math.max(r.watch, listening)
+    const glance = windowed(at(0), 2.64, 2.86, 3.57, 3.84) * attention
+    const liftChin = windowed(at(0), 2.82, 3.17, 3.57, 4.12) * attention
     drawer.position.z = 37 - 7.7 * open
     files.scale.z = 0.05 + 0.95 * open
     const sort = windowed(at(2), 1.64, 1.99, 2.16, 2.48)
     body.position.set(shift, 51 + bob, 0)
     body.rotation.set(0.15 - 0.11 * read + 0.18 * reach, 0.09 * lag + 0.13 * reach, 0.038 * show)
-    head.rotation.set(0.19 + 0.16 * reach - 0.15 * show, -0.22 + 0.46 * read, 0.12 * read)
+    head.rotation.set(
+      0.19 + 0.16 * reach - 0.15 * show - 0.26 * liftChin,
+      lerp(-0.22 + 0.46 * read - 0.14 * compare, r.aim, 0.82 * liftChin),
+      0.12 * read - 0.17 * liftChin,
+    )
     // Carry the file above the lamp when reading at the desk. Keep the
     // raised slip at eye level while the supporting elbow draws in.
     const lift = 8.9 * windowed(at(0), 0, 0.89, 4.8, 5.68) - 3.92 * read + 4.7 * windowed(at(1), 0, 0.66, 2.64, 3.31)
@@ -1048,10 +1065,10 @@ export function noor(scene, person, scale) {
     pose(1, foot(1), palm)
     r.face = {
       smile: 0.46 * show,
-      brow: 0.46 * open,
-      effort: 0.67 * read,
-      y: -0.8 * read - 0.76 * sort,
-      x: 0.46 * reach,
+      brow: 0.46 * open + 0.49 * glance,
+      effort: 0.67 * read - 0.36 * glance,
+      y: -0.8 * read - 0.76 * sort + 1.43 * glance,
+      x: 0.46 * reach + lerp(0.38 * read - 0.26 * compare, r.aim, glance),
     }
     r.hands = [
       { curl: 0.51 + 0.17 * reach, spread: 0.35 },
@@ -1064,6 +1081,10 @@ export function noor(scene, person, scale) {
       },
     ]
   })
+  return (time, dt, p, active, facts, reduced) => {
+    listening = reduced ? 0 : lerp(listening, active ? 1 : 0, 1 - Math.exp(-8 * dt))
+    return update(time, dt, p, active, facts, reduced)
+  }
 }
 
 export function tom(scene, person, scale) {
