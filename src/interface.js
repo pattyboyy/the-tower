@@ -2,6 +2,7 @@ import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
+import { committeeSlate } from './committee-slate.js'
 import { frameNine } from './frame-nine.js'
 import { bulbDocket } from './bulb-docket.js'
 import { tenantDirectory } from './directory.js'
@@ -657,6 +658,7 @@ export function gameUI(view, walk, callCat) {
         notices +
         mindful(within)
       if (obj.id === 'chandelier' && seen(obj)) passages[0].inset = bulbDocket(reduced())
+      if (obj.id === 'blackboard') passages[0].inset = committeeSlate(seen(obj), !!progress.rolls.blackboard, reduced())
       if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
       turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })

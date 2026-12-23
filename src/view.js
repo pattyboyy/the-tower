@@ -1,3 +1,4 @@
+import { hangSlate, slateSource } from './hang-slate.js'
 import { beachVolley } from './npcs/stage.js'
 import { spareMinute } from './npcs/torsten.js'
 import { basinGlass, galleryGlass, suiteGlass } from './side-gallery.js'
@@ -127,6 +128,7 @@ export async function createView(canvas) {
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
     build(scene, map, name, locations[name])
+    if (name === 'chapel') scene.add(hangSlate(await new T.TextureLoader().loadAsync(slateSource())))
     return {
       name,
       scene,
