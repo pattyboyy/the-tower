@@ -26,7 +26,6 @@ import {
   hairline,
   curls,
   lapels,
-  spectacles,
   windowed,
   sin,
   PI,
@@ -34,7 +33,7 @@ import {
 } from './workshop.js'
 import { apron, jacket, snaps, tie, stations, moustache, workBoot } from './rounds.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import { benchApron, silverLocks, shopBoot, filePass } from './bladesmith.js'
+import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
 export function nadia(scene, p, scale) {
   const hair = 0x302129,
@@ -253,7 +252,7 @@ export function otto(scene, p, scale) {
   const hair = 0xb5a693,
     shirt = 0x56626b
   const { body, head, root, limbs, part, pose, finish } = figure(scene, p, scale, {
-    yaw: -2.4,
+    yaw: -1.37,
     shirt,
     hair,
     skin: 0xe2a77a,
@@ -273,9 +272,10 @@ export function otto(scene, p, scale) {
     workBoot(foot)
     shopBoot(foot, s)
   }
-  silverLocks(head, hair)
+  silverLocks(head)
   moustache(head, hair)
-  spectacles(head, ink)
+  readers(head)
+  const vertical = new Vector3(0, 1, 0)
   const file = part(root, 'Edge file')
   // A turned handle, a brass ferrule and a flat file cut with teeth.
   file.stroke(
@@ -354,6 +354,17 @@ export function otto(scene, p, scale) {
     0.32,
     8,
   )
+  // Dark hollow and a fine polished bevel below the actual contact line.
+  for (const s of sides) {
+    const bevel = (height, depth) => [
+      [-14.1, -1.68 + height, s * depth * 0.78, 0.1],
+      [-12, height, s * depth],
+      [10, height, s * depth],
+      [13.06, -0.47 + height, s * depth * 0.75, 0.25],
+    ]
+    blade.stroke(0x647a82, bevel(-0.42, 0.46), 0.33)
+    blade.stroke(0xe2f7fd, bevel(0.92, 0.36), 0.22)
+  }
   blade.stroke(
     0x8f9495,
     [
@@ -379,16 +390,17 @@ export function otto(scene, p, scale) {
     const test = Math.floor(t / 8.44) % 3 === 2 ? windowed(u, 2.32, 2.96, 3.51, 4.19) : 0
     const stroke = filePass(file, t, u, action, sight, test)
     r.focus = 1 - 0.84 * Math.max(action, verify, sight)
-    body.rotation.set(0.18 + 0.29 * action + 0.023 * stroke, -0.047 * stroke, -0.019 * stroke)
-    head.rotation.set(0.38 - 0.19 * action - 0.26 * verify, 0.16 * sin(1.6 * t), 0)
-    blade.position.set(-4, 50 + 23 * verify, 31 - 13 * verify)
-    blade.position.y += 32 * sight
-    blade.position.z -= 7 * sight
-    blade.rotation.z = 0.27 * sight * sin(3 * t)
-    blade.rotation.x = 0.54 * test
-    blade.position.y += 11 * test
-    head.rotation.z = -0.19 * test
-    head.rotation.x -= 0.32 * sight
+    // Face the bench for the cut. Turn at the waist to look along the
+    // steel under the lamp, leaving both boot soles at their marks.
+    const turn = 0.42 * verify + 0.66 * sight + 0.47 * test
+    body.rotation.set(0.18 + 0.29 * action * (1 - sight) + 0.023 * stroke, turn - 0.047 * stroke, -0.019 * stroke, 'YXZ')
+    head.rotation.set(0.38 - 0.19 * action - 0.26 * verify, 0.1 * sin(1.6 * t) - 0.16 * sight, -0.19 * test)
+    blade.position.set(-4, 50 + 23 * verify + 32 * sight + 11 * test, 31 - 13 * verify - 7 * sight)
+    blade.rotation.set(0.54 * test, 0.31 * sight, 0.27 * sight * sin(3 * t), 'YXZ')
+    blade.position.applyAxisAngle(vertical, turn)
+    blade.rotateOnWorldAxis(vertical, turn)
+    file.position.applyAxisAngle(vertical, turn)
+    file.rotateOnWorldAxis(vertical, turn)
     pose(-1, [-8, 5.6, 2], grip(blade, -9, 0, 0))
     pose(1, [9, 5.6, -6], file.position.toArray())
     r.face = {

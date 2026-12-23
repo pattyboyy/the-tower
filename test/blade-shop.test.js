@@ -70,6 +70,30 @@ test('Otto works on the teeth, lifts on the return and clears the runner for bot
   assert.ok(lift[0] > 20 && lift[2] > 12)
 })
 
+test('Otto turns the runner into view at each inspection without pivoting his boots', () => {
+  const { pose, blade, file, boots } = shop()
+  const torso = blade.parent.getObjectByName('Torso')
+  const scale = blade.parent.scale.x
+  // The fixed camera preserves world X. Compare with the shoulder in
+  // figure units so the checks apply at both room and portrait zoom.
+  const x = (part, offset = 0) => part.localToWorld(new Vector3(offset, 0, 0)).x / scale
+  pose(2)
+  const stance = boots.map((boot) => boot.matrixWorld.clone())
+  const width = () => x(blade, 10) - x(blade, -12)
+  const filing = width()
+  for (const [start, end] of [[6.95, 7.6], [10.75, 12.08], [19.86, 20.37]]) {
+    for (let t = start; t <= end; t += 1 / 30) {
+      pose(t)
+      assert.ok(width() > 2 * filing && width() > 12)
+      assert.ok(x(blade, 10) < x(torso) - 8)
+      assert.ok(x(file) > x(blade, 10) + 5)
+      for (const [i, boot] of boots.entries()) assert.ok(boot.matrixWorld.equals(stance[i]))
+    }
+  }
+  pose(2 + 25.32)
+  assert.ok(Math.abs(width() - filing) < 1e-6)
+})
+
 test('Reduced motion clears the grinder light and arrests the hands even during inspection', () => {
   const { pose, file, blade } = shop()
   const scene = new Scene()

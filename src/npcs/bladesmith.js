@@ -13,6 +13,14 @@ const stitch = 0xdfab68
 // the straps across the back and fasten both ends to the waist belt.
 export function benchApron(body) {
   body.fabric = [0.48, 0, 0.37]
+  // Open collar above the bib.
+  for (const s of sides) {
+    body.panel(0x475467, [
+      [[0, 29, 9.45], [s * 2.8, 34.1, 5.37], [s * 5.3, 35.8, 1.1]],
+      [[s * 4.8, 26.69, 9.6], [s * 5.72, 30.02, 7.96], [s * 5.8, 33.55, 3.33]],
+    ])
+    body.stroke(0x8d9393, [[0, 29, 9.55], [s * 4.8, 26.69, 9.69], [s * 5.72, 30.02, 8]], 0.15)
+  }
   apron(body, hide, welt, 23, -8, 8.7)
   const belt = (y, h, w, d, c) => {
     body.loft(
@@ -83,7 +91,15 @@ export function benchApron(body) {
     body.oval(edge, s * 7, 2, -8.83, 2.07, 2.54, 0.78, -s * 0.36, 10)
     body.oval(0x82422c, s * 7, 2, -9.16, 1.78, 2.28, 0.66, -s * 0.36, 10)
     body.oval(gold, s * 7, 1.5, -9.82, 0.58, 0.58, 0.27, 0, 8)
-    body.oval(gold, s * 7.34, 22.86, body.chest(s * 7.34, 22.86) + 1.75, 0.62, 0.62, 0.35, 0, 8)
+    const tab = (u, y, depth = 0) => {
+      const x = s * (7.08 + u)
+      return [x, y, body.chest(x, y) + 1.85 + depth]
+    }
+    body.stroke(gold, [
+      tab(-1.71, 25), tab(-1.71, 23.39), tab(1.71, 23.39), tab(1.71, 25), tab(-1.71, 25),
+    ], 0.31)
+    body.panel(0x85432c, [23.64, 21.2, 19.42].map((y) => [-1.43, 0, 1.43].map((u) => tab(u, y, 0.18))))
+    for (const y of [22.54, 20.57]) body.oval(gold, ...tab(0, y, 0.52), 0.63, 0.63, 0.37, 0, 8)
   }
   // The diamond takes the wear where the two straps cross.
   body.grid(
@@ -103,36 +119,49 @@ export function benchApron(body) {
   body.fabric = null
 }
 
-// A receding hairline. Fine grey locks turn just clear of the ears,
-// tapering into the existing cropped nape.
-export function silverLocks(head, hair) {
-  head.oval(0x998b7e, 0, 6.34, -4.34, 6.48, 3.46, 3.38, 0, 18)
-  for (let i = -14; i <= 14; i++) {
-    const a = i * 0.113
-    const side = Math.abs(sin(a))
-    const top = 9.13 + 1.43 * side + 0.44 * sin(i * 1.77) + 0.28 * cos(3 * a)
-    const end = 0.95 + 6.6 * side ** 3 + 0.52 * cos(4.5 * i)
-    const path = [
-      [top, 6.85, 0.23, 0.14],
-      [lerp(top, end, 0.21), 7.41, 0.07, 0.87],
-      [lerp(top, end, 0.48), 7.73, 0, 1.04],
-      [lerp(top, end, 0.78), 7.2, -0.045, 0.88],
-      [end, 6.29 + side * 0.73, -0.074, 0.08],
-    ].map(([y, r, twist, w]) => {
-      const b = a + twist * sin(a) + 0.06 * cos(i + y * 0.59) + 0.042 * sin(i * 1.18 + y * 0.28) + 0.12 * cos(y * 0.47)
-      return [r * sin(b), y, -r * cos(b) - 0.38, w]
-    })
-    head.stroke(i % 4 ? hair : 0x978677, path, 0.95, [sin(a), 0, -cos(a)], 0.53, 6)
-    if (i % 2)
-      head.stroke(
-        0xd2c5b0,
-        path.map(([x, y, z, w]) => [x + 0.44 * w * sin(a), y, z - 0.41 * w * cos(a), w]),
-        0.085,
-        undefined,
-        1,
-        4,
-      )
+export function silverLocks(head) {
+  // Loose silver waves swept away from a high forehead. Sweep the tips
+  // past the nape so the silhouette still breaks up at room scale.
+  head.oval(0x70645d, 0, 10.7, -2.46, 6.61, 4.75, 5.69, 0, 12)
+  for (const s of sides) {
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8, bend = sin(2.3 * i + s)
+      const x = s * (7.08 - 5.86 * u ** 2)
+      const y = 8.1 + 6.76 * u + 0.48 * bend
+      const path = [
+        [0.81 * x + 0.62 * bend, y - 1.02, 4.13 - u - 0.51 * bend, 0.26],
+        [x, y - 0.33 * bend, 3.12 - 0.67 * bend, 0.96],
+        [x + s * (0.38 + 0.36 * bend), y + 0.84 + 0.57 * bend, 0.43, 1.17],
+        [x + 0.38 * s, y - 0.48 + 0.46 * bend, -2.53, 1],
+        [0.88 * x, y - 1.07 - 0.38 * bend, -5.91, 0.95],
+        [0.75 * x, y - 2.34 + 1.52 * bend, -7.47 - bend, 0.73],
+        [0.63 * x + s * bend, y - 4.43 + 2.82 * bend, -7.91 - 1.66 * bend, 0.025],
+      ]
+      const nx = s * (1 - u), ny = u
+      head.stroke([0x695b52, 0xa39688, 0x87786c][i % 3], path, 1.48, [nx, ny, 0], 0.79, 5)
+      if (i % 2) head.stroke(0xd4c8ac, path.map(([a, b, z, w]) =>
+        [a + 1.47 * nx * w, b + 1.55 * ny * w, z, w]), 0.16, undefined, 1, 3)
+    }
+    // A clipped sideburn in front of the ear.
+    head.stroke(0x74655a, [
+      [s * 6.49, 8.5, 2.26], [s * 6.51, 5.74, 1.93, 0.87], [s * 6.21, 2.28, 1.61, 0.12],
+    ], 0.89)
   }
+}
+
+// Small brass readers ride below the brows, with a dark lower rim.
+export function readers(head) {
+  const brass = 0xb78a54
+  for (const s of sides) {
+    const rim = (angle) => [s * (3.13 + 2.61 * cos(angle)), 5.12 + 2.24 * sin(angle), 8.82 - 0.45 * cos(angle)]
+    const arc = (a, b) => Array.from({ length: 7 }, (_, i) => rim(lerp(a, b, i / 6)))
+    head.stroke(0x543320, arc(-Math.PI, 0), 0.25, undefined, 1, 4)
+    head.stroke(brass, arc(0, Math.PI), 0.23, undefined, 1, 4)
+    head.stroke(0xffe0a0, arc(0.59, 1.48), 0.26, undefined, 1, 4)
+    head.stroke(0x724d2c, [rim(0), [6.74 * s, 6.23, 4.86], [7.29 * s, 7.07, 0.25]], 0.23)
+    head.oval(brass, s * 5.79, 5.28, 8.45, 0.36, 0.44, 0.38, 0, 7)
+  }
+  head.stroke(brass, [[-0.69, 5.4, 9.24], [0, 5.88, 9.45], [0.69, 5.4, 9.24]], 0.21)
 }
 
 export function shopBoot(foot, s) {
