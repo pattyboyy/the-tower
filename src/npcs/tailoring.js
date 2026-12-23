@@ -52,6 +52,15 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       row[2] *= fit
     }
   }
+  if (leg && name === 'Ivo') {
+    // Taper into the hip socket under the short jacket as he twists into
+    // the solo. Leave the crease and fullness below the hem intact.
+    for (const row of rows) {
+      const fit = 0.68 + 0.32 * MathUtils.smoothstep(row[0], -20, -12)
+      row[1] *= fit
+      row[2] *= fit
+    }
+  }
   const ankleEase = {
     dress: 0.069,
     straight: 0.094,

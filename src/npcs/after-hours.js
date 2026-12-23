@@ -562,7 +562,7 @@ export function ivo(scene, person, scale) {
   body.loft(
     shirt,
     [
-      [-7.2, 13.1, 9.7],
+      [-7.2, 13.5, 10.36, 0.54],
       [1.8, 11.76, 9.37],
       [11, 10.55, 7.8],
       [22, 13.86, 8.29],
@@ -730,23 +730,56 @@ export function ivo(scene, person, scale) {
     key.oval(0xfff6e2, 0, 0.64, 0, 0.92, 0.2, 0.92)
     valves.push(key)
   }
-  return finish((t, g, r) => {
-    r.focus = 0.09
-    const solo = windowed(t % 30, 14, 15.61, 17.21, 19.1)
-    const beat = t * PI * 3.2 + 0.68 * sin(t * 1.84),
-      up = windowed(t % 10, 2, 3.7, 6, 8.9),
-      tilt = 0.16 - 0.39 * up + 0.024 * cos(beat)
-    body.rotation.set(0.045 * sin(beat * 0.5), 0.15 * sin(beat * 0.25), 0.07 * cos(beat * 0.5))
-    // Selma lifts her fan at the end of the solo. Ivar answers on the
-    // breath after the phrase, keeping his fingers on the pistons.
-    const answer = windowed(t % 30, 18.64, 19.07, 19.21, 19.79)
-    head.rotation.x = tilt - 0.25 * solo + 0.18 * answer
-    head.rotation.y = -0.26 * windowed(t % 30, 18.3, 18.8, 19.51, 20.3)
-    body.rotation.y += 0.38 * solo
-    horn.rotation.x = 0.12
-    for (const [j, key] of valves.entries())
-      key.position.y = 3.55 - 1.05 * ease(sin(beat * (1 + 0.5 * j)), 0.06, 0.79)
+  const conversation = settle(0.57)
+  const recognition = settle(0.62)
+  let talking = 0,
+    button = 0
+  const update = finish((t, g, r) => {
+    const phrase = t % 30
+    const play = 1 - talking
+    const solo = windowed(phrase, 14, 15.61, 17.21, 19.1) * play
+    const beat = t * PI * 3.2 + 0.68 * sin(t * 1.84)
+    const up = windowed(t % 10, 2, 3.7, 6, 8.9)
+    // A quick intake between choruses, a longer one to answer Selma's fan.
+    const answer = windowed(phrase, 18.64, 19.07, 19.21, 19.79) * play
+    const pause = windowed(phrase, 18.04, 18.73, 19.56, 20.25)
+    const catchBreath = windowed(phrase, 8.52, 8.87, 9.07, 9.51)
+    const rest = (pause + 0.46 * catchBreath) * play
+    const restNotes =
+      windowed(phrase, 17.95, 18.24, 20.11, 20.4) + windowed(phrase, 8.44, 8.68, 9.39, 9.62)
+    const release = lerp(restNotes, 1, ease(talking, 0, 0.36))
+    const air =
+      (windowed(phrase, 18.43, 19.17, 19.58, 20.55) + 0.5 * windowed(phrase, 8.68, 9.07, 9.26, 9.8)) * play
+    r.focus = 0.09 + 0.78 * talking
+    const sway = 1 - 0.84 * talking
+    body.rotation.set(
+      0.045 * sin(beat * 0.5) * sway - 0.055 * air,
+      0.15 * sin(beat * 0.25) * sway + 0.38 * solo - 0.19 * talking,
+      0.07 * cos(beat * 0.5) * sway,
+    )
+    body.scale.y += 0.028 * air
+    head.rotation.x = (0.16 - 0.39 * up + 0.024 * cos(beat)) * play - 0.25 * solo + 0.18 * answer - 0.12 * rest
+    head.rotation.y = -0.26 * windowed(phrase, 18.3, 18.8, 19.51, 20.3) * play - 0.13 * talking
     settleBody()
+    // Break the seal before the bell swings down. Once free of his lips
+    // the instrument rests in his hands, independent of the nod.
+    const free = rest + talking
+    const drop = 0.56 * rest + button
+    const away = ease(free, 0, 0.46)
+    horn.position.set(0, 1.62, 8.34)
+    horn.rotation.set(0.12, 0, 0)
+    if (away > 0) {
+      const inv = head.quaternion.clone().invert()
+      const cradle = new Vector3(2.4 * talking, 40.62 - 2.2 * free - 12 * drop, 13 + 2 * drop)
+      horn.position.lerp(cradle.sub(head.position).applyQuaternion(inv).divide(head.scale), away)
+      const pitch = 0.19 + 0.22 * free + 0.66 * drop
+      // Swing the bell across his chest to clear the visitor in front of him.
+      const yaw = 0.7 * talking - 0.12 * rest
+      const angle = new Quaternion().setFromEuler(new Euler(pitch, yaw, 0, 'YXZ'))
+      horn.quaternion.slerp(inv.multiply(angle), free)
+    }
+    for (const [j, key] of valves.entries())
+      key.position.y = 3.55 - 1.05 * (1 - release) * ease(sin(beat * (1 + 0.5 * j)), 0.06, 0.79)
     for (const s of sides) {
       const palm = grip(
         body,
@@ -765,11 +798,13 @@ export function ivo(scene, person, scale) {
     })
     const pressure = valves.map((key) => (3.55 - key.position.y) / 1.05)
     r.face = {
-      puff: 0.61 + 0.24 * solo + 0.14 * sin(0.5 * beat),
-      effort: 0.5 + 0.38 * solo,
-      brow: 0.53 * up,
+      puff: (0.61 + 0.24 * solo + 0.14 * sin(0.5 * beat)) * (1 - release),
+      jaw: 0.48 * air,
+      smile: 0.42 * button,
+      effort: (0.5 + 0.38 * solo) * (1 - release),
+      brow: 0.53 * up * play + 0.3 * button,
       blink: 0.72 * windowed(t % 30, 15.9, 16.38, 16.72, 17.4),
-      y: -0.39 * (1 - up),
+      y: -0.39 * (1 - up) * play,
     }
     r.hands = [
       {
@@ -788,6 +823,11 @@ export function ivo(scene, person, scale) {
       { curl: 0.62 + 0.13 * solo, roll: 0.12 * up },
     ]
   })
+  return (time, dt, player, active, facts, reduced, speech) => {
+    talking = ease(conversation(active, dt, reduced), 0, 1)
+    button = ease(recognition(active && speech?.committee, dt, reduced), 0, 1)
+    return update(time, dt, player, active, facts, reduced)
+  }
 }
 
 export function selma(scene, person, scale) {

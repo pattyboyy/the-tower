@@ -315,6 +315,7 @@ export async function createView(canvas) {
     }
     speech.clock = t - speechStart
     speech.beat = speaker?.beat
+    speech.committee = dressed.lapel === 'committee-button'
     // Both performers respond on the same frame. A saved visit or a
     // reduced-motion transition starts directly in the resting pose.
     if (room.name === 'lighting') {

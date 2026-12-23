@@ -399,6 +399,7 @@ export function gameUI(view, walk, callCat) {
     view.setFacts(progress.facts)
     view.dress({
       feet: progress.wearing?.feet,
+      lapel: progress.wearing?.lapel,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
       portraitReleased: !!progress.people.asta?.visited?.includes('released'),
       tvRead: progress.read.includes('tv'),

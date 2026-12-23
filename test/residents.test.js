@@ -23,8 +23,8 @@ function model(person) {
   }
   try {
     const update = person.model(scene, person, locations[person.room].playerScale)
-    const pose = (t, reduced = false, visitor = person.look, speaking = false) => {
-      update(t, 1 / 30, visitor, speaking, {}, reduced)
+    const pose = (t, reduced = false, visitor = person.look, speaking = false, speech = null) => {
+      update(t, 1 / 30, visitor, speaking, {}, reduced, speech)
       scene.updateMatrixWorld(true)
     }
     return { scene, pose }
@@ -791,13 +791,68 @@ test('Every resident and Signe articulate both hands and face, then settle in re
   }
 })
 
+test('The near trouser crease stays behind the checked jacket through the turn', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
+  const jacket = scene.getObjectByName('Torso')
+  const thigh = scene.getObjectsByProperty('name', 'Thigh')[1]
+  const cloth = thigh.geometry.attributes.position
+  const ray = new Raycaster()
+  const eye = new Vector3(0, 0.425, 0.905).normalize()
+  const point = new Vector3()
+  for (const t of [15.35, 15.5, 15.68, 15.8, 16.05]) {
+    pose(t)
+    let samples = 0
+    for (let i = 0; i < cloth.count; i++) {
+      point.fromBufferAttribute(cloth, i)
+      if (point.y < -4.2 || point.y > 0 || point.z < 2.5) continue
+      ray.set(thigh.localToWorld(point), eye)
+      assert.ok(ray.intersectObject(jacket, false).length, 'exposed thigh at ' + t)
+      samples++
+    }
+    assert.ok(samples > 4)
+  }
+})
+
+test('Ivar releases all three valves to breathe and takes the horn down for the committee button', () => {
+  const person = residents.find((p) => p.profile === 'Ivo')
+  const { scene, pose } = model(person)
+  const body = scene.getObjectByName('Torso')
+  const cup = scene.getObjectByName('Mouthpiece')
+  const keys = scene.getObjectsByProperty('name', 'Piston')
+  const lip = () => cup.parent.position.clone()
+  const height = () => body.worldToLocal(cup.getWorldPosition(new Vector3())).y
+  const released = () => keys.every((key) => key.position.y === 3.55)
+  pose(16)
+  const playing = lip()
+  const high = height()
+  pose(19.12)
+  assert.ok(height() < high - 6 && released())
+  pose(20.65)
+  assert.ok(lip().distanceTo(playing) < 1e-6)
+  for (const committee of [false, true]) {
+    for (let i = 0; i < 24; i++) pose((committee ? 23 : 21) + i / 30, false, person.look, true, { committee })
+    assert.ok(released())
+    assert.ok(committee ? height() < 29 : height() > 36 && height() < 39)
+    for (let i = 0; i < 24; i++) pose((committee ? 24 : 22) + i / 30)
+    assert.ok(lip().distanceTo(playing) < 1e-6)
+  }
+  pose(25, true, person.look, true, { committee: true })
+  const still = cup.matrixWorld.clone()
+  assert.ok(height() < 29 && released())
+  pose(42, true, person.look, true, { committee: true })
+  assert.ok(still.equals(cup.matrixWorld))
+  pose(43, true)
+  assert.ok(lip().distanceTo(playing) < 1e-6)
+})
+
 test('Ivar keeps three fingertips on their individual pistons through the solo', () => {
   const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
   const hand = scene.getObjectByName('Fingers')
   const keys = scene.getObjectsByProperty('name', 'Piston')
   assert.equal(keys.length, 3)
-  for (let frame = 0; frame < 180; frame++) {
-    pose(13.75 + frame / 30)
+  for (let frame = 0; frame < 300; frame++) {
+    const chat = frame >= 219 && frame < 266
+    pose(13.75 + frame / 30, false, undefined, chat, { committee: chat })
     keys.forEach((key, j) => {
       const k = hand.userData.tips[3 - j]
       const center = new Vector3()
