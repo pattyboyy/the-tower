@@ -1,3 +1,4 @@
+import { ferryCap, rainCollar } from './ines.js'
 import { graderCap, whiskers } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
@@ -11,7 +12,6 @@ import {
   fold,
   stripe,
   hoop,
-  cap,
   curls,
   hairline,
   lapels,
@@ -31,7 +31,7 @@ import {
 } from './workshop.js'
 import { makeShadow } from '../porter.js'
 import { repaint, falloff } from './repaint.js'
-import { stations, tie } from './rounds.js'
+import { stations } from './rounds.js'
 import { apronFold, packingCase, orchardPear, pearStamp } from './orchard.js'
 
 export function kit(scene, person, scale) {
@@ -868,6 +868,7 @@ export function ines(scene, person, scale) {
     shoulder: 12.83,
     cheek: 6.22,
     jaw: 4.46,
+    browSize: 0.64,
   })
   body.loft(
     shirt,
@@ -887,13 +888,9 @@ export function ines(scene, person, scale) {
   )
   stripe(body, ink, 6, 12, 9, 3)
   lapels(body, 0x467080, ivory)
-  // A uniform tie closes the collar; the bare shirt front read as a bib.
-  tie(body, 0x862c2a)
+  rainCollar(body)
   hairline(head, hair, 3)
-  head.oval(hair, 0, 4, -7, 4.73, 4.76, 4.77)
-  cap(head, shirt, ink, 8.31)
-  stripe(head, gold, 10, 7.91, 8.51, 1)
-  head.oval(gold, 0, 12.8, 8.54, 1.69, 1.69, 0.61)
+  ferryCap(head, shirt, hair)
   for (const { s, lower } of limbs) {
     stripe(lower, gold, -12.8, 3.66, 3.86, 0.9)
     for (let j = 0; j < 4; j++) body.oval(gold, s * 4.4, 11 + 4 * j, 7.93 + j * 0.58, 0.64, 0.72, 0.67)

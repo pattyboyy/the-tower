@@ -1577,6 +1577,44 @@ test('Nora lifts the loose card clear of the tabs and exposes the catalogue file
   assert.deepEqual(drawer.matrixWorld.elements, closed.elements)
 })
 
+test('Ines keeps a rigid peaked cap while the loose ends of her hair trail the signal', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const head = scene.getObjectByName('Eyelids').parent
+  const { position } = head.geometry.attributes
+  const shapes = head.geometry.morphAttributes.position
+  const { sway, trail } = head.morphTargetDictionary
+  const [first, last] = head.userData.headband
+  const point = new Vector3()
+  let front = -Infinity, back = -Infinity
+  for (let i = first; i < last; i++) {
+    for (const shape of shapes) assert.equal(point.fromBufferAttribute(shape, i).lengthSq(), 0)
+    if (position.getZ(i) > 8) front = Math.max(front, position.getY(i))
+    if (position.getZ(i) < -8) back = Math.max(back, position.getY(i))
+  }
+  assert.ok(front > 17 && back > 13 && front - back > 2)
+  assert.equal(head.userData.tendrils.length, 2)
+  for (const [start, end] of head.userData.tendrils) {
+    assert.ok(start >= head.userData.faceCount && end <= first)
+    let tip = 0
+    for (let i = start; i < end; i++) {
+      const motion = Math.hypot(shapes[sway].getX(i), shapes[trail].getZ(i))
+      if (position.getY(i) > 9.6) assert.ok(motion < 0.06)
+      if (position.getY(i) < 4) tip = Math.max(tip, motion)
+    }
+    assert.ok(tip > 0.4 && tip < 1)
+  }
+  const weight = head.morphTargetInfluences
+  let swing = 0
+  for (let i = 0; i <= 90; i++) {
+    pose(2 + i / 30, false, { x: 344, y: 233, h: 0 })
+    swing = Math.max(swing, Math.hypot(weight[sway], weight[trail]))
+  }
+  assert.ok(swing > 0.1)
+  pose(5.1, true)
+  assert.equal(weight[sway], 0)
+  assert.equal(weight[trail], 0)
+})
+
 test('Ines keeps the green flag under her case arm through the signal and lamp inspection', () => {
   const { scene, pose } = model(residentsIn('platform')[0])
   const flag = scene.getObjectByName('Rolled green flag')

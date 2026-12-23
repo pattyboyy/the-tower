@@ -271,9 +271,27 @@ export function cap(head, c, band, brim = 9) {
     ],
     32,
   )
+  capVisor(head, band, brim)
+  head.oval(band, 0, 16.85, 0, 0.92, 0.46, 0.87)
+  for (let j = 0; j < 6; j++) {
+    const a = (PI * j) / 3
+    head.stroke(
+      c,
+      [
+        [7.94 * sin(a), 10.6, 8.62 * cos(a)],
+        [7.6 * sin(a), 13.5, 8.22 * cos(a)],
+        [5.47 * sin(a), 15.56, 5.94 * cos(a)],
+        [0, 16.8, 0],
+      ],
+      0.13,
+    )
+  }
+}
+
+export function capVisor(head, band, brim, seam = 10.52) {
   stripe(head, band, 9.3, 7.86, 8.48, 1.34)
   const piping = new T.Color(band).lerp(new T.Color(ivory), 0.14)
-  stripe(head, piping, 10.52, 7.96, 8.53, 0.21)
+  stripe(head, piping, seam, 7.96, 8.53, 0.21)
   const edge = (a, f) => {
     const x = sin(a),
       z = cos(a)
@@ -294,21 +312,8 @@ export function cap(head, c, band, brim = 9) {
     arc.filter((_, i) => i % 2 === 0).map((a) => edge(a, 0.85)),
     0.073,
   )
-  head.oval(band, 0, 16.85, 0, 0.92, 0.46, 0.87)
-  for (let j = 0; j < 6; j++) {
-    const a = (PI * j) / 3
-    head.stroke(
-      c,
-      [
-        [7.94 * sin(a), 10.6, 8.62 * cos(a)],
-        [7.6 * sin(a), 13.5, 8.22 * cos(a)],
-        [5.47 * sin(a), 15.56, 5.94 * cos(a)],
-        [0, 16.8, 0],
-      ],
-      0.13,
-    )
-  }
 }
+
 export function curls(m, c, count = 14, r = 6.4, y = 10, size = 2.5) {
   const fitted = ['Benji', 'Sylvie', 'Arden'].includes(m.userData.profile)
   const wrapped = m.userData.profile === 'Pearl'

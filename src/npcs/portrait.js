@@ -199,6 +199,13 @@ export function portrait(h, eyes, o) {
   if (name === 'Mira') h.oval(0x56281e, 4.17, 2.33, front(4.17, 2.33), 0.24, 0.25, 0.14, 0, 7)
   if (name === 'Sylvie') h.oval(0x4e2823, 4.07, 2.44, front(4.07, 2.44), 0.26, 0.23, 0.14, 0, 7)
   if (name === 'Ada') h.oval(0x5d291c, -4.26, 2.23, front(-4.26, 2.23), 0.25, 0.23, 0.16, 0, 7)
+  if (name === 'Ines') {
+    h.oval(0x58271b, 4.19, 2.46, front(4.19, 2.46), 0.26, 0.25, 0.14, 0, 7)
+    for (const [x, y, r] of [
+      [-4.27, 4.49, 0.12], [-3.49, 4.21, 0.13], [-2.6, 4.84, 0.1],
+      [2.47, 4.12, 0.11], [3.12, 4.67, 0.15], [4.42, 4.34, 0.12],
+    ]) h.oval(0xa96143, x, y, front(x, y), r, r * 0.84, 0.08, 0, 5)
+  }
   if (name === 'Benji' || name === 'Oona' || name === 'Mira' || name === 'Ada') {
     // Sun freckles on the tops of the cheeks, following the nose relief.
     for (const [x, y, r] of [
