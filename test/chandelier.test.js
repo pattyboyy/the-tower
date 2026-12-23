@@ -61,3 +61,22 @@ test('Reduced motion holds the shared glass and floor clock while the side door 
   assert.equal(clock.value, 9)
   assert.equal(shade.value, 0)
 })
+
+test('The side door shares the lobby clock and covers the sill without painting over actors', () => {
+  const { find } = lobby()
+  const patch = find('blackout')
+  const { time, speed } = patch.material.uniforms
+  assert.equal(time, find('inlaidStone').material.uniforms.time)
+  assert.ok(speed.value > 0)
+  assert.equal(patch.material.stencilFunc, EqualStencilFunc)
+  assert.equal(patch.material.stencilFuncMask & 1, 1)
+  assert.equal(patch.material.stencilRef & 1, 0)
+  const { position } = patch.geometry.attributes
+  const corners = Array.from({ length: position.count }, (_, i) =>
+    ground(new Vector3().fromBufferAttribute(position, i)))
+  // The bottom right of the reflection lies beyond the painted threshold.
+  for (const [x, y] of [[714, 505], [743, 596], [741, 612]]) {
+    assert.ok(corners.some((p) => p.x < x && p.y < y))
+    assert.ok(corners.some((p) => p.x > x && p.y > y))
+  }
+})

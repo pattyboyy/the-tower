@@ -827,67 +827,108 @@ export const night = {
     a=radial(c)*smoothstep(.34,.84,fog)*(.21+.46*lit)*smoothstep(.013,.076,lit);
     rgb=mix(tint,paint(q),.26);
   `,
-  // The side door. Its glass has been black since Gala night (Dag's sheet says
-  // so), and once he has the boards off (param 1) the wood under them is
-  // carried down each plank from above and up from below. z counts the pixels
-  // of the painting.
+  // The outside of this glass has been black since Gala night. The desk
+  // lamp picks up the varnish, the heads of six nails and the worn sill.
   blackout: `
     vec2 z=q*5.12;
+    float aa=clamp(fwidth(z.x)*.51,.9,4.);
     float lod=max(0.,log2(length(fwidth(z))*.71));
+    vec3 oil=blurPaint(q,lod);
+    vec2 d=vec2(z.x-3730.,z.y-2723.-.42*(z.x-3652.));
+    float foot=d.y-278.;
+    float edgeX=min(d.x+82.,86.-d.x);
+    float door=smoothstep(0.,6.,edgeX)*smoothstep(-225.,-188.,d.y);
+    float fleck=noiseAt(z*.61);
+    float fibre=softNoise(vec2(z.x*.31,z.y*.021))-.5;
+    float warm=bell((d.x-24.+.17*d.y)*.016);
+    vec3 gold=vec3(1.,.69,.37);
+    float sweep=bell((d.x+.21*d.y-109.*sin(.61*t))*.022);
+    float nail=1e4;
+    float grainLight=0.,front=0.;
     vec4 boards[3]=vec4[3](vec4(3655.,2583.,3796.,2880.),vec4(3676.,2700.,3792.,3052.),vec4(3668.,2848.,3809.,2760.));
-    vec3 wide=vec3(19.,19.,23.);
-    float under=0.,up=z.y,down=z.y;
-    for(int i=0;i<9;i++){
-      vec4 b=boards[i%3];
-      float w=wide[i%3];
-      vec2 d=normalize(b.zw-b.xy),v=z-b.xy;
-      float along=dot(v,d),reach=length(b.zw-b.xy);
-      under=max(under,(1.-smoothstep(w-4.,w,abs(v.x*d.y-v.y*d.x)))*smoothstep(-11.,-8.,along)*(1.-smoothstep(reach+8.,reach+11.,along)));
-      if(z.x<b.x-12. || z.x>b.z+12.) continue;
-      float mid=b.y+v.x*d.y/d.x,half_=(w+2.)/abs(d.x);
-      if(abs(up-mid)<half_) up=mid-half_;
-      if(abs(down-mid)<half_) down=mid+half_;
+    for(int i=0;i<3;i++){
+      vec4 b=boards[i];
+      vec2 axis=normalize(b.zw-b.xy),v=z-b.xy;
+      float u=dot(v,axis),reach=length(b.zw-b.xy);
+      float end=min(u,reach-u);
+      float crosswise=dot(v,vec2(axis.y,-axis.x));
+      nail=min(nail,length(vec2(end-14.,crosswise)));
+      float edgeBand=bell((crosswise+(i==2?13.:10.))*.45);
+      if(i<2) front=max(front,step(0.,end)*(1.-smoothstep(10.,16.,abs(crosswise))));
+      grainLight+=(i==2?1.-front:1.)*smoothstep(-1.,5.,end)*(edgeBand*.18+.12*bell(crosswise*.067))*(.38+.62*noiseAt(vec2(u*.034,crosswise*.52)));
     }
-    under*=param;
-    float sill=2748.+.447*(z.x-3711.);
-    vec2 inset=vec2(min(z.x-3710.,3789.-z.x),min(z.y-2545.,sill-z.y));
-    float frame=smoothstep(-1.,1.,min(inset.x,inset.y));
-    // Where a board hid the window, the leads are drawn on from where they stop.
+    // Leave the original painted boards intact. Keep the lamp on the room
+    // side of the black paint, even where a board had hidden the leading.
+    float ledge=d.y-1.;
+    float pane=min(min(d.x+19.,59.-d.x),-ledge);
     float leads=min(min(abs(z.x-3731.5),abs(z.x-3766.)),abs(z.y-2729.-.417*(z.x-3740.)))-3.4;
-    vec3 paper=blurPaint(q,lod);
-    // Lamplight on the wood is as bright as the panes, but never as blue.
-    float seen=smoothstep(.085,.16,paper.b);
-    float glass=frame*mix(seen,smoothstep(-.8,.8,leads),under);
-    float mixer=clamp((z.y-up)/max(1.,down-up),0.,1.);
-    // No daylight is carried down out of the window into the wood.
-    if(z.x>3706. && z.x<3793. && up<sill+4.) mixer=1.;
-    // Nor the shine up off the knob, nor the threshold.
-    if(z.x>3749. && z.x<3775. && down>2790. && down<2872.) down=2876.;
-    float foot=3002.+.41*(z.x-3652.);
-    if(down>foot-2.){ down=foot+7.; mixer=smoothstep(-1.5,1.5,z.y-foot); }
-    vec3 wood=mix(blurPaint(vec2(z.x,up)/5.12,lod),blurPaint(vec2(z.x,down)/5.12,lod),smoothstep(0.,1.,mixer));
-    wood=mix(paper,wood*(.9+.2*noiseAt(vec2(z.x*.9,z.y*.06))),under);
-    // A letter flap with a bent hinge.
-    vec2 f=vec2(z.x-3719.,z.y-2829.-.53*(z.x-3719.));
-    float plate_=1.-smoothstep(-.8,.8,max(abs(f.x)-19.,abs(f.y)-7.));
-    vec3 brass=vec3(.30,.19,.085)*(.72+.5*smoothstep(5.,-6.,f.y))+.09*bell((f.y+5.)*.9);
-    brass*=1.-.75*bell((f.y-4.6)*.9);
-    float shade=1.-smoothstep(0.,7.,max(abs(f.x-2.)-19.,abs(f.y-4.)-7.));
-    float iron=max(shade,plate_);
-    wood=mix(wood*(1.-.55*shade),brass,plate_);
-    // And a bolt, shot, with its two staples.
-    vec2 g=vec2(z.x-3790.,z.y-2905.-.447*(z.x-3790.));
-    float bar=max(abs(g.x)-23.,abs(g.y)-2.7);
-    float staple=max(min(abs(g.x+13.),abs(g.x-14.))-2.6,abs(g.y)-6.2);
-    float shot=1.-smoothstep(-.8,.8,min(min(bar,staple),length(g-vec2(-2.,4.))-3.9));
-    vec3 steel=vec3(.20,.145,.10)*(.62+.6*smoothstep(4.,-3.,g.y))+.07*bell(g.y+1.6);
-    shade=1.-smoothstep(0.,6.,max(abs(g.x)-23.,abs(g.y-3.)-5.));
-    wood=mix(wood*(1.-.5*shade),steel,shot);
-    iron=max(iron,max(shade,shot))*param;
-    // Black gloss, put on in a hurry with a wide brush.
-    float brush=noiseAt(vec2(z.x*.10,(z.y-.4*z.x)*.62))+.5*noiseAt(vec2(z.x*.23,(z.y-.4*z.x)*1.3));
-    vec3 black=vec3(.033,.032,.034)+vec3(.024,.024,.026)*brush*brush;
-    rgb=mix(wood,black,glass);
-    a=max(glass,max(under,iron));
+    float brush=noiseAt(vec2(z.x*.10,d.y*.62))+.5*noiseAt(vec2(z.x*.23,d.y*1.3));
+    vec3 black=vec3(.034,.034,.041)+vec3(.021,.022,.024)*brush*brush;
+    black+=vec3(.045,.058,.071)*sweep*bell((d.y+66.)*.009);
+    float seen=smoothstep(.085,.16,oil.b);
+    vec3 wood=mix(oil,black,seen*smoothstep(-1.,1.,pane));
+    if(param<.5){
+      wood+=gold*grainLight*(.57+.45*warm+.31*sweep);
+      wood*=1.-.67*bell(nail*.14);
+      wood+=vec3(.74,.63,.49)*(1.-smoothstep(2.,4.+aa,nail))*(.19+.42*fleck+.15*sweep);
+    }else{
+      // Restore the stiles and rails in the door's plane. Sampling above
+      // and below each plank used to drag its shadows through the panels.
+      float curl=softNoise(vec2(z.x*.082+fibre*.52,z.y*.0071))-.5;
+      float oak=.86+.24*fibre+.23*fleck+.23*curl;
+      vec3 walnut=mix(vec3(.117,.062,.045),vec3(.295,.146,.078),.24+.76*warm)*oak;
+      walnut*=.71+.28*bell((d.y-69.)*.006)+.09*sweep;
+      vec2 box=vec2(59.,60.)-abs(d-vec2(0.,191.));
+      float groove=min(box.x,box.y);
+      float lip=max(pane,groove);
+      float facing=step(box.x,box.y)*step(0.,d.x)+step(box.y,box.x)*step(191.,d.y);
+      walnut*=1.-.54*bell(lip*.27)-.19*smoothstep(4.,9.,lip);
+      walnut+=gold*(.04+.13*facing)*bell((lip+5.)*.54)*oak;
+      walnut*=1.-.28*bell((d.y-29.)*.35)-.26*bell((d.y-115.)*.35);
+      walnut+=gold*.091*bell((d.y-26.)*.64)*oak;
+      walnut*=1.-.36*bell((abs(d.x)-67.)*.55);
+      float glass=smoothstep(-aa,aa,pane);
+      vec3 lead=mix(vec3(.095,.054,.042),black,smoothstep(-aa,aa,leads));
+      walnut=mix(walnut,lead,glass);
+      walnut*=1.-.69*bell(nail*.25);
+      walnut+=gold*.092*bell((nail-5.)*.72)*fleck;
+      float restored=smoothstep(-183.,-159.,d.y)*(1.-smoothstep(-3.,1.,foot));
+      wood=mix(wood,walnut,restored);
+      // The left end of the hinged brass flap hangs low over its slot.
+      vec2 f=d-vec2(-19.,65.);
+      f.y+=.057*f.x;
+      float plateEdge=max(abs(f.x)-32.,abs(f.y)-11.);
+      float slot=max(abs(f.x)-25.,abs(f.y-2.)-5.);
+      float hinge=max(abs(f.x)-28.,abs(f.y+8.)-2.);
+      vec3 brass=gold*(.33-.012*f.y+.10*fibre+.23*sweep);
+      brass*=.92-.65*bell((slot+1.)*.48);
+      brass+=gold*(.24*bell((f.y+1.)*.48)+.32*bell((f.y+8.)*.81)*step(hinge,0.));
+      wood*=1.-.78*(1.-smoothstep(1.,8.,plateEdge-2.));
+      wood=mix(wood,brass,1.-smoothstep(-aa,aa,plateEdge));
+      // Round knob, escutcheon and shot bolt with a hanging grip.
+      vec2 k=z-vec2(3761.,2848.);
+      float r=length(k);
+      wood*=1.-.67*bell(length(k-vec2(4.,6.))*.061);
+      wood+=gold*.29*bell((r-14.)*.46);
+      vec3 knob=gold*(.16+.24*bell((r-9.)*.41)+.56*bell(length(k+vec2(3.,4.))*.2));
+      wood=mix(wood,knob,1.-smoothstep(9.-aa,9.+aa,r));
+      vec2 g=d-vec2(57.,112.);
+      float bar=max(abs(g.x)-30.,abs(g.y)-4.);
+      float staple=max(abs(abs(g.x)-19.)-4.,abs(g.y)-10.);
+      float grip=max(abs(g.x+5.)-3.5,abs(g.y-8.)-9.);
+      float bolt=min(min(bar,staple),grip);
+      vec3 steel=vec3(.56,.49,.39)*(.41+.14*fleck+.21*sweep+.44*bell((g.y+2.)*.54));
+      steel*=1.-.61*bell(staple*.51);
+      wood*=1.-.72*(1.-smoothstep(0.,7.,bolt-2.));
+      wood=mix(wood,steel,1.-smoothstep(-aa,aa,bolt));
+    }
+    // Cold light below the sill catches only the polished marble.
+    float gap=bell((foot-1.)*.43)*(.64+.36*fleck);
+    float floorLight=bell((d.x-12.+foot*.69)*.018)*bell(foot*.022);
+    float shine=clamp(.21+lum(oil)*2.1,.25,1.);
+    float spill=gap*.64+smoothstep(10.,24.,foot)*shine*(.41+.29*fleck+.15*sweep);
+    wood+=vec3(.59,.79,.89)*floorLight*spill;
+    rgb=wood;
+    a=door*(1.-smoothstep(52.,78.,foot));
   `,
 }

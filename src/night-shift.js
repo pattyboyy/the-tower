@@ -292,7 +292,7 @@ export function nightShift(name, room, fx) {
     case 'lobby':
       patch('leadGlass', rect(385, 317, 150, 142), gold, 0.96, 0.59).renderOrder = 2
       sweep(363, 539, 317, 93, 46, gold, 0.24)
-      sidedoor = patch('blackout', [710, 498, 747, 498, 747, 601, 710, 601], dark, 1, 0)
+      sidedoor = patch('blackout', [710, 498, 747, 498, 747, 628, 710, 628], dark, 1, 1, 0, 0)
       break
     case 'gallery':
       lamp(513, 208, 134, gold, 0.092, 'warm')
