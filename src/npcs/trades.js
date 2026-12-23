@@ -1,3 +1,4 @@
+import { clamp, depth } from '../navigation.js'
 import {
   roomKeys,
   serviceBell,
@@ -28,10 +29,11 @@ import {
   lapels,
   windowed,
   sin,
+  cos,
   PI,
   blend,
 } from './workshop.js'
-import { apron, jacket, snaps, tie, stations, moustache, workBoot } from './rounds.js'
+import { apron, jacket, snaps, tie, stations, pivotFoot, moustache, workBoot } from './rounds.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
@@ -209,8 +211,47 @@ export function pearl(scene, p, scale) {
     ],
     [0, 1, 2, 3, 1, 0, 3, 2, 1, 3, 0, 1, 2, 3],
   )
-  return finish((t, g, r) => {
-    const { foot, at, shift, bob, leadTurn, lag, sweep } = route(t)
+  // Finish a crossing before answering. At a work station she can leave
+  // the linen half folded and pick up at the very same crease afterwards.
+  const answer = settle(1.36)
+  const lowerEyes = settle(0.53)
+  let counting = 0
+  let planted = false, turn = 0, bearing = 0, phrase = 0
+  let visitor, workTime, previous
+  const update = finish((t, g, r) => {
+    const { foot, at, shift, bob, leadTurn, lag, sweep, away: arrived, back } = route(workTime)
+    planted = arrived >= 0.9 && back <= -1.2
+    if (visitor) {
+      const direction = Math.atan2(visitor.x - 512 - root.position.x, depth(visitor) - root.position.z)
+      const delta = direction - root.rotation.y
+      bearing = Math.atan2(sin(delta), cos(delta))
+    }
+    const gaze = ease(turn, 0, 0.47)
+    const down = counting * gaze
+    const lift = ease(turn, 0.08, 0.66)
+    const arc = 0.56 * bearing
+    const beats = Math.abs(arc) > 1.15 ? 4 : 2
+    const pace = clamp((turn - 0.14) / 0.84, 0, 1)
+    const pivot = arc * ease(pace, 0, 1)
+    const twist = 0.16 * bearing * ease(turn, 0.08, 0.76)
+    const side = Math.sign(bearing)
+    const transfer = sin(beats * PI * pace) * side
+    root.rotation.y += pivot
+    // The nearer shoe opens first. Cancel the moving pelvis under the
+    // planted shoe, then bring it through once the first foot takes weight.
+    function step(s) {
+      const shoe = foot(s)
+      if (!turn) return shoe
+      const [heading, height] = pivotFoot(s, pace, arc, beats)
+      const local = heading - pivot
+      const [x, , z] = shoe
+      shoe[0] = x * cos(local) + z * sin(local)
+      shoe[1] += 0.84 * height
+      shoe[4] += 0.034 * height
+      shoe[2] = z * cos(local) - x * sin(local)
+      shoe[3] += local
+      return shoe
+    }
     const away = at(1),
       stop = at(0)
     const count = windowed(at(2), 0.19, 0.87, 2.31, 3.21)
@@ -218,9 +259,13 @@ export function pearl(scene, p, scale) {
     const adjust = windowed(away, 0.19, 1.21, 2.43, 3.31) + windowed(stop, 0.61, 1.22, 1.78, 2.93)
     const tug = windowed(away, 1.32, 1.61, 1.69, 2.12) + count * (0.5 + 0.48 * sin(t * 7.1))
     const brace = windowed(away, 0.03, 0.96, 2.65, 3.3)
-    r.focus = 1 - 0.83 * Math.max(brace, count)
+    r.focus = (1 - gaze) * (1 - 0.83 * Math.max(brace, count))
     body.position.set(shift - 1.41 * brace, 51 + bob - 2.3 * brace + 1.08 * tug - 5 * peek, 2.4 * brace)
     body.rotation.set(0.094 + 0.211 * adjust - 0.072 * tug + 0.19 * peek, -0.112 * brace, 0.058 * brace)
+    body.position.x -= 1.35 * transfer
+    body.position.y += (2.3 * brace + 5 * peek) * lift - 0.9 * transfer ** 2
+    body.rotation.x = lerp(body.rotation.x, 0.06, lift)
+    body.rotation.y += twist
     head.rotation.set(
       0.035 + 0.29 * adjust - 0.086 * tug + 0.3 * count - 0.24 * peek,
       0.16 * sin(1.37 * t) - 0.21 * brace,
@@ -232,21 +277,63 @@ export function pearl(scene, p, scale) {
       19 + 10 * adjust - 3.62 * tug,
     )
     stack.rotation.set(-0.04 + 0.077 * adjust, -0.22 * leadTurn + 0.042 * lag, 0.022 * shift + 0.073 * tug)
-    settleLinen(stack, t, leadTurn, lag, tug, count, bob)
-    ties(lag, sweep, leadTurn, adjust, tug)
-    for (const s of sides) pose(s, foot(s), grip(stack, s * 11.94, 0.7, 1.6), [s * 0.86, -1, -0.62], 0.81 * s)
+    // Draw the stack close before swinging it across. The upper sheets
+    // lag behind the hands just as they do on the walk between machines.
+    const sway = side * sin(PI * ease(turn, 0.22, 0.97))
+    const hold = 0.91 * twist - 0.12 * sway
+    // The top fold is level with her chest. Clear the bib even when
+    // she bends to count or peers over the load at the third washer.
+    const apronEdge = body.position.z + 20 * sin(body.rotation.x) + 20.2
+    const reach = Math.max(apronEdge, lerp(stack.position.z, 22, lift))
+    stack.position.x += sin(hold) * reach - 1.35 * transfer
+    stack.position.z = cos(hold) * reach
+    stack.position.y = lerp(stack.position.y, 62 + 0.45 * sin(t * 1.67), lift) - 1.2 * sway ** 2
+    stack.position.y += down * (1.7 + 0.56 * sin(6.4 * t))
+    stack.rotation.y += hold
+    stack.rotation.z += 0.046 * sway
+    settleLinen(stack, t, leadTurn + sway, lag, tug, count, bob)
+    ties(lag, sweep, leadTurn + sway, adjust, tug)
+    for (const s of sides) pose(s, step(s), grip(stack, s * 11.94, 0.7, 1.6), [s * 0.86, -1, -0.62], 0.81 * s)
+    // The shared pose solver has added its walking and proximity cues.
+    // Let the eyes lead, then give the shoulders time to catch up.
+    if (gaze) {
+      const look = clamp(bearing - pivot - body.rotation.y, -1.13, 1.13)
+      // At the first count she turns with the load but keeps her eyes
+      // on its edge. The white dinner jacket is the exception.
+      head.rotation.y = lerp(head.rotation.y, lerp(look, 0.09 * side, counting), gaze)
+      head.rotation.x = lerp(head.rotation.x, -0.12 + 0.07 * phrase, gaze) + 0.62 * down
+      head.rotation.z += 0.088 * side * gaze
+    }
     r.face = {
       effort: 0.69 * brace + 0.43 * count,
-      brow: 0.8 * peek,
+      brow: 0.8 * peek + 0.42 * gaze,
       tilt: 0.45 * peek,
-      y: -0.83 * adjust + 0.6 * peek,
-      jaw: 0.22 * tug,
+      y: (-0.83 * adjust + 0.6 * peek) * (1 - gaze) - 0.86 * down,
+      jaw: 0.22 * tug * (1 - gaze) + 0.57 * phrase,
     }
     r.hands = [
       { curl: 0.46 + 0.18 * brace, spread: 0.37, roll: 0.1 * adjust },
       { curl: 0.49 - 0.22 * tug, pinch: 0.76 * tug, spread: 0.3 * (1 - adjust), bend: 0.14 * tug },
     ]
   })
+  return (time, dt, player, active, facts, reduced, speech) => {
+    const holding = active && (planted || reduced)
+    if (reduced) workTime = 2
+    else if (previous === undefined) workTime = time
+    else if (!holding && !turn) workTime += time - previous
+    previous = time
+    visitor = holding && (!turn || reduced) ? player : null
+    turn = answer(holding, dt, reduced)
+    const sheets = (speech?.beat === 'hello' && !speech.dinnerJacket) || speech?.beat === 'hub'
+    counting = ease(lowerEyes(active && sheets, dt, reduced), 0, 1)
+    phrase = 0
+    if (!reduced && speech?.span > 0) {
+      const { clock, span } = speech
+      const voice = ease(clock, 0, 0.1) * ease(span - clock, 0, 0.18)
+      phrase = voice * (0.49 + 0.32 * sin(16 * clock) + 0.18 * sin(24.7 * clock))
+    }
+    return update(time, dt, player, active, facts, reduced)
+  }
 }
 export function otto(scene, p, scale) {
   const hair = 0xb5a693,

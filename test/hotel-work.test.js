@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
+import { world } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
 function shift(room, visitor) {
@@ -17,8 +18,8 @@ function shift(room, visitor) {
     const update = person.model(scene, person, locations[room].playerScale)
     return {
       scene,
-      frame(t, reduced = false, active = false) {
-        update(t, 1 / 60, visitor, active, {}, reduced)
+      frame(t, reduced = false, active = false, speech) {
+        update(t, 1 / 60, visitor, active, {}, reduced, speech)
         scene.updateMatrixWorld(true)
       },
     }
@@ -160,4 +161,71 @@ test('Märta supports the stack through turns and each fold settles with its nei
     return [...sheets, ...ties].flatMap((m) => m.matrixWorld.toArray())
   }
   assert.deepEqual(rest(5), rest(12))
+})
+
+test('Märta turns on planted feet with both hands under the linen, then returns to the same station', () => {
+  const visitor = { x: 400, y: 390, h: 0 }
+  for (const start of [0.79, 7.94, 16.33, 22.82]) {
+    const { scene, frame } = shift('linen', visitor)
+    const stack = scene.getObjectByName('Fresh linen')
+    const root = stack.parent
+    const head = scene.getObjectByName('Torso').getObjectByName(root.name)
+    const shoes = scene.getObjectsByProperty('name', 'Shoe')
+    const hands = scene.getObjectsByProperty('name', 'Fingers')
+    frame(start)
+    const rest = root.matrixWorld.clone()
+    const facing = new Vector3(...world(visitor)).sub(root.position).normalize()
+    const last = [null, null]
+    for (let i = 1; i <= 195; i++) {
+      frame(start + i / 60, false, i <= 105)
+      let support = 0
+      for (const [j, shoe] of shoes.entries()) {
+        if (shoe.position.y < 5.60001) {
+          support++
+          if (last[j]) {
+            shoe.matrixWorld.elements.forEach((v, k) => assert.ok(Math.abs(v - last[j][k]) < 0.0001))
+          }
+          last[j] = shoe.matrixWorld.toArray()
+        } else last[j] = null
+        const hand = stack.worldToLocal(hands[j].getWorldPosition(new Vector3()))
+        assert.ok(hand.distanceTo(new Vector3(j ? 11.94 : -11.94, 0.7, 1.6)) < 1e-5)
+      }
+      assert.ok(support > 0)
+      assert.ok(shoes[0].position.distanceTo(shoes[1].position) > 10)
+      if (i === 100) assert.ok(head.getWorldDirection(new Vector3()).dot(facing) > 0.97)
+    }
+    root.matrixWorld.elements.forEach((v, k) => assert.ok(Math.abs(v - rest.elements[k]) < 1e-5))
+    frame(start + 11)
+    assert.ok(root.position.distanceTo(new Vector3().setFromMatrixPosition(rest)) > 30)
+  }
+})
+
+test('Märta finishes the crossing before turning and reduced motion holds the conversation still', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  const stack = scene.getObjectByName('Fresh linen')
+  const root = stack.parent
+  frame(4.5)
+  const start = root.position.clone()
+  for (let i = 1; i <= 240; i++) frame(4.5 + i / 60, false, true)
+  assert.ok(root.position.distanceTo(start) > 80)
+  const resting = (time) => {
+    frame(time, true, true)
+    return root.children.flatMap((m) => m.matrixWorld.toArray())
+  }
+  assert.deepEqual(resting(12), resting(42))
+})
+
+test('Märta counts without looking up unless the porter wears the white dinner jacket', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  const body = scene.getObjectByName('Torso')
+  const head = body.getObjectByName(body.parent.name)
+  frame(1)
+  for (let i = 1; i <= 100; i++) frame(1 + i / 60, false, true, { beat: 'hello' })
+  assert.ok(head.rotation.x > 0.4)
+  for (let i = 101; i <= 140; i++) frame(1 + i / 60, false, true, { beat: 'full' })
+  assert.ok(head.rotation.x < 0)
+  frame(11, true, true, { beat: 'hello', dinnerJacket: true })
+  assert.ok(head.rotation.x < 0)
+  frame(13, true, true, { beat: 'hello' })
+  assert.ok(head.rotation.x > 0.4)
 })

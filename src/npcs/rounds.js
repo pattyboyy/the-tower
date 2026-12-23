@@ -2,6 +2,23 @@ import { Color, Vector3 } from 'three'
 import { world, point } from '../navigation.js'
 import { sin, cos, PI, ease, lerp, fold, ink, ivory, gold, stripe } from './workshop.js'
 
+// Footprints are specified in the floor frame. A service turn takes
+// two steps and a full reversal takes four. Each planted shoe holds
+// both position and orientation while the other one comes around.
+export function pivotFoot(s, clock, arc, beats) {
+  if (!arc) return [0, 0]
+  const beat = clock * beats
+  let heading = 0,
+    height = 0
+  for (let n = s * arc > 0 ? 0 : 1; n < beats; n += 2) {
+    const q = ease(beat, n + 0.008, n + 0.992)
+    const destination = (k) => (k < 0 ? 0 : k >= beats - 2 ? 1 : (k + 1.34) / beats)
+    heading += arc * (destination(n) - destination(n - 2)) * q
+    height += sin(PI * q) * (3.51 + 0.38 * s)
+  }
+  return [heading, height]
+}
+
 // Measured in model units so the same step clears the floor on every print.
 // Start and end with both feet together. Each planted ankle stays fixed in
 // world space until the opposite foot takes the weight.
@@ -127,22 +144,6 @@ function path(scale, origin, destination, pace, root) {
     root.position.z -= scale * sideways * sin(direction)
     root.rotation.y = direction + steering + angle
 
-    // Footprints are specified in the floor frame. A service turn takes
-    // two steps and a full reversal takes four. Each planted shoe holds
-    // both position and orientation while the other one comes around.
-    function pivotFoot(s, clock, arc, beats) {
-      if (!arc) return [0, 0]
-      const beat = clock * beats
-      let heading = 0,
-        height = 0
-      for (let n = s * arc > 0 ? 0 : 1; n < beats; n += 2) {
-        const q = ease(beat, n + 0.008, n + 0.992)
-        const destination = (k) => (k < 0 ? 0 : k >= beats - 2 ? 1 : (k + 1.34) / beats)
-        heading += arc * (destination(n) - destination(n - 2)) * q
-        height += sin(PI * q) * (3.51 + 0.38 * s)
-      }
-      return [heading, height]
-    }
     function foot(s) {
       const moving = sign === s
       const from = moving ? Math.max(0, i - 1) : i,

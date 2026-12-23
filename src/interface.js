@@ -401,6 +401,7 @@ export function gameUI(view, walk, callCat) {
     el('clock').textContent = hhmm(progress.minutes)
     view.setFacts(progress.facts)
     view.dress({
+      coat: progress.wearing?.coat,
       feet: progress.wearing?.feet,
       lapel: progress.wearing?.lapel,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
