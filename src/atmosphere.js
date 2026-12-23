@@ -16,6 +16,7 @@ import { hallSize } from './hallway.js'
 import { vertexShader, fragmentShader } from './weather-shaders.js'
 import { environments, hasWetFloor, wetFloor } from './environments.js'
 import { stageEffects } from './stage-effects.js'
+import { beeLadder } from './bee-ladder.js'
 import { particles } from './particles.js'
 import { curtains } from './curtains.js'
 import { pendulum } from './pendulum.js'
@@ -398,6 +399,7 @@ export function atmosphere(scene, map, name, room) {
   })
   const departing = name === 'gondola' ? departureLights(fx) : null
   const updateDust = particles(scene, clouds, room.playerScale, map, dimensions)
+  const bees = beeLadder(scene, name, room.playerScale, map, dimensions)
   const wet = hasWetFloor(name)
   const flooded = name === 'storage' || name === 'junction'
   if (wet)
@@ -500,6 +502,7 @@ export function atmosphere(scene, map, name, room) {
       mesh.material.uniforms.phase.value = age
     }
     updateDust(clock.value, zoom, p, reduced)
+    bees?.(clock.value, zoom)
     // Blend all nearby sources in projected space so that the key light
     // changes continuously as the player crosses the room or climbs stairs.
     color.setRGB(0.13, 0.11, 0.11)
