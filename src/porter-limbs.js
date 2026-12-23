@@ -8,9 +8,10 @@ function crease(v, a, i) {
   v[3] *= 0.94 + 0.12 * Math.cos(5 * a + 0.66 * i) + 0.07 * Math.sin(7 * a - i)
 }
 
-export function sleeve(arm, wrist, s) {
+export function sleeve(arm, wrist, s, formal = false) {
+  const cloth = formal ? 0xfff4de : wool
   arm.loft(
-    wool,
+    cloth,
     [
       [-21, 3.72, 4.2, -0.35, 0.57],
       [-19, 4.85, 5.02, -0.25, 0.81],
@@ -29,7 +30,7 @@ export function sleeve(arm, wrist, s) {
     crease,
   )
   arm.stroke(
-    0x976039,
+    formal ? 0xc3aa8c : 0x976039,
     [
       [s * 4.5, -17, -2.29, 0.1],
       [s * 4.8, -11, -2.41],
@@ -39,7 +40,7 @@ export function sleeve(arm, wrist, s) {
     0.19,
   )
   wrist.loft(
-    wool,
+    cloth,
     [
       [-17.2, 3.57, 4, 0, 0.53],
       [-16.53, 3.89, 4.1],
@@ -55,6 +56,13 @@ export function sleeve(arm, wrist, s) {
     24,
     crease,
   )
+  if (formal) {
+    wrist.loft(0xfffffa, [[-18.35, 3.13, 3.56], [-16.47, 3.4, 3.76]])
+    for (let i = 0; i < 3; i++) {
+      wrist.oval(0x1b2130, s * (3.62 + 0.12 * i), -15.35 + 1.6 * i, -1.42, 0.43, 0.61, 0.66, 0, 7)
+    }
+    return
+  }
   wrist.loft(0x945830, [
     [-15.91, 4.13, 4.49, 0, 0.61],
     [-15.24, 4.21, 4.56],

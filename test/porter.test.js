@@ -498,3 +498,79 @@ test('Only a loaded skate scores the rink, and reduced motion clears the marks',
   player.update(p, null, 0, false, time + 2, dt)
   assert.equal(cuts.visible, false)
 })
+
+test('The dinner jacket refits the existing joints, releases old cloth and restores the greatcoat', (t) => {
+  const { scene, player } = model(t, 1)
+  const body = scene.getObjectByName('Overcoat')
+  const scarf = scene.getObjectByName('Scarf')
+  const keys = scene.getObjectByName('Porter keys')
+  const parts = ['Overcoat', 'Sleeve', 'Cuff', 'Vent'].flatMap(name => scene.getObjectsByProperty('name', name))
+  const original = parts.map(part => part.geometry.attributes.position.array.slice())
+  const colors = parts.map(part => part.geometry.attributes.color.array.slice())
+  const hands = scene.getObjectsByProperty('name', 'Hand').map(hand => hand.geometry)
+  assert.equal(parts.length, 7)
+  player.setFacts({ nightKeys: 'signe' })
+  player.lapel('committee-button')
+  let disposed = 0
+  for (const id of ['dinner-jacket', 'greatcoat']) {
+    for (const part of parts) part.geometry.addEventListener('dispose', () => disposed++)
+    player.coat(id)
+    const geometry = parts.map(part => part.geometry)
+    const pinned = body.geometry.drawRange.count
+    player.lapel(null)
+    assert.ok(body.geometry.drawRange.count < pinned)
+    player.lapel('committee-button')
+    assert.equal(body.geometry.drawRange.count, pinned)
+    player.coat(id)
+    assert.equal(scarf.visible, id === 'greatcoat')
+    assert.equal(keys.visible, false)
+    assert.equal(scene.getObjectByName('Overcoat'), body)
+    for (const [i, part] of parts.entries()) {
+      assert.equal(part.geometry, geometry[i])
+      assert.equal(part.material, body.material)
+      const { attributes, index } = part.geometry
+      for (const attr of Object.values(attributes)) {
+        assert.equal(attr.count, attributes.position.count)
+        assert.ok(attr.array.every(Number.isFinite))
+      }
+      assert.ok(index.array.every(j => j < attributes.position.count))
+      if (id === 'dinner-jacket' && part.name === 'Sleeve') {
+        assert.notDeepEqual(attributes.color.array, colors[i])
+      } else if (id === 'greatcoat') assert.deepEqual(attributes.position.array, original[i])
+      else assert.notDeepEqual(attributes.position.array, original[i])
+    }
+    for (const [i, hand] of scene.getObjectsByProperty('name', 'Hand').entries()) {
+      assert.equal(hand.geometry, hands[i])
+    }
+  }
+  assert.equal(disposed, 14)
+  player.setFacts({ nightKeys: 'elias' })
+  player.coat('dinner-jacket')
+  assert.equal(keys.visible, true)
+  player.coat(undefined)
+  assert.equal(scarf.visible, true)
+})
+
+test('The short jacket hem stays joined to the waist through the stair climb', (t) => {
+  const { scene, player } = model(t, 1, 'stairs')
+  player.coat('dinner-jacket')
+  const body = scene.getObjectByName('Overcoat')
+  const panels = scene.getObjectsByProperty('name', 'Vent')
+  const waist = body.geometry.attributes.position
+  const seam = []
+  for (let i = 0; i < waist.count; i++) {
+    if (waist.getY(i) === 1) seam.push(new T.Vector3().fromBufferAttribute(waist, i))
+  }
+  const vertex = new T.Vector3()
+  const base = point(268, 749), top = point(342, 738, 51)
+  for (let frame = 0; frame <= 64; frame++) {
+    player.update(mix(base, top, frame / 64), top, frame ? distance(base, top) / 64 : 0, false, frame / 60, 1 / 60)
+    for (const panel of panels) {
+      const hem = panel.geometry.attributes.position
+      for (let i = hem.count - 22; i < hem.count; i++) {
+        vertex.fromBufferAttribute(hem, i)
+        assert.ok(seam.some(p => p.distanceTo(vertex) < 0.001), 'open waist at frame ' + frame)
+      }
+    }
+  }
+})

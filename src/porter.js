@@ -14,6 +14,7 @@ import { gaitCycle } from './gait.js'
 import { Section, pigmentMap } from './porter-mesh.js'
 import { portrait, animateEyes } from './porter-head.js'
 import { overcoat, coatPanel, keyring, scarfEnd } from './porter-coat.js'
+import { dinnerJacket, dinnerPanel } from './porter-gala.js'
 import { sleeve, fingers, trousers, boot } from './porter-limbs.js'
 
 const { lerp, smoothstep } = T.MathUtils
@@ -95,7 +96,7 @@ const finishes = new Map([
   [0xe3ddc4, [0.56, 0, 0]],
   ...[0xe9b967, 0xeab566, 0xedb86a, 0xffcf75, 0x96653b].map((c) => [c, brass]),
   ...[0x492b23, 0x452825, 0x472d26, 0x77432e].map((c) => [c, hide]),
-  ...[0xad251a, 0xf04718, 0xde3916, 0xdd3415, 0x7e1716].map((c) => [c, silk]),
+  ...[0x1b2130, 0x454557, 0x100f19, 0xad251a, 0xf04718, 0xde3916, 0xdd3415, 0x7e1716].map((c) => [c, silk]),
 ])
 const defaults = new Map([
   ['Elias', skin],
@@ -256,7 +257,8 @@ export function porter(scene, room, scale, navigation) {
   const weave = scarfEnd(silk)
   portrait(head, eyes)
   overcoat(body)
-  const fasten = lapel(body)
+  let fasten = lapel(body)
+  let pin = 'badge'
   keyring(keys)
   const limbs = [-1, 1].map((s) => {
     const arm = joint(body, 'Sleeve', 14.28 * s, 29.57, 0.3)
@@ -284,14 +286,15 @@ export function porter(scene, room, scale, navigation) {
       part.layers.enable(1)
     }
   })
-  fasten('badge')
+  fasten(pin)
   for (const leg of limbs) leg.flex(0, 0, 0.1)
   const focusEyes = animateEyes(eyes)
   shadows[0].material.opacity = 0.63
   for (const leg of limbs) actor.add(leg.contact)
   // Blend each vertex from the belted waist to the moving thigh. Keep
   // the rear folds loose where they need to drape over a flexed knee.
-  for (const leg of limbs) {
+  for (const leg of limbs) fitHem(leg)
+  function fitHem(leg) {
     const geo = leg.tail.geometry
     const original = geo.attributes.position.array.slice()
     const hem = geo.attributes.position
@@ -311,7 +314,7 @@ export function porter(scene, room, scale, navigation) {
           x = original[j],
           y = original[j + 1],
           z = original[j + 2]
-        const weight = T.MathUtils.smoothstep(-y, -1.85, 12)
+        const weight = T.MathUtils.smoothstep(-y, formal ? 0 : -1.85, 12)
         point.set(x, y, z)
         point.applyQuaternion(rotation)
         if (z < 0) {
@@ -351,6 +354,33 @@ export function porter(scene, room, scale, navigation) {
       hem.needsUpdate = true
       geo.computeVertexNormals()
     }
+  }
+  // Refit the existing joints only when the cut changes. This keeps the
+  // pose, hand targets, shadow receivers and key ownership intact.
+  let formal = false
+  function coat(id) {
+    const next = id === 'dinner-jacket'
+    if (formal === next) return
+    formal = next
+    silk.visible = !formal
+    keys.position.z = formal ? 6.3 : 5.46
+    const pieces = [body, ...limbs.flatMap(({ arm, forearm, tail }) => [arm, forearm, tail])]
+    for (const piece of pieces) {
+      piece.geometry.dispose()
+      piece.geometry = new T.BufferGeometry()
+      piece.begin()
+    }
+    if (formal) dinnerJacket(body)
+    else overcoat(body)
+    fasten = lapel(body)
+    for (const { arm, forearm, tail, s } of limbs) {
+      sleeve(arm, forearm, s, formal)
+      if (formal) dinnerPanel(tail, s)
+      else coatPanel(tail, s)
+    }
+    for (const piece of pieces) piece.finish()
+    for (const leg of limbs) fitHem(leg)
+    fasten(pin)
   }
   actor.rotation.y = 0.78
   const fill = new T.HemisphereLight(0xffe8cf, 0xa4717c, 1.05)
@@ -626,7 +656,7 @@ export function porter(scene, room, scale, navigation) {
       -0.16 * drive + 0.23 * bank,
       0.09 * lean + 0.112 * amount * Math.sin(phase - 1.3) + 0.23 * bank,
     )
-    drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
+    if (!formal) drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
     keys.rotation.set(
       -0.14 - 0.094 * amount * (1 + load),
       0.1,
@@ -765,7 +795,11 @@ export function porter(scene, room, scale, navigation) {
   return {
     update,
     footwear,
-    lapel: fasten,
+    coat,
+    lapel(id) {
+      pin = id
+      fasten(pin)
+    },
     keyLight,
     setFacts(facts) {
       keys.visible = !facts.nightKeys || facts.nightKeys === 'elias'
