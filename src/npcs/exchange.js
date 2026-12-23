@@ -1,5 +1,7 @@
+import { clamp, depth } from '../navigation.js'
 import { messengerCap, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
+import { punchChain } from './punch-chain.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
 import { dispatchPocket } from './carbon.js'
 import { brimmedHat } from './millinery.js'
@@ -21,10 +23,12 @@ import {
   spectacles,
   sides,
   PI,
+  cos,
+  settle,
   sin,
   windowed,
 } from './workshop.js'
-import { jacket, pairedWalk, walkLine, cuff, snaps, tie, workBoot } from './rounds.js'
+import { jacket, pairedWalk, pivotFoot, walkLine, cuff, snaps, tie, workBoot } from './rounds.js'
 import { makeShadow } from '../porter.js'
 
 // Supply both participants with the very same clock, including time spent
@@ -778,7 +782,7 @@ export function milo(scene, p, scale) {
 }
 export function sylvie(scene, p, scale) {
   const hair = 0x282025,
-    shirt = 0x213e53
+    shirt = 0x182d43
   const { body, head, root, part, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
     shirt,
@@ -791,15 +795,17 @@ export function sylvie(scene, p, scale) {
   })
   jacket(body, shirt, -8)
   lapels(body, 0x153143, ivory)
-  tie(body, 0xc94333, true)
+  tie(body, 0x952b2a, true)
   for (const s of sides) snaps(body, gold, 3 * s)
   curls(head, hair, 16, 6.6, 7, 2.24)
   const wear = conductorCap(root, head, body, part, hair, shirt)
   for (const { lower } of limbs) cuff(lower, gold)
   const punch = part(root, 'Brass ticket punch')
   const squeeze = punchTool(punch, part)
+  const hang = punchChain(root, body, punch, part)
   const route = ticketLine(scale)
-  root.rotation.y = route.yaw + PI
+  const platform = route.yaw + PI
+  root.rotation.y = platform
   const schedule = part(root, 'Folded timetable')
   const unfold = timetable(schedule, part)
   let previous,
@@ -807,20 +813,49 @@ export function sylvie(scene, p, scale) {
     last,
     decision,
     age
+  // Malte keeps walking while she talks. Leave enough time to step back to
+  // the ticket, even if the porter is still waiting for his answer.
+  const answer = settle(1.36)
+  const listen = settle(0.44)
+  let turn = 0, bearing = 0, phrase = 0, attention = 0
   const perform = finish((t, g, r) => {
     const off = decision === 'struck',
       order = decision === 'running'
     const busy = off ? ease(age, 0, 0.42) : order ? windowed(age, 0, 0.42, 1.71, 2.25) : 0
     const dip = busy * windowed(age, 0.19, 0.6, 1.14, 2.17)
     const { away, back, visit } = route.run(t)
-    const read = (1 - busy) * windowed(back, 1.24, 2.48, 4.19, 5.52)
+    // A late question still gets a glance before she takes the card.
+    const glanceBack = attention * (1 - ease(away, -0.64, 0.24))
+    const gaze = Math.max(ease(turn, 0, 0.48), 0.82 * glanceBack)
+    const address = ease(turn, 0.08, 0.86)
+    const pace = clamp((turn - 0.13) / 0.82, 0, 1)
+    const arc = turn ? 0.73 * bearing : 0
+    const pivot = arc * ease(pace, 0, 1)
+    // Allow both soles to settle briefly between the four steps.
+    const beat = 4 * pace
+    const planted = Math.floor(beat)
+    const stepTime = (planted + clamp((beat - planted - 0.08) / 0.84, 0, 1)) / 4
+    const transfer = Math.sign(arc) * sin(PI * beat)
+    root.rotation.y = platform + pivot
+    // Keep the supporting shoe planted in the floor frame as the hip turns.
+    function step(s, x, z) {
+      const [angle, lift] = pivotFoot(s, stepTime, arc, 4)
+      const local = angle - pivot
+      return [
+        x * cos(local) + z * sin(local),
+        5.6 + 0.85 * lift,
+        z * cos(local) - x * sin(local),
+        0.13 * s + local,
+      ]
+    }
+    const read = (1 - busy) * (1 - address) * windowed(back, 1.24, 2.48, 4.19, 5.52)
     const meet = windowed(away, 0.63, 1.51, 2.48, 3.17)
     const { feed, bite: clip } = punchBeat(away)
     squeeze(clip)
     const notice = windowed(away, -1.61, -0.37, 3.81, 5.79)
     const check = windowed(away, 0.28, 1.12, 2.16, 2.81)
-    r.focus = 1 - 0.92 * Math.max(meet, read, dip)
-    const signal = (1 - busy) * windowed(away, 3.08, 3.72, 4.36, 5.25)
+    r.focus = (1 - gaze) * (1 - 0.92 * Math.max(meet, read, dip))
+    const signal = (1 - busy) * (1 - address) * windowed(away, 3.08, 3.72, 4.36, 5.25)
     const glance = windowed(away, 2.81, 3.36, 3.97, 4.42)
     const repeat = visit % 3 === 2 ? windowed(away, 4.4, 4.63, 4.76, 5.06) : 0
     const beckon = windowed(away, 3.68, 3.93, 4.08, 4.4) + repeat
@@ -836,13 +871,23 @@ export function sylvie(scene, p, scale) {
       -0.27 * (1 - notice) - 0.26 * check + (visit % 2 ? -0.41 : 0.55) * glance + 0.46 * read,
       0.045 - 0.13 * beckon - 0.16 * dip,
     )
+    // Her eyes lead the turn. Leave the other hand free to tip or remove
+    // the cap, and let the punch rise a little with the question.
+    const twist = 0.14 * bearing * address
+    body.position.x -= 1.58 * transfer
+    body.position.y -= 0.82 * transfer ** 2
+    body.rotation.y += twist
+    head.rotation.y = lerp(head.rotation.y, clamp(bearing - pivot - twist, -1, 1), gaze)
+    head.rotation.x = lerp(head.rotation.x, -0.055 + 0.23 * dip + 0.056 * phrase, gaze)
+    head.rotation.z += 0.074 * address
+    const offer = address * (1 - busy)
     punch.position.set(
       -19 + 16.3 * meet - 3.6 * sin(PI * meet),
-      57 + 19.3 * meet + 2.5 * sin(PI * meet),
-      19 + 4.85 * meet + 6.5 * feed,
+      57 + offer * (2 + 1.65 * phrase) + 19.3 * meet + 2.5 * sin(PI * meet),
+      19 + 3.65 * offer + 4.85 * meet + 6.5 * feed,
     )
-    punch.rotation.set(0.24 * (1 - meet), 0.34 * (1 - meet), -0.32 * (1 - meet))
-    const welcome = (1 - busy) * r.hello * (1 - notice) * (1 - read)
+    punch.rotation.set(0.24 * (1 - meet) + 0.53 * offer, 0.34 * (1 - meet), -0.32 * (1 - meet))
+    const welcome = (1 - address) * (1 - busy) * r.hello * (1 - notice) * (1 - read)
     const palm = blend(
       [
         16 + (visit % 2 ? -18 : 24) * signal + 2.5 * beckon,
@@ -861,7 +906,8 @@ export function sylvie(scene, p, scale) {
     schedule.position.set(0, 0, 0)
     const edge = grip(schedule, ...grip(page, 6.54, -1.61, -0.31))
     schedule.position.set(...hand.map((v, i) => v - edge[i]))
-    pose(-1, [-7, 5.6, -3], grip(punch, -2.43, -3.45, -8.34), [-1, -1, -0.28], 0.42 * meet)
+    pose(-1, step(-1, -7, -3), grip(punch, -2.43, -3.45, -8.34), [-1, -1, -0.28], 0.42 * meet)
+    hang()
     const press = limbs[0].hand
     press.quaternion.copy(punch.quaternion)
     press.rotateX(-1.19)
@@ -871,7 +917,7 @@ export function sylvie(scene, p, scale) {
     const target = blend(hand, contact, reach)
     target[0] += 8 * sin(PI * reach)
     target[2] += 9 * sin(PI * reach)
-    pose(1, [8, 5.6, 6], target, [1, -1, -0.39], -0.75 * signal - 0.52 * reach)
+    pose(1, step(1, 8, 6), target, [1, -1, -0.39], -0.75 * signal - 0.52 * reach)
     if (read > 0) {
       const palm = limbs[1].hand,
         free = palm.quaternion.clone()
@@ -891,7 +937,8 @@ export function sylvie(scene, p, scale) {
     const permit = windowed(away, 2.14, 2.68, 3.26, 4.61)
     r.face = {
       smile: 0.69 * permit + 0.24 * signal,
-      brow: 0.62 * signal,
+      brow: 0.62 * signal + address * (0.21 + 0.4 * phrase),
+      jaw: 0.63 * phrase * gaze,
       effort: 0.57 * check + 0.45 * read,
       y: -0.83 * check - 0.73 * read,
       x: 0.68 * glance,
@@ -907,7 +954,22 @@ export function sylvie(scene, p, scale) {
       },
     ]
   })
-  return (time, dt, player, active, facts, reduced) => {
+  return (time, dt, player, active, facts, reduced, speech) => {
+    const { away } = route.run(time)
+    const ready = away < (turn ? -1.22 : -2.55) || away >= 3.17
+    if (active && !turn && !reduced) {
+      const angle = Math.atan2(player.x - 512 - root.position.x, depth(player) - root.position.z) - platform
+      bearing = Math.atan2(sin(angle), cos(angle))
+    }
+    const reset = reduced || time < last
+    attention = listen(active && !reduced, dt, reset)
+    turn = answer(active && ready && !reduced, dt, reset || (away >= 0.28 && away < 3.17))
+    phrase = 0
+    if (active && !reduced && speech?.span > 0) {
+      const { clock, span } = speech
+      const speaking = ease(clock, 0, 0.1) * ease(span - clock, 0, 0.17)
+      phrase = speaking * (0.5 + 0.31 * sin(15 * clock) + 0.17 * sin(24 * clock))
+    }
     decision = facts?.car
     if (reduced || last === undefined || time < last) started = -Infinity
     else if (previous !== decision) started = time

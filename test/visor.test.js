@@ -74,3 +74,79 @@ test('A recorded order or reduced motion settles the cap immediately and leaves 
   assert.ok(tool.matrixWorld.equals(punch))
   assert.ok(crown().distanceTo(new Vector3(0, 11, 0)) < 0.32)
 })
+
+const porter = { x: 410, y: 330, h: 0 }
+test('Sylvia steps round to answer and plants one shoe through every change of weight', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[1])
+  const root = scene.getObjectByName('Torso').parent
+  const shoes = root.children.filter((part) => part.name === 'Shoe')
+  const tracks = () => shoes.map((shoe) => shoe.matrixWorld.clone())
+  const head = scene.getObjectByName('Torso').children.find((part) => part.name === root.name)
+  const facing = () => head.getWorldDirection(new Vector3()).z
+  pose(1)
+  const initial = tracks()
+  assert.ok(facing() < 0)
+  let last = initial
+  for (let i = 1; i <= 114; i++) {
+    pose(1 + i / 30, false, undefined, porter, i <= 60)
+    const now = tracks()
+    assert.ok(shoes.some((shoe, j) =>
+      Math.abs(shoe.position.y - 5.6) < 1e-6 && now[j].elements.every((n, k) => Math.abs(n - last[j].elements[k]) < 1e-6),
+    ), i)
+    if (i === 60) {
+      assert.ok(facing() > 0.95)
+      assert.ok(now.every((m, j) => !m.equals(initial[j])))
+    }
+    last = now
+  }
+  assert.ok(last.every((m, j) => m.equals(initial[j])))
+  assert.ok(facing() < 0)
+})
+
+test('She keeps the ticket appointment during a long conversation and resumes her answer afterwards', () => {
+  const [malte, sylvia] = residentsIn('rotunda').map(model)
+  const ticket = malte.scene.getObjectByName('One-way ticket')
+  const punch = sylvia.scene.getObjectByName('Brass ticket punch')
+  const base = punch.parent.rotation.y
+  const checkStrike = (quiet) => {
+    malte.pose(10.13, quiet)
+    sylvia.pose(10.13, quiet, undefined, porter, true)
+    const hole = ticket.localToWorld(new Vector3(0, 0, 4))
+    const pin = punch.localToWorld(new Vector3(0, -3.5, 1))
+    assert.ok(hole.distanceTo(pin) < 0.2 * locations.rotunda.playerScale)
+  }
+  sylvia.pose(3)
+  for (let i = 1; i <= 213; i++) {
+    sylvia.pose(3 + i / 30, false, undefined, porter, true)
+    if (i === 60) assert.ok(punch.parent.rotation.y > base + 1.5)
+  }
+  checkStrike(false)
+  for (let i = 1; i <= 90; i++) sylvia.pose(10.13 + i / 30, false, undefined, porter, true)
+  assert.ok(punch.parent.rotation.y > base + 1.5)
+  checkStrike(true)
+  const chain = sylvia.scene.getObjectByName('Punch chain').geometry.attributes.position
+  const still = chain.array.slice()
+  sylvia.pose(17, true, 'struck', porter, true)
+  assert.deepEqual(chain.array, still)
+})
+
+test('The brass links stay on the belt and punch through the turn, insertion and withdrawal', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[1])
+  const body = scene.getObjectByName('Torso')
+  const punch = scene.getObjectByName('Brass ticket punch')
+  const chain = scene.getObjectByName('Punch chain')
+  const wire = chain.geometry.attributes.position
+  const v = new Vector3()
+  function nearest(part, attachment) {
+    const local = chain.worldToLocal(part.localToWorld(attachment))
+    let distance = Infinity
+    for (let i = 0; i < wire.count; i++) distance = Math.min(distance, v.fromBufferAttribute(wire, i).distanceTo(local))
+    return distance
+  }
+  for (let i = 0; i < 225; i++) {
+    pose(5 + i / 30, false, undefined, porter, i > 0)
+    assert.ok(nearest(body, new Vector3(-6, 3.8, 8)) < 1.55, i)
+    assert.ok(nearest(punch, new Vector3(1.56, -4.86, -10.6)) < 0.8, i)
+    assert.ok(wire.array.every(Number.isFinite))
+  }
+})

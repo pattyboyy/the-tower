@@ -230,6 +230,41 @@ export function conductorCap(root, head, body, part, hair, shirt) {
   cap(hat, shirt, ink, 8)
   stripe(hat, gold, 10.5, 8.32, 8.76, 1)
   serviceCap(head, hair, hat)
+  // The badge belongs to the removable crown, above a plaited cord.
+  hat.oval(0x754420, 0, 13.92, 11.02, 1.9, 1.9, 0.48, 0, 16)
+  hat.oval(gold, 0, 13.92, 11.32, 1.64, 1.64, 0.35, 0, 16)
+  for (let i = 0; i < 8; i++) {
+    const a = PI * i / 4
+    hat.oval(0x8c5329, 0.81 * cos(a), 13.92 + 0.81 * sin(a), 11.61, 0.59, 0.14, 0.09, a, 6)
+  }
+  for (const s of sides) {
+    hat.stroke(
+      s < 0 ? 0xb67631 : gold,
+      Array.from({ length: 45 }, (_, i) => {
+        const a = (i - 22) * 0.064
+        const r = 8.92 + s * 0.17 * cos(2.2 * i)
+        return [r * sin(a), 11.38 - 0.55 * cos(a) + s * 0.18 * sin(2.2 * i), r * cos(a)]
+      }),
+      0.26, [0, 1, 0], 1, 5,
+    )
+    // The side waves stay with her pinned hair as she lifts the cap.
+    head.fabric = [0.57, -0.52, 0.49]
+    for (let j = 0; j < 3; j++) {
+      const curl = Array.from({ length: 17 }, (_, i) => {
+        const u = i / 16
+        const a = u * 2.6 * PI + 0.74 * j + 0.3 * s
+        return [
+          s * (5.8 + 2.76 * sin(PI * u) + 0.74 * sin(a)),
+          9.75 - (7.4 + j * 1.84) * u + 0.56 * cos(a),
+          3.61 - j * 3.12 + 1.14 * cos(a) - u * 2.93,
+          0.14 + sin(PI * u) ** 0.57,
+        ]
+      })
+      head.stroke(hair, curl, 1.34, [s, 0, 0], 0.91, 8)
+      head.stroke(0x583931, curl.map(([x, y, z, w]) => [x + 0.89 * s * w, y, z + 0.81 * w, w]), 0.23)
+    }
+    head.fabric = null
+  }
   // Rolled leather sweatband and the inside lining show as the hat turns.
   hat.loft(
     0x261a21,

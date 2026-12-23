@@ -179,6 +179,7 @@ export function portrait(h, eyes, o) {
     const [, w, d, z] = section(y)
     return z + d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) + relief(x, y)
   }
+  if (name === 'Sylvie') h.oval(0x4e2823, 4.07, 2.44, front(4.07, 2.44), 0.26, 0.23, 0.14, 0, 7)
   if (name === 'Benji' || name === 'Oona') {
     // Sun freckles on the tops of the cheeks, following the nose relief.
     for (const [x, y, r] of [
