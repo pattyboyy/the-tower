@@ -404,6 +404,7 @@ export function gameUI(view, walk, callCat) {
       coat: progress.wearing?.coat,
       feet: progress.wearing?.feet,
       lapel: progress.wearing?.lapel,
+      wrist: progress.wearing?.wrist,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
       portraitReleased: !!progress.people.asta?.visited?.includes('released'),
       tvRead: progress.read.includes('tv'),

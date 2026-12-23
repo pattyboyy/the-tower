@@ -421,6 +421,7 @@ export async function createView(canvas) {
       room.player.footwear(dressed.feet)
       room.player.coat(dressed.coat)
       room.player.lapel(dressed.lapel)
+      room.player.wrist(dressed.wrist)
     },
     study(value) {
       studying = value
@@ -462,6 +463,7 @@ export async function createView(canvas) {
       room.player.footwear(dressed.feet)
       room.player.coat(dressed.coat)
       room.player.lapel(dressed.lapel)
+      room.player.wrist(dressed.wrist)
       room.player.reduceMotion(reduced)
       room.player.attend(!!speaker?.listen)
       room.player.study(studying)

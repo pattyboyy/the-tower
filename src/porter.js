@@ -7,6 +7,7 @@ import { world, depth, upper, clamp, sin } from './navigation.js'
 
 import { climbingPose, ladderBeat, ladderBlend } from './ladder.js'
 import { railPose } from './rail-pose.js'
+import { serviceWatch } from './porter-watch.js'
 import { lapel } from './lapel.js'
 import { orchardBoot, rinkSkate, tuck } from './footwear.js'
 import { bootFlex } from './npcs/ice-costume.js'
@@ -262,10 +263,13 @@ export function porter(scene, room, scale, navigation) {
   let fasten = lapel(body)
   let pin = 'badge'
   keyring(keys)
+  let wearingWatch = false
+  let fastenWatch
   const limbs = [-1, 1].map((s) => {
     const arm = joint(body, 'Sleeve', 14.28 * s, 29.57, 0.3)
     const forearm = joint(arm, 'Cuff', 0, -19, 0)
     const hand = joint(forearm, 'Hand', 0, -18, 0)
+    if (s > 0) fastenWatch = serviceWatch(hand)
     const flex = fingers(hand, s)
     const hip = joint(actor, 'Thigh', 5.74 * s, 56, 0)
     const knee = joint(hip, 'Calf', 0, -26, 0)
@@ -519,8 +523,9 @@ export function porter(scene, room, scale, navigation) {
     const wander = calm || engaged || examining ? 0 : 1
     ponder += ((examining && !calm ? 1 : 0) - ponder) * ease(5)
     look += (wander * lookAt(idle - 1.3) - look) * ease(11)
-    const since = idle - 13
-    const checking = wander && since > 0 ? smoothstep(since % 38, 0, 0.75) * (1 - smoothstep(since % 38, 2.7, 3.4)) : 0
+    const since = (idle - 13) % 38
+    const checking =
+      wearingWatch && wander && since > 0 ? smoothstep(since, 0, 0.75) * (1 - smoothstep(since, 2.7, 3.4)) : 0
     gesture += (checking - gesture) * ease(checking ? 30 : 9)
     heard = engaged && !calm && idle > 0 ? heard + dt : 0
     heed += ((heard > 0 ? 1 : 0) - heed) * ease(4)
@@ -716,15 +721,17 @@ export function porter(scene, room, scale, navigation) {
       }
       // Now and then the night porter turns his left wrist to read the time.
       if (s > 0 && watch > 0.001) {
+        // A small turn towards his eyes as the elbow settles.
+        const roll = smoothstep(since, 0.64, 1.32) * (1 - smoothstep(since, 2.4, 2.96))
         arm.rotation.x = lerp(arm.rotation.x, -0.62, watch)
         arm.rotation.y = lerp(arm.rotation.y, -0.85, watch)
         arm.rotation.z = lerp(arm.rotation.z, 0.2, watch)
         forearm.rotation.set(
           lerp(forearm.rotation.x, -1.85, watch),
-          lerp(forearm.rotation.y, -0.78, watch),
+          lerp(forearm.rotation.y, -0.42 - 0.16 * roll, watch),
           lerp(forearm.rotation.z, 0, watch),
         )
-        hand.rotation.set(lerp(hand.rotation.x, -0.2, watch), lerp(hand.rotation.y, -0.68, watch), hand.rotation.z)
+        hand.rotation.set(lerp(hand.rotation.x, -0.2, watch), lerp(hand.rotation.y, -0.13, watch), hand.rotation.z)
       }
       if (s < 0 && think > 0.001) {
         arm.rotation.x = lerp(arm.rotation.x, POSE.arm[0], think)
@@ -812,6 +819,10 @@ export function porter(scene, room, scale, navigation) {
     update,
     footwear,
     coat,
+    wrist(id) {
+      wearingWatch = id === 'service-watch'
+      fastenWatch(wearingWatch)
+    },
     lapel(id) {
       pin = id
       fasten(pin)

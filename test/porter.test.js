@@ -221,6 +221,48 @@ test('The library climb holds a boot and a grip on ascent, pause and reversal', 
   }
 })
 
+test('Only an equipped service watch adds a dial and draws the idle glance', (t) => {
+  const { scene, player } = model(t, 1)
+  const [right, left] = scene.getObjectsByProperty('name', 'Hand')
+  const hand = left.geometry
+  const bare = hand.drawRange.start
+  assert.ok(bare > 0)
+  assert.equal(hand.index.count - bare, right.geometry.index.count)
+  const p = point(449, 781)
+  player.face(p, point(428, 806))
+  let time = 0
+  function height() {
+    time += 0.25
+    player.update(p, null, 0, false, time, 0.25)
+    return left.getWorldPosition(new T.Vector3()).y
+  }
+  while (time < 13.75) height()
+  const rest = height()
+  player.wrist('service-watch')
+  assert.equal(hand.drawRange.start, 0)
+  assert.ok(height() > rest + 20)
+  const dial = new T.Vector3(1, 0, 0).transformDirection(left.matrixWorld)
+  const eyes = scene.getObjectByName('Eyes').getWorldPosition(new T.Vector3())
+  const sight = eyes.sub(left.getWorldPosition(new T.Vector3())).normalize()
+  assert.ok(dial.dot(sight) > 0.5, 'Elias can see the face of his watch')
+  assert.ok(dial.dot(new T.Vector3(0, sin, cos)) > 0.4, 'the player can read it too')
+
+  player.coat('shirtsleeves')
+  assert.equal(left.geometry, hand)
+  assert.equal(hand.drawRange.start, 0)
+  player.reduceMotion(true)
+  assert.ok(Math.abs(height() - rest) < 3)
+  player.reduceMotion(false)
+  player.attend(true)
+  assert.ok(Math.abs(height() - rest) < 3)
+  player.attend(false)
+  player.wrist(null)
+  assert.equal(hand.drawRange.start, bare)
+  assert.ok(Math.abs(height() - rest) < 3)
+  player.wrist('badge')
+  assert.equal(hand.drawRange.start, bare)
+})
+
 test('He knocks when he has stopped at the door, and not before: two short, one long', (t) => {
   const { scene, player } = model(t, 0.75)
   const hands = []
