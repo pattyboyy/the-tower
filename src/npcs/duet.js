@@ -1,3 +1,4 @@
+import { danceBodice, danceSleeve } from './alva-gown.js'
 import { iceYoke, skateBoot, bootFlex } from './ice-costume.js'
 import { skateProgram, rocker } from './skating.js'
 import {
@@ -238,7 +239,8 @@ export function lucian(scene, p, scale) {
   jacket(body, shirt, -9, 1.09)
   lapels(body, 0x161e28, ivory)
   tie(body, 0x8f2424, true)
-  hairline(head, hair, 4)
+  hairline(head, hair, 4, 1, 1.05)
+  head.oval(hair, 0, 10.73, -0.63, 7.27, 4.84, 7.32, 0, 19)
   moustache(head, hair)
   for (const s of sides) {
     // Two folded panels over the back vent, cut away at the sides.
@@ -292,13 +294,15 @@ export function lucian(scene, p, scale) {
   return waltz(rig, false)
 }
 export function alba(scene, p, scale) {
-  const shirt = 0xb33728,
-    hair = 0x331827
+  const shirt = 0xa32230,
+    skin = 0xe4a77a,
+    hair = 0x2c1821
   const rig = figure(scene, p, scale, {
     yaw: PI,
-    skin: 0xe4a77a,
+    skin,
     hair,
     shirt,
+    sleeveCap: danceSleeve,
     pants: 0x7c2622,
     shoe: gold,
     short: true,
@@ -322,7 +326,8 @@ export function alba(scene, p, scale) {
       [22, 12.1, 10, 1],
       [28, 12.2, 8.5],
       [30, 9.23, 7.15],
-      [32.6, 5.43, 5.36, 0.59],
+      [31.8, 6.33, 5.59, 0.58],
+      [32.6, 4.46, 4.33, 0.56],
     ],
     68,
     (v, a) => {
@@ -331,20 +336,36 @@ export function alba(scene, p, scale) {
       if (v[1] < 1) v[3] *= 0.89 + 0.18 * sin(pleat) + 0.052 * cos(2 * pleat)
       v[0] *= k
       v[2] *= k
-      v[1] += sin(6 * a) * 0.9
+      v[1] += sin(6 * a) * 0.9 * (1 - ease(v[1], 9, 20))
     },
   )
   head.position.y = 38.13
   stripe(body, 0xe2a349, 9, 9.9, 8.4, 2)
-  for (let j = -6; j <= 6; j++) {
-    const a = j * 0.214
-    body.oval(ivory, 9 * sin(a), 27.86 + 2.3 * a * a, 9.2 * cos(a) + 0.7, 0.76, 0.84, 0.87)
-  }
+  danceBodice(body, skin)
   for (const s of sides) {
     earring(head, s * 7.1, 2.5, 1.25, () => hoop(head, gold, s * 7.1, 0.1, 1.25, 1.18, 0.32, 2.4))
-    body.oval(shirt, s * 12, 26, 0, 5.93, 6.1, 5.5)
   }
-  hairline(head, hair, 3, -1)
+  // The wave sweeps up from the temple into the flower. Keep the
+  // shorter pin curls forward of the earrings as the head turns.
+  hairline(head, hair, 3, -1, 1.06)
+  head.oval(hair, 0, 10.5, -0.46, 7.34, 5.08, 7.52, 0, 19)
+  for (let j = 0; j < 4; j++) {
+    const u = j / 3
+    head.stroke(hair, [
+      [-5.85, 10.35, 3.65, 0.24], [-4.35, 11.5 + u, 6.47, 0.84],
+      [-1.43, 10.26 + 2.36 * u, 7.79 - 0.35 * u],
+      [2.18, 10.06 + 3.48 * u, 7.76 - 0.85 * u, 1.12],
+      [5.37, 10.76 + 2.21 * u, 5.6], [6.83, 8.1 + 1.23 * u, 3.79, 0.67],
+      [7.1, 6.4, 1.9, 0.08],
+    ], 0.97, [0, 1, 0.22], 0.64)
+  }
+  for (const s of sides) {
+    head.stroke(hair, [
+      [s * 6.78, 10, 3.4, 1.55], [s * 6.21, 8.43, 5.16, 1.1],
+      [s * 6.52, 6.31, 4.72, 0.83], [s * 7.28, 4.41, 3.66, 0.69],
+      [s * 6.45, 2.17, 4.01, 0.48], [s * 6.86, 0.83, 4.41, 0.09],
+    ], 0.71)
+  }
   head.oval(hair, -2, 12, -6.81, 6.64, 6.84, 5.7)
   // Coils pinned round the bun, with a spray of silk petals and pearls.
   for (let j = 0; j < 5; j++) {

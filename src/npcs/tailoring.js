@@ -291,7 +291,9 @@ export function sleeve(upper, lower, s, o, relative = false) {
         [14.4, 3.42, 3.6],
         [16.48, 3.16, 3.39, 0, 0.78],
       ]
-  if (short) {
+  if (short && o.sleeveCap) {
+    o.sleeveCap(upper, s, skin)
+  } else if (short) {
     // The sleeve hangs from the shoulder seam and narrows to the hem
     // instead of standing off the arm. Soft folds fall from the cap.
     upper.loft(

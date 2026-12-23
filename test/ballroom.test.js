@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
 
@@ -103,4 +103,25 @@ test('The pleated skirt and both coat tails settle on the held beat and stay sti
   const rest = cloth()
   draw(23, 'struck', true)
   assert.deepEqual(cloth(), rest)
+})
+
+test('Alva’s straps and back binding stay on the surface through the turn, dip and bow', () => {
+  const { draw, roots } = ballroom()
+  const bodice = roots[1].getObjectByName('Torso')
+  // Trace the visible surface from the front or back in torso space.
+  // The fabric uses stronger brush texture than the exposed neckline.
+  const cloth = (x, y, side = 1) => {
+    const from = bodice.localToWorld(new Vector3(x, y, side * 30))
+    const ray = new Vector3(0, 0, -side).transformDirection(bodice.matrixWorld)
+    const [hit] = new Raycaster(from, ray).intersectObject(bodice, false)
+    assert.ok(hit, 'Gap at ' + [x, y])
+    return bodice.geometry.attributes.finishKind.getZ(hit.face.a) > 0.6
+  }
+  for (const t of [1, 3, 8, 13.4, 14.8, 20.9, 27.5, 34, 37, 39, 40, 43]) {
+    draw(t, t >= 34 ? 'cadence' : undefined)
+    assert.ok(cloth(-8, 28.5) && cloth(8, 28.5), 'Shoulder strap at ' + t)
+    assert.ok(cloth(0, 28, -1), 'Back binding at ' + t)
+    assert.ok(cloth(0, 16), 'Wrap at ' + t)
+    assert.ok(!cloth(0, 26) && !cloth(0, 32), 'Neckline at ' + t)
+  }
 })
