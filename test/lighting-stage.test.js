@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
+import { sin, cos } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
 
@@ -98,5 +99,61 @@ test('A saved release and reduced motion hold the seated drape and lowered camer
     pose(82)
     if (i === 0) assert.ok(body.position.y < 33)
     else assert.equal(parts('Camera flash')[0].intensity, 0)
+  }
+})
+
+// At the start of the descent the knee pushes out the front pleats.
+// As she leans over the case the upper thigh presses into the waistband.
+test('The gown covers the near knee and hip when the pose ends mid-swing', () => {
+  const { scene, pose, parts } = performer(0)
+  const [bodice] = parts('Torso')
+  const [leg] = parts('Thigh')
+  const [knee] = parts('Shin')
+  const cloth = new Raycaster()
+  cloth.ray.direction.set(0, sin, cos)
+  for (const start of [2.19, 6.5, 9.4, 30.5]) {
+    scene.userData.portraitStart = null
+    pose(start)
+    scene.userData.portraitStart = start
+    for (const age of [1.8, 2.15, 2.2]) {
+      pose(start + age)
+      const points = leg.geometry.attributes.position
+      let samples = 0
+      for (let i = 0; i < points.count; i++) {
+        const p = cloth.ray.origin.fromBufferAttribute(points, i).applyMatrix4(leg.matrix)
+        const joint = age < 2 ? knee : bodice
+        const height = age < 2 ? 3 : 2
+        if (Math.abs(p.y - joint.position.y) > height || p.z < joint.position.z + (age < 2 ? 3 : 5)) continue
+        p.applyMatrix4(leg.parent.matrixWorld)
+        assert.ok(cloth.intersectObject(bodice, false).length, `Exposed thigh at ${start} + ${age} s`)
+        samples++
+      }
+      assert.ok(samples > 0)
+    }
+  }
+})
+
+test('The skirt rests on the lighting case and the front hem hangs below the rim', () => {
+  const { scene, pose, parts } = performer(0)
+  const [body] = parts('Torso')
+  const [seat] = parts('Lighting case')
+  const cloth = body.geometry.attributes.position
+  const point = new Vector3()
+  seat.geometry.computeBoundingBox()
+  const lid = seat.geometry.boundingBox.max.y + seat.position.y
+  scene.userData.portraitStart = 6.5
+  for (const age of [1.68, 1.9, 2.4, 2.77, 2.98, 3.2, 4.6, 7, 10]) {
+    pose(6.5 + age)
+    let back = Infinity, front = Infinity
+    for (let i = 0; i < cloth.count; i++) {
+      point.fromBufferAttribute(cloth, i).applyMatrix4(body.matrix)
+      if (point.z < seat.position.z + 14.5) back = Math.min(back, point.y)
+      if (point.z > 0) front = Math.min(front, point.y)
+    }
+    assert.ok(back >= lid)
+    if (age >= 2.98) {
+      assert.ok(back - lid < 1)
+      assert.ok(front < lid - 10)
+    }
   }
 })

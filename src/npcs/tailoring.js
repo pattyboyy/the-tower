@@ -668,20 +668,35 @@ function drapeLap(a, v, inv, level, amount, beta) {
   const edge = ease(h, 0.52, 1)
   const lift = front * ease(-v.y, -5, 4)
   const back = lerp(-6.05, -13.7, ease(ratio, -0.59, 0.12)) * ease(h, 0, 0.74)
-  const top = 10.7 - 3.55 * h - 18.2 * ease(h, 0.49, 1) + 0.62 * sin(0.48 * v.x) - 0.017 * v.x * v.x
+  // Spread the fabric over the staggered knees, with a valley between
+  // them. The far knee drops first as the weight transfers to the case.
+  const settle = ease(amount, 0.38, 0.99)
+  const far = ease(v.x, -5, 6)
+  const reach = ease(h, 0.11, 0.54) * front
+  const knee = Math.abs(v.x) - 8.1
+  const ridge = 1 - ease(Math.abs(knee), 0, 8)
+  const side = ease(knee, 0, 10.6)
+  const lap = settle * reach
+  const fold = sin(v.x * 0.77 + h * 3.2)
+  const spill = 2.4 * side + 1.35 * far + 1.55 * (1 - ridge)
+  const drop = ease(h, 0.49 - 0.06 * settle, 1)
+  const top =
+    10.7 - 3.55 * h - 18.2 * drop - 0.017 * v.x * v.x +
+    0.62 * sin(0.48 * v.x) + lap * (1.47 - spill - 1.48 * edge + 0.67 * fold)
   const raise = ease(amount, 0, 0.86)
   const tuck = ease(h, 0, 0.56) * (10.3 + (6.5 + 0.7 * h) * front) - 5.71 * front * ease(h, 0.53, 1)
   const drape = ease(-v.y, -4, 3.5)
-  level.set(v.x * (1 - 0.1 * h - 0.045 * edge), lerp(back, top, lift), v.z + tuck)
+  const breadth = 1 - 0.1 * h - 0.045 * edge - settle * (0.026 * h + 0.11 * side * (1 - front) * edge)
+  const depth = v.z + tuck + lap * (ridge * 1.52 - 1.08 - 2.1 * side + 1.12 * fold + 1.28 * edge)
+  // Make room at the waistband while the near thigh crosses beneath it.
+  const press = ease(amount, 0, 0.19) * (1 - ease(amount, 0.48, 0.73))
+  const release = press * front * (1 - ease(h, 0.06, 0.33))
   const sn = beta.s,
     cs = beta.c
-  const y = level.y,
-    z = level.z
-  level.y = y * cs - z * sn
-  level.z = z * cs + y * sn
-  level.applyQuaternion(inv)
-  a.lerp(level, ease(amount, 0, 0.21) * drape * front)
-  level.set(v.x * (1 - 0.1 * h - 0.045 * edge), lerp(back, top, lift), v.z + tuck).applyQuaternion(inv)
+  const y = lerp(back, top, lift) + 3.2 * release
+  level.set(v.x * breadth, y * cs - depth * sn, depth * cs + y * sn).applyQuaternion(inv)
+  a.lerp(level, ease(amount, 0, 0.13) * drape * front)
+  level.set(v.x * breadth, y, depth).applyQuaternion(inv)
   a.lerp(level, raise * drape * (1 - front))
 }
 
@@ -812,7 +827,7 @@ export function hemMotion(body, limbs, hip, pivot) {
         continue
       }
       if (skirt) {
-        const drift = skirt * MathUtils.smoothstep(-v.y, 9, 37)
+        const drift = skirt * MathUtils.smoothstep(-v.y, 9, 37) * (sit ? 1 - MathUtils.smoothstep(sit, 0, 0.032) : 1)
         const swing = sin(((t - 0.26) * Math.PI) / 2.1)
         a.x += drift * (1.76 * swing + 0.12 * v.z)
         a.z -= drift * (1.16 * cos(((t - 0.19) * Math.PI) / 2.1) + 0.12 * v.x)
@@ -820,7 +835,22 @@ export function hemMotion(body, limbs, hip, pivot) {
       }
       if (sit) drapeLap(a, v, inv, b, sit, slope)
       const flare = w * (0.086 + 0.017 * sin(2 * t + v.x * 0.29))
-      p.setXYZ(i, a.x * (1 + flare), a.y, a.z * (1 + flare))
+      a.x *= 1 + flare
+      a.z *= 1 + flare
+      if (sit) {
+        // Let the back panels rest on the case lid. Work in the case's
+        // frame so leaning or turning cannot push them through the rim.
+        a.applyQuaternion(body.quaternion).add(body.position)
+        const beyond = Math.max(0, a.z + 16.1)
+        const gather = 0.32 * sin(v.x * 1.13 + v.z * 0.62)
+        const floor = 25.75 + gather - 0.37 * beyond * beyond
+        if (a.y < floor + 1) {
+          const rise = Math.max(0, a.y - floor + 1)
+          a.y = floor + 0.25 * rise * rise
+        }
+        a.sub(body.position).applyQuaternion(inv)
+      }
+      p.setXYZ(i, a.x, a.y, a.z)
     }
     p.needsUpdate = true
     if (ice || tails || pivot || body.pattern?.[0][0] < -20) geo.computeVertexNormals()

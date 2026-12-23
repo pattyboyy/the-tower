@@ -1,3 +1,4 @@
+import { astaBodice } from './asta-gown.js'
 import { insignia } from './millinery.js'
 import { Color } from 'three'
 const brass = 0xf4bd62,
@@ -6,7 +7,7 @@ const brass = 0xf4bd62,
 const { cos, sin, PI } = Math
 // Dress the outer layer after the room-specific pieces have been cut.
 // Coordinates for embroidery and trim follow the garment's front surface.
-export function details(body, head, limbs, { shirt, build = 1 }) {
+export function details(body, head, limbs, { shirt, skin, build = 1 }) {
   const name = head.userData.profile
   insignia(head)
   const shade = new Color(shirt).multiplyScalar(0.47)
@@ -233,8 +234,7 @@ export function details(body, head, limbs, { shirt, build = 1 }) {
       pin(9.46, 27.53, 0xb94134, 1.1)
       break
     case 'Arden':
-      collar(shirt, 0xdd9143)
-      flower(-7, 22, 0xffcb82)
+      astaBodice(body, skin)
       break
     case 'Frank':
       collar(shirt, 0xaf8d4d)
