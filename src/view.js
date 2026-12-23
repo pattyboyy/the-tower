@@ -17,7 +17,7 @@ import { apartment, corridor, poolRoom, amenities, towerRoom } from './room.js'
 import { locations } from './locations.js'
 import { porter } from './porter.js'
 import { hushed } from './cues.js'
-import { followScale, focusY, overviewScale, twoShotScale } from './framing.js'
+import { conversationScale, followScale, focusY, overviewScale, twoShotScale } from './framing.js'
 import { conductor, windingGear } from './crosswind.js'
 
 const scenes = {
@@ -262,23 +262,20 @@ export async function createView(canvas) {
       const w = mobile ? innerWidth : innerWidth - sidebarWidth() - 32
       const space = logHeight ? innerHeight * 0.985 - logHeight : innerHeight * 0.31
       const available = mobile ? clamp(space, innerHeight * 0.25, innerHeight * 0.72) : innerHeight
-      // Reframe promptly as a page grows, more slowly as space opens.
+      const { now, look, sweep, labelAt } = speaker.person
+      // Keep stationary speakers above the transcript too. Inspected
+      // objects keep their close-up, and moving speakers follow their route.
+      const stationaryPair = mobile && speaker.listen && !now && !sweep && !labelAt && speaker.id !== 'dag'
+      // Clear the growing transcript promptly, ease back as space opens.
       if (reduced || !speaker.height || speaker.stacked !== mobile) speaker.height = available
-      const rate = available < speaker.height ? 15 : 8
+      const rate = available < speaker.height ? (stationaryPair ? 24 : 15) : 8
       speaker.height = T.MathUtils.lerp(speaker.height, available, 1 - Math.exp(-dt * rate))
       speaker.stacked = mobile
       const h = mobile ? speaker.height : innerHeight
       // Leave space for the clerk’s cap when the log fills the lower screen.
       const desk = mobile && speaker.id === 'magnus'
       const close = Math.min(w / (mobile ? 156 : 184), h / (desk ? 185 : mobile ? 160 : 188), 3.6) / room.playerScale
-      const wide = (at) =>
-        Math.min(
-          close,
-          w / (Math.abs(at.x - player.x) + 100 * room.playerScale),
-          h / (Math.abs(at.y - player.y) + 150 * room.playerScale),
-        )
-      // Somebody on a round may go on with it while he talks. Keep them both in.
-      const { now, look, sweep, labelAt } = speaker.person
+      const wide = (at) => Math.min(close, conversationScale(player, at, room.playerScale, w, h))
       // Somebody who goes back and forth the whole time is followed from as far
       // off as their round ever takes them, or the shot would pump in and out.
       const far = sweep && {
@@ -286,8 +283,8 @@ export async function createView(canvas) {
         y: player.y + Math.max(...sweep.y.map((y) => Math.abs(y - player.y))),
       }
       if (far) speaker.far = reduced || !speaker.far ? far : ease(speaker.far, far, Math.min(1, dt * 1.4))
-      let at = desk ? { x: look.x, y: look.y - 20 } : speaker.id === 'lilja' && room.breakfast ? { x: 278, y: 310 } : now ?? look,
-        scale = far ? wide(speaker.far) : now ? wide(now) : close
+      let at = desk ? { x: look.x, y: look.y - 20 } : speaker.id === 'lilja' && room.breakfast ? { x: 278, y: 310 } : now ?? look
+      let scale = far ? wide(speaker.far) : now || stationaryPair ? wide(now ?? at) : close
       // Keep the low monitor in the conversation when the log stacks
       // below Dag. Include the bezel, his raised hand and the porter's feet.
       if (mobile && speaker.id === 'dag') {

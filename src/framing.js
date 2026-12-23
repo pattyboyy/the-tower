@@ -15,6 +15,15 @@ export function followScale(playerScale, width, height) {
   return Math.min(height, width * 1.35) / (620 * playerScale)
 }
 
+// The camera centres on the midpoint of the two standing figures. Add
+// room for gestures on both sides, and 23 units above and below them.
+export function conversationScale(player, actor, unit, width, height) {
+  return Math.min(
+    width / (Math.abs(actor.x - player.x) + 100 * unit),
+    height / (Math.abs(actor.y - player.y) + (baseHeight + 46) * unit),
+  )
+}
+
 // Frank and Malte have fixed conversation marks even while they walk.
 // Frame the moving figure with the porter. A smooth minimum span keeps
 // the lens from snapping in as they pass or changing speed at a cutoff.
