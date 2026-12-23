@@ -97,3 +97,45 @@ test('Reduced motion clears the passing shadow and holds the lights while contac
   assert.deepEqual(sample(), current)
   assert.deepEqual(uniforms('pinkSteps').mark.value.toArray(), [stairs.x, stairs.y])
 })
+
+test('The cabinet and all three drinks fit inside their painted light patches', () => {
+  const { object, uniforms } = passage()
+  function covered(kind, x, y) {
+    const mesh = object(kind)
+    const p = mesh.geometry.attributes.position
+    const topLeft = p.getX(0) + 512
+    const u = (x - topLeft) / (p.getX(1) + 512 - topLeft)
+    const top = 700 + 0.425 * (p.getZ(0) + u * (p.getZ(1) - p.getZ(0)))
+    const v = (y - top) / (0.425 * (p.getZ(2) - p.getZ(1)))
+    assert.ok(Math.min(u, 1 - u, v, 1 - v) >= 0.12, [kind, x, y, u, v].join(' '))
+    assert.equal(mesh.material.stencilFuncMask, 1)
+    assert.equal(mesh.material.stencilRef, 0)
+  }
+  for (const [x, y] of [[306, 99.7], [324, 132], [333, 158], [350, 150]]) covered('cabinet', x, y)
+  const drinks = uniforms('coupe').drinks.value
+  assert.equal(drinks.length, 3)
+  const feet = [[321.6, 182.1], [352.8, 196.6], [365.4, 185.7]]
+  for (const [i, { x, y, z, w }] of drinks.entries()) {
+    assert.ok(Math.hypot(x - feet[i][0], y + z - feet[i][1]) < 0.2)
+    assert.ok(i === 2 ? w < 2.2 : w > 4)
+    covered('coupe', x - w, y - w / 2)
+    covered('coupe', x + w, y + z)
+  }
+})
+
+test('The figure crosses the metal panel and clears it at the far end of the landing', () => {
+  const { frame, uniforms } = passage()
+  const panel = uniforms('cabinet')
+  const visitor = panel.visitor.value
+  frame(2, point(286, 219, 87))
+  assert.ok(visitor.x < 333)
+  frame(2, point(332, 236, 87))
+  assert.ok(visitor.x > 333 && visitor.x < 351)
+  near(visitor.y, 1)
+  frame(4, point(429, 277, 87), true)
+  assert.ok(visitor.x > 351 && visitor.y < 0.1)
+  near(panel.amount.value, starter(2))
+  assert.deepEqual(uniforms('coupe').mark.value.toArray(), [429, 277])
+  frame(4, point(630, 341, 87))
+  near(visitor.y, 0)
+})

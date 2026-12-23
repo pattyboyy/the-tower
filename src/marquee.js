@@ -1,4 +1,4 @@
-import { Vector2 } from 'three'
+import { Vector2, Vector4 } from 'three'
 
 // The tubes, their return on the stair nosings and the light falling
 // on the coat share one ballast. The cabinet has its own cold starter.
@@ -26,9 +26,19 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
   lamp(182, 202, 98, 0xf91e7b, 0.39, rose)
   patch('posterWax', [673, 294, 768, 341.5, 768, 353, 673, 400], 0xffe0b9, 0.95)
 
-  const cold = patch('cabinet', rect(316, 124, 32, 66, 8), 0xd6ffff, 0.9).material.uniforms
-  const cups = patch('coupe', rect(340, 205, 111, 92, 26), 0x78f2e8, 0.75).material.uniforms
+  const cold = patch('cabinet', rect(327, 134, 66, 111, 4), 0xd6ffff, 0.9).material.uniforms
+  const cups = patch('coupe', rect(337, 201, 106, 99, 14), 0x78f2e8, 0.75).material.uniforms
   cups.mark = steps.mark
+  // Lip centre, height above the foot and radius, measured on the painted plate.
+  cups.drinks = {
+    value: [
+      new Vector4(321.7, 173.49, 8.65, 4.23),
+      new Vector4(352.88, 187.49, 9.06, 4.43),
+      new Vector4(365.52, 177.88, 7.83, 2.01),
+    ],
+  }
+  const visitor = new Vector2()
+  cold.visitor = { value: visitor }
   lamp(316, 125, 82, 0x9bfff4, 0.48, starter)
   lamp(326, 190, 92, 0x66dcd5, 0.19, starter)
   for (const [x, y] of [
@@ -47,6 +57,10 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
     const pink = rose(t)
     strip.amount.value = 1.14 * pink
     steps.amount.value = 0.97 * pink
+    // Compress the passing figure into the cabinet's dull metal return.
+    const dx = player.x - 332
+    const dy = player.y - 236
+    visitor.set(341.5 + 0.245 * dx - 0.14 * dy, Math.exp(-((dx / 70) ** 2 + (dy / 54) ** 2)))
     const cool = starter(t)
     cold.amount.value = cool
     cups.amount.value = 0.88 * cool
@@ -66,7 +80,14 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
 }
 
 export function marqueeUniforms(kind) {
-  if (kind === 'pinkSteps' || kind === 'coupe') return 'uniform vec2 mark;\n'
+  if (kind === 'pinkSteps') return 'uniform vec2 mark;\n'
+  if (kind === 'cabinet' || kind === 'coupe')
+    return `
+    ${kind === 'cabinet' ? 'uniform vec2 visitor;' : 'uniform vec2 mark; uniform vec4 drinks[3];'}
+    float panel(float x,float a,float b,float blur){
+      return smoothstep(a-blur,a+blur,x)*(1.-smoothstep(b-blur,b+blur,x));
+    }
+  `
   if (kind === 'aisleShadow')
     return `
     uniform vec2 crossing;
@@ -88,41 +109,101 @@ export const marqueeFragments = {
     a=(.34*halo+.57*core)*smoothstep(.0,.13,edge(p.y))*(.38+.62*socket);
   `,
   cabinet: `
-    // Two panes separated by the red transom. Retain the lettering and stock.
+    // The front and return of the enamel case have opposite vanishing lines.
     vec2 d=q-vec2(306.,99.7);
     float y=d.y-.501*d.x;
-    float u=d.x/18.2;
-    float frame=smoothstep(-.05,.05,u)*(1.-smoothstep(.94,1.05,u));
-    float pane=(1.-smoothstep(4.7,6.5,abs(y-5.1)))+.88*(1.-smoothstep(4.5,6.5,abs(y-18.9)));
+    float sideY=q.y-110.3+.497*(q.x-332.5);
+    float front=panel(d.x,-2.8,26.45,.32)*panel(y,-2.4,65.,.43);
+    float side=panel(q.x,332.5,351.,.38)*panel(sideY,.1,68.,.43);
+    float pane=panel(d.x,0.,18.25,.22)*(panel(y,0.,10.5,.3)+panel(y,14.,23.6,.28));
+    float glow=bell((d.x-9.)*.082)*bell((y-11.)*.054);
     vec3 b=paint(q);
-    float glass=frame*pane;
-    float streak=bell((d.x+.26*y-11.2)*.81)+.56*bell((d.x+.26*y-14.)*1.86);
-    rgb=expose(b,tint,1.67+.54*streak,.094)+.062*tint*streak;
-    a=fade*(.78*glass+.19*bell(length(c)*1.56))*smoothstep(.038,.33,lum(b));
+    float grainValue=softNoise(q*vec2(1.2,2.6));
+    // The cold strip catches the packet edges and the lip of the delivery slot.
+    float streak=d.x+.33*y-12.2;
+    float stripe=bell(streak*.86)+.38*bell((streak-2.15)*1.9);
+    float lip=panel(d.x,6.,15.2,.25)*bell((y-49.85)*4.6);
+    float trim=panel(d.x,-.1,18.4,.26)*(bell((y-10.9)*4.8)+bell((y-24.3)*4.6));
+    float edgeLight=panel(sideY,5.,41.,6.)*bell((q.x-332.74)*3.1);
+    float seam=panel(q.x,332.7,351.,.3)*bell((sideY-48.73+.013*(q.x-333.))*3.5);
+    // Soft, compressed reflection of a passing coat in the worn metal.
+    float x=q.x-visitor.x+.43*(grainValue-.5);
+    float coat=bell(x*.23)*panel(sideY,20.,61.,5.)+bell(x*.39)*bell((sideY-15.)*.19);
+    float shadow=side*visitor.y*clamp(coat,0.,1.);
+    float gloss=side*bell((sideY-12.)*.034)*(.4+.6*grainValue);
+    float returnLight=gloss*(.14+.68*bell((q.x-335.)*.46)+.24*bell((q.x-348.1)*1.41));
+    vec3 cool=vec3(.38,.94,1.);
+    float ballast=smoothstep(.42,.91,amount);
+    rgb=b*(1.-.58*shadow);
+    rgb+=cool*(returnLight*.34*(1.-shadow)+.58*edgeLight+.32*seam);
+    rgb+=vec3(1.,.68,.36)*.23*gloss*visitor.y*bell((x-3.6)*.74);
+    rgb+=front*(.4*glow*vec3(.6,.89,.98)+.13*bell((d.x-1.)*.12)*vec3(.48,.17,.23));
+    rgb+=cool*(.61*lip+.36*trim);
+    vec3 lit=expose(b,tint,1.31+.48*stripe,.08)+cool*.18*stripe;
+    rgb=mix(rgb,mix(b*.37,lit,ballast),pane);
+    a=fade*clamp(.96*pane+.73*front+.95*side+lip+trim+edgeLight,0.,1.);
   `,
   coupe: `
-    // Diffuse cyan return in the worn floor. Small highlights pick out
-    // abandoned glasses and a longer dark print sits behind each stem.
     vec3 b=paint(q);
     vec2 d=q-vec2(316.,171.);
     float v=d.y-.49*d.x;
-    float spot=bell((d.x+.46*v)*.05)*bell((v-20.)*.037)*smoothstep(.6,5.,v);
-    float stria=softNoise(q*vec2(.5,1.5));
+    float spot=bell((d.x+.41*v)*.048)*bell((v-21.)*.033)*smoothstep(.5,6.,v);
+    float stria=softNoise(q*vec2(.63,1.73));
     float abrasion=clamp(.74+2.3*(lum(b)-lum(blurPaint(q,2.9))),.18,1.1);
-    float stem=0.,rim=0.;
+    float shade=bell(length((q-mark)*vec2(.062,.108)));
+    float wash=spot*(.33+.85*stria)*abrasion*(1.-.94*shade);
+    vec3 cool=vec3(.47,.95,1.);
+    vec3 warm=vec3(1.,.56,.21);
+    float contact=0.,glint=0.,amber=0.,shine=0.;
+    // Both stems are vertical on the print. The far drink is a straight
+    // tumbler with a much smaller mouth and no stalk.
     for(int j=0;j<3;j++){
-      vec2 centre=j==0?vec2(321.6,182.9):j==1?vec2(352.6,197.2):vec2(365.5,190.7);
-      vec2 r=q-centre;
-      stem+=bell((r.x-r.y*.69)*.32)*bell((r.y-2.6)*.26)*smoothstep(-1.,1.,r.y);
-      r.y+=8.35;
-      float bowl=length(vec2(r.x,r.y*2.14));
-      rim+=bell((bowl-(j==2?2.1:4.18))*1.28)*smoothstep(.12,.55,lum(b))*(1.-smoothstep(-2.,2.8,r.x));
+      vec4 cup=drinks[j];
+      vec2 r=q-cup.xy;
+      float foot=r.y-cup.z;
+      float radius=cup.w;
+      float halfWidth=j==2?1.97:2.49;
+      float face=length(r*vec2(1.,2.1));
+      float rim=bell((face-radius)*2.87);
+      float base=length(vec2(r.x,foot*2.14));
+      float crescent=bell((base-halfWidth)*2.76);
+      float flash=bell((r.x+.71*radius)*1.16);
+      glint+=rim*(.29+flash)+crescent*(.24+.52*bell((r.x+1.68)*1.16));
+      amber+=rim*.68*bell((r.x-.66*radius)*1.4)+crescent*.3*bell((r.x-1.5)*1.7);
+      contact+=.45*bell(base*.39)+.77*bell((r.x-foot*.81)*.4)*bell((foot-2.8)*.32)*smoothstep(-1.,1.,foot);
+      if(j<2){
+        glint+=bell((r.x+.22)*4.4)*panel(r.y,2.28,cup.z-.18,.49)*(.46+.43*bell((r.y-2.9)*.65));
+        float bowl=panel(r.y,.12,3.03,.64)*.67;
+        glint+=bowl*bell((r.x+radius-.65-r.y*.51)*2.6);
+        amber+=bowl*bell((r.x-radius+.38+r.y*.59)*2.8);
+        shine+=bell((r.y-.82)*2.7)*bell(r.x*.41);
+      }else{
+        glint+=panel(r.y,.15,cup.z,.45)*bell((r.x+1.82-.045*r.y)*4.35);
+        amber+=panel(r.y,2.72,cup.z-.9,.46)*bell((r.x-.57)*1.17)*.57;
+      }
     }
-    float shade=bell(length((q-mark)*vec2(.069,.16)));
-    float wash=spot*(.39+.83*stria)*abrasion*(1.-.92*shade);
-    rgb=expose(b,tint,1.74*wash,.108)+rim*.37*vec3(1.,.99,.73);
-    rgb*=1.-.59*min(1.,stem);
-    a=fade*clamp(2.4*wash+rim*2.+stem,0.,1.);
+    // Bottle neck, stopper and green shade between the two coupes.
+    vec2 f=q-vec2(330.3,184.6);
+    float crosswise=f.y-.33*f.x;
+    glint+=panel(f.x,0.,5.52,.43)*bell((crosswise+.44)*3.4);
+    contact+=panel(f.x,-2.,9.,1.)*bell((crosswise-2.07)*.69);
+    vec2 green=q-vec2(337.8,188.5);
+    glint+=bell((length(green*vec2(1.,1.25))-3.25)*2.92)*panel(green.y,-3.,.6,.39)*.54;
+    contact+=bell(length((green-vec2(.9,8.2))*vec2(.36,.69)));
+    // A little liquid caught in the pile. Break up the reflected windows
+    // at the edges, keeping the carpet pattern visible through the spill.
+    vec2 s=q-vec2(323.7,190.3);
+    float pool=length(vec2(s.x+.95*s.y,s.y*1.36))+.72*softNoise(q*.76)+.92*stria;
+    float wet=1.-smoothstep(6.1,7.,pool);
+    float bead=bell((pool-6.32)*2.6)*smoothstep(.3,.86,stria);
+    float pane=bell((s.x+.75*s.y+1.)*.45)*(.16+.84*stria);
+    float dash=wet*pane+bead*.61;
+    float flicker=smoothstep(.37,.79,amount);
+    vec3 light=cool*(.73*glint+.26*shine+.45*dash)+warm*amber*.54;
+    rgb=expose(b,tint,1.74*wash,.14);
+    rgb*=1.-.76*min(1.,contact+.74*wet);
+    rgb+=light*(.49+.51*flicker)*(1.-.46*shade);
+    a=fade*clamp(2.5*wash+2.*(glint+amber+shine)+contact+wet+bead,0.,1.);
   `,
   pictureLight: `
     // Top lip of the little spun brass shade and a broad pool on the bill.
