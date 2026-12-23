@@ -403,13 +403,11 @@ export function hairline(m, c, length, part = 1, temple = 1) {
   const up = ['Lune', 'Alba', 'Oona', 'Sora', 'Petra', 'Kat', 'Edith', 'Torsten'].includes(m.userData.profile)
   if (up) length = 0.9
   const cropped = ['Basil', 'Len', 'Raoul', 'Lucian', 'Marcel', 'Frank', 'Ines', 'Nini'].includes(m.userData.profile)
-  const hat = ['Ines', 'Nini', 'Marcel', 'Nadia', 'Frank'].includes(m.userData.profile)
+  const hat = ['Ines', 'Nini', 'Marcel', 'Nadia'].includes(m.userData.profile)
   if (cropped) length *= 0.51
   // A barbered cut: the hem sits higher, hugs the skull and leaves the
   // short hair of the nape showing below it, instead of ending in a bob.
-  // The photographer keeps it under a flat cap: tucked like the other hat
-  // wearers, or it pushed out through the cloth as far up as the button.
-  const trim = cropped && (!hat || m.userData.profile === 'Frank')
+  const trim = cropped && !hat
   const shine = new T.Color(c).lerp(new T.Color(0xefbd85), 0.076)
   const name = m.userData.profile
   const wave =
@@ -655,6 +653,7 @@ function noticePlayer(root, scale, seed) {
     if (Math.abs(bearing) < 2.65 || Math.abs(aim) < 0.01)
       aim = lerp(aim, clamp(bearing, -1.13, 1.13), 1 - Math.exp(-elapsed * 6.7))
     response.watch = watch
+    response.bearing = bearing
     response.aim = aim
     response.side = side
     response.hello = hello * strength

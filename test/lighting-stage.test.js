@@ -23,7 +23,7 @@ function performer(index) {
     const parts = (name) => scene.getObjectsByProperty('name', name)
     const position = (part) => part.getWorldPosition(new Vector3())
     const feet = () => parts('Shoe').map(position)
-    return { scene, pose, parts, feet }
+    return { scene, pose, parts, feet, animate }
   } finally {
     if (original === undefined) delete globalThis.document
     else globalThis.document = original
@@ -100,6 +100,59 @@ test('A saved release and reduced motion hold the seated drape and lowered camer
     if (i === 0) assert.ok(body.position.y < 33)
     else assert.equal(parts('Camera flash')[0].intensity, 0)
   }
+})
+
+test('The glasses and forelock stay behind the focusing hood during both exposures', () => {
+  const { pose, parts } = performer(1)
+  const [camera] = parts('Twin lens camera')
+  const [flash] = parts('Camera flash')
+  const head = parts('Eyelids')[0].parent
+  const vertices = head.geometry.attributes.position
+  const p = new Vector3()
+  for (const time of [3.72, 3.91, 4.03, 6.01, 6.22, 6.32]) {
+    pose(time)
+    if (time === 3.91 || time === 6.22) assert.ok(flash.intensity > 1000)
+    const toCamera = camera.matrixWorld.clone().invert().multiply(head.matrixWorld)
+    let clearance = Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      p.fromBufferAttribute(vertices, i).applyMatrix4(toCamera)
+      if (Math.abs(p.x) <= 6.7 && Math.abs(p.y) <= 7.15)
+        clearance = Math.min(clearance, -3.7 - p.z)
+    }
+    assert.ok(clearance > 0.5 && clearance < 6, 'camera clearance at ' + time + ' was ' + clearance)
+  }
+})
+
+test('Frank studies the camera, turns it and only looks up at the corner of the print', () => {
+  const { scene, parts, feet, animate } = performer(1)
+  scene.userData.portraitStart = -Infinity
+  const [camera] = parts('Twin lens camera')
+  const head = parts('Eyelids')[0].parent
+  let t = 0
+  function hold(beat, frames, reduced = false) {
+    for (let i = 0; i < frames; i++) {
+      t += 0.1
+      animate(t, 0.1, { x: 460, y: 440, h: 0 }, true, {}, reduced, { beat })
+    }
+    scene.updateMatrixWorld(true)
+    assert.equal(parts('Camera flash')[0].intensity, 0)
+    return head.getWorldDirection(new Vector3())
+  }
+  const down = hold('hello', 12)
+  assert.ok(down.y < -0.24)
+  const marks = feet()
+  const low = camera.position.y
+  hold('outside', 13)
+  assert.ok(camera.position.y > low + 5 && camera.rotation.y > 0.32)
+  hold('print', 16)
+  assert.ok(Math.abs(camera.position.y - low) < 0.01)
+  assert.ok(hold('corner', 4).y < -0.24)
+  const up = hold('corner', 12)
+  assert.ok(up.y > -0.14 && up.z > 0.78)
+  assert.deepEqual(feet(), marks)
+  const still = hold('outside', 14, true)
+  assert.deepEqual(hold('corner', 18, true), still)
+  assert.equal(camera.position.y, low)
 })
 
 // At the start of the descent the knee pushes out the front pleats.

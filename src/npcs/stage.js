@@ -1,3 +1,4 @@
+import { photographer, fieldJacket } from './frank.js'
 import { roadCase, settleSitter, restHands, finishTake } from './lighting-stage.js'
 import { brimmedHat, plume } from './millinery.js'
 import * as T from 'three'
@@ -15,7 +16,6 @@ import {
   hairline,
   curls,
   stripe,
-  spectacles,
   sides,
   PI,
   sin,
@@ -26,7 +26,7 @@ import {
   blend,
   fold,
 } from './workshop.js'
-import { jacket, pairedWalk, braid, moustache, cuff } from './rounds.js'
+import { jacket, pairedWalk, braid, cuff } from './rounds.js'
 
 // The model holds each pose until the shutter has closed. The return
 // walk is spent winding the film on to the next frame.
@@ -155,7 +155,7 @@ export function arden(scene, p, scale) {
   })
 }
 export function frank(scene, p, scale) {
-  const hair = 0x766458,
+  const hair = 0x443937,
     shirt = 0x54634f
   const { root, body, head, part, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
@@ -169,6 +169,7 @@ export function frank(scene, p, scale) {
     rest: 4.5,
   })
   jacket(body, shirt, -8, 1.08)
+  fieldJacket(body)
   for (const s of sides) box(body, 0x785135, s * 7, 13, 7.86, 7.2, 7.6, 2)
   body.stroke(
     0x57322c,
@@ -179,28 +180,7 @@ export function frank(scene, p, scale) {
     ],
     1.26,
   )
-  hairline(head, hair, 4)
-  moustache(head, hair)
-  spectacles(head, ink)
-  head.loft(
-    0x7a523a,
-    [
-      [9.52, 7.76, 8.57],
-      [10.31, 8.31, 8.85],
-      [11.82, 9.01, 9.65, 1],
-      [13.1, 9.32, 9.94, 1.42],
-      [15.42, 8.26, 8.66, 0.53],
-      [16.56, 6.21, 6.32],
-      [17.25, 3.63, 3.92],
-      [17.41, 0.71, 0.94],
-    ],
-    28,
-    (v) => {
-      v[1] += v[0] * 0.084
-    },
-  )
-  head.oval(0x593426, 0, 10.62, 8.24, 7.33, 0.36, 4.13, 0.09, 24)
-  head.oval(0x553828, 0, 17.41, 0, 0.92, 0.37, 0.87)
+  photographer(head, hair)
   for (const { lower } of limbs) cuff(lower)
   const cam = part(root, 'Twin lens camera')
   // A leather-covered box with nickel plates top and bottom, a folded
@@ -335,13 +315,22 @@ export function frank(scene, p, scale) {
   cam.add(bulb)
   const route = studio(scale, root)
   const take = finishTake(route)
-  return finish((t, g, r) => {
+  let beat, elapsed = 0, listening = 0, examine = 0
+  const update = finish((t, g, r) => {
     const start = scene.userData.portraitStart
     const age = start == null ? null : t - start
     const { away: u, visit, stop, foot, shift, bob, lag, sweep, travel } = take(t, start)
     const working = age == null ? 1 : 1 - ease(age, 1.73, 3.54)
     const frame = working * windowed(u, -0.54, 0.67, 4.19, 4.86)
-    r.focus = (1 - frame) * working
+    // He keeps looking at the camera until he recognises the second
+    // coat in the print. From the far mark he must look back over a
+    // shoulder, leaving his feet planted where the sitting ended.
+    const glance = listening * (1 - working)
+    const shoulder = glance * ease(Math.abs(r.bearing), 1.13, 2.12)
+    r.aim = lerp(r.aim, Math.sign(r.bearing) * 1.88, shoulder)
+    r.watch = lerp(r.watch, 1, glance)
+    r.eyes = lerp(r.eyes, r.aim, glance)
+    r.focus = Math.max((1 - frame) * working, glance)
     const wind = working * windowed(stop, 0.09, 0.7, 1.53, 2.38)
     const check = working * windowed(u, 1.74, 2.19, 2.42, 2.98)
     // Lower the camera farther for the candid take, then nod to Asta.
@@ -352,22 +341,25 @@ export function frank(scene, p, scale) {
     bulb.intensity = age == null ? 1150 * fire : 0
     const peer = working * windowed(u, 1.68, 2.03, 2.51, 2.83)
     const tilt = working * windowed(u, 2.35, 3.18, 4.12, 4.76)
+    const inspect = examine * (1 - working)
     body.position.set(shift - 2 * peer, 51 + bob - 2.4 * frame + 0.84 * peer, 0)
-    body.rotation.set(0.088 + 0.104 * aim + 0.025 * press, 0.07 * peer, 0.059 * tilt)
+    body.rotation.set(0.088 + 0.104 * aim + 0.025 * press, 0.07 * peer + 0.44 * glance * r.aim, 0.059 * tilt)
     head.rotation.set(
       0.34 - 0.488 * frame - 0.11 * peer + 0.035 * press + 0.19 * candid,
-      -0.083 * peer,
-      -0.054 * tilt,
+      -0.083 * peer - 0.18 * inspect,
+      -0.054 * tilt - 0.12 * inspect,
     )
     cam.position.set(
       shift + 1.1 * lag - 2.4 * tilt + 2.5 * check,
-      59 + 34.5 * aim + 0.64 * bob - 0.47 * press,
-      19 + 1.6 * aim + 5 * sin(PI * aim) + travel * sweep,
+      59 + 6 * inspect + 34.5 * aim + 0.64 * bob - 0.47 * press,
+      // Leave room between the folded hood and his spectacles as
+      // the camera comes up. Both hands follow the camera bracket.
+      19 + 1.6 * aim + 5 * sin(PI * aim) + 5.1 * ease(aim, 0.57, 1) + travel * sweep,
     )
     cam.rotation.set(
-      -0.29 * (1 - aim) + 0.024 * press,
-      0.06 * lag,
-      (visit % 3 === 1 ? 0.83 : 0.066) * tilt + 0.037 * sweep + 0.19 * wind,
+      -0.29 * (1 - aim) + 0.024 * press - 0.55 * inspect,
+      0.06 * lag + 0.37 * inspect,
+      (visit % 3 === 1 ? 0.83 : 0.066) * tilt + 0.037 * sweep + 0.19 * wind + 0.24 * inspect,
     )
     for (const s of sides)
       pose(
@@ -389,6 +381,17 @@ export function frank(scene, p, scale) {
       { curl: 0.58 - 0.27 * wind, pinch: 0.83 * wind, roll: 0.23 * wind * sin(13 * t) },
     ]
   })
+  return (t, dt, visitor, speaking, facts, reduced, speech) => {
+    const next = speaking ? speech?.beat : null
+    elapsed = next === beat && !reduced ? elapsed + dt : 0
+    beat = next
+    const lift = beat === 'corner' ? ease(elapsed, 0.43, 1.04) : 0
+    const roll = beat === 'outside' ? windowed(elapsed, 0, 0.88, 1.53, 2.61) : 0
+    const follow = 1 - Math.exp(-8 * dt)
+    listening = reduced ? 0 : lerp(listening, lift, follow)
+    examine = reduced ? 0 : lerp(examine, roll, follow)
+    return update(t, dt, visitor, speaking, facts, reduced)
+  }
 }
 
 // A continuous ballistic arc with a short crouch at each catch.

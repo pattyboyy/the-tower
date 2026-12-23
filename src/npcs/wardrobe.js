@@ -237,8 +237,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       astaBodice(body, skin)
       break
     case 'Frank':
-      collar(shirt, 0xaf8d4d)
-      placket(0xb19a7a, 6, 26)
+      placket(0xb19a7a, 6, 17)
       for (const s of [-1, 1]) welt(s, 17, 0xa07244)
       break
     case 'Nini':

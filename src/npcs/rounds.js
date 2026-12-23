@@ -324,7 +324,7 @@ export function moustache(m, c) {
   const [width, thick, tip] = {
     Lucian: [4.32, 0.47, 0.16],
     Raoul: [5.61, 0.81, 1.21],
-    Frank: [3.93, 0.71, -0.62],
+    Frank: [4.44, 0.85, -0.55],
     Otto: [4.91, 0.85, 0.43],
     Olaf: [5.4, 1.13, -0.86],
     Torsten: [3.4, 0.38, -0.22],
