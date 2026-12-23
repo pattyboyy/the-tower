@@ -221,6 +221,68 @@ test('The library climb holds a boot and a grip on ascent, pause and reversal', 
   }
 })
 
+test('The beekeeper’s veil follows the head and comes off without changing the face or coat', (t) => {
+  const { scene, player } = model(t, 1)
+  const head = scene.getObjectByName('Elias')
+  const face = head.geometry
+  const eyes = scene.getObjectByName('Eyes')
+  const p = point(449, 781)
+  player.headwear(null)
+  assert.equal(scene.getObjectByName('Straw hat'), undefined)
+  player.headwear('veil')
+  const hat = scene.getObjectByName('Straw hat')
+  const net = hat.getObjectByName('Black net')
+  assert.equal(hat.parent, head)
+  assert.equal(hat.material, head.material)
+  assert.equal(hat.layers.isEnabled(1), true)
+  assert.equal(net.layers.isEnabled(1), false)
+  assert.equal(net.material.transparent, true)
+  assert.equal(net.material.depthWrite, false)
+  assert.ok(hat.geometry.attributes.position.array.every(Number.isFinite))
+  assert.equal(hat.geometry.attributes.finishKind.count, hat.geometry.attributes.position.count)
+  for (const coat of ['greatcoat', 'shirtsleeves', 'dinner-jacket']) {
+    player.coat(coat)
+    player.headwear('veil')
+    player.update(p, null, 0, false, 2, 0.5)
+    scene.updateMatrixWorld(true)
+    assert.ok(hat.visible)
+    assert.deepEqual(hat.matrixWorld, head.matrixWorld)
+    assert.equal(head.geometry, face)
+    assert.equal(eyes.parent, head)
+    player.headwear(null)
+    assert.equal(hat.visible, false)
+  }
+  assert.equal(scene.getObjectsByProperty('name', 'Straw hat').length, 1)
+})
+
+test('The study gesture leaves space for the net and returns to the chin when bareheaded', (t) => {
+  const { scene, player } = model(t, 1)
+  const p = point(449, 781)
+  const head = scene.getObjectByName('Elias')
+  const hand = scene.getObjectsByProperty('name', 'Hand')[0]
+  player.study(true)
+  function clearance(id) {
+    player.headwear(id)
+    player.update(p, null, 0, false, 2, 0.5)
+    scene.updateMatrixWorld(true)
+    const local = head.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    const up = new T.Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new T.Quaternion()).invert())
+    const fingers = hand.geometry.attributes.position
+    const v = new T.Vector3()
+    let radius = Infinity
+    for (let i = 0; i < fingers.count; i++) {
+      v.fromBufferAttribute(fingers, i).applyMatrix4(local)
+      if (v.dot(up) > -6.6) radius = Math.min(radius, Math.hypot(v.x, v.z + 0.6))
+    }
+    return radius
+  }
+  const bare = clearance(null)
+  assert.ok(bare < 12)
+  const worn = clearance('veil')
+  assert.ok(worn > 13.5 && worn < 17)
+  assert.ok(Math.abs(clearance(null) - bare) < 0.2)
+})
+
 test('Only an equipped service watch adds a dial and draws the idle glance', (t) => {
   const { scene, player } = model(t, 1)
   const [right, left] = scene.getObjectsByProperty('name', 'Hand')

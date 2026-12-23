@@ -7,6 +7,7 @@ import { world, depth, upper, clamp, sin } from './navigation.js'
 
 import { climbingPose, ladderBeat, ladderBlend } from './ladder.js'
 import { railPose } from './rail-pose.js'
+import { beekeepersVeil } from './porter-veil.js'
 import { serviceWatch } from './porter-watch.js'
 import { lapel } from './lapel.js'
 import { orchardBoot, rinkSkate, tuck } from './footwear.js'
@@ -254,6 +255,7 @@ export function porter(scene, room, scale, navigation) {
   const body = joint(actor, 'Overcoat', 0, 56, 0)
   const head = joint(body, 'Elias', 0, 41.15, 2.63)
   head.userData.castsOnClothes = true
+  let veil
   const eyes = joint(head, 'Eyes', 0, 6.45, 0)
   const keys = joint(body, 'Porter keys', -9.72, 4.27, 5.46)
   const silk = joint(body, 'Scarf', 4.36, 42.39, -6.95)
@@ -738,7 +740,8 @@ export function porter(scene, room, scale, navigation) {
         arm.rotation.y = lerp(arm.rotation.y, POSE.arm[1], think)
         arm.rotation.z = lerp(arm.rotation.z, POSE.arm[2], think)
         forearm.rotation.set(
-          lerp(forearm.rotation.x, POSE.forearm[0], think),
+          // Keep the knuckles outside the net while studying an object.
+          lerp(forearm.rotation.x, POSE.forearm[0] + (veil?.visible ? 0.33 : 0), think),
           lerp(forearm.rotation.y, POSE.forearm[1], think),
           lerp(forearm.rotation.z, POSE.forearm[2], think),
         )
@@ -819,6 +822,10 @@ export function porter(scene, room, scale, navigation) {
     update,
     footwear,
     coat,
+    headwear(id) {
+      if (id === 'veil' && !veil) veil = beekeepersVeil(joint(head, 'Straw hat', 0, 0, 0))
+      if (veil) veil.visible = id === 'veil'
+    },
     wrist(id) {
       wearingWatch = id === 'service-watch'
       fastenWatch(wearingWatch)
