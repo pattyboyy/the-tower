@@ -178,6 +178,30 @@ const teal = 0x356778,
 // A winter pinafore over the patterned jumper. Cut the bib from the
 // fitted chest and leave sufficient ease over the back of the knitwear.
 export function hireApron(body) {
+  // Fold the ribbing back into the neck. The low front clears her
+  // chin when she bends to check the work in her hands.
+  body.fabric = [0.78, 0, 0.87]
+  body.loft(
+    0x6c2e49,
+    [
+      [30.7, 6, 6.5, 0.48, 0.55],
+      [32.1, 8.32, 7.52, 0.71, 0.67],
+      [33.27, 8.76, 7.84, 0.68],
+      [35.5, 8.25, 7.21, 0.55, 0.9],
+      [36.65, 7.31, 6.74, 0.61, 1.16],
+      [37.12, 6.32, 5.78, 0.71],
+      [36.41, 4.07, 4.32, 0.76, 0.62],
+      [34.64, 3.7, 3.8, 0.72, 0.5],
+    ],
+    60,
+    (v, a, j) => {
+      const rib = cos(20 * a + 0.13 * j)
+      v[0] += 0.15 * sin(a) * rib
+      v[1] += 0.32 * sin(3 * a - 0.18 * j) - 1.35 * cos(a)
+      v[2] += 0.15 * cos(a) * rib
+      v[3] *= 0.93 + 0.25 * rib
+    },
+  )
   body.fabric = [0.68, 0, 0.73]
   const rows = [
     [-24, 16.9, 13, 0.5, 0.68],
@@ -255,6 +279,7 @@ export function hireApron(body) {
       [2.52, 14.77, -9.39, 0.14],
       [1.46, 10.57, -9.89, 0.08],
     ]
+    const webbing = [0x5d3f31, 0xd9b183, 0x9d7350, 0xb18a60, 0xa27a54, 0xe8c291, 0x5d3f31]
     const widths = [-1.55, -1.31, -1.1, 0, 1.1, 1.31, 1.55]
     body.grid(
       strap.length,
@@ -264,7 +289,7 @@ export function hireApron(body) {
           u = widths[i],
           curve = 0.19 - 0.08 * u * u
         return body.vertex(
-          [facing, tape, teal, teal, teal, tape, facing][i],
+          webbing[i],
           s * (x + u),
           y - 0.23 * u + curve,
           z + slope * u + curve * Math.sign(z),
@@ -272,6 +297,15 @@ export function hireApron(body) {
       },
       false,
     )
+    // The slide follows both the cant of the straps and the slope of the chest.
+    const slide = (u, v) => [s * (6.46 + u + 0.35 * v), 29.12 + v - 0.23 * u, 8.84 - 0.58 * v - 0.32 * u]
+    body.stroke(
+      0xb9884b,
+      [slide(-1.86, 0), slide(-1.79, 1.04), slide(0, 1.14), slide(1.79, 1.04),
+        slide(1.86, 0), slide(1.79, -1.04), slide(0, -1.14), slide(-1.79, -1.04), slide(-1.86, 0)],
+      0.28,
+    )
+    body.stroke(gold, [slide(-1.87, 0), slide(1.87, 0)], 0.19)
     body.oval(gold, s * 5.93, 27.08, body.chest(5.93 * s, 27.08) + 1.75, 0.83, 0.83, 0.47, 0, 8)
     // Pressed loops and short ends from the same waist tape.
     body.stroke(
@@ -301,62 +335,78 @@ export function hireApron(body) {
       0.28,
     )
   }
+  // A doubled spare lace hanging over the strap. Lay the returning
+  // loop on the bib, well inside the working arm.
+  const cord = (x, y, extra = 0) => [x, y, body.chest(x, y) + 1.56 + extra]
+  body.stroke(
+    0xf5e4c3,
+    [
+      [6.15, 25.21, -8.83], [7.6, 31, -6.19], [8.44, 33.35, -2.53],
+      [8.5, 33.62, 1.98], [8.18, 32.08, 5.69], [6.25, 30.06, 9.06],
+      cord(3.83, 27.62, 0.49), cord(1.24, 24.52), cord(1.27, 22.37),
+      cord(3.14, 22.68), cord(5.58, 26.35, 1.13), [7.73, 29.29, 9.16],
+      [9.32, 32.97, 3.66], [9.51, 33.42, -1.65], [8.55, 30.98, -5.87], [7.09, 26.7, -8.29],
+    ],
+    0.41,
+  )
+  body.stroke(gold, [[6.15, 25.21, -8.83], [5.73, 23.35, -9.33]], 0.39)
+  body.stroke(gold, [[7.09, 26.7, -8.29], [6.82, 25.05, -8.71]], 0.39)
   body.oval(teal, 0, 9.61, -11.42, 1.92, 1.59, 1.03, -0.21)
   body.fabric = null
 }
 
 export function coil(head, hair) {
-  // Roll individual locks around the bun, tucking the ends under the ribbon.
-  head.oval(hair, -1.55, 14.3, -5.24, 5.58, 4.83, 5.95)
-  for (let j = 0; j < 9; j++) {
-    const path = []
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8,
-        a = (j * 2 * PI) / 9 + (1.46 + 0.12 * sin(j * 2.3)) * t,
-        r = sin(PI * (0.06 + 0.9 * t))
-      path.push([
-        -1.55 + 5.13 * r * sin(a),
-        14.3 + 4.65 * cos(PI * t),
-        -5.24 + 5.5 * r * cos(a),
-        0.2 + 0.91 * r,
-      ])
-    }
-    head.stroke(j % 3 ? hair : 0x53283b, path, 1.79, [0, 1, 0], 0.48, 8)
+  // A continuous twisted coil. Pinch the turns together at the crown
+  // so that individual locks never stick out of its silhouette.
+  const bun = (a, t) => {
+    const r = sin(PI * t)
+    const turn = a + 1.96 * t
+    const wave = cos(9 * a + 0.38 * sin(5 * a))
+    const w = r * (5.45 + 0.29 * wave + 0.39 * cos(3 * a))
+    return [
+      2.18 + w * sin(turn),
+      13.41 - 4.87 * cos(PI * t) + 0.62 * r * sin(turn) - 0.65 * t ** 9,
+      -6.29 + w * cos(turn),
+      0.97 + 0.18 * wave,
+    ]
   }
-  const silk = 0xf18394
-  head.fabric = [0.42, 0, 0.27]
-  const ribbon = [
-    [-7.18, 8.64, 1.4],
-    [-7.24, 12.01, 3.66],
-    [-5.32, 14.07, 5.61],
-    [-2.34, 15.11, 6.26],
-    [1.33, 15.31, 6.08],
-    [4.62, 14.71, 5.45],
-    [6.91, 12.26, 3.69],
-    [7.29, 8.15, 1.32],
-  ]
-  head.stroke(silk, ribbon, 1.43, [0, 0, 1], 0.45, 8)
-  head.stroke(
-    0xffbea2,
-    ribbon.map(([x, y, z]) => [x, y + 0.69, z + 0.56]),
-    0.139,
+  // Paint the narrow copper highlights into the ridges of the coil.
+  head.grid(
+    13,
+    45,
+    (j, i, a) => head.vertex(i % 5 === 0 ? (i % 15 === 0 ? 0x6b382a : 0x593021) : hair, ...bun(a, (j + 0.01) / 12.02)),
+    true,
+    true,
   )
-  for (const s of sides) {
+  // A side part with a long wave pushed back over her left temple.
+  for (let j = 0; j <= 4; j++) {
+    const u = j / 4
     head.stroke(
-      silk,
+      [0x50271c, hair, 0x5b2e20][j % 3],
       [
-        [2.68, 15.75, 6.19],
-        [2.68 + s * 2.01, 17.68, 5.75],
-        [2.68 + s * 3.77, 17.91, 4.81],
-        [2.68 + s * 3.29, 16.24, 5.76],
-        [2.68 + s * 1.6, 15.76, 6.38],
-        [2.68, 15.71, 6.42],
+        [-3.96, 10.86 + 2.71 * u, 6.21 - u, 0.22],
+        [-1.42, 11.81 + 2.94 * u, 7.73 - 2.67 * u],
+        [2.14, 11.26 + 3.31 * u, 7.72 - 2.35 * u],
+        [5.17, 10.51 + 3.19 * u, 5.94 - u],
+        [7.08, 11.28 + 0.95 * u, 2.6 - 1.89 * u, 0.81],
+        [6.4, 12.1, -2.44, 0.08],
       ],
-      0.59,
+      0.94,
       [0, 0, 1],
-      1.43,
+      0.69,
+      5,
     )
   }
-  head.oval(0xd74f6e, 2.68, 15.92, 6.56, 1.24, 1.39, 0.91, -0.23)
-  head.fabric = null
+  for (const s of sides) {
+    head.stroke(hair, [
+      [5.37 * s, 11.01, 5.01], [6.31 * s, 8.92, 4.08],
+      [6.03 * s, 6.96, 4.41, 0.74], [6.74 * s, 5.36, 3.49, 0.53],
+      [6.54 * s, 3.11 + s, 3.65, 0.09],
+    ], 0.59)
+    head.stroke(0x55291b, [
+      [7.04 * s, 8.3, -2.22], [7.26 * s, 5.39, -1.35],
+      [6.68 * s, 2.59, -2.15, 0.71], [7.65 * s, 0.14, -1.36, 0.5],
+      [7.42 * s, -1.8 - 0.66 * s, -2.03, 0.09],
+    ], 0.64)
+  }
 }

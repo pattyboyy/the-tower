@@ -1614,3 +1614,27 @@ test('Ines keeps the green flag under her case arm through the signal and lamp i
   pose(29, true)
   assert.deepEqual([local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)], rest)
 })
+
+test('Petra follows each pull of the lace while speaking and holds her gaze with reduced motion', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const lace = scene.getObjectByName('Waxed lace').geometry.attributes.position
+  const visitor = { x: 300, y: 305, h: 0 }
+  const forward = new Vector3()
+  let draws = 0, pulling = false
+  for (let i = 0; i <= 150; i++) {
+    pose(i / 30, false, visitor, true)
+    head.getWorldDirection(forward)
+    assert.ok(forward.y < -0.2, 'she looks up from the laces during her greeting')
+    const raised = lace.getY(lace.count - 6) > 24
+    if (raised && !pulling) draws++
+    if (raised) assert.ok(head.rotation.y > 0.15, 'her chin should turn toward the pulling hand')
+    if (i === 90 || i === 150) assert.ok(Math.abs(head.rotation.y) < 0.11, 'her attention returns to the toe')
+    pulling = raised
+  }
+  assert.equal(draws, 2)
+  pose(5, true, visitor, true)
+  const still = head.matrixWorld.clone()
+  pose(21, true, visitor, true)
+  assert.deepEqual(head.matrixWorld, still)
+})

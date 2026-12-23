@@ -179,6 +179,14 @@ export function portrait(h, eyes, o) {
     const [, w, d, z] = section(y)
     return z + d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) + relief(x, y)
   }
+  if (name === 'Petra') {
+    h.oval(0x623023, 3.86, 3.66, front(3.86, 3.66), 0.34, 0.32, 0.2, 0, 7)
+    for (let j = 0; j < 5; j++) {
+      const x = -4.46 + j * 0.73,
+        y = 4.3 + 0.45 * Math.sin(j * 2)
+      h.oval(0x9b503f, x, y, front(x, y), 0.18, 0.18, 0.12, 0, 6)
+    }
+  }
   if (name === 'Sylvie') h.oval(0x4e2823, 4.07, 2.44, front(4.07, 2.44), 0.26, 0.23, 0.14, 0, 7)
   if (name === 'Benji' || name === 'Oona') {
     // Sun freckles on the tops of the cheeks, following the nose relief.

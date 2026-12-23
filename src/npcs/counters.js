@@ -12,7 +12,6 @@ import {
   fold,
   stripe,
   hoop,
-  earring,
   hairline,
   lapels,
   box,
@@ -28,8 +27,8 @@ import {
 
 // Petra draws the slack out of a skate, tests it and works back to the toe.
 export function petra(scene, person, scale) {
-  const shirt = 0x5a2856,
-    hair = 0x462031,
+  const shirt = 0x59243f,
+    hair = 0x40211b,
     skin = 0xf2baa7
   const { root, head, body, pose, part, fixture, finish } = figure(scene, person, scale, {
     shirt,
@@ -37,7 +36,7 @@ export function petra(scene, person, scale) {
     hair,
     yaw: -0.25,
     pants: ink,
-    trim: 0xe98692,
+    trim: 0x9c4a60,
     build: 0.92,
     shoulder: 12,
     jaw: 4.32,
@@ -58,15 +57,14 @@ export function petra(scene, person, scale) {
     22,
     fold,
   )
-  stripe(body, 0xe98692, 32, 6.91, 6.31, 3.92)
   hireApron(body)
   for (const s of sides) {
-    earring(head, s * 6.71, 1.76, 0.62, () => head.oval(gold, s * 6.71, 0.65, 0.62, 0.97, 1.29, 0.97))
+    const x = s * head.userData.lobe
+    head.oval(gold, x, 2.94, 0.6, 0.86, 0.84, 0.68, 0, 8)
+    head.oval(ivory, x + s * 0.24, 2.91, 1.04, 0.74, 0.74, 0.69, 0, 9)
   }
-  hairline(head, hair, 3)
+  hairline(head, hair, 3, -1)
   coil(head, hair)
-  for (let j = 0; j < 5; j++)
-    head.oval(0x9b503f, -4.46 + j * 0.73, 4.3 + 0.45 * sin(j * 2), 6.24 + 0.19 * j, 0.18, 0.18, 0.18)
   const boot = part(root, 'Rental no. 26', 0, 54, 21)
   boot.rotation.y = 0.18
   // A figure blade: a rockered runner that turns up into toe picks,
@@ -271,9 +269,15 @@ export function petra(scene, person, scale) {
     const polish = windowed(at(2), 0.28, 0.94, 3.1, 3.91)
     const lift = r.hello * (1 - pull) * (1 - polish) * (1 - show)
     const examine = windowed(at(1), 1.27, 1.83, 2.16, 2.84)
-    r.focus = 1 - 0.89 * Math.max(polish, pull, examine)
+    // Her greeting is spoken over the laces. Only the raised skate
+    // brings her eyes up, and she turns back to inspect the blade.
+    r.focus = 0.86 * show * (1 - examine)
     const rub = polish * sin(10 * t + 0.6 * sin(4.2 * t))
-    head.rotation.set(0.21 - 0.32 * show + 0.16 * polish, 0.09 - 0.2 * pull + 0.12 * rub, -0.12 * pull)
+    head.rotation.set(
+      0.236 - 0.306 * show + 0.1 * polish - 0.074 * pull,
+      0.046 + 0.24 * pull + 0.12 * rub - 0.24 * examine,
+      -0.09 * pull + 0.08 * examine,
+    )
     body.position.set(shift, 51 + bob, 0)
     body.rotation.set(0.145 + 0.08 * polish, -0.13 * pull, 0.06 * pull)
     boot.position.set(0.42 * shift, 55 + 0.49 * bob + 14 * show + 5 * lift, 23 + 5 * show + lag)
@@ -295,8 +299,8 @@ export function petra(scene, person, scale) {
       smile: 0.61 * show,
       effort: 0.72 * pull + 0.42 * polish,
       brow: 0.46 * lift,
-      y: -0.74 * pull - 0.69 * polish,
-      x: 0.2 * rub,
+      y: -0.8 + 0.48 * show + 0.14 * pull,
+      x: 0.43 * pull + 0.2 * rub - 0.33 * examine,
     }
     r.hands = [
       { curl: 0.64 + 0.16 * pull, roll: 0.12 * show },
