@@ -812,7 +812,7 @@
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation .directory-glass {
+#panel.conversation :is(.directory-glass, .bulb-docket) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -821,7 +821,7 @@
   pointer-events: none;
 }
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
-  #game #panel.conversation:has(.directory-glass) {
+  #game #panel.conversation:has(.directory-glass, .bulb-docket) {
     max-height: 82%;
   }
 }
@@ -834,4 +834,15 @@
   from { transform: translateX(-66px); opacity: .24; }
   46% { opacity: 1; }
   to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bulb-docket.unpacked .opal-sheen {
+    animation: opal-sheen 1.55s ease-in-out;
+  }
+}
+@keyframes opal-sheen {
+  from { transform: translateX(-95px); opacity: 0; }
+  44% { opacity: 1; }
+  to { transform: translateX(255px); opacity: 0; }
 }

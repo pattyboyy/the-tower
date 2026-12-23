@@ -60,7 +60,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let lounge, sidedoor, grinder, junctionDrop, scurry, tray
+  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -356,9 +356,19 @@ export function nightShift(name, room, fx) {
       throw new Error('Missing night shift in ' + name)
   }
   keyGlint(name, room, fx)
+  if (name === 'ballroom') {
+    box = patch('bulbBox', rect(476, 280, 56, 58), gold, 1, 1, 0, 0)
+    reflectedBox = patch('bulbBox', rect(211, 162, 24, 21), gold, 1, 1, 1, 0)
+    // Under the pool of moving light, reflections and contact shadows.
+    box.renderOrder = reflectedBox.renderOrder = -101
+  }
   // What he has done to the room tonight.
-  return ({ bare, pledgeReturned }, reduced, time, player) => {
+  return ({ bare, pledgeReturned, bulbsTaken }, reduced, time, player) => {
     lounge?.(time, reduced, player)
+    if (box) {
+      box.material.uniforms.param.value = Number(!!bulbsTaken)
+      reflectedBox.visible = !!bulbsTaken
+    }
     if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)
     scurry?.(time, reduced)
     if (junctionDrop) junctionDrop.visible = !reduced

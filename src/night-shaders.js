@@ -1,6 +1,44 @@
 // Coordinates follow each surface in the painting. Clock phase is in seconds
 // for timed events, so the mechanical cues and their lighting stay together.
 export const night = {
+  // Two views of the same carton, one in the gilt mirror by the door.
+  // Borrow uninterrupted boards from inside the dance circle, grading
+  // them back into the piano shadow. Keep all three fallen bulbs.
+  bulbBox: `
+    if(q.x<300.) {
+      vec2 d=q-vec2(211.,162.);
+      float side=d.x+.17*d.y;
+      float end=d.y-.37*d.x;
+      float rim=max(max(-7.-side,side-7.95),max(-5.3-end,end-5.25));
+      float wood=lum(paint(d+vec2(409.,345.)))-.54-.01*d.y;
+      float light=smoothstep(-5.,14.,-d.x+.49*d.y);
+      rgb=mix(vec3(.242,.136,.068),vec3(.52,.211,.072),light)+wood*.28;
+      a=1.-smoothstep(.36,2.4,rim);
+    } else {
+      vec2 d=q-vec2(483.,290.);
+      float top=max(-.393*(d.x-3.4),.51*(d.x-3.4))-10.85;
+      float foot=10.1-max(-.427*(d.x+2.5),.354*(d.x+2.5));
+      float rim=max(max(-13.55-d.x,d.x-14.8),max(top-d.y,d.y-foot));
+      float loose=min(length(q-vec2(455.12,278.81)),
+        min(length(q-vec2(483.22,258.05)),length(q-vec2(473.68,300.91))));
+      vec3 oil=paint(q);
+      if(param>.5 && rim<5. && loose>2.1) {
+        float wood=lum(paint(q+vec2(-76.,55.)))-.535-.009*d.y-.0017*d.x;
+        float light=clamp(.41+.024*d.y-.023*d.x+.32*smoothstep(3.,14.,d.y),0.,1.);
+        rgb=mix(vec3(.229,.148,.069),vec3(.437,.287,.134),light)+wood*vec3(.41,.31,.22);
+        a=(1.-smoothstep(1.15,4.9,rim))*smoothstep(2.1,3.2,loose);
+      } else {
+        // A narrow reflection crosses the glass, not the cardboard.
+        float pearl=smoothstep(.33,.66,lum(oil));
+        float gleam=bell((q.x+.65*q.y-667.-29.*sin(.86*t))*.23);
+        float pool=bell(length((d+vec2(-.9,4.))*vec2(.078,.203)))*(1.-param);
+        float lamp=bell(loose*.32);
+        a=(pool+lamp)*(.24+.6*gleam)+pearl*(.31+.62*gleam);
+        a*=max(1.-smoothstep(1.5,6.,loose),(1.-param)*(1.-smoothstep(.4,2.,rim)));
+        rgb=mix(tint,vec3(1.,.97,.84),pearl);
+      }
+    }
+  `,
   // A row of cases catches one moving window reflection. The dial hands
   // never advance. After the pledge is returned only the red pile remains.
   watchTray: `

@@ -2,6 +2,7 @@ import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
+import { bulbDocket } from './bulb-docket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
 import { keepsake } from './keepsakes.js'
@@ -411,6 +412,7 @@ export function gameUI(view, walk, callCat) {
       head: progress.wearing?.head,
       bare: !!progress.people.sidedoor?.flags?.boardsOff,
       portraitReleased: !!progress.people.asta?.visited?.includes('released'),
+      bulbsTaken: progress.read.includes('chandelier'),
       tvRead: progress.read.includes('tv'),
       tableRead: progress.read.includes('table'),
       windowRead: progress.read.includes('window'),
@@ -653,6 +655,7 @@ export function gameUI(view, walk, callCat) {
         taskNews.splice(0).map((item) => notice(headline(item), 'task ' + item[0])).join('') +
         notices +
         mindful(within)
+      if (obj.id === 'chandelier' && seen(obj)) passages[0].inset = bulbDocket(reduced())
       if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
       turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })
