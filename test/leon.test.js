@@ -366,6 +366,49 @@ function room() {
 }
 const near = (person, x, y) => Math.hypot(person.now.x - x, person.now.y - y) < 1.5
 
+test('Ada’s gravel follows each hand separately, settles between takes and holds when paused', () => {
+  const foley = room()
+  const tray = foley.part(0, 'Gravel tray')
+  const position = tray.geometry.attributes.position
+  const rest = position.array.slice()
+  const movement = () => {
+    let near = 0, far = 0
+    for (let i = 1; i < rest.length; i += 3) {
+      const step = position.array[i] - rest[i]
+      if (!step) continue
+      assert.ok(rest[i] > 0 && step >= -0.54 && step <= 2.2)
+      if (rest[i - 1] < 0) near = Math.max(near, step)
+      else far = Math.max(far, step)
+    }
+    return [near, far]
+  }
+  let left = false, right = false
+  foley.run(4.5, {}, { each: () => {
+    const [a, b] = movement()
+    if (a > 0.9) left = true
+    if (b > 0.9) right = true
+  } })
+  assert.ok(left && right)
+  assert.deepEqual(position.array, rest)
+  foley.run(6.2)
+  let solo = false
+  foley.run(1.35, {}, { each: () => {
+    const [a, b] = movement()
+    if (a > 0.9) solo = true
+    assert.equal(b, 0)
+  } })
+  assert.ok(solo)
+  foley.run(1.6, { occupancy: 'struck' })
+  assert.deepEqual(position.array, rest)
+  // A quiet visit starts in the resting pose, even mid-take.
+  const quiet = room()
+  const still = quiet.part(0, 'Gravel tray').geometry.attributes.position
+  const version = still.version
+  quiet.run(0.7, {}, { reduced: true })
+  assert.equal(still.version, version)
+  assert.deepEqual(still.array, rest)
+})
+
 test('Ada cups each shell over the gravel and the microphone stays clear as the rhythm changes', () => {
   const foley = room()
   const tray = foley.part(0, 'Gravel tray')

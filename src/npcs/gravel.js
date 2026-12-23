@@ -70,7 +70,18 @@ export function gravelTray(table) {
     const h = 0.52 + 0.68 * chance(i, 5)
     const d = 1.31 + 0.49 * chance(i, 7)
     const edge = 1 - 0.32 * Math.max(ease(Math.abs(x), 13, 17), ease(Math.abs(z), 5, 8))
-    stones.push({ x: x + table.position.x, z: z + table.position.z, light: 1 })
+    // At the bottom of a step the rim is just behind the centre of the tray.
+    // Stones inside the cut sink a little, those at the edge kick out and fall back.
+    const dx = x - Math.sign(x) * 8.8
+    const dz = z + 2.7
+    const radius = Math.hypot(dx, dz)
+    const kick = edge * (1 - ease(Math.abs(radius - 6.2), 0.35, 2.1)) * (0.3 + 0.9 * chance(i, 8))
+    stones.push({
+      x: x + table.position.x, z: z + table.position.z, light: 1,
+      side: x < 0 ? 0 : 1, kick, sink: 0.53 * (1 - ease(radius, 4.4, 6.1)),
+      dx: dx / 7, dz: dz / 7, lift: 0, spread: 0,
+      start: 0.4 + 0.06 * chance(i, 9), duration: 0.19 + 0.16 * kick,
+    })
     table.grid(profile.length, 7, (r, j, a) => {
       const [y, radius, shade] = profile[r]
       const R = radius * (0.85 + 0.31 * chance(i, j + 10))
@@ -80,27 +91,47 @@ export function gravelTray(table) {
     })
   }
   const end = table.vertices.length
-  let base
-  // Shade individual stones as the shells approach. Update just their
-  // colour range, without extra geometry or transparent discs above the rim.
-  return (halves) => {
+  let base, bed
+  return (halves, strokes) => {
+    const position = table.geometry.attributes.position
+    bed ??= position.array.slice(start, end)
     const attr = table.geometry.attributes.color
     base ??= attr.array.slice(start, end)
     const stride = (end - start) / stones.length
-    let changed = false
+    let changed = false, moved = false
     for (let i = 0; i < stones.length; i++) {
       const stone = stones[i]
+      const stroke = strokes[stone.side]
+      const flight = (stroke.phase - stone.start) / stone.duration
+      const spread = flight > 0 && flight < 1 ? 4 * flight * (1 - flight) * stroke.strength * stone.kick : 0
+      const lift = spread * 1.81 - stroke.pressure * stone.sink
+      if (lift !== stone.lift || spread !== stone.spread) {
+        // Move the entire pebble rigidly, retaining the original normals.
+        stone.lift = lift
+        stone.spread = spread
+        for (let j = i * stride; j < (i + 1) * stride; j += 3) {
+          position.array[start + j] = bed[j] + spread * stone.dx
+          position.array[start + j + 1] = bed[j + 1] + lift
+          position.array[start + j + 2] = bed[j + 2] + spread * stone.dz
+        }
+        moved = true
+      }
       let shade = 1
       for (const shell of halves) {
         const { x, y, z } = shell.position
-        const gap = Math.max(0, y - table.position.y - 7.6)
-        const dist = (x - stone.x) ** 2 + (z - stone.z) ** 2
+        const gap = Math.max(0, y - table.position.y - 7.6 - lift)
+        const dist = (x - stone.x - spread * stone.dx) ** 2 + (z - stone.z - spread * stone.dz) ** 2
         shade -= (0.79 - 0.64 * ease(gap, 0, 11)) * (1 - ease(dist, 18, (7.9 + 0.27 * gap) ** 2))
       }
       if (shade === stone.light) continue
       stone.light = shade
       for (let j = i * stride; j < (i + 1) * stride; j++) attr.array[start + j] = base[j] * shade
       changed = true
+    }
+    if (moved) {
+      position.clearUpdateRanges()
+      position.addUpdateRange(start, end - start)
+      position.needsUpdate = true
     }
     if (changed) {
       attr.clearUpdateRanges()

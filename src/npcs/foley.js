@@ -3,6 +3,8 @@ import { gravelTray } from './gravel.js'
 import { point, world } from '../navigation.js'
 import {
   figure,
+  gold,
+  earring,
   grip,
   ink,
   sides,
@@ -34,6 +36,53 @@ const take = (t) => ({
   play: windowed(t, 1.25, 1.86, 6.58, 7.28),
   approve: windowed(t, 7.55, 8.3, 9.3, 10),
 })
+
+// Ada keeps her own listening set around her collar. The metal backs face
+// out and slightly forward, with the leather pads resting against the wool.
+function listeningSet(m) {
+  const strap = [
+    [-7.6, 31, 8.8], [-8.3, 33.8, 5.3], [-7.8, 35, 0], [-5.7, 35.4, -5.5],
+    [0, 35.6, -7], [5.7, 35.4, -5.5], [7.8, 35, 0], [8.3, 33.8, 5.3], [7.6, 31, 8.8],
+  ]
+  m.stroke(0x39231c, strap, 0.67, [0, 1, 0], 2.15)
+  m.stroke(0xba7343, strap.map(([x, y, z]) => [x, y + 1.36, z]), 0.2)
+  for (const s of sides) {
+    const cup = (color, profile) => m.loft(color, profile.map(([h, r, shade]) => [h, r, r, 0, shade]), 20, (v) => {
+      const [x, h, z] = v
+      v[0] = s * (6.45 + 0.94 * h - 0.34 * z)
+      v[1] = 29.1 - s * x
+      v[2] = 9.2 + 0.34 * h + 0.94 * z
+    })
+    cup(0x281c21, [[-2.8, 3.7, 0.52], [-2.2, 4.6, 0.92], [-0.88, 4.84, 1], [-0.35, 4.44, 0.65]])
+    cup(0x70422e, [[-0.5, 4.37, 1], [0.2, 4.39, 1], [0.72, 4.17, 0.58]])
+    cup(ink, [[0.65, 4.26, 1], [1.36, 4.22, 1]])
+    cup(0xc39256, [[1.28, 4.14, 0.65], [1.66, 4.19, 1.3], [2.17, 3.78, 1], [2.32, 3.24, 0.65], [2.48, 3, 1]])
+    cup(0x815733, [[2.42, 2.7, 0.72], [2.74, 2.48, 1]])
+    cup(gold, [[2.7, 0.71, 0.8], [2.96, 0.57, 1.15]])
+    m.stroke(0x49312b, [[s * 8.1, 34.1, 4.2], [s * 9.1, 32, 5.3], [s * 9.58, 29.6, 6.7]], 0.56)
+    m.oval(gold, s * 9.66, 29.6, 6.7, 0.68, 0.74, 0.74)
+  }
+}
+
+// Trace the broken white lip and the fibrous outer skin in one continuous mesh.
+function coconut(shell, side) {
+  const husk = side < 0 ? 0x693519 : 0x86452b
+  const rows = [
+    [-4.8, 0.1, 0x45241c], [-5.2, 4.21, 0xab7449], [-5.55, 4.7, 0xffe4ae],
+    [-5.37, 5.26, 0xfff1cf], [-4.7, 5.56, 0xffda99], [-4.48, 5.71, 0x42201a],
+    [-3.9, 5.82, husk], [-2.3, 5.92, husk], [-0.4, 5.34, husk],
+    [1.42, 3.86, husk], [2.53, 2, husk], [2.98, 0.1, husk],
+  ]
+  shell.grid(rows.length, 48, (i, j, a) => {
+    const [y, radius, tint] = rows[i]
+    const grain = sin(19 * a + 0.22 * i + side) + 0.6 * cos(8 * a - 0.18 * i)
+    const r = radius * (1 + 0.036 * sin(3 * a + side) + 0.018 * grain)
+    const nick = (0.21 * sin(5 * a + side) + 0.11 * grain) * (1 - ease(i, 4, 8))
+    const value = i < 5 ? 1 + 0.09 * grain : 0.92 + 0.36 * grain + 0.16 * sin(4 * a - side)
+    return shell.vertex(tint, r * sin(a), y + nick, r * cos(a) * (1 + 0.046 * side), value)
+  }, true, true)
+}
+
 export function ada(scene, p, scale) {
   const shirt = 0xc28229,
     hair = 0x632b1f
@@ -48,38 +97,34 @@ export function ada(scene, p, scale) {
     trim: 0x693724,
   })
   jacket(body, shirt)
-  curls(head, hair, 18, 6.6, 10, 2.58)
-  stripe(head, 0x165b5e, 10, 9, 9.1, 2)
-  stripe(head, 0x6da89c, 11.68, 9.06, 9.16, 0.34)
+  listeningSet(part(body, 'Ada’s headphones'))
+  curls(head, hair, 18, 6.46, 10.6, 2.42)
+  // Tuck the band into the curls at the nape, rising above the brow.
+  const band = [[7.6, 8.5], [8.7, 9.7], [9.95, 9.88], [10.24, 9.92], [10.79, 9.91], [11.15, 9.88], [12.48, 9.54], [13, 8.1]]
+  head.grid(band.length, 40, (i, j, a) => {
+    const [y, radius] = band[i]
+    const pleat = sin(3 * a + 0.6) + 0.35 * sin(7 * a)
+    const r = radius + 0.11 * pleat
+    return head.vertex(i === 3 || i === 4 ? 0xb3c598 : 0x174b49,
+      r * sin(a), y + 1.66 * cos(a) + 0.28 * pleat, r * cos(a), 0.91 + 0.11 * pleat)
+  })
+  for (const s of sides) {
+    head.oval(hair, 4.7 * s, 7.3, -5.5, 3.2, 3.5, 3.1)
+    earring(head, s * 7.26, 2.6, 0.84, () => {
+      const ring = Array.from({ length: 17 }, (_, i) => {
+        const a = i * PI / 8
+        return [s * (7.26 + 0.69 * sin(a)), 1.08 + 1.58 * cos(a), 0.84 + 1.12 * sin(a)]
+      })
+      head.stroke(gold, ring, 0.31)
+    })
+  }
   for (const { lower } of limbs) cuff(lower)
   const table = part(root, 'Gravel tray', 0, 45, 23)
-  const shadeStones = gravelTray(table)
+  const moveStones = gravelTray(table)
+  const strokes = sides.map(() => ({ pressure: 0, phase: 0, strength: 0 }))
   const halves = sides.map((side) => {
     const shell = part(root, 'Coconut half')
-    // A domed half shell with a fibrous husk and the white flesh showing
-    // at the cut edge.
-    shell.loft(
-      0x763b23,
-      [
-        [-5, 5.1, 5.1, 0, 0.8],
-        [-4.4, 5.5, 5.5],
-        [-2.6, 5.75, 5.75],
-        [-0.4, 5.2, 5.2],
-        [1.4, 3.8, 3.8],
-        [2.5, 2, 2],
-        [2.9, 0.4, 0.4, 0, 0.85],
-      ],
-      38,
-      (v, a, r) => {
-        const k = 1 + 0.025 * sin(13 * a + 2.1 * r)
-        v[0] *= k
-        v[2] *= k
-        v[3] *= 0.81 + 0.23 * sin(16 * a + 0.42 * r) + 0.14 * cos(7 * a - side + 0.24 * r)
-      },
-    )
-    stripe(shell, 0xf0e7d3, -5.3, 4.95, 4.95, 0.5)
-    stripe(shell, 0xbb8357, -4.92, 5.24, 5.24, 0.48)
-    shell.oval(0xd6c9b0, 0, -5.35, 0, 3.9, 0.3, 3.9)
+    coconut(shell, side)
     return shell
   })
   // The shells go down for a knock, and for good when the order is struck.
@@ -106,8 +151,8 @@ export function ada(scene, p, scale) {
     body.position.x = 1.36 * play * sin(PI * 2 * beat - 0.55)
     body.rotation.set(0.096 + 0.167 * play, 0.044 * play * cos(2 * PI * beat) - 0.34 * look, -0.061 * glance)
     head.rotation.set(
-      0.19 + 0.36 * play - 0.23 * glance + 0.17 * nod - 0.13 * rest,
-      0.1 * glance - 0.07 * play * cos(beat * PI * 2) - 0.72 * look,
+      0.13 + 0.03 * play - 0.18 * glance + 0.17 * nod - 0.13 * rest,
+      0.1 * glance - play * (0.18 + 0.11 * cos(beat * PI * 2)) - 0.72 * look,
       -0.1 * cue + 0.09 * look,
     )
     r.focus = (1 - 0.86 * play - 0.63 * glance) * (1 - 0.9 * look)
@@ -115,14 +160,19 @@ export function ada(scene, p, scale) {
     for (const [i, s] of sides.entries()) {
       const k = (beat + 0.77 * i) % 1,
         shell = halves[i]
-      const impact = windowed(k, 0.12, 0.42, 0.47, 0.85) * play * (i ? 1 - solo : 1)
+      const weight = play * (i ? 1 - solo : 1)
+      const impact = windowed(k, 0.12, 0.42, 0.47, 0.85) * weight
+      // Short hops follow the contact. Nothing moves beneath the raised hand in the solo.
+      strokes[i].phase = k
+      strokes[i].strength = ease(weight, 0.86, 1)
+      strokes[i].pressure = ease(impact, 0.83, 1)
       const laid = ease(rest, 0.1, 0.62)
       shell.position.set(
         s * (8 + 0.87 * play * sin(PI * k) ** 2 - 0.6 * laid),
         63 - 10.85 * impact + 0.75 * play * sin(2 * PI * k) - 11.4 * laid,
         22 + 1.86 * play * cos(2 * PI * k),
       )
-      shell.rotation.set(0.14 * play * sin(PI * 2 * k), 0, -s * 0.17 * (1 - impact) * (1 - laid))
+      shell.rotation.set(0.27 * play * sin(PI * 2 * (k - 0.03)), 0.13 * s * play * cos(PI * 2 * k), -s * 0.22 * (1 - impact) * (1 - laid))
       // Then her hands are on the rim of the tray, with nothing in them.
       const off = ease(rest, 0.62, 1)
       const palm = blend(grip(shell, 0, 4.61, -0.11), [s * 13.5, 49.6, 14.6], off)
@@ -138,7 +188,7 @@ export function ada(scene, p, scale) {
       hand.rotateY(-s * PI / 2)
       hand.quaternion.slerp(free, off)
     }
-    shadeStones(halves)
+    moveStones(halves, strokes)
     // Wait for Leon’s verdict before breaking into a smile.
     const reply = live * windowed(u, 8.12, 8.77, 9.26, 10.52)
     r.face = {
