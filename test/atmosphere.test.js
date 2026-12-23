@@ -1075,3 +1075,56 @@ test('The library window projects the climber onto the books even when ambient m
   assert.ok(frame({ x: 569, y: 851, h: 0 }, 3)[0].x < 0)
   assert.deepEqual(frame(climb, 4), reach)
 })
+
+test('The postal lamp reaches the brass and stone together while the visitor crosses the paused room', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const layer = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const brass = layer('boxes').material.uniforms
+  const stone = layer('postalStone').material.uniforms
+  const clock = layer('postalClock')
+  const times = clock.material.uniforms.time
+  assert.equal(brass.time, times)
+  assert.equal(stone.time, times)
+  assert.equal(stone.contactPoint, brass.contactPoint)
+  for (const mesh of [layer('boxes'), layer('postalStone'), clock]) {
+    assert.equal(mesh.material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(mesh.material.stencilRef & 1, 0)
+    assert.equal(mesh.material.stencilFuncMask & 1, 1)
+  }
+  clock.geometry.computeBoundingBox()
+  const spindle = clock.geometry.boundingBox.getCenter(new T.Vector3())
+  assert.ok(Math.abs(spindle.x + 512 - 540) < 0.001)
+  assert.ok(Math.abs(spindle.z * sin + 700 - 160) < 0.001)
+
+  const frame = (time, x, reduced) => draw(time, { x, y: 190, h: 0 }, { illuminate() {} }, 1, reduced)
+  frame(1, 280, false)
+  const on = brass.param.value
+  assert.ok(on > 0 && on === stone.param.value)
+  frame(4, 301, true)
+  assert.equal(times.value, 1)
+  assert.equal(brass.param.value, on)
+  assert.equal(stone.param.value, on)
+  assert.deepEqual(stone.contactPoint.value.toArray(), [301, 190])
+  frame(6, 319, false)
+  assert.notEqual(brass.param.value, on)
+  assert.equal(stone.param.value, brass.param.value)
+})
+
+test('The postal slip and its shadow start in the open slot and keep their landing and ten-second cycle', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const pair = scene.children.filter((m) => m.name === 'Atmosphere • letter')
+  assert.equal(pair.length, 2)
+  assert.deepEqual(pair.map((m) => m.material.uniforms.param.value).sort(), [0, 1])
+  for (const { material } of pair) {
+    const { origin, landing, phase, speed } = material.uniforms
+    const start = origin.value
+    assert.ok(Math.abs(start.x + 512 - 260.8) < 0.01)
+    assert.ok(Math.abs(start.z * sin + 700 - cos * start.y - 92.7) < 0.02)
+    assert.equal(landing.value.x + 512, 214)
+    assert.equal(landing.value.z * sin + 700, 181)
+    assert.equal(speed.value, 0.1)
+    assert.equal(phase.value, 0.13)
+  }
+})

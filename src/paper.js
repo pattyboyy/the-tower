@@ -31,6 +31,16 @@ const vertex = `
     x*=cos(bank);
     z*=cos(pitch);
     vec3 pos=center+vec3(x*cos(yaw)+z*sin(yaw),y,z*cos(yaw)-x*sin(yaw));
+    #ifdef MAIL_SLOT
+      // The folded edge stays on the lip while the free end sags out.
+      // As the crease opens give the whole sheet back to the draft.
+      float feed=smoothstep(0.,.31,seconds);
+      float reach=(position.x+.5)*feed;
+      float seam=-position.y*5.58;
+      vec3 lip=origin+vec3(seam,0.,seam);
+      vec3 tip=vec3(-8.7,-2.1-4.3*reach,8.7)*reach;
+      pos=mix(lip+tip,pos,smoothstep(.25,.64,seconds));
+    #endif
     pos.y=max(pos.y,.19);
     height=pos.y;
     if(param>0.) {
@@ -42,14 +52,14 @@ const vertex = `
     gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
   }
 `
-export function flyingLetter(patch, from, to, height, width, period, phase) {
+export function flyingLetter(patch, from, to, height, width, period, phase, fromSlot = false) {
   const ground = ([x, y], h) => new T.Vector3(x - 512, h, (y - 700) / 0.425)
   for (const shadow of [1, 0]) {
     const mesh = patch('letter', [0, 0, 1, 0, 1, 1, 0, 1], 0xffedc9, 1, 1 / period, shadow, phase)
     mesh.geometry.dispose()
     mesh.geometry = new T.PlaneGeometry(1, 1, 12, 1)
     mesh.frustumCulled = false
-    mesh.material.vertexShader = vertex
+    mesh.material.vertexShader = fromSlot ? '#define MAIL_SLOT\n' + vertex : vertex
     Object.assign(mesh.material.uniforms, {
       origin: { value: ground(from, height) },
       landing: { value: ground(to, 0.2) },

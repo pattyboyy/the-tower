@@ -1,3 +1,4 @@
+import { Vector2 } from 'three'
 import { phoneRelay } from './carrier.js'
 import { dryingLine } from './lather.js'
 import { panorama } from './harbour.js'
@@ -95,14 +96,25 @@ export function stageEffects(name, fx) {
     }
     case 'linen':
       return dryingLine(fx)
-    case 'postal':
-      patch('boxes', [222, 49, 417, 133, 417, 172, 222, 89], amber, 0.59, 0.9, 0, 0)
-      patch('clock', rect(539, 159, 17, 20, 3.7), red, 0.93, 1, 0, 0)
+    case 'postal': {
+      // One tube over the boxes. Drive the key light, tarnished brass and
+      // floor from the same slow fluctuation, even when the clock is held.
+      const tube = (t) => 0.87 + 0.09 * Math.sin(1.74 * t) + 0.04 * Math.sin(3.62 * t)
+      const visitor = { value: new Vector2() }
+      const boxes = patch('boxes', [213, 46, 456, 149, 456, 192, 213, 87], amber, 1, 1, 0, 0)
+      const floor = patch('postalStone', rect(311, 195, 252, 91, 53.55), mint, 1, 1, 0, 0)
+      const strength = boxes.material.uniforms.param
+      floor.material.uniforms.param = strength
+      for (const mesh of [boxes, floor]) mesh.material.uniforms.contactPoint = visitor
+      lamp(286, 71, 115, 0xb3ffef, 0.27, tube)
       patch('haze', rect(184, 144, 180, 65, 21), mint, 0.086, 0.52)
-      spill(385, 233, 240, 74, amber, (t) => 0.1 + 0.09 * Math.sin(t * 1.6), 49)
-      // The draft carries a loose slip out from under the mailboxes.
-      flyingLetter(patch, [290, 146], [214, 181], 44, 16, 10, 0.13)
-      break
+      // The gap under box 21 is at (260.8, 92.7) on the painted wall.
+      flyingLetter(patch, [260.8, 132.52], [214, 181], 44, 16, 10, 0.13, true)
+      return (t, contact, reduced, player) => {
+        visitor.value.set(player.x, player.y)
+        strength.value = tube(t)
+      }
+    }
     case 'sorting':
       patch('conveyor', beltCorners, ivory, 0.97, lettersPerSecond, 0, 0)
       flyingLetter(patch, [358, 333], [408, 394], 25, 13, 7, 0.52)

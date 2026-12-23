@@ -245,7 +245,7 @@ export function nightShift(name, room, fx) {
       mist(457, 365, 349, 73, 57)
       break
     case 'postal':
-      fx.glint(343, 117, 209, 61, gold, 0.29, 0.39, 39)
+      patch('postalClock', rect(540, 160, 24, 27, 5.1), 0xff3216, 1, 1, 0, 0)
       break
     case 'sorting':
       scurry = floorMouse(fx, room.playerScale, 428, 317, 216, -46)

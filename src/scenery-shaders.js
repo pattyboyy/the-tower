@@ -428,17 +428,83 @@ export const scenery = {
     a=fade*max(max(grey,stone),max(kick*min(1.,press*3.),min(1.,plume*2.5)));
   `,
   conveyor,
+  // Use the painted hardware itself as the mask. The numbered plates
+  // narrow towards the right and the pulls sit at different heights.
   boxes: `
-    vec2 grid=p*vec2(23.,6.);
-    vec2 slot=fract(grid);
-    float key=hash(dot(floor(grid),vec2(11.,31.)));
-    float pulse=mod(t+key*11.-p.x,11.);
-    float open=smoothstep(.1,.42,pulse)*(1.-smoothstep(1.66,2.2,pulse));
-    float line=bell((slot.y-.53)*8.)*smoothstep(.18,.56,edge(slot.x));
-    vec3 base=paint(q);
-    float seam=abs(lum(base)-lum(blurPaint(q,2.6)));
-    rgb=expose(base,tint,1.+line*2.1,.17);
-    a=fade*open*(.16*bell((slot.y-.53)*2.6)+.57*line+.39*smoothstep(.045,.21,seam));
+    vec3 brass=paint(q);
+    float l=lum(brass);
+    float relief=l-lum(blurPaint(q,2.8));
+    float cool=brass.b-.54*brass.r;
+    float pull=smoothstep(.015,.117,cool)*smoothstep(.24,.61,l);
+    float bevel=smoothstep(.026,.154,relief);
+    float metal=smoothstep(.12,.28,l);
+    float height=q.y-.425*q.x;
+    float offset=q.x-286.;
+    float tube=bell((offset+.32*(height+28.))*.014)*param;
+    // The coat is a dark return in the brass. Its breadth and contrast
+    // fall away as the porter steps back from the bank.
+    float distanceToWall=contactPoint.y-.425*contactPoint.x-13.;
+    float dx=q.x-contactPoint.x-.31*distanceToWall;
+    float coat=bell(dx/(9.+.14*abs(distanceToWall)))*bell(distanceToWall*.015);
+    float edgeLight=bell((dx-13.)*.13)*coat;
+    float rake=bell((offset+height*.38-94.*sin(t*.45))*.043);
+    float falloff=bell((height+33.)*.039);
+    vec3 white=vec3(.63,1.,.92);
+    vec3 light=mix(tint,white,tube*falloff);
+    vec3 polish=light*(.066+.134*tube+.079*rake)*metal;
+    polish+=light*(.094+.23*tube+.136*rake)*bevel;
+    polish+=white*(.16+.35*tube+.23*rake)*pull;
+    rgb=brass*(1.-.42*coat)+(1.-brass)*polish*(1.-.86*coat)+tint*.22*edgeLight*metal;
+    a=smoothstep(0.,.036,edge(p.x))*smoothstep(0.,.13,edge(p.y));
+  `,
+  postalStone: `
+    vec3 stone=paint(q);
+    float l=lum(stone);
+    float chips=l-lum(blurPaint(q,3.1));
+    float wet=clamp(.52+1.8*chips+.62*(l-.25),.16,1.);
+    vec2 d=q-vec2(286.,190.);
+    float across=d.y-.425*d.x;
+    float rough=softNoise(q*vec2(.23,.7))-.5;
+    float v=across+rough*7.+chips*6.;
+    float along=d.x+.7*across;
+    float pool=bell(along*.017)*bell(across*.034);
+    float stripe=bell(v*.44)+.57*bell((v-5.)*.57);
+    float lamp=bell(along*.036)*stripe;
+    vec2 foot=q-contactPoint;
+    float depth=contactPoint.y-.425*contactPoint.x;
+    float shadow=bell((foot.x+.23*foot.y)*.066)*bell((foot.y-11.)*.032)*smoothstep(14.,43.,depth);
+    vec3 cool=tint*param*(.32*pool+.67*lamp)*wet;
+    vec3 amber=vec3(1.,.59,.24)*.17*bell((q.x-406.)*.026)*wet;
+    rgb=stone*(1.-.17*shadow)+(1.-stone)*(cool+amber)*(1.-.95*shadow);
+    a=smoothstep(0.,.25,edge(p.x))*smoothstep(0.,.32,edge(p.y));
+  `,
+  postalClock: `
+    // Undo the shear of the wall before drawing the escapement. The
+    // painted hour and minute hands remain behind the red seconds hand.
+    vec2 d=q-vec2(540.,160.);
+    d=vec2(d.x/8.38,(d.y-.425*d.x)/9.03);
+    float r=length(d);
+    float aa=clamp(length(fwidth(d))*.49,.035,.22);
+    float second=floor(t)+smoothstep(.86,1.,fract(t));
+    float turn=second*6.2831853/60.;
+    vec2 axis=vec2(sin(turn),-cos(turn));
+    float reach=dot(axis,d);
+    vec2 v=d-axis*clamp(reach,-.18,.86);
+    float pin=1.-smoothstep(.096-aa,.096+aa,r);
+    float width=mix(.019,.006,smoothstep(0.,.8,reach));
+    float hand=1.-smoothstep(width,width+.91*aa,length(v));
+    float shadow=bell(length(v-vec2(.048,.058))*14.);
+    vec3 face=paint(q);
+    vec3 brass=vec3(1.,.75,.4);
+    float sweep=d.x+.37*d.y-.48*sin(.45*t);
+    float glaze=.147*bell((sweep+.28)*4.)+.123*bell((sweep+.56)*16.);
+    vec3 dial=face*(1.-.38*shadow)+brass*.19*lum(face);
+    dial=mix(dial,tint*(.64+.19*smoothstep(-.14,.76,reach)),hand);
+    dial=mix(dial,brass*(.39+.54*bell(length(d+.04)*16.)),pin);
+    rgb=dial+(1.-dial)*vec3(.7,.94,1.)*glaze;
+    float rim=bell((r-1.12)*22.)*bell((sweep+.71)*3.);
+    rgb+=brass*rim*.36;
+    a=max(rim,1.-smoothstep(.87,1.,r));
   `,
   clock: `
     float angle=6.283185*(floor(t)+smoothstep(.86,1.,fract(t)))/60.;
