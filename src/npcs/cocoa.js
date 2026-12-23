@@ -147,6 +147,10 @@ export function transfer(vessel, color, angle, y, scale, radius) {
       [sin(angle), 0, cos(angle)],
       0.48,
     )
+  swan(trace)
+}
+
+export function swan(trace) {
   trace(
     [
       [-2.66, 0.24, 0.03],

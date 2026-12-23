@@ -533,9 +533,9 @@ function embroidery(m, name, grid, cols, start, uniform) {
       if (name === 'Lune') for (const s of [-1, 1]) stitch(cream, [ray(1.94), ray(3, s * 0.29, 0.2)], 0.16)
     }
   }
-  if (['Sora', 'Fern', 'Pearl'].includes(name)) {
+  if (name === 'Fern' || name === 'Pearl') {
     // Tied apron with two differently weighted tails.
-    const ribbon = { Sora: 0x1e665d, Fern: 0x894327, Pearl: cream }[name]
+    const ribbon = name === 'Fern' ? 0x894327 : cream
     if (name !== 'Pearl')
       mirror(
         ribbon,

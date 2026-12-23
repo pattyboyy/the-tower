@@ -230,8 +230,7 @@ export function details(body, head, limbs, { shirt, build = 1 }) {
       )
       break
     case 'Sora':
-      collar(0x903c32, cream)
-      pin(8.42, 27.53, 0xb94134, 1.1)
+      pin(9.46, 27.53, 0xb94134, 1.1)
       break
     case 'Arden':
       collar(shirt, 0xdd9143)

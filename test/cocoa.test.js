@@ -18,6 +18,7 @@ function service() {
     const get = (name) => scene.getObjectByName(name)
     return {
       hands: scene.getObjectsByProperty('name', 'Fingers'),
+      torso: get('Torso'),
       cup: get('Cocoa mug'),
       jug: get('Enamel milk jug'),
       tap: get('Milk tap'),
@@ -105,4 +106,31 @@ test('Reduced motion resets the pour, foam and steam immediately and resumes at 
   pose(3.04)
   assert.ok(milk.visible && steam.visible)
   assert.equal(foam.scale.x, value)
+})
+
+test('Sara’s apron drapes with her stance and resets with the shoulders in reduced motion', () => {
+  const { torso, pose } = service()
+  const { position, finishKind } = torso.geometry.attributes
+  pose(8, true)
+  const rest = position.array.slice()
+  // Track the same points through the lean, offer and turn, even when
+  // a raised knee lifts the front hem above its standing height.
+  const indices = Array.from({ length: position.count }, (_, i) => i)
+  const hem = indices.filter((i) => position.getY(i) < -5 && position.getZ(i) > 9)
+  const ties = indices.filter((i) => position.getY(i) < 7 && position.getZ(i) < -10.5)
+  const studs = [-1, 1].map((side) =>
+    indices.filter((i) => finishKind.getY(i) > 0.5 && side * position.getX(i) > 3),
+  )
+  for (const t of [2.5, 10.5, 17.3]) {
+    pose(t)
+    assert.ok(position.array.every(Number.isFinite))
+    for (const group of [hem, ties, ...studs]) {
+      assert.ok(group.some((i) => Math.abs(position.getZ(i) - rest[3 * i + 2]) > 0.02))
+    }
+    for (const stud of studs) {
+      assert.ok(stud.every((i) => position.getZ(i) > 9 && Math.abs(position.getY(i) - 24) < 2))
+    }
+    pose(t, true)
+    assert.deepEqual(position.array, rest)
+  }
 })

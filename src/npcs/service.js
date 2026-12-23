@@ -18,7 +18,8 @@ import {
   cos,
   windowed,
 } from './workshop.js'
-import { apron, jacket, stations, cuff, tie, moustache } from './rounds.js'
+import { saraApron } from './sara-apron.js'
+import { jacket, stations, cuff, tie, moustache } from './rounds.js'
 
 // The cloth rests across the forearm, clear of the tray. The top
 // follows the sleeve. Two unequal tails hang on either side of it.
@@ -259,7 +260,7 @@ export function sora(scene, p, scale) {
     build: 0.97,
   })
   jacket(body, shirt)
-  apron(body, 0x196261, 0x80a795, 25, -6, 7)
+  saraApron(body)
   hairline(head, hair, 6, -1)
   // Cover the temple beneath the swept fringe as she leans over the jug.
   head.fabric = [0.78, -0.64, 0.44]
