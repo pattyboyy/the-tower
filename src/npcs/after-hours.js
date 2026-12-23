@@ -28,7 +28,7 @@ import {
 } from './workshop.js'
 import { depth, point } from '../navigation.js'
 import { municipalAtlas } from './atlas.js'
-import { studioChannel, monitorDetails, monitorMotion } from './broadcast.js'
+import { studioChannel, studioWaves, monitorDetails, monitorMotion } from './broadcast.js'
 import { ivoryFan } from './ivory-fan.js'
 import { brimmedHat } from './millinery.js'
 
@@ -269,9 +269,9 @@ const announcer = point(546, 432),
   spare = point(604, 392)
 const onAir = (facts) => facts?.air === 'mark' || facts?.air === 'live'
 export function oona(scene, person, scale) {
-  const skin = 0xeab39a,
-    hair = 0x402129,
-    shirt = 0x465b88
+  const skin = 0xe2aa87,
+    hair = 0x2b191a,
+    shirt = 0x243754
   const { root, seatShadow, body, head, part, limbs, pose, settleBody, finish } = figure(scene, person, scale, {
     hip: 36,
     yaw: 2.32,
@@ -280,10 +280,13 @@ export function oona(scene, person, scale) {
     shirt,
     pants: 0x722e27,
     build: 0.96,
-    trim: 0xf2b641,
+    trim: 0xc38c48,
     shoe: ivory,
     lace: ink,
-    jaw: 4.5,
+    jaw: 4.88,
+    brow: 0x301915,
+    mouth: 0x933e3b,
+    nose: 1.06,
     cheek: 6.16,
   })
   body.loft(
@@ -305,16 +308,14 @@ export function oona(scene, person, scale) {
   const phones = part(body, 'Monitor set')
   const hang = settle(1.37)
   let position = 0
-  stripe(body, 0xfbc758, 2, 13.29, 9.28, 1.42)
+  stripe(body, 0xce9a56, 2, 13.29, 9.28, 1.42)
   for (const { s, upper } of limbs) {
-    for (const y of [-13, -10]) stripe(upper, 0xf0aa32, y, 4.65, 5.35, 1.2)
+    for (const y of [-13, -10]) stripe(upper, 0xd19850, y, 4.65, 5.35, 1.2)
     phones.oval(ink, s * 7.24, 5, 0, 2.95, 5.2, 4.34)
-    phones.oval(0xc46026, s * 9.04, 5, 0.14, 1.98, 4.22, 3.8)
-    phones.oval(gold, s * 10.77, 5, 0.14, 0.53, 2.47, 2.37)
+    phones.oval(0x24222a, s * 9.04, 5, 0.14, 1.98, 4.22, 3.8)
   }
   hairline(head, hair, 9)
-  // Monitor headphones: a flat sprung band with an orange crown pad and a
-  // wire yoke down to each cup, in place of one fat tube.
+  const curl = studioWaves(head, part, hair)
   phones.stroke(
     0x24262b,
     [
@@ -332,7 +333,7 @@ export function oona(scene, person, scale) {
     8,
   )
   phones.stroke(
-    0xc46026,
+    0xb89c76,
     [
       [-4.6, 16.2, 0, 0.7],
       [-2.4, 16.75, 0],
@@ -348,7 +349,7 @@ export function oona(scene, person, scale) {
   for (const s of sides) {
     for (const f of [-1, 1])
       phones.stroke(
-        0x9aa0a4,
+        0x94724c,
         [
           [s * 9.4, 9.6, 0.2],
           [s * 10.6, 9, 0.2 + f * 2.3],
@@ -357,7 +358,7 @@ export function oona(scene, person, scale) {
         ],
         0.32,
       )
-    phones.oval(0x9aa0a4, s * 9.4, 9.5, 0.2, 0.75, 0.95, 0.95)
+    phones.oval(0x94724c, s * 9.4, 9.5, 0.2, 0.75, 0.95, 0.95)
   }
   head.oval(hair, 0, 9, -8, 4, 4, 5)
   // The ponytail is a gathered bundle: tight where it leaves the knot,
@@ -376,7 +377,7 @@ export function oona(scene, person, scale) {
       a = outer ? (j / 12) * 2 * PI : ((j - 12) / 5) * 2 * PI + 0.4,
       r = outer ? 1 : 0.42
     tail.stroke(
-      j % 4 === 1 ? 0x512a28 : hair,
+      j % 4 === 1 ? 0x442321 : hair,
       fall.map(([y, z, w, size], i) => [
         r * w * sin(a),
         y - tail.position.y + (i === 4 ? 1.1 * cos(j * 2.7) : 0),
@@ -388,6 +389,17 @@ export function oona(scene, person, scale) {
       1,
       7,
     )
+  }
+  // Looser locks turn back on themselves below the orange tie.
+  for (let j = 0; j < 8; j++) {
+    const a = j * PI / 4
+    const x = sin(a), z = cos(a)
+    const path = [[x, 0, z, 0.28], [3.1 * x, -3, 3.3 * z - 2],
+      [3.72 * x, -6, 3.1 * z - 2.9], [2.36 * x, -10, 2.74 * z - 1.1],
+      [2.6 * x, -14, 2.27 * z - 2.3, 0.76], [1.43 * x, -18 + z, 2.1 * z - 1.17, 0.48],
+      [1.72 * x, -21 + 2.5 * x, z - 2.86, 0.05]]
+    tail.stroke(j % 3 ? hair : 0x462620, path, 1.15, [x, 0, z], 0.72, 7)
+    if (j % 2) tail.stroke(0x784734, path.map(([u, y, v, w = 1]) => [u + 0.82 * w * x, y, v + 0.82 * w * z, w]), 0.092)
   }
   // The tie circles the bundle square to the way it leaves the knot.
   head.stroke(
@@ -474,7 +486,14 @@ export function oona(scene, person, scale) {
       : 0
     lastTime = t
     lastYaw = yaw
-    tail.rotation.set(-0.58 * (head.rotation.x + body.rotation.x), 0.29 * sway, sway - 0.57 * head.rotation.z)
+    // Keep the ends behind the shoulders when she leans into the desk.
+    // Turning side-on brings the far shoulder up beneath the knot.
+    const pitch = 0.08 - head.rotation.x + 0.105 * head.rotation.y ** 2
+    tail.rotation.set(pitch, 0.29 * sway, sway - 0.57 * head.rotation.z)
+    // The passing cushion brushes the loose strand towards her cheek.
+    const brush = windowed(down, 0.19, 0.59, 0.78, 1)
+    curl.rotation.set(-0.18 * sway - 0.275 * brush, 0.32 * sway, 0.39 * sway - 0.22 * head.rotation.z)
+    curl.scale.y = 1 - 0.24 * brush
     const tap = cue * (1 - listen)
     const earCup = headset.place(down, tap, reach)
     reach.sub(foot)

@@ -554,8 +554,8 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       )
     return
   }
-  // The Collector's is cut square. Nothing falls over his forehead.
-  if (name === 'Torsten') return
+  // The Collector wears a square cut. Oona has her own swept wave.
+  if (name === 'Torsten' || name === 'Oona') return
   for (let i = 0; i < 3; i++) {
     const path = [
       [part * 3.91, 12.9 + i * 0.52, 5.09, 0.23],

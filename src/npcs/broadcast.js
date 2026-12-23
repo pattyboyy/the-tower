@@ -147,27 +147,51 @@ export function studioChannel(root, part, hand, seatShadow) {
   }
 }
 
-// Covers and vent holes follow the existing wire yokes. Retain the
-// dimensions of the pad so her listening pose still meets the ear.
-export function monitorDetails(head, limbs) {
+// A side part brushed back under the steel band. Keep the wave out of
+// the eye and leave a gap for the cup as it comes down past her jaw.
+export function studioWaves(head, part, hair) {
+  for (let j = 0; j < 6; j++) {
+    const u = j / 5
+    const path = [
+      [4.6, 12.4 + 1.8 * u, 4.5 - u, 0.18],
+      [2.2, 12.8 + 2.49 * u, 6.95 - 1.7 * u],
+      [-1.6, 11.45 + 2.62 * u, 7.68 - 1.21 * u],
+      [-4.1, 11.32 + 2.37 * u, 6.5 - u],
+      [-6.34, 9.57 + 2.28 * u, 4.73 - u],
+      [-7.02, 8.46 + u, 1.65, 0.12],
+    ]
+    head.stroke(j % 2 ? hair : 0x3c2320, path, 0.71, [0, 0, 1], 0.85, 7)
+    if (j % 2 === 0) head.stroke(0x784431, path.map(([x, y, z, w = 1]) => [x - 0.2, y + 0.11, z + 0.55 * w, w]), 0.088)
+  }
+  head.stroke(hair, [[2.65, 13.18, 6.4], [-1.75, 10.64, 8.02], [-4.4, 10.12, 6.67],
+    [-5.8, 8.32, 5.6], [-5.51, 7.14, 5.23, 0.12]], 0.3)
+  head.stroke(0x522c24, [[1.8, 13.43, 6.37], [-2, 10.3, 8.32], [-4.26, 9.66, 6.7],
+    [-5.52, 8.68, 5.79, 0.12]], 0.11)
+  const strand = part(head, 'Temple curl', -6.15, 10.1, 4.56)
+  strand.stroke(hair, [[0, 0, 0], [0.32, -1.28, 0.73], [-0.31, -3.5, 0.14],
+    [-0.04, -5.58, 0.16, 0.71], [0.91, -7.44, 0.32, 0.48], [0.83, -9.41, 0.18, 0.05]], 0.33)
+  strand.stroke(0x603324, [[-0.2, 0, 0.1], [-0.49, -2, 0.4], [-0.22, -4.2, 0.65, 0.75],
+    [0.73, -6.95, 0.72, 0.26], [0.6, -8.32, 0.43, 0.06]], 0.14)
+  return strand
+}
+
+// The brass strap, slotted fasteners and leather cushion move with
+// the monitor set. Keep the back flush with the old palm contact.
+export function monitorDetails(phones, limbs) {
   for (const { s, foot } of limbs) {
-    head.oval(0x341d20, s * 10.85, 5, 0.14, 0.51, 3.26, 3.12)
-    head.oval(0xe99135, s * 11.13, 5, 0.14, 0.31, 3.04, 2.93)
-    head.oval(0x813624, s * 11.29, 5, 0.14, 0.24, 2.38, 2.37)
-    head.oval(0x1d2633, s * 11.39, 5, 0.14, 0.21, 2.15, 2.15)
-    for (let i = -2; i <= 2; i++) {
-      const r = Math.sqrt(3.03 - 0.47 * i * i)
-      head.stroke(
-        0xae9984,
-        [
-          [s * 11.51, 5 + 0.67 * i, 0.14 - r],
-          [s * 11.61, 5 + 0.67 * i, 0.14],
-          [s * 11.51, 5 + 0.67 * i, 0.14 + r],
-        ],
-        0.13,
-      )
+    phones.oval(0x18141a, s * 10.62, 5, 0.14, 0.67, 3.95, 3.72)
+    phones.oval(0xb18a53, s * 10.87, 5, 0.14, 0.56, 3.61, 3.52)
+    phones.oval(0x332321, s * 11.04, 5, 0.14, 0.48, 3.14, 3.04)
+    phones.oval(0x181a25, s * 11.26, 5, 0.14, 0.32, 2.91, 2.86)
+    phones.stroke(0xc79a61, [[s * 9.21, 11.23, 0], [s * 10.67, 8.94, 0.05],
+      [s * 11.43, 7.8, 0.11], [s * 11.56, 7.16, 0.14]], 0.59, [1, 0, 0], 0.35)
+    for (const y of [5, 7.22]) {
+      const r = y === 5 ? 0.8 : 0.41
+      phones.oval(gold, s * 11.58, y, 0.14, 0.22, r, r, 0, 9)
+      phones.stroke(0x4a2d22, [[s * 11.77, y - 0.38 * r, 0.14 - 0.33 * r],
+        [s * 11.78, y + 0.38 * r, 0.14 + 0.33 * r]], 0.073)
     }
-    for (const sign of sides) head.oval(gold, s * 10.79, 5.2, 0.2 + sign * 3.74, 0.47, 0.47, 0.47)
+    for (const sign of sides) phones.oval(gold, s * 10.79, 5.2, 0.2 + sign * 3.74, 0.47, 0.47, 0.47)
     for (const sign of sides)
       for (const shift of [-1.4, 1.4]) {
         foot.stroke(

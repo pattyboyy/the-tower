@@ -143,7 +143,7 @@ test('The control and hair hold still in reduced motion, including on arrival du
     const desk = studio()
     const state = () => {
       desk.run(1 / 60, { air }, { reduced: true })
-      return ['Ride', 'Trim', 'Ponytail', 'On air'].map((name) => {
+      return ['Ride', 'Trim', 'Ponytail', 'On air', 'Temple curl'].map((name) => {
         const o = desk.root.getObjectByName(name)
         return [o.visible, ...o.matrixWorld.elements]
       })
@@ -153,6 +153,33 @@ test('The control and hair hold still in reduced motion, including on arrival du
     desk.run(0.4, { air }, { reduced: true })
     assert.deepEqual(state(), first)
   }
+})
+
+test('The temple curl clears the eye and the moving cushion as the headphones come off and go back on', () => {
+  const desk = studio(0.2)
+  const curl = desk.root.getObjectByName('Temple curl')
+  const set = desk.root.getObjectByName('Monitor set')
+  const point = new Vector3()
+  const hair = curl.geometry.attributes.position
+  const tip = curl.quaternion.clone()
+  let shortest = 1
+  for (let i = 0; i < 245; i++) {
+    desk.run(1 / 60, { air: i < 164 ? 'out' : 'mark' }, { active: i >= 57 })
+    const toSet = set.matrixWorld.clone().invert().multiply(curl.matrixWorld)
+    for (let j = 0; j < hair.count; j++) {
+      point.fromBufferAttribute(hair, j).applyMatrix4(curl.matrix)
+      assert.ok(point.x < -4.65, 'strand crosses her eye')
+      point.fromBufferAttribute(hair, j).applyMatrix4(toSet)
+      // Inner cushion in the coordinate system of the rotating monitor.
+      const radius = Math.hypot((point.x + 7.24) / 2.95, (point.y - 5) / 5.2, point.z / 4.34)
+      assert.ok(radius >= 1, 'curl caught in the earcup at frame ' + i)
+    }
+    if (i) assert.ok(tip.angleTo(curl.quaternion) < 0.06)
+    tip.copy(curl.quaternion)
+    shortest = Math.min(shortest, curl.scale.y)
+  }
+  assert.ok(shortest < 0.85)
+  assert.equal(curl.scale.y, 1)
 })
 
 test('Oona holds the cup through the transfer and leaves her other hand on the fader', () => {

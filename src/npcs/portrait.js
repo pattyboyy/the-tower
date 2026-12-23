@@ -179,13 +179,18 @@ export function portrait(h, eyes, o) {
     const [, w, d, z] = section(y)
     return z + d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) + relief(x, y)
   }
-  if (name === 'Benji') {
-    // Sun freckles on the tops of his cheeks, following the nose relief.
+  if (name === 'Benji' || name === 'Oona') {
+    // Sun freckles on the tops of the cheeks, following the nose relief.
     for (const [x, y, r] of [
       [-4.38, 4.83, 0.14], [-3.63, 4.22, 0.18], [-3.31, 4.91, 0.1], [-2.35, 4.56, 0.12],
       [-1.23, 4.32, 0.1], [0.43, 4.7, 0.13], [2.12, 4.18, 0.12], [3.03, 4.65, 0.14],
       [3.65, 4.03, 0.11], [4.34, 4.59, 0.18], [4.91, 4.27, 0.09],
     ]) h.oval(0x984727, x, y, front(x, y), r, r * 0.86, 0.085, 0, 6)
+  }
+  if (name === 'Oona') {
+    for (const [x, y, r] of [[-4.25, 2.45, 0.19], [-4.9, 4.15, 0.13], [-2.74, 3.79, 0.11], [-1.86, 4.83, 0.1]]) {
+      h.oval(0x702f21, x, y, front(x, y), r, r * 0.86, 0.1, 0, 6)
+    }
   }
   const heights = rings.flatMap(([y], i) =>
     i === 0
