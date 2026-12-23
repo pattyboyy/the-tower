@@ -247,6 +247,77 @@ test('The dancers stay connected throughout a turn', () => {
   }
 })
 
+test('Malte unlocks the case once for the delivery answer and keeps the carbon in his grip', () => {
+  const person = { ...cast.find((p) => p.id === 'malte') }
+  const { scene, pose } = model(person)
+  const sheet = scene.getObjectByName('Settlement carbon')
+  const flap = scene.getObjectByName('Dispatch pocket')
+  const ticket = scene.getObjectByName('One-way ticket')
+  const [left, right] = scene.getObjectsByProperty('name', 'Fingers')
+  const bag = scene.getObjectByName('Railway sample case')
+  const palm = (hand, prop) => prop.worldToLocal(hand.localToWorld(new Vector3()))
+  const corner = new Vector3(9.2, 4.91, 0.85)
+  const handle = new Vector3(-1.42, 2.83, 0)
+  for (let i = 0; i < 90; i++) {
+    pose(45 + i / 30, false, person.spot, true, { beat: 'hello' })
+    assert.equal(sheet.visible, false)
+  }
+  let reveals = 0
+  let previous = right.quaternion.clone()
+  for (let i = 0; i < 30 * 17; i++) {
+    const shown = sheet.visible
+    // Continue resets the speech clock in the middle of the extraction.
+    pose(48 + i / 30, false, person.spot, true, { beat: 'carbon', clock: (i % 50) / 30 })
+    if (!shown && sheet.visible) {
+      reveals++
+      assert.ok(flap.rotation.z < -0.2)
+    }
+    assert.ok(palm(left, bag).distanceTo(handle) < 0.001)
+    assert.ok(previous.angleTo(right.quaternion) < 0.32, i)
+    previous.copy(right.quaternion)
+    if (i >= 44 && i <= 200) {
+      assert.equal(sheet.visible, true)
+      assert.equal(ticket.visible, false)
+      assert.ok(palm(right, sheet).distanceTo(corner) < 0.001)
+    }
+    if (i === 100) {
+      assert.ok(sheet.position.y > 70)
+      assert.ok(bag.position.y < 50)
+    }
+  }
+  assert.equal(reveals, 1)
+  assert.equal(sheet.visible, false)
+  assert.equal(ticket.visible, true)
+  assert.ok(Math.abs(flap.rotation.z) < 0.001)
+})
+
+test('Malte can break off mid-draw and still meet the punch in motion and at rest', () => {
+  const [traveller, inspector] = residentsIn('rotunda').map((p) => model({ ...p }))
+  const sheet = traveller.scene.getObjectByName('Settlement carbon')
+  const ticket = traveller.scene.getObjectByName('One-way ticket')
+  const punch = inspector.scene.getObjectByName('Brass ticket punch')
+  const ask = (t, reduced = false) => traveller.pose(t, reduced, undefined, true, { beat: 'carbon' })
+  for (let i = 0; i < 54; i++) ask(i / 30)
+  assert.equal(sheet.visible, true)
+  for (let i = 54; i < 100; i++) traveller.pose(i / 30)
+  assert.equal(sheet.visible, false)
+  for (let i = 100; i < 300; i++) ask(i / 30)
+  for (const reduced of [false, true]) {
+    ask(10.13, reduced)
+    inspector.pose(10.13, reduced)
+    assert.equal(sheet.visible, reduced)
+    assert.equal(ticket.visible, true)
+    const hole = ticket.localToWorld(new Vector3(0, 0, 4))
+    const tip = punch.localToWorld(new Vector3(0, -3.5, 1))
+    assert.ok(hole.distanceTo(tip) < 0.2 * locations.rotunda.playerScale)
+  }
+  const still = sheet.matrixWorld.clone()
+  ask(35.92, true)
+  assert.ok(sheet.matrixWorld.equals(still))
+  traveller.pose(36, true)
+  assert.equal(sheet.visible, false)
+})
+
 test('Postal stamp and ticket punch meet their targets at the strike', () => {
   for (const [room, time, target, offset, tool, tip] of [
     ['sorting', 8.58, 'Postal seal', [0, 0, 0], 'Cancellation stamp', [0, -6, 0]],

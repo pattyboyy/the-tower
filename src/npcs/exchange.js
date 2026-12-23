@@ -1,6 +1,7 @@
 import { messengerCap, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
+import { dispatchPocket } from './carbon.js'
 import { brimmedHat } from './millinery.js'
 import { postalBraid, feltBeret, stampTrim, wrapping, impression, envelopes, fittings, ledger } from './postal.js'
 import {
@@ -693,8 +694,9 @@ export function milo(scene, p, scale) {
   const swingTag = caseTrim(bag, part)
   const ticket = part(root, 'One-way ticket')
   const perforate = travelCard(ticket, part)
+  const pocket = dispatchPocket(root, bag, ticket, part)
   const route = ticketLine(scale, root)
-  return finish((t, g, r) => {
+  const update = finish((t, g, r) => {
     const { visit, extra, foot, away, stop, sweep, bob, shift, lag, travel, leadTurn } = route.run(t)
     const checkCase = extra > 3 ? windowed(stop, 3.34, 4.23, 5.51, 6.66) : 0
     const show = extend(away),
@@ -728,7 +730,6 @@ export function milo(scene, p, scale) {
       0.096 * lag - 0.28 * leadTurn + 0.59 * checkCase,
       -0.073 - 0.028 * shift - 0.093 * checkCase,
     )
-    swingTag(sweep, bag.rotation.x, travel, checkCase, t)
     ticket.position.set(
       16 - 13.3 * show - 10 * read + 6 * r.hello * (1 - show) * (1 - read),
       54 + 18.8 * show + 18 * read + 0.76 * bob * (1 - show) + 3.24 * sin(PI * show),
@@ -739,18 +740,24 @@ export function milo(scene, p, scale) {
       0.33 * read - 0.26 * (1 - show),
       -0.51 * (1 - show) + 0.32 * read,
     )
+    const reading = pocket.move(t, away, bob, body, head, r)
+    swingTag(sweep, bag.rotation.x, travel, checkCase, t)
     pose(-1, foot(-1), grip(bag, -1.42, 2.83, 0), [-0.82, -0.84, -1.16], -0.16)
-    pose(1, foot(1), grip(ticket, 2.9, -1.58, -5.05), [1, -0.94, -0.63], -0.62 * show - 0.34 * read)
+    const palm = reading ? pocket.palm.toArray() : grip(ticket, 2.9, -1.58, -5.05)
+    pose(1, foot(1), palm, [1, -0.94, -0.63], -0.62 * show - 0.34 * read)
     const support = limbs[1].hand
-    support.quaternion.copy(ticket.quaternion)
-    support.rotateZ(-1.255)
+    if (reading) support.quaternion.copy(pocket.wrist)
+    else {
+      support.quaternion.copy(ticket.quaternion)
+      support.rotateZ(-1.255)
+    }
     const carry = limbs[0].hand
     carry.quaternion.copy(bag.quaternion)
     carry.rotateZ(0.12)
     r.face = {
       smile: 0.42 * dip + 0.64 * tip + 0.28 * follow,
-      brow: 0.51 * wait,
-      effort: 0.62 * read,
+      brow: 0.51 * wait + 0.42 * reading,
+      effort: Math.max(0.62 * read, 0.49 * reading),
       y: -0.85 * read - 0.79 * checkCase - 0.47 * wait,
       x: 0.72 * follow,
     }
@@ -764,6 +771,10 @@ export function milo(scene, p, scale) {
       },
     ]
   })
+  return (t, dt, player, active, facts, reduced, speech) => {
+    pocket.cue(active && speech?.beat === 'carbon', dt, reduced)
+    return update(t, dt, player, active, facts, reduced)
+  }
 }
 export function sylvie(scene, p, scale) {
   const hair = 0x282025,
