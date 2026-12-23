@@ -1,3 +1,4 @@
+import { bookSpines } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
 import { eastSill, eastGlass } from './east-hall.js'
 import { pipeFall, pipeSplash, sillLight } from './conduit.js'
@@ -187,6 +188,7 @@ const fragments = {
   ...night,
   ...crosswind,
   reflectedFilm,
+  bookSpines,
   readingLight: `
     // Light from the last amber pane. Break the beam at the edge of
     // the reading table and let a weaker band spill onto the parquet.
@@ -920,7 +922,8 @@ export function fragmentShader(kind) {
   const basin = kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
   const cafe = kind === 'cafeGlass' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
+  const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
-  return east + tunnel + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return reader + east + tunnel + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

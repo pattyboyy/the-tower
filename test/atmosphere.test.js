@@ -973,3 +973,44 @@ test('Winding House oil, brass and grate follow one pausable roller stroke', () 
   assert.ok(settled[1] < 0.03)
   sample(6.42).forEach((v, i) => assert.ok(Math.abs(v - impact[i]) < 1e-8))
 })
+
+test('The library window projects the climber onto the books even when ambient motion is paused', () => {
+  const scene = new T.Scene()
+  function joint(parent, name, x, y) {
+    const node = new T.Group()
+    node.name = name
+    node.position.set(x, y, 0)
+    parent.add(node)
+    return node
+  }
+  const root = joint(scene, 'Elias • night porter', 0, 0)
+  const torso = joint(root, 'Overcoat', 0, 56)
+  joint(torso, 'Elias', 0, 41)
+  const hand = joint(torso, 'Hand', -12, 24)
+  joint(torso, 'Hand', 12, 38)
+  joint(root, 'Boot', -5, 4)
+  const boot = joint(root, 'Boot', 5, 14)
+  const draw = atmosphere(scene, new T.Texture(), 'library', locations.library)
+  const { material } = scene.getObjectByName('Atmosphere • bookSpines')
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const { reader, time } = material.uniforms
+  const climb = { x: 183, y: 708, h: 123 }
+  const frame = (p, t) => {
+    root.position.set(...world(p))
+    draw(t, p, { illuminate() {} }, 1, t > 1)
+    return reader.value.map((v) => v.clone())
+  }
+  const initial = frame(climb, 1)
+  assert.equal(initial[0].x, climb.x - 24)
+  assert.ok(Math.abs(initial[0].y - (climb.y - (torso.position.y - 5) * cos + 10.3)) < 1e-5)
+  hand.position.y += 9
+  boot.position.x -= 4
+  const reach = frame(climb, 2)
+  assert.equal(time.value, 1)
+  assert.ok(Math.abs(reach[3].y - initial[3].y + 9 * cos) < 1e-5)
+  assert.equal(reach[6].x, initial[6].x - 4)
+  for (const i of [0, 1, 2, 4, 5]) assert.deepEqual(reach[i], initial[i])
+  assert.ok(frame({ x: 569, y: 851, h: 0 }, 3)[0].x < 0)
+  assert.deepEqual(frame(climb, 4), reach)
+})

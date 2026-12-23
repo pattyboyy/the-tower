@@ -44,7 +44,7 @@ export function ladderExtension(scene) {
     points.push(...position.array)
     const c = new T.Color(color)
     for (let j = 0; j < position.count; j++) {
-      const l = 0.42 + 0.95 * Math.max(0, normal.getY(j)) + 0.33 * normal.getZ(j) + 0.15 * normal.getX(j)
+      const l = 0.45 + 1.14 * Math.max(0, normal.getY(j)) + 0.34 * normal.getZ(j) + 0.28 * normal.getX(j)
       colors.push(c.r * l, c.g * l, c.b * l)
     }
   }
@@ -106,6 +106,8 @@ export function ladderExtension(scene) {
     front(0.04, 0.96, -0.15, 0.38, 0x896342)
     top(0.06, 0.94, 1.72, 0.95, 0x865736)
     top(0.25, 0.73, 1.78, 0.54, 0xab7e50, 0.06)
+    // The right ends of the worn nosings face the amber window.
+    top(0.04, 0.36 + (18 - i) * 0.07, 2.11, 0.51, 0xd59e5e, 0.08)
     for (let k = 0; k < 5; k++) {
       const u = 0.096 + ((i * 11 + k * 7) % 13) * 0.034
       top(u, u + 0.23 + k * 0.036, -2.26 + k * 0.78, 0.23, k % 2 ? 0x805337 : 0x442817)
@@ -125,7 +127,7 @@ export function ladderExtension(scene) {
         b = rail(i + 1, s)
       timber(a, b, 2.25, 3.25, 0x422717)
       const edge = new T.Vector3(0.63, 0, 1.64)
-      timber(a.clone().add(edge), b.clone().add(edge), 0.38, 0.22, 0x7c583a)
+      timber(a.clone().add(edge), b.clone().add(edge), 0.38, 0.22, 0xb4824c)
       timber(b.clone().addScaledVector(up, -2.86), b.clone().addScaledVector(up, 0.36), 2.84, 3.82, 0x794519)
     }
     timber(rail(18, s), rail(22, s), 2.25, 3.25, 0x422717)

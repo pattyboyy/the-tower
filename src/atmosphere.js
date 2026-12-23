@@ -1,3 +1,4 @@
+import { stackLight } from './stack-light.js'
 import { eastLights } from './east-hall.js'
 import { tunnelLights } from './conduit.js'
 import { cafeLight } from './glissade.js'
@@ -376,6 +377,7 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'gondola') cabinLights(fx)
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
+  const stacks = name === 'library' ? stackLight(scene, fx) : null
   const candles = name === 'chapel' ? lightCandles(fx, lights) : null
   const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
   const brass = name === 'jazz' ? stageBrass(scene, beams) : null
@@ -446,8 +448,8 @@ export function atmosphere(scene, map, name, room) {
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
     trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
-    basicLights: ['residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
-    trimPerActor: !!east || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
+    basicLights: ['library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
+    trimPerActor: !!east || name === 'library' || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
     lantern: signals?.lamp ?? lantern,
@@ -477,6 +479,7 @@ export function atmosphere(scene, map, name, room) {
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)
     pinsetter?.()
+    stacks?.(p)
     oil?.(clock.value)
     brass?.(clock.value)
     marquee?.(clock.value, p, reduced)
