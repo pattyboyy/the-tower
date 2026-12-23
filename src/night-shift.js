@@ -131,7 +131,6 @@ export function nightShift(name, room, fx) {
       break
     case 'cocoa':
       mist(466, 281, 180, 71, 22, gold)
-      sweep(406, 449, 390, 98, 40, lilac)
       break
     case 'claims':
       figure(403, 184, 359, 109, 56)

@@ -1,3 +1,4 @@
+import { cafeLight } from './glissade.js'
 import { poolDirection, poolLight } from './pool-light.js'
 import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
@@ -307,6 +308,7 @@ export function atmosphere(scene, map, name, room) {
   const island = sweep && tankLamp(fx, beams, sweep)
   const updateStage = stageEffects(name, fx)
   const dress = nightShift(name, room, fx)
+  const cafe = name === 'cocoa' ? cafeLight(scene, fx) : null
   const rack = name === 'cloakroom' ? cloakroom(patch) : null
   const hemLight = name === 'minute' ? { value: 0 } : null
   const moveCurtains = hemLight ? curtains(fx, hemLight) : null
@@ -426,6 +428,7 @@ export function atmosphere(scene, map, name, room) {
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
     pool,
+    cafe,
     palmClock: name === 'promenade' ? clock : null,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
@@ -457,6 +460,7 @@ export function atmosphere(scene, map, name, room) {
     flash?.update(reduced)
     lantern?.update()
     torchPass?.()
+    cafe?.update(clock.value, p)
     if (pool) poolDirection(p, pool.direction.value)
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)

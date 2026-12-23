@@ -109,7 +109,7 @@ export const environments = {
     shaft(521, 288, 353, 465, 48, 134, ice, 0.15, 0.42)
     glint(355, 391, 138, 21, sun, 0.35, 0.5, -31)
   },
-  cocoa({ plume, glint, lamp }) {
+  cocoa({ plume, lamp }) {
     for (const [x, y] of [
       [337, 241],
       [378, 262],
@@ -118,7 +118,6 @@ export const environments = {
     ])
       plume(x, y, 24, 49, sun, 0.42, 0.8, 0.21)
     lamp(213, 65, 63, sun, 0.24)
-    glint(450, 474, 220, 60, ice, 0.23, 0.37, 20)
   },
   claims({ glint, patch, rect, plume, shaft }) {
     shaft(426, 112, 374, 302, 16, 89, sun, 0.15)

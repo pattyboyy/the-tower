@@ -214,6 +214,45 @@ function testFigure(scene, finish) {
   }
 }
 
+test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one turn and a pause', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  porter.head.name = 'Elias'
+  porter.head.parent.position.y = 53
+  const p = { x: 405, y: 452, h: 0 }
+  porter.root.position.set(...world(p))
+  const draw = atmosphere(scene, new T.Texture(), 'cocoa', locations.cocoa)
+  const glass = scene.getObjectByName('Atmosphere • cafeGlass').material
+  const floor = scene.getObjectByName('Atmosphere • cafeTiles').material
+  const { iceSweep } = porter.compile()
+  assert.equal(iceSweep, glass.uniforms.iceSweep)
+  assert.equal(iceSweep, floor.uniforms.iceSweep)
+  assert.equal(floor.stencilRef, 4)
+  assert.equal(floor.stencilFuncMask, 5)
+  assert.equal(floor.stencilWriteMask, 0)
+  const frame = (t, reduced = false) => {
+    draw(t, p, { illuminate() {} }, 1, reduced)
+    return iceSweep.value
+  }
+  assert.equal(frame(0), 0)
+  assert.equal(frame(4.5), 1)
+  assert.equal(frame(13.5, true), 1)
+  assert.equal(frame(13.5), -1)
+  assert.ok(Math.abs(frame(18)) < 1e-6)
+
+  // Leaning moves the upper shadow while the feet and the beam hold still.
+  const [feet, shoulders, crown] = floor.uniforms.cafeBody.value
+  const top = crown.clone(), middle = shoulders.clone()
+  assert.deepEqual(feet.toArray(), [p.x, p.y])
+  assert.ok(crown.x < shoulders.x && shoulders.x < feet.x)
+  assert.ok(crown.y > shoulders.y && shoulders.y > feet.y)
+  porter.head.position.x += 4
+  frame(18)
+  assert.equal(crown.x, top.x + 4)
+  assert.ok(shoulders.equals(middle))
+  assert.deepEqual(feet.toArray(), [p.x, p.y])
+})
+
 test('Rotunda lights follow each traveller between the two ticket windows', () => {
   const scene = new T.Scene()
   const a = testFigure(scene, 'resident'), b = testFigure(scene, 'porter')

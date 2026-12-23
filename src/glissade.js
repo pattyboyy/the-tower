@@ -1,0 +1,112 @@
+import { sin } from './navigation.js'
+import { Vector2, Vector3 } from 'three'
+
+// The spot on the rink takes eighteen seconds to sweep out and back.
+// Keep the window, projected panes, coat and two pools of fill in phase.
+export function cafeLight(scene, { patch, rect, lamp }) {
+  const sweep = { value: 0 }
+  const feet = new Vector2()
+  const head = scene.getObjectByName('Elias')
+  const crown = new Vector2(), shoulders = new Vector2()
+  const sample = new Vector3()
+  // Intersect the ray through the animated joints with the terrazzo.
+  function cast(joint, offset, point) {
+    const hit = sample.set(0, offset, 0).applyMatrix4(joint.matrixWorld)
+    point.set(512 + hit.x - .41 * hit.y, 700 + sin * hit.z + .293 * hit.y)
+  }
+  const glass = patch('cafeGlass', rect(512, 218, 190, 164), 0xbefaff, 1)
+  const floor = patch('cafeTiles', rect(405, 451, 372, 149, 53), 0x9eeaff, 1)
+  glass.material.uniforms.iceSweep = floor.material.uniforms.iceSweep = sweep
+  floor.material.uniforms.cafeBody = { value: [feet, shoulders, crown] }
+  Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
+  for (const side of [-1, 1]) {
+    lamp(405 + side * 91, 451 + side * 26, 188, 0xacebff, 0.12,
+      () => Math.exp(-3.8 * (0.68 * side - sweep.value) ** 2))
+  }
+  return {
+    sweep,
+    update(time, p) {
+      sweep.value = Math.sin(time * Math.PI / 9)
+      feet.set(p.x, p.y)
+      if (head) {
+        head.updateWorldMatrix(true, false)
+        cast(head.parent, 27, shoulders)
+        cast(head, 7, crown)
+      } else {
+        shoulders.set(p.x - 36, p.y + 26)
+        crown.set(p.x - 46, p.y + 33)
+      }
+    },
+  }
+}
+
+// Unskew the terrazzo. Along a light ray the horizontal pane coordinate
+// stays constant, including as it climbs the folds of the coat.
+export const cafeProjection = `
+uniform float iceSweep;
+float cafeSpot(float u){
+  float d=u-.81*iceSweep;
+  return .21+.74*exp(-4.8*d*d)+.32*exp(-36.*d*d);
+}
+vec2 cafePane(vec2 at){
+  vec2 d=at-vec2(405.,451.);
+  float u=d.x+1.4*d.y;
+  float v=d.y-.285*d.x;
+  float arch=1.-smoothstep(53.,78.,abs(u-46.));
+  float crown=sqrt(max(0.,1.-pow(min(1.,abs(u-46.)/69.),2.)));
+  float farEdge=12.+arch*(13.+24.*crown);
+  float outline=(1.-smoothstep(127.,170.,abs(u)))*smoothstep(-53.,-29.,v)*(1.-smoothstep(farEdge-6.,farEdge+11.,v));
+  float mullion=min(abs(u+26.),abs(u-112.));
+  float frame=smoothstep(2.,10.,mullion);
+  frame*=mix(smoothstep(.9,6.,abs(u+96.)),1.,arch);
+  float rail=smoothstep(.3,5.1,abs(v-1.));
+  frame*=mix(rail,1.,arch);
+  float beam=cafeSpot(u/160.);
+  return vec2(outline*(.09+.91*frame)*beam,outline*(1.-frame)*(.19+.81*beam));
+}
+`
+
+export const cafeGlass = `
+  vec3 base=paint(q);
+  vec2 d=q-vec2(515.,216.);
+  float u=d.x/81.;
+  float v=d.y-.393*d.x;
+  float blue=smoothstep(.014,.091,base.b-base.r)*smoothstep(.22,.58,base.g);
+  float inside=smoothstep(-50.,-43.,v)*(1.-smoothstep(45.,51.,v));
+  float edge=smoothstep(430.,435.,q.x)*(1.-smoothstep(591.,595.,q.x));
+  float film=softNoise(q*.25)+.49*softNoise(q*.72);
+  float frost=smoothstep(.48,1.1,film)*smoothstep(.24,.99,abs(u));
+  // Keep the dark jambs and upright dividers in front of the haze.
+  float seam=min(abs(q.x-458.4),abs(q.x-486.2));
+  seam=min(seam,min(abs(q.x-569.),abs(q.x-581.)));
+  float clear=smoothstep(.7,3.2,seam);
+  float glow=cafeSpot(u);
+  float flash=bell((u-.81*iceSweep+.03*film)*9.);
+  rgb=expose(base*vec3(.63,.74,.83),tint,glow*(1.04+.54*frost)+.48*flash,.13);
+  rgb+=vec3(.042,.066,.071)*frost;
+  a=fade*blue*inside*edge*clear;
+`
+
+export const cafeTiles = `
+  vec2 light=cafePane(q);
+  vec2 body=cafeBody[1]-cafeBody[0];
+  vec2 d=q-cafeBody[0];
+  float reach=clamp(dot(d,body)/max(1.,dot(body,body)),0.,1.);
+  float width=9.+6.*smoothstep(.05,.87,reach);
+  float gap=length(d-body*reach)-width;
+  float head=length((q-cafeBody[2])*vec2(1.,1.28))-9.7;
+  float shade=1.-smoothstep(-3.,5.3,min(gap,head));
+  float polish=.65+.35*smoothstep(.07,.71,lum(paint(q)));
+  float glint=light.x*(1.-.95*shade)*polish;
+  rgb=mix(vec3(.095,.12,.19),tint,smoothstep(.01,.14,glint));
+  a=fade*(.43*glint+.21*light.y+.19*shade*light.x);
+`
+
+export const cafeCoat = `
+  vec2 pane=cafePane(floorPt+actorWorld.y*vec2(-.41,.293));
+  vec3 glassRay=normalize(vec3(.41,1.,-.69));
+  float coolEdge=rim*smoothstep(-.39,.58,dot(n,glassRay));
+  color*=1.-.22*pane.y;
+  color+=pane.x*vec3(.43,.84,1.)*(5.7*response(n,viewRay,glassRay,base,finish,rim)
+    +1.54*coolEdge*sqrt(base)+.14*base);
+`

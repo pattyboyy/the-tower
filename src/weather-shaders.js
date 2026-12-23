@@ -1,3 +1,4 @@
+import { cafeProjection, cafeGlass, cafeTiles } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
 import { poolReturn, poolWaves } from './pool-light.js'
@@ -150,6 +151,8 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  cafeGlass,
+  cafeTiles,
   platformRain,
   platformSky,
   palmTiles,
@@ -899,5 +902,6 @@ export function fragmentShader(kind) {
   const brass = kind === 'coatCheck' ? checkTools : ''
   const basin = kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
-  return palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const cafe = kind === 'cafeGlass' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
+  return cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }
