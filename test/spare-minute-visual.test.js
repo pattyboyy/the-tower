@@ -159,3 +159,66 @@ test('The newspaper stays in his grip while the other hand searches the missing 
   frame(9, facts, true)
   assert.deepEqual(pose(actor), still)
 })
+
+function telephone(scene) {
+  const wall = scene.getObjectByName('Kitchen wall telephone')
+  const hammer = wall.getObjectByName('Bell striker')
+  const receiver = wall.getObjectByName('Hanging receiver')
+  const cord = wall.getObjectByName('Braided telephone cord')
+  const p = cord.geometry.attributes.position
+  const state = () => [hammer.rotation.z, receiver.rotation.z, ...p.array]
+  return { wall, hammer, receiver, p, state }
+}
+
+test('The suspended ring finishes once with the cup and stays silent on return', () => {
+  for (const minute of ['caught', 'broken', 'let']) {
+    const { tick, scene } = fixture()
+    const { hammer, receiver, state, wall } = telephone(scene)
+    tick(0.1)
+    const held = state()
+    tick(6, undefined, true, false, 'owners')
+    assert.deepEqual(state(), held)
+    assert.ok(hammer.rotation.z > 0)
+    tick(0.075, minute)
+    assert.ok(hammer.rotation.z < 0)
+    assert.ok(receiver.rotation.z < 0)
+    tick(0.59, minute)
+    assert.equal(hammer.rotation.z, 0)
+    const trailing = state().slice(2)
+    tick(1.5, minute)
+    const settled = state()
+    assert.notDeepEqual(trailing, settled.slice(2))
+    assert.equal(receiver.rotation.z, 0)
+    tick(2, minute, false)
+    assert.deepEqual(state(), settled)
+    assert.ok(wall.visible)
+    const restored = fixture()
+    restored.tick(0.01, minute, false)
+    assert.deepEqual(telephone(restored.scene).state(), settled)
+    const reduced = fixture()
+    reduced.tick(0.01, undefined, true, true)
+    assert.deepEqual(telephone(reduced.scene).state(), held)
+    reduced.tick(0.01, minute, true, true)
+    assert.deepEqual(telephone(reduced.scene).state(), settled)
+  }
+})
+
+test('Both ends of the telephone cord stay in their sockets through the recoil', () => {
+  const { tick, scene } = fixture()
+  const { wall, receiver, p } = telephone(scene)
+  // The cord has six vertices around each end. Track their centres in wall space.
+  function center(start) {
+    const v = new Vector3()
+    for (let i = start; i < start + 6; i++) v.add(new Vector3().fromBufferAttribute(p, i))
+    return v.multiplyScalar(1 / 6)
+  }
+  tick(0.1)
+  const fixed = center(p.count - 6)
+  const socket = receiver.worldToLocal(wall.localToWorld(center(0)))
+  for (let i = 0; i <= 120; i++) {
+    tick(1 / 60, 'let')
+    const moving = receiver.worldToLocal(wall.localToWorld(center(0)))
+    assert.ok(moving.distanceTo(socket) < 0.001)
+    assert.ok(center(p.count - 6).distanceTo(fixed) < 0.001)
+  }
+})

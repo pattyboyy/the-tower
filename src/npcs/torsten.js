@@ -1,4 +1,5 @@
 import { Euler, Quaternion, Vector3 } from 'three'
+import { wallPhone } from './wall-phone.js'
 import { newspaper, paperDepth } from './lilja.js'
 import { cleared, upstairs } from '../air.js'
 import { standing } from '../lift.js'
@@ -478,6 +479,7 @@ export function spareMinute(scene, scale) {
     look: { x: 258, y: 324, h: 0 },
   }
   const { root, body, head, part, pose, fixture, finish } = manager(scene, person, scale, true)
+  const ring = wallPhone(fixture, part)
   const cream = 0xfffcdf,
     bottle = 0x266364,
     gilt = 0xda9e4c
@@ -608,6 +610,8 @@ export function spareMinute(scene, scale) {
     const end = facts?.minute
     if (!end) held = true
     if (end && !speaking) held = false
+    if (end) elapsed = reduced || !held ? 3 : Math.min(3, elapsed + dt)
+    ring(end ? elapsed : 0)
     const caught = end === 'caught'
     root.visible = held
     table.visible = !held && caught
@@ -621,7 +625,6 @@ export function spareMinute(scene, scale) {
       return
     }
     if (end) {
-      elapsed = reduced ? 3 : Math.min(3, elapsed + dt)
       const u = elapsed
       const drop = Math.max(0, u - 0.16)
       const take = ease(drop, 0, 0.28)
