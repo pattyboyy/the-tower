@@ -1151,9 +1151,6 @@ p i {
   text-transform: uppercase;
   color: #8bcec5;
 }
-#paper .label.section + .thought {
-  border-top: 0;
-}
 #paper .label.section {
   margin-top: 22px;
   padding-top: 14px;
@@ -1322,53 +1319,152 @@ p i {
     transform: translateY(4px);
   }
 }
-/* On his mind: what he has taken up, and what has only come up. */
+/* On his mind. Leave the question about putting a thought down on plain paper. */
+#panel[data-mode='mind']:has(.pigeonholes) {
+  width: min(474px, 92vw);
+  max-height: 94%;
+  padding: 0 clamp(16px, 5vw, 26px) 20px;
+  scroll-padding-block: 58px 14px;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(ellipse at top left, #73567a61, transparent 62%),
+    repeating-linear-gradient(119deg, transparent 0 4px, #f6e7ba05 4px 5px),
+    linear-gradient(146deg, #252031, #191923 70%, #231d26);
+}
+#panel:has(.pigeonholes) #close {
+  position: sticky;
+  float: right;
+  top: 10px;
+  z-index: 3;
+  margin: 0 -4px -32px 0;
+  color: var(--gold);
+}
+#paper .label:has(.pigeonholes) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 13px 39px 11px 0;
+  border-bottom: 1px solid #ecc88a5c;
+  background: linear-gradient(105deg, #41304a, #2c2637);
+  box-shadow: 0 6px 9px -5px #110b1b;
+}
+#paper .pigeonholes {
+  height: 24px;
+  width: auto;
+  max-width: 64%;
+  stroke-width: 1.2;
+}
+#paper .pigeonholes .vacant { color: #ad97a9; }
+#paper :is(.thought, .pigeonholes) .turning { --ink: #d2b7ff; }
+#paper :is(.thought, .pigeonholes) .offered { --ink: #98d5cf; }
+#paper :is(.thought, .pigeonholes) .late { --ink: #ffae92; }
+#paper :is(.thought, .pigeonholes) .worn { --ink: #f0c279; }
+#paper .pigeonholes g:not(.vacant) { color: var(--ink); }
+#paper:has(.pigeonholes) h2 {
+  margin: 12px 0;
+}
+#paper:has(.pigeonholes) > p {
+  text-wrap: pretty;
+  font-size: 17px;
+  margin: 8px 0;
+}
+#paper:has(.pigeonholes) .section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  padding: 0;
+  margin: 18px 0 5px;
+}
+#paper:has(.pigeonholes) .section::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #e3be8280, transparent);
+}
+#paper .todo.thought {
+  border: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
 #paper .thought summary {
-  position: relative;
-  padding-right: 24px;
+  display: grid;
+  grid-template-columns: 46px 1fr 16px;
+  gap: 10px;
+  align-items: center;
+  text-wrap: balance;
+  padding: 7px 9px;
   cursor: pointer;
   list-style: none;
   font-size: 21px;
-  line-height: 1.25;
-  color: var(--gold);
+  line-height: 1.2;
+  background: linear-gradient(95deg, color-mix(in srgb, var(--ink) 14%, transparent), #fff3dc06);
+  border-left: 2px solid var(--ink);
 }
 #paper .thought summary::-webkit-details-marker {
   display: none;
 }
-#paper .thought summary::after {
-  position: absolute;
-  right: 4px;
-  bottom: 0;
-  content: '+';
-  color: #a79c86;
+#paper .thought summary svg {
+  width: 100%;
+  color: var(--ink);
 }
-#paper .thought[open] summary {
-  margin-bottom: 8px;
+#paper .thought summary::after {
+  content: '+';
+  color: var(--ink);
+  text-align: center;
 }
 #paper .thought[open] summary::after {
   content: '–';
 }
+#paper .thought summary:focus-visible {
+  outline: 1px dotted var(--gold);
+  outline-offset: 2px;
+}
 #paper .thought summary small {
   display: block;
-  font: 600 13px/1.6 var(--small);
+  font: 600 13px/1.4 var(--small);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #c9b3e6;
-}
-#paper .aside {
-  font-size: 16px;
-  color: #d8cdb6;
+  color: var(--ink);
 }
 #paper .aside b {
-  color: #c9b3e6;
+  color: #d2b7ef;
   font-weight: 600;
+}
+#paper .thought p {
+  margin: 10px 0;
+}
+#paper .thought .aside {
+  margin: 8px 0 0;
+  font-size: 16px;
 }
 #paper .thought .effect {
   font: 500 15px/1.4 var(--small);
-  color: #c9b3e6;
+  color: #d3bde8;
+  margin-bottom: 16px;
 }
 #paper .thought .effect b {
   color: #efe6d2;
+  margin-right: 4px;
+}
+@media (max-width: 380px), (max-height: 500px) {
+  #paper .thought summary {
+    grid-template-columns: 34px 1fr 12px;
+    gap: 7px;
+    font-size: 19px;
+    padding: 6px;
+  }
+  #paper:has(.pigeonholes) h2 {
+    font-size: 28px;
+    margin: 6px 0;
+  }
+  #paper:has(.pigeonholes) > p {
+    font-size: 16px;
+    margin: 6px 0;
+  }
 }
 #pockets.full span {
   border-color: #f2a27e;

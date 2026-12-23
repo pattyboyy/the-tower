@@ -1,3 +1,4 @@
+import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
 import { velvetTray } from './pledge.js'
 import { keepsake } from './keepsakes.js'
@@ -996,11 +997,8 @@ export function gameUI(view, walk, callCat) {
     const show = (t, open, state) =>
       '<details class="todo thought"' +
       (open ? ' open' : '') +
-      '><summary><small>' +
-      state +
-      '</small>' +
-      t.title +
-      '</summary>' +
+      '>' +
+      thoughtHeading(t, state) +
       t.voices.map(aside).join('') +
       '<p>' +
       t.text +
@@ -1039,7 +1037,7 @@ export function gameUI(view, walk, callCat) {
     open(
       'mind',
       'On your mind',
-      held.length + ' of ' + size,
+      pigeonholes(held, size),
       (parting ? aside(parting) : '') +
         (held.length + offered.length
           ? '<p><i>A thing you take up costs you something while you turn it over. After so many minutes of the night it wears in, and is about something else.</i></p>'
