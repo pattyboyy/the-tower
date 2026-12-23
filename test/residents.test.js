@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3, Line3, Raycaster, Texture } from 'three'
+import { beacon } from '../src/cinema.js'
 import { beachVolley } from '../src/npcs/stage.js'
 import { pairedWalk } from '../src/npcs/rounds.js'
 import { bindShore } from '../src/shore.js'
@@ -1027,6 +1028,34 @@ test('Vera keeps hold of the cord and leaves the booth key flat on the armrest',
       cord.geometry.attributes.position.array,
     )
   }
+})
+
+test('Vera catches the cinema beacon low in both lenses and rests in reduced motion', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Vera'))
+  const glint = scene.getObjectByName('Lighthouse reflection')
+  const eyes = scene.getObjectByName('Eyelids')
+  assert.equal(glint.parent, eyes.parent)
+  const lens = glint.geometry.attributes.position
+  for (const side of [-1, 1]) {
+    const strip = []
+    for (let i = 0; i < lens.count; i++) {
+      if (side * lens.getX(i) > 0) strip.push(new Vector3().fromBufferAttribute(lens, i))
+    }
+    assert.ok(strip.length > 0)
+    assert.ok(strip.every((v) => v.y > 4.3 && v.y < 7 && v.z > 8 && Math.abs(v.x) < 6))
+  }
+  for (const t of [0, 4.52, 4.88, 5.05, 5.41, 6.42, 11.82]) {
+    pose(t)
+    assert.equal(glint.visible, beacon(t) > 0.01)
+    assert.ok(Math.abs(glint.material.opacity - 0.85 * beacon(t)) < 1e-6)
+  }
+  assert.equal(glint.visible, true)
+  pose(5.05, true)
+  assert.equal(glint.visible, false)
+  const held = glint.matrixWorld.clone()
+  pose(11.82, true)
+  assert.ok(glint.matrixWorld.equals(held))
+  assert.equal(glint.visible, false)
 })
 
 test('Vera lifts a kernel to her moving lips and lowers her hand without flipping her wrist', () => {

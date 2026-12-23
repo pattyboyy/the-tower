@@ -272,7 +272,6 @@ export function insignia(head) {
     case 'Alba':
     case 'Sora':
     case 'Edith':
-    case 'Vera':
       flower(head, -6.55, 11.54, 4.96, name === 'Edith' ? silk : name === 'Petra' ? 0xffafcc : 0xe0442c, 1.02)
       break
     case 'Mira':

@@ -319,9 +319,6 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
     case 'Kit':
       watch(-1, 0x49271d, 0x73969b)
       break
-    case 'Vera':
-      flower(6.71, 22.76, 0xffc86c)
-      break
     case 'Basil':
       collar(0x3a4731, 0xb69a51)
       watch(1, 0x5d3925, brass)

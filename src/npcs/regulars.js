@@ -1,3 +1,4 @@
+import { cinemaPortrait } from './vera.js'
 import { ferryCap, rainCollar } from './ines.js'
 import { graderCap, whiskers } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
@@ -12,10 +13,8 @@ import {
   fold,
   stripe,
   hoop,
-  curls,
   hairline,
   lapels,
-  spectacles,
   box,
   sides,
   ivory,
@@ -178,9 +177,7 @@ export function vera(scene, person, scale) {
     fold,
   )
   yoke(body)
-  spectacles(head, ivory, 2.78)
-  head.oval(hair, 0, 8, -3, 8, 8.1, 7.4)
-  curls(head, hair, 14, 6, 9.5, 2.72)
+  const reflect = cinemaPortrait(head, body, hair)
   const follow = ponytail(head, part, hair)
   const tub = part(root, 'Striped carton', -4, 39, 17)
   const corn = part(root, 'Kernel')
@@ -229,6 +226,7 @@ export function vera(scene, person, scale) {
     head.rotation.x += 0.44 * bow + 0.32 * look
     head.rotation.y += 1.03 * look
     settleBody()
+    reflect(t)
     follow(body, t, jump, laugh)
     const transfer = keyMove(t, elapsed)
     // Carry the kernel between the index and thumb. Near the mouth the
