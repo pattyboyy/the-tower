@@ -1,5 +1,5 @@
 import { danceBodice, danceSleeve } from './alva-gown.js'
-import { iceYoke, skateBoot, bootFlex } from './ice-costume.js'
+import { iceHair, iceCollar, iceYoke, skateBoot, bootFlex } from './ice-costume.js'
 import { skateProgram, rocker } from './skating.js'
 import {
   figure,
@@ -10,7 +10,6 @@ import {
   hairline,
   stripe,
   lapels,
-  curls,
   hoop,
   earring,
   PI,
@@ -402,14 +401,14 @@ export function alba(scene, p, scale) {
 }
 
 export function lune(scene, p, scale) {
-  const hair = 0x592c1e,
-    shirt = 0x30759b
+  const hair = 0x602b19,
+    shirt = 0x22517c
   const rig = figure(scene, p, scale, {
     yaw: 0,
     skating: true,
     shirt,
     hair,
-    skin: 0xf6cab8,
+    skin: 0xf4b59a,
     pants: 0x212841,
     shoe: ivory,
     lace: 0x9c8061,
@@ -419,7 +418,7 @@ export function lune(scene, p, scale) {
   const { body, head, limbs } = rig
   jacket(body, shirt, -6, 0.94)
   body.loft(
-    0x18476e,
+    0x183955,
     [
       [-14, 19.2, 18.41, -2],
       [-13.1, 18.6, 17.91, -2, 0.76],
@@ -432,62 +431,8 @@ export function lune(scene, p, scale) {
   )
   iceYoke(body)
   stripe(body, ivory, 6, 11.43, 8.22, 2)
-  hairline(head, hair, 4)
-  curls(head, hair, 12, 4.7, 13, 2.4)
-  head.oval(hair, 0, 16, -5, 4.31, 5.47, 4.15)
-  // The bun follows the head through the spin. Wrap the loose ends
-  // into the same coil and pin it just behind the band.
-  for (let j = 0; j < 4; j++) {
-    const lock = Array.from({ length: 13 }, (_, i) => {
-      const t = i / 12
-      const a = j * PI / 2 + 3.17 * t
-      const arc = -0.53 + 1.91 * t
-      return [4.24 * cos(arc) * sin(a), 16 + 5.44 * sin(arc), -5 + 4.13 * cos(arc) * cos(a), 1 - 0.64 * t]
-    })
-    head.stroke(j % 2 ? 0x642d1b : 0x46211c, lock, 0.57)
-  }
-  head.stroke(0x396990, Array.from({ length: 17 }, (_, i) => {
-    const a = i * PI / 8
-    return [4.42 * sin(a), 15.37 - 0.34 * cos(a), -5 + 4.26 * cos(a)]
-  }), 0.52)
-  // The band is fitted over the hair it holds. As a plain ellipse it sank
-  // into the fuller side of the cut and showed there as broken dashes,
-  // while standing off the forehead like a brim.
-  const sectors = 48,
-    reach = new Array(sectors).fill(0)
-  for (let i = 0; i < head.vertices.length; i += 3) {
-    const [x, y, z] = head.vertices.slice(i, i + 3)
-    const a = Math.atan2(x, z)
-    if (Math.abs(y - 11.39 + 0.75 * cos(a)) > 1.15) continue
-    const k = (Math.round((a / (2 * Math.PI)) * sectors) + sectors) % sectors
-    reach[k] = Math.max(reach[k], Math.hypot(x, z))
-  }
-  const near = (k, n) => Array.from({ length: 2 * n + 1 }, (_, j) => (k + j - n + sectors) % sectors)
-  const widest = reach.map((_, k) => Math.max(...near(k, 1).map((j) => reach[j])))
-  const girth = widest.map((_, k) => near(k, 2).reduce((sum, j) => sum + widest[j], 0) / 5)
-  const fit = (a) => {
-    const f = ((a / (2 * Math.PI)) * sectors + sectors) % sectors,
-      k = Math.floor(f)
-    return girth[k] + (girth[(k + 1) % sectors] - girth[k]) * (f - k)
-  }
-  head.loft(
-    ivory,
-    [
-      [10.46, 1, 1],
-      [10.7, 1, 1],
-      [12.09, 1, 1],
-      [12.32, 1, 1],
-    ],
-    48,
-    (v, a, r) => {
-      const size = fit(a) + 0.4 - [0.2, 0.04, 0, 0.14][r]
-      v[0] = size * Math.sin(a)
-      v[1] -= 0.75 * cos(a)
-      v[2] = size * cos(a)
-    },
-  )
-  for (let i = -1; i <= 1; i++)
-    head.oval(i ? 0x418bc4 : gold, 4.12 + i * 0.92, 10.83 + 0.05 * i, 8.82 - i * 0.58, 0.59, 0.58, 0.47)
+  iceCollar(body)
+  iceHair(head, hair)
   for (const { foot, s } of limbs) {
     skateBoot(foot, s, ivory)
     // A flat running edge with a curved rocker and a lifted toe pick.

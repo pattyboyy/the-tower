@@ -1,6 +1,122 @@
 import { MathUtils, Vector3, Quaternion } from 'three'
 
 const { lerp } = MathUtils
+const { sin, cos, PI } = Math
+
+// The combed strands run from the temples and the narrow nape up into
+// the knot. The ivory band sits on a smooth section between the turns.
+export function iceHair(head, hair) {
+  const umber = 0x59291c, copper = 0x91482a
+  const crown = (a) => 10.41 - 0.83 * cos(a) + 0.19 * sin(2 * a)
+  head.fabric = [0.57, 0, 0.53]
+  head.grid(17, 72, (j, i, a) => {
+    const u = j / 16
+    const wave = 16 * a + 1.11 * sin(3 * a)
+    const edge = 6.22 + 4.28 * cos(a) + 0.65 * sin(a * 5) + 0.23 * cos(wave)
+    const y = lerp(edge, 16.53, sin(u * PI / 2))
+    const t = MathUtils.clamp((y - crown(a)) / 6, -1, 1)
+    const radius = (1 - 0.48 * Math.min(0, t) ** 2) * Math.sqrt(Math.max(0.002, 1 - Math.max(0, t) ** 2))
+    const turn = a + t * t * (0.34 * sin(a) + 0.24)
+    const roll = 1 + 0.034 * cos(wave) + 0.035 * sin(6 * a - u)
+    return head.vertex(i % 9 === 2 ? 0x783820 : hair,
+      7.44 * radius * roll * sin(turn) + u * 0.74,
+      y, 8.1 * radius * roll * cos(turn) - 0.26 - 3.66 * u * u,
+      0.88 + 0.16 * cos(wave) + 0.11 * u)
+  })
+  // A loose twist with copper edges, gathered asymmetrically behind the crown.
+  head.grid(14, 56, (j, i, a) => {
+    const u = (j + 0.01) / 13.02
+    const ridge = cos(8 * a + 0.7 * sin(3 * a))
+    const w = sin(PI * u) * (4.98 + 0.42 * ridge + 0.38 * sin(3 * a))
+    const t = a + 2.37 * u
+    return head.vertex(i % 7 === 1 ? copper : hair,
+      1.43 + w * sin(t), 14.82 - 4.78 * cos(PI * u) + 0.23 * w * sin(t),
+      -6.56 + 1.06 * w * cos(t), 0.97 + 0.18 * ridge)
+  }, true, true)
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const u = i / 2
+      head.stroke(i === 0 ? umber : hair, [
+        [-2.14 + s * 0.32 + 0.79 * u, 10.42 + 1.01 * u, 7.61 - 0.39 * u, 0.38],
+        [s * 2.88 - 1.12 - u, 11.48 + 2.45 * u - 0.28 * s, 7.23 + 0.55 * s - 0.78 * u],
+        [s * (5.25 - 1.58 * u) - 0.56, 11.42 + 3.21 * u + 0.57 * s, 5.73 + 0.56 * s - 1.24 * u],
+        [s * (6.88 - 1.96 * u), 11.9 + 3.17 * u, 2.34 - 1.51 * u, 0.89],
+        [s * (6.14 - 2.05 * u), 12.22 + 3.25 * u, -3.25, 0.06],
+      ], 1.19 - 0.14 * i, [0, 0, 1], 0.62)
+    }
+    // Tuck over the ears, leaving a loose curl beside the cheek.
+    head.stroke(hair, [
+      [s * 6.66, 11.42, 3.54], [s * 5.88, 8.73, 4.8, 0.9],
+      [s * 6.34, 7.2, 4.26, 0.72], [s * 6.85, 5.66, 3.73, 0.51],
+      [s * 6.39, 3.92, 4.54, 0.28], [s * 6.65, 2.18 + 0.91 * s, 4.2, 0.05],
+    ], 0.69)
+    head.stroke(umber, [
+      [s * 6.93, 9.28, -2.16], [s * 6.6, 6.43, -2.88, 1.27],
+      [s * 6.44, 3.89, -1.78, 0.67], [s * 7.28, 2.31, -2.18, 0.39],
+      [s * 6.83, 0.66, -2.92, 0.1],
+    ], 0.72)
+    for (let i = 0; i < 4; i++) {
+      const a = 0.13 + i * 0.27
+      head.stroke(i === 1 ? 0x73311d : hair, [
+        [s * sin(a) * 5.23, 0.48 + 3.75 * a * a, -4.31 * cos(a), 0.11],
+        [s * sin(a) * 6.84, 3.54 + 2.74 * a, -6.39 * cos(a), 0.91],
+        [s * sin(a) * 7.82, 7.41 + 0.97 * a, -8.07 * cos(a)],
+        [s * sin(a) * 7.12, 10.81, -8.16 * cos(a), 0.28],
+      ], 0.91, [0, 0, 1], 0.65)
+    }
+  }
+  const band = (a) => 9.42 + 0.26 * cos(a) + 0.17 * sin(2 * a) - 1.11 * Math.max(0, -cos(a))
+  head.fabric = [0.49, 0, 0.48]
+  head.grid(5, 64, (j, i, a) => {
+    const edge = [0.03, 0.46, 0.54, 0.46, 0.03][j]
+    const w = edge + 0.46 * Math.max(0, -cos(a)) + 0.09 * sin(6 * a)
+    return head.vertex(j === 1 ? 0xe0b87c : 0xffefce,
+      (7.84 + w) * sin(a), band(a) + (j - 2) * 0.31, (8.32 + w) * cos(a) - 0.72,
+      j === 0 ? 0.54 : 1)
+  })
+  head.fabric = null
+  for (let i = -1; i <= 1; i++) {
+    const a = 0.59 + i * 0.105
+    head.oval(i ? 0x4985aa : 0xf4bd62, 8.33 * sin(a), band(a), 8.79 * cos(a) - 0.61, 0.46, 0.46, 0.38, 0, 7)
+  }
+  head.stroke(umber, [
+    [1.81, 13.16, 7.15], [2.19, 11.11, 8.29, 0.82], [3.57, 9.85, 7.61, 0.72],
+    [4.38, 8.77, 6.53, 0.4], [4.28, 7.75, 6.14, 0.04],
+  ], 0.32)
+}
+
+// The turned collar is part of the bodice mesh, so its edge and the
+// graduated pearls share the same shoulder and breathing deformation.
+export function iceCollar(body) {
+  const ivory = 0xf4dbb8
+  const fold = (a, u) => {
+    const front = Math.max(0, cos(a))
+    const split = Math.max(0, 1 - Math.abs(sin(a)) * 3.8) * front
+    const y = 30.7 + 2.56 * sin(a) ** 2 - 2.29 * front + 2.22 * split ** 2
+    const roll = sin(u * PI)
+    return [
+      (lerp(8.44, 4.44, u) + 0.54 * roll) * sin(a),
+      lerp(y, 35.4 - 0.92 * front, u) + 0.09 * cos(6 * a + u),
+      (lerp(8.31 + 0.95 * front, 4.83, u) + 0.98 * roll) * cos(a) + u * (0.68 + 0.79 * Math.min(0, cos(a))),
+    ]
+  }
+  body.fabric = [0.56, 0, 0.68]
+  body.grid(7, 64, (j, i, a) => {
+    const [x, y, z] = fold(a, [0, 0, 0.09, 0.27, 0.55, 0.87, 1][j])
+    const inset = j === 0 ? 0.81 : j === 6 ? 0.65 : 1
+    return body.vertex(j === 2 ? 0xf3c384 : ivory, x * inset, j === 0 ? y - 0.48 : y, z * inset, [0.42, 0.73, 1, 1.16, 0.94, 1, 0.56][j])
+  })
+  body.fabric = null
+  for (let i = 0; i < 32; i++) {
+    const a = i * PI / 16
+    const [x, y, z] = fold(a, 0.04)
+    const size = i % 4 ? 0.28 : 0.41
+    body.grid(4, 5, (j, k, arc) => {
+      const r = size * (j === 0 || j === 3 ? 0.03 : 1)
+      return body.vertex(0xfffcdf, x + r * sin(arc), y + size * (j - 1.5) * 0.7, z + r * cos(arc), 0.5 + 0.28 * j)
+    })
+  }
+}
 
 // Two fans of satin stitch follow the front panel. Mount each pearl
 // in the seam itself so it moves with both the shoulder and the ribs.

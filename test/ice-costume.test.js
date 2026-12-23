@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
-import { iceYoke } from '../src/npcs/ice-costume.js'
+import { Section } from '../src/porter-mesh.js'
+import { iceHair, iceCollar, iceYoke } from '../src/npcs/ice-costume.js'
 
 function skater() {
   const liv = residentsIn('rink')[0]
@@ -79,4 +80,45 @@ test('Boot fit returns to the same pose after a spin and stays still in reduced 
   const quiet = state()
   pose(16.25, true)
   assert.deepEqual(state(), quiet)
+})
+
+function tailoring() {
+  const part = new Section(new Scene())
+  const points = new Map()
+  part.vertex = (color, x, y, z, shade) => {
+    if (!points.has(color)) points.set(color, [])
+    points.get(color).push(new Vector3(x, y, z))
+    return Section.prototype.vertex.call(part, color, x, y, z, shade)
+  }
+  return { part, points }
+}
+
+test('The hairband dips below the knot at the nape and holds all three pins', () => {
+  const { part, points } = tailoring()
+  const pins = []
+  part.oval = (color, x, y, z) => pins.push(new Vector3(x, y, z))
+  iceHair(part, 0x602b19)
+  const band = points.get(0xffefce)
+  const back = band.filter(v => v.z < -8 && Math.abs(v.x) < 1)
+  const front = band.filter(v => v.z > 7 && Math.abs(v.x) < 1)
+  assert.ok(back.length && front.length)
+  assert.ok(Math.max(...back.map(v => v.y)) < Math.min(...front.map(v => v.y)))
+  assert.equal(pins.length, 3)
+  for (const pin of pins) assert.ok(band.some(v => v.distanceTo(pin) < 0.45))
+  assert.equal(part.fabric, null)
+})
+
+test('Every collar pearl meets the gold piping and the turned edge clears the shoulder seams', () => {
+  const { part, points } = tailoring()
+  iceCollar(part)
+  const trim = points.get(0xf3c384)
+  const pearls = points.get(0xfffcdf)
+  assert.ok(trim.every(v => Math.abs(v.x) < 8.5 && v.y > 28))
+  assert.equal(pearls.length % 32, 0)
+  const size = pearls.length / 32
+  for (let i = 0; i < 32; i++) {
+    const pearl = pearls.slice(i * size, (i + 1) * size)
+    assert.ok(pearl.some(p => trim.some(v => v.distanceTo(p) < 0.3)))
+  }
+  assert.equal(part.fabric, null)
 })

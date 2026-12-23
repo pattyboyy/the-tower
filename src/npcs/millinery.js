@@ -283,11 +283,10 @@ export function insignia(head) {
     case 'Vera':
       flower(head, -6.55, 11.54, 4.96, name === 'Edith' ? silk : name === 'Petra' ? 0xffafcc : 0xe0442c, 1.02)
       break
-    case 'Lune':
     case 'Mira':
       for (let i = -2; i <= 2; i++)
         head.stroke(
-          name === 'Lune' ? 0x873f26 : 0x563241,
+          0x563241,
           [
             [i * 1.22, 14, -2, 0.36],
             [i * 1.34, 20.3 - 0.44 * i * i, -5.28],

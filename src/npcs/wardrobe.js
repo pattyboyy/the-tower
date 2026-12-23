@@ -259,9 +259,6 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       flower(7.21, 10.25, 0xf07b3b)
       watch(1, brass, brass)
       break
-    case 'Lune':
-      collar(shirt, cream)
-      break
     case 'Kat':
       collar(0xe4c296, 0xb48a58)
       for (const s of [-1, 1]) welt(s, 6, 0x64272b)
