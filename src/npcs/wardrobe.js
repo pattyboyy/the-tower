@@ -189,9 +189,32 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       watch(1, 0x502e22, 0xb1a18f)
       break
     case 'Ada':
-      collar(0x367477, cream)
-      piping(cream)
-      placket(0x77452a, 13, 26)
+      collar(0xa76321, 0x752e1b)
+      placket(0x77452a, 13, 22)
+      // A narrow cream shirt is visible between the cushions. Roll the
+      // jacket back to the shoulder, with a fine rust binding along the fold.
+      for (const s of [-1, 1]) {
+        const rows = [[22.5, 0.8, 1], [26.8, 1.45, 4.08], [29.55, 1.93, 5.65],
+          [31.2, 2.32, 5.16], [30.62, 2.32, 7.5], [32.28, 3.22, 7.06], [34.49, 4.29, 5.41]]
+        const hem = []
+        body.grid(rows.length, 7, (i, j) => {
+          const [y, u, v] = rows[i]
+          const f = j / 6
+          const x = s * (u + (v - u) * f)
+          const h = y + (i === 3 ? -0.6 * f : 0)
+          const p = at(x, h, 0.67 + 0.43 * sin(PI * f) + 0.17 * f)
+          if (j === 6) hem.push(p)
+          return body.vertex(j < 2 ? 0xd49236 : shirt, ...p, 0.83 + 0.26 * sin(PI * f))
+        }, false)
+        body.stroke(0x702d1b, hem, 0.38)
+        body.grid(5, 6, (i, j) => {
+          const y = 23.4 + 2.27 * i
+          const x = s * j * (0.18 + 0.127 * i)
+          return body.vertex(cream, ...at(x, y, 0.34), 0.66 + 0.15 * sin(j * 2))
+        }, false)
+      }
+      seam(0xa07b50, [[0, 23.9], [0, 29], [0, 32.48]], 0.11, 0.52)
+      pin(0.39, 29.3, cream, 0.49)
       break
     case 'Leon':
       collar(shirt, 0xe9b87c)

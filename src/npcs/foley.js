@@ -1,3 +1,4 @@
+import { copperCrop } from './ada.js'
 import * as T from 'three'
 import { gravelTray } from './gravel.js'
 import { point, world } from '../navigation.js'
@@ -57,11 +58,25 @@ function listeningSet(m) {
     cup(0x70422e, [[-0.5, 4.37, 1], [0.2, 4.39, 1], [0.72, 4.17, 0.58]])
     cup(ink, [[0.65, 4.26, 1], [1.36, 4.22, 1]])
     cup(0xc39256, [[1.28, 4.14, 0.65], [1.66, 4.19, 1.3], [2.17, 3.78, 1], [2.32, 3.24, 0.65], [2.48, 3, 1]])
-    cup(0x815733, [[2.42, 2.7, 0.72], [2.74, 2.48, 1]])
-    cup(gold, [[2.7, 0.71, 0.8], [2.96, 0.57, 1.15]])
+    cup(0x664025, [[2.42, 2.7, 0.72], [2.74, 2.48, 1], [2.77, 2.24, 1.27], [2.78, 1.9, 0.64]])
+    cup(gold, [[2.7, 0.67, 0.8], [2.96, 0.51, 1.08]])
+    // The worn brass plate is held to the leather by three screws.
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2 * PI / 3 + 0.14
+      const x = s * (8.86 - 1.11 * sin(a))
+      const y = 29.1 + 3.26 * cos(a)
+      const z = 10.06 + 3.06 * sin(a)
+      m.oval(0x361e18, x, y, z, 0.32, 0.52, 0.52, 0, 8)
+      m.oval(gold, x + s * 0.22, y + 0.09, z, 0.26, 0.31, 0.31, 0, 8)
+    }
     m.stroke(0x49312b, [[s * 8.1, 34.1, 4.2], [s * 9.1, 32, 5.3], [s * 9.58, 29.6, 6.7]], 0.56)
     m.oval(gold, s * 9.66, 29.6, 6.7, 0.68, 0.74, 0.74)
   }
+  const cable = [[-9, 26.42, 10.52], [-7.5, 22, 10.68], [-4.37, 16.33, 10.4],
+    [-3.6, 7.33, 9.13], [-5.73, 3.59, 8.52], [-8.87, 4.3, 6.6], [-9.4, 7.9, 3.48]]
+  m.stroke(ink, cable, 0.31)
+  m.stroke(0x855532, cable.slice(0, 2), 0.57)
+  m.stroke(gold, [[-7.94, 23.11, 10.6], [-7.72, 22.58, 10.66]], 0.61)
 }
 
 // Trace the broken white lip and the fibrous outer skin in one continuous mesh.
@@ -90,7 +105,9 @@ export function ada(scene, p, scale) {
     yaw: 1.14,
     shirt,
     hair,
-    skin: 0xf2c09f,
+    skin: 0xeaad86,
+    brow: 0x45221e,
+    browSize: 0.63,
     pants: 0x204951,
     shoe: ink,
     build: 0.94,
@@ -98,24 +115,18 @@ export function ada(scene, p, scale) {
   })
   jacket(body, shirt)
   listeningSet(part(body, 'Ada’s headphones'))
-  curls(head, hair, 18, 6.46, 10.6, 2.42)
-  // Tuck the band into the curls at the nape, rising above the brow.
-  const band = [[7.6, 8.5], [8.7, 9.7], [9.95, 9.88], [10.24, 9.92], [10.79, 9.91], [11.15, 9.88], [12.48, 9.54], [13, 8.1]]
-  head.grid(band.length, 40, (i, j, a) => {
-    const [y, radius] = band[i]
-    const pleat = sin(3 * a + 0.6) + 0.35 * sin(7 * a)
-    const r = radius + 0.11 * pleat
-    return head.vertex(i === 3 || i === 4 ? 0xb3c598 : 0x174b49,
-      r * sin(a), y + 1.66 * cos(a) + 0.28 * pleat, r * cos(a), 0.91 + 0.11 * pleat)
-  })
+  copperCrop(head, hair)
   for (const s of sides) {
-    head.oval(hair, 4.7 * s, 7.3, -5.5, 3.2, 3.5, 3.1)
     earring(head, s * 7.26, 2.6, 0.84, () => {
       const ring = Array.from({ length: 17 }, (_, i) => {
         const a = i * PI / 8
         return [s * (7.26 + 0.69 * sin(a)), 1.08 + 1.58 * cos(a), 0.84 + 1.12 * sin(a)]
       })
-      head.stroke(gold, ring, 0.31)
+      head.stroke(gold, ring, 0.24)
+      if (s < 0) {
+        const smaller = ring.map(([x, y, z]) => [x + 0.62, 1.51 + y * 0.68, z * 0.68 - 1.05])
+        head.stroke(gold, smaller, 0.19)
+      }
     })
   }
   for (const { lower } of limbs) cuff(lower)

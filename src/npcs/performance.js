@@ -183,6 +183,14 @@ export function expressionMotion(head, phase) {
     sway.setX(i, 2.05 * free)
     trail.setZ(i, 1.21 * free)
   }
+  // The silk holds fast while the hair underneath moves.
+  if (head.userData.headband) {
+    const [start, end] = head.userData.headband
+    for (let i = start; i < end; i++) {
+      sway.setX(i, 0)
+      trail.setZ(i, 0)
+    }
+  }
   // Let the wisps at the temples lag a turn while the roots stay
   // tucked under the band. Use the same damped response as the earrings.
   for (const [start, end] of head.userData.tendrils ?? []) {

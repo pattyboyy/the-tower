@@ -500,3 +500,56 @@ test('Coming back in finds them where they were, with or without motion', () => 
     assert.ok(after.part(1, 'Headphones').position.y - after.part(1, 'Torso').position.y < 32)
   }
 })
+
+test('Ada’s silk band holds its shape through the nod while the temple curls follow her turn', () => {
+  const foley = room()
+  const head = foley.part(0, 'Torso').getObjectByName('Ada Wik')
+  const { position } = head.geometry.attributes
+  const shapes = head.geometry.morphAttributes.position
+  const { sway, trail } = head.morphTargetDictionary
+  const [start, stop] = head.userData.headband
+  const delta = new Vector3()
+  assert.ok(start > head.userData.faceCount && stop > start)
+  for (let i = start; i < stop; i++) {
+    for (const shape of shapes) assert.equal(delta.fromBufferAttribute(shape, i).lengthSq(), 0)
+  }
+  const curls = head.userData.tendrils
+  assert.equal(curls.length, 2)
+  for (const [first, end] of curls) {
+    let pins = 0, loose = 0
+    for (let i = first; i < end; i++) {
+      const motion = Math.hypot(shapes[sway].getX(i), shapes[trail].getZ(i))
+      if (position.getY(i) > 10.5) {
+        assert.equal(motion, 0)
+        pins++
+      }
+      loose = Math.max(loose, motion)
+    }
+    assert.ok(pins > 0 && loose > 0.4 && loose < 1)
+  }
+  const w = head.morphTargetInfluences
+  let turn = 0
+  foley.run(0.8, { door: 'set' }, {
+    each() { turn = Math.max(turn, Math.hypot(w[sway], w[trail])) },
+  })
+  assert.ok(turn > 0.1)
+})
+
+test('Ada’s two hoops and curls settle with reduced motion and keep the same head mesh', () => {
+  const foley = room()
+  const head = foley.part(0, 'Torso').getObjectByName('Ada Wik')
+  const { sway, trail } = head.morphTargetDictionary
+  const w = head.morphTargetInfluences
+  assert.equal(head.userData.drops.length, 2)
+  for (const [first, end] of head.userData.drops) {
+    assert.ok(first >= head.userData.tendrils.at(-1)[1])
+    assert.ok(end <= head.geometry.attributes.position.count && end > first)
+  }
+  foley.run(0.25, { occupancy: 'struck' }, {
+    reduced: true,
+    each() {
+      assert.equal(w[sway], 0)
+      assert.equal(w[trail], 0)
+    },
+  })
+})
