@@ -1397,31 +1397,36 @@ export function gameUI(view, walk, callCat) {
       ['Run', 'Double-click or double-tap'],
       ['Investigate', 'Select an object'],
       ['Talk', 'Select a person or name'],
-      ['Highlight doors and objects', 'Tab or eye icon'],
-      ['Choose a highlighted exit', '← / → then Enter'],
-      ['Porter’s routes', 'R'],
+      ['Highlight doors and objects', '<kbd>Tab</kbd> or eye icon'],
+      ['Choose a highlighted exit', '<kbd>← / →</kbd> then <kbd>Enter</kbd>'],
+      ['Porter’s routes', '<kbd>R</kbd>'],
       ['Zoom', 'Scroll or pinch'],
-      ['Reset zoom', 'Space'],
-      ['Full room', '0'],
-      ['Journal / Character', 'J / C'],
-      ['What you have / On your mind', 'I / M'],
-      ['Hide or show interface', 'H'],
+      ['Reset zoom', '<kbd>Space</kbd>'],
+      ['Full room', '<kbd>0</kbd>'],
+      ['Journal / Character', '<kbd>J / C</kbd>'],
+      ['What you have / On your mind', '<kbd>I / M</kbd>'],
+      ['Hide or show interface', '<kbd>H</kbd>'],
       ['Choose a reply', 'Number keys'],
-      ['Back / Pause', 'Esc'],
+      ['Back / Pause', '<kbd>Esc</kbd>'],
     ]
     open(
       'settings',
       'Controls',
       'Paused',
-      bindings.map(([a, b]) => '<div class="row">' + a + '<span>' + b + '</span></div>').join(''),
+      '<section class="control-guide"><dl>' +
+        bindings
+          .map(([action, input]) => '<div><dt>' + action + '</dt><dd>' + input + '</dd></div>')
+          .join('') +
+        '</dl></section>',
       [
-        ['Resume', close],
+        ['Resume', close, 'resume'],
         [
           progress.sound ? 'Mute sound' : 'Enable sound',
           () => {
             toggleAudio()
             settings()
           },
+          progress.sound ? 'switch on' : 'switch',
         ],
         [
           reduced() ? 'Enable ambient motion' : 'Reduce ambient motion',
@@ -1431,6 +1436,7 @@ export function gameUI(view, walk, callCat) {
             sync()
             settings()
           },
+          reduced() ? 'switch' : 'switch on',
         ],
         [
           'Reset camera',
@@ -1446,6 +1452,7 @@ export function gameUI(view, walk, callCat) {
             sync()
             settings()
           },
+          progress.open ? 'switch on' : 'switch',
         ],
         [
           'Restart story',
@@ -1469,6 +1476,26 @@ export function gameUI(view, walk, callCat) {
         ],
       ],
     )
+    // Keep the same button and shortcut order at every width.
+    const bar = paper.querySelector('.label')
+    const place = document.createElement('span')
+    place.textContent = locations[room].title
+    const time = document.createElement('time')
+    time.textContent = hhmm(progress.minutes)
+    bar.append(place, time)
+
+    const menu = document.createElement('div')
+    menu.className = 'pause-actions'
+    menu.append(...paper.querySelectorAll('.choice'))
+    const seal = document.createElement('div')
+    seal.className = 'pause-seal'
+    seal.setAttribute('aria-hidden', 'true')
+    seal.append(document.querySelector('.location .tower').cloneNode(true))
+    menu.append(seal)
+    bar.after(menu)
+    const guide = paper.querySelector('.control-guide')
+    guide.prepend(paper.querySelector('h2'))
+    if (reduced()) menu.classList.add('still')
   }
   function toggleAudio() {
     progress.sound = !progress.sound

@@ -4,6 +4,7 @@
 @import '@fontsource/barlow-condensed/latin-500.css';
 @import '@fontsource/barlow-condensed/latin-600.css';
 @import './waybook.css';
+@import './pause.css';
 
 :root {
   --portrait: clamp(82px, 7.4vw, 124px);
@@ -131,7 +132,8 @@ button.passage {
     linear-gradient(0deg, #08070678, #09070600 17%);
 }
 .atmosphere:before,
-#panel:before {
+#panel:not([data-mode='settings']):before,
+#panel[data-mode='settings'] #paper:before {
   content: '';
   position: absolute;
   inset: 0;
