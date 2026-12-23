@@ -763,13 +763,15 @@ export function dell(scene, p, scale) {
 
 export function maris(scene, p, scale) {
   const shirt = 0x174375,
-    hair = 0x56281d
+    hair = 0x4e221a
   const { body, head, root, part, limbs, pose, settleBody, finish } = figure(scene, p, scale, {
     yaw: 0.69,
     hip: 31,
     shirt,
     hair,
-    skin: 0xf5c3aa,
+    skin: 0xf2ad8b,
+    browSize: 0.74,
+    mouth: 0x9c463d,
     pants: 0x26384e,
     shoe: ivory,
     lace: 0x568e9c,
@@ -790,65 +792,134 @@ export function maris(scene, p, scale) {
     )
     cuff(lower)
   }
+  // The rubber pulls up at the temples and bunches behind the ears.
+  // Cut the hem and its rolled edge on the same line around the skull.
+  const crown = head.vertices.length
+  const rubber = [0.36, 0, 0.25]
+  head.fabric = rubber
+  const hem = (a) => 9.98 - 2.07 * (1 - cos(a)) + 0.37 * sin(2 * a) - 0.11 * sin(5 * a)
   head.loft(
-    0xf06b2b,
+    0xf95819,
     [
-      [6, 7.59, 6.88, -1],
-      [9.2, 8.15, 8.29],
-      [11, 8.15, 8.49],
-      [13, 7.57, 7.73],
-      [15, 6.12, 6.34],
-      [16.44, 4.15, 4.3],
-      [17.25, 2.12, 2.38],
-      [17.51, 0.32, 0.39],
+      [9.72, 7.04, 7.51, -0.16, 0.52],
+      [10.18, 7.47, 7.87, -0.16, 0.85],
+      [10.66, 7.73, 7.99, -0.18, 1.14],
+      [11.05, 7.56, 7.86, -0.21, 0.76],
+      [11.51, 7.74, 8.03, -0.28],
+      [12.17, 7.62, 7.77, -0.41],
+      [13.3, 7.16, 7.31, -0.48],
+      [14.5, 6.12, 6.48, -0.51],
+      [15.58, 4.71, 5.26, -0.63],
+      [16.29, 3.14, 3.77, -0.79],
+      [16.66, 1.54, 2.1, -0.83],
+      [16.77, 0.1, 0.11, -0.87],
     ],
     48,
     (v, a, i) => {
-      v[1] -= Math.max(0, 3 - i) * 0.64 * (1 - cos(a))
-      v[3] *= 0.91 + 0.087 * cos(12 * a)
+      const folds = sin(4 * a + i * 0.63) + 0.32 * sin(9 * a - i * 0.61)
+      const pull = Math.max(0, 1 - i / 9)
+      v[1] += (hem(a) - 9.98) * pull + 0.19 * folds * pull
+      v[0] += 0.22 * folds * pull + 0.34 * (1 - pull)
+      v[3] *= 0.96 + 0.12 * folds + 0.042 * cos(21 * a)
     },
   )
   head.loft(
-    0xffb455,
+    0xff963b,
     [
-      [8.97, 8.33, 8.56],
-      [9.26, 8.53, 8.79],
-      [10.11, 8.49, 8.81],
+      [9.71, 7.19, 7.61, -0.14, 0.67],
+      [9.98, 7.56, 7.99, -0.14, 1.2],
+      [10.29, 7.47, 7.83, -0.14],
     ],
-    36,
-    (v, a) => (v[1] -= 1.16 * (1 - cos(a))),
+    48,
+    (v, a) => (v[1] += hem(a) - 9.98 + 0.13 * sin(4 * a)),
   )
-  for (const s of sides) head.oval(0xee7135, s * 6.38, 5.21, -1.67, 1.86, 4.71, 4.02)
-  // Two moulded seams follow the crown and pick up the poolside lamps.
   for (const side of sides) {
-    const ridge = [
-      [4.33, 6.53, -5.94],
-      [4.4, 9.83, -6.88],
-      [3.94, 13.57, -6.05],
-      [3.48, 15.89, -3.71],
-      [3.24, 16.94, 0],
-      [3.45, 15.92, 3.64],
-      [3.94, 13.58, 6.09],
-      [4.39, 11.03, 7.24],
-      [4.4, 9.88, 7.03],
-    ].map(([x, y, z]) => [x * side, y, z])
-    head.stroke(0xb43a19, ridge, 0.33)
+    head.fabric = rubber
+    // A low welded seam rounds the crown. Follow the actual folds instead
+    // of passing a smooth arc through the compressed rubber.
+    const line = []
+    const columns = [4, 4, 4, 4, 4, 4, 5, 7, 12]
+    const sample = (row, col) => {
+      const i = crown + 3 * (row * 48 + (48 + side * col) % 48)
+      line.push(head.vertices.slice(i, i + 3))
+    }
+    for (let i = 0; i < columns.length; i++) sample(i + 1, columns[i])
+    for (let i = columns.length - 2; i >= 0; i--) sample(i + 1, 24 - columns[i])
+    const seam = line.map((p, i) => {
+      if (!i || i === line.length - 1) return p
+      // Ease over the shoulder of the crown without sinking into it.
+      const [x, y, z] = p.map((q, j) => 0.46 * q + 0.27 * (line[i - 1][j] + line[i + 1][j]))
+      return [x + side * 0.06, y + (y > 15 ? 0.18 : 0.04), z * 1.012]
+    })
+    head.stroke(0x9c2c13, seam, 0.22, undefined, 1, 5)
     head.stroke(
-      0xffbc62,
-      ridge.map(([x, y, z]) => [x + side * 0.18, y + 0.12, z]),
-      0.21,
+      0xffa748,
+      seam.map(([x, y, z]) => [x + 0.15 * side, y + 0.07, z]),
+      0.135,
+      undefined,
+      1,
+      5,
     )
-    // A small wave in the rubber over the ear.
-    head.oval(0xffe6ae, side * 7.99, 11.43, 1.16, 0.42, 1.96, 2.27)
-    head.oval(0x134359, side * 8.12, 11.43, 1.16, 0.42, 1.7, 2.02)
-    for (const y of [11.1, 11.97])
+    head.fabric = null
+    // Broken strands are tucked behind the ear, with loose tips on the neck.
+    const lock = (colour, radius, path) =>
       head.stroke(
-        0xa5eee7,
+        colour,
+        path.map(([x, y, z, w]) => [side * x, y, z, w]),
+        radius,
+        [side, 0, 0.38],
+        0.61,
+        5,
+      )
+    lock(hair, 1.22, [
+      [4.45, 10.4, 5.21, 0.4],
+      [5.72, 8.48, 4.39],
+      [6.31, 6.88, 2.49],
+      [6.39, 5.23, 1.71, 0.62],
+      [6.02, 3.34, 1.92, 0.04],
+    ])
+    lock(0x9c4223, 0.29, [
+      [4.34, 10.31, 5.63, 0.34],
+      [5.79, 8.19, 4.78],
+      [6.87, 6.64, 2.79],
+      [6.56, 4.31, 2.18, 0.04],
+    ])
+    lock(0x351b1a, 0.33, [
+      [5.77, 8.47, 4.27],
+      [6.33, 6.93, 3.53],
+      [5.97, 5.2, 3.24, 0.78],
+      [5.83, 3.86 + side * 0.47, 3.65, 0.04],
+    ])
+    for (let j = 0; j < 3; j++) {
+      const x = 6.46 - j * 0.78
+      const z = -1.74 - j * 1.86
+      const end = -0.07 - j * 0.97 + side * 0.42
+      lock(j === 1 ? 0x72301a : hair, 1.49, [
+        [x, 8.47, z, 0.42],
+        [x + 0.44, 6.25, z - 0.6],
+        [x - 0.08, 3.49, z],
+        [x + 0.63, 1.26, z + 0.21, 0.58],
+        [x - 0.23, end, z - 0.97, 0.28],
+        [x - 1.27, end - 0.37, z - 0.15, 0.04],
+      ])
+      lock(0xb9572b, 0.22, [
+        [x + 0.83, 6.28, z],
+        [x + 0.86, 3.32, z + 0.28],
+        [x + 1.15, 1.36, z + 0.02],
+        [x, end - 0.52, z - 1, 0.04],
+      ])
+    }
+    // The pool's wave badge sits on top of the shallow folds.
+    head.oval(0xffcc78, side * 7.59, 10.84, 0.7, 0.57, 1.86, 2.07)
+    head.oval(0x103c56, side * 7.79, 10.84, 0.7, 0.49, 1.56, 1.83)
+    for (const y of [10.44, 11.26])
+      head.stroke(
+        0xaff5eb,
         [
-          [side * 8.46, y, -0.36],
-          [side * 8.6, y + 0.17, 0.39],
-          [side * 8.6, y - 0.16, 1.5],
-          [side * 8.4, y + 0.08, 2.64],
+          [side * 8.16, y, -0.67],
+          [side * 8.31, y + 0.17, 0.03],
+          [side * 8.31, y - 0.16, 1.22],
+          [side * 8.16, y + 0.08, 2.14],
         ],
         0.157,
       )
@@ -893,24 +964,39 @@ export function maris(scene, p, scale) {
   const fitAngle = goggles.quaternion.clone()
   const fitPoint = goggles.position.clone()
   for (const s of sides) {
-    // A deep cup behind each tinted lens, a soft gasket, a glint, a
-    // lug at the temple and a flat strap in place of a cord.
-    goggles.oval(0x14606c, s * 3.48, 0, -0.75, 3.3, 2.3, 1.3)
-    goggles.oval(0x2397a7, s * 3.48, 0, 0, 3.57, 2.51, 1.2)
+    // Dark, convex glass with a reflected strip of water along the bottom.
+    // Build the rolled bezel in the lens plane so the inside face still
+    // meets the cuff at the same depth during a wipe.
+    const x = s * 3.48
+    goggles.fabric = [0.19, 0, 0.04]
+    goggles.oval(0x163443, x, 0, -0.75, 3.3, 2.3, 1.3)
+    goggles.oval(0x112936, x, 0, 0, 3.57, 2.51, 1.2)
+    goggles.fabric = [0.44, 0, 0.15]
     hoop(goggles, ink, s * 3.43, 0, 0.66, 3.51, 0.48, 2.42)
-    hoop(goggles, 0x1b7f8d, s * 3.43, 0, -1.3, 3.2, 0.5, 2.2)
-    gleam.oval(0xf4ffff, s * 3.48 - 1.1, 0.85, 1.14, 0.94, 0.32, 0.17, 0.46)
-    gleam.oval(0x9fdedc, s * 3.48 + 0.28, 1.25, 1.05, 0.28, 0.24, 0.17)
+    hoop(goggles, 0x285860, s * 3.43, 0, -1.3, 3.2, 0.5, 2.2)
+    goggles.fabric = [0.29, 0.43, 0.12]
+    goggles.grid(4, 28, (j, i, a) => {
+      const r = [3.61, 3.48, 3.24, 3.05][j]
+      const z = [0.97, 1.24, 1.27, 0.87][j]
+      const metal = [0x743a25, 0xe7a24d, 0xffde88, 0x703925][j]
+      const highlight = 0.76 + 0.37 * sin(a) + 0.27 * cos(4 * a + 0.5 * s)
+      return goggles.vertex(metal, x + r * cos(a), 0.67 * r * sin(a), z, highlight)
+    })
+    goggles.fabric = null
+    gleam.oval(0xfffcdf, x - 1.18, 0.79, 1.14, 0.86, 0.23, 0.14, 0.51, 8)
+    gleam.oval(0xbcfef0, x - 0.04, 1.21, 1.07, 0.24, 0.18, 0.16, 0, 7)
     goggles.stroke(
-      0x85e5d9,
+      0x318f97,
       [
-        [s * 3.48 - 2, -1.22, 0.94, 0.3],
-        [s * 3.48, -1.64, 0.96],
-        [s * 3.48 + 2, -1.08, 0.91, 0.3],
+        [x - 2.49, -0.78, 0.86, 0.06],
+        [x - 1.17, -1.25, 0.98, 0.84],
+        [x + 0.43, -1.32, 1.06],
+        [x + 2.21, -0.89, 0.92, 0.13],
       ],
-      0.22,
+      0.36,
     )
     goggles.oval(ink, s * 7.05, 0, 0.1, 0.75, 1, 0.7)
+    goggles.oval(0xe6ab56, s * 7.23, 0.09, 0.73, 0.45, 0.76, 0.29, 0, 8)
     strap.stroke(
       0x1d2a31,
       [
@@ -927,7 +1013,7 @@ export function maris(scene, p, scale) {
     )
   }
   goggles.stroke(
-    0xe6eef0,
+    0xf4c573,
     [
       [-0.75, 0.35, 0.55],
       [0, 0.95, 0.95],

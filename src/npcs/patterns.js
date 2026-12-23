@@ -219,7 +219,8 @@ function textile(name, base, hem) {
       if (name === 'Marcel' && abs(y - 5) < 0.7) return gold
       return cos(a * 24) > 0.99 ? fabric.clone().multiplyScalar(0.7) : base
     }
-  if (name === 'Nini' || name === 'Gus' || name === 'Maris')
+  if (name === 'Maris') return (a, y) => blend(fabric, dark, fade(y - 1.5 * cos(2 * a), 22, 26))
+  if (name === 'Nini' || name === 'Gus')
     return (a, y) => {
       const w = y + 1.6 * sin(6 * a)
       if (name === 'Gus') return w < 7 ? 0x973e32 : w < 9 ? gold : base
@@ -247,14 +248,14 @@ export const isKnit = (name) =>
 // and sample the old fold function in its original row coordinates.
 export function garment(m, c, rows, detail, sculpt) {
   const name = m.parent.userData.profile
-  // The guard's long straight wool panels have no applied hem motif.
-  // Preserve every seam while using fewer samples between them.
-  const guard = name === 'Ines'
+  // These panels have no fine knit motif. The wave on the swimming
+  // jacket is sewn on separately, so preserve seam rows and thin the rest.
+  const plain = name === 'Ines' || name === 'Maris'
   const grid = []
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1],
       b = rows[i],
-      count = Math.max(1, Math.ceil((b[0] - a[0]) / (guard ? (b[0] <= 0 ? 1.65 : 0.94) : 0.67)))
+      count = Math.max(1, Math.ceil((b[0] - a[0]) / (plain ? (b[0] <= 0 ? 1.65 : 0.94) : 0.67)))
     for (let k = 0; k < count; k++) {
       const t = k / count
       grid.push([0, 1, 2, 3, 4].map((j) => lerp(a[j] ?? +(j === 4), b[j] ?? +(j === 4), t)).concat(i - 1 + t))
@@ -288,7 +289,7 @@ export function garment(m, c, rows, detail, sculpt) {
         )
     }
   }
-  const cols = Math.max(pleats ? 144 : guard ? 68 : 96, detail)
+  const cols = Math.max(pleats ? 144 : plain ? 68 : 96, detail)
   const pattern = textile(name, c, edge)
   const start = m.vertices.length
   // Bands are cut on the same folded surface. Retain its indices only

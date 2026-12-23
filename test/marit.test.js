@@ -84,3 +84,49 @@ test('Reduced motion holds the buckle and glass during a conversation', () => {
     parts.forEach((part, i) => assert.ok(part.matrixWorld.equals(rest[i])))
   }
 })
+
+test('The wet hair and rolled cap stay clear of both eyecups throughout the fitting', () => {
+  const { frame, hat, tick } = swimmer()
+  const pos = hat.geometry.attributes.position
+  const start = hat.userData.faceCount
+  assert.ok(start > 0 && start < pos.count)
+  const point = new Vector3()
+  let closest = Infinity
+  for (let step = 672; step <= 996; step += 3) {
+    tick(step / 60)
+    const local = frame.matrixWorld.clone().invert().multiply(hat.matrixWorld)
+    for (let i = start; i < pos.count; i++) {
+      point.fromBufferAttribute(pos, i).applyMatrix4(local)
+      // Ellipsoid around either cup including the gasket and brass lip.
+      const x = (Math.abs(point.x) - 3.48) / 4.05
+      const y = point.y / 2.95
+      const z = (point.z + 0.42) / 1.76
+      closest = Math.min(closest, x * x + y * y + z * z)
+    }
+  }
+  assert.ok(closest > 1, 'cap or hair entered an eyecup')
+})
+
+test('Each lens has a metal rim and a separate moving highlight within the opening', () => {
+  const { frame, tick } = swimmer()
+  const { position, finishKind } = frame.geometry.attributes
+  const gleam = frame.getObjectByName('Pool light')
+  const reflection = gleam.geometry.attributes.position
+  for (const side of [-1, 1]) {
+    let glass = 0
+    let metal = 0
+    for (let i = 0; i < position.count; i++) {
+      if (position.getX(i) * side < 1) continue
+      if (finishKind.getY(i) > 0.3) metal++
+      if (finishKind.getX(i) < 0.21) glass++
+    }
+    assert.ok(glass && metal)
+  }
+  for (const t of [1.8, 6, 13, 24.8, 25.7, 26.9]) {
+    tick(t)
+    for (let i = 0; i < reflection.count; i++) {
+      const p = new Vector3().fromBufferAttribute(reflection, i).applyMatrix4(gleam.matrix)
+      assert.ok(Math.hypot((Math.abs(p.x) - 3.48) / 3.05, p.y / 2.04) < 1, 'rim at ' + t)
+    }
+  }
+})

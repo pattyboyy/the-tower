@@ -205,10 +205,28 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       welt(1, 19)
       pin(6.24, 21.18)
       break
-    case 'Maris':
-      piping(cream)
+    case 'Maris': {
       collar(shirt, cream)
+      // Trace the old wave in cord, clear of the opening at the centre.
+      for (const s of [-1, 1]) {
+        const path = Array.from({ length: 11 }, (_, i) => {
+          const x = s * (1.01 + i)
+          return [x, 22.45 - 1.61 * sin(0.51 * x)]
+        })
+        seam(cream, path, 0.66, 0.22)
+        seam(0x6bb8c1, path.map(([x, y]) => [x, y - 1.18]), 0.23, 0.22)
+      }
+      const zip = Array.from({ length: 16 }, (_, i) => [0, 1.85 + 2 * i])
+      seam(ink, zip, 0.72, 0.21)
+      seam(0xbdb9a1, zip, 0.24, 0.87)
+      for (const s of [-1, 1]) {
+        seam(cream, [[s, 31.5], [s * 4, 29.48], [s * 8, 28.78], [s * 10.6, 29.4]], 0.29, 0.34)
+        welt(s, 8.1)
+      }
+      pin(0, 30.55, brass, 0.81)
+      seam(brass, [[0, 30.5], [-0.47, 29.31], [-0.49, 28.22]], 0.41, 1.08)
       break
+    }
     case 'Fern':
       collar(shirt, 0xc8b47b)
       flower(6.5, 24.28, 0xe07a3e)
