@@ -15,6 +15,15 @@ export function followScale(playerScale, width, height) {
   return Math.min(height, width * 1.35) / (620 * playerScale)
 }
 
+// Frank and Malte have fixed conversation marks even while they walk.
+// Frame the moving figure with the porter. A smooth minimum span keeps
+// the lens from snapping in as they pass or changing speed at a cutoff.
+export function twoShotScale(player, actor, unit, width, height) {
+  const span = Math.hypot(actor.x - player.x, 176 * unit) + 74 * unit
+  const rise = Math.hypot(actor.y - player.y, 80 * unit) + 128 * unit
+  return Math.min(width / span, height / rise)
+}
+
 // Record the bottom edge of the walkable floors once in print units.
 // Each strip covers the entire edge between survey points, including
 // diagonal runs. No floor sampling or DOM measurements during movement.

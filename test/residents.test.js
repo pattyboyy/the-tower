@@ -7,6 +7,7 @@ import { bindShore } from '../src/shore.js'
 import { towerRoom } from '../src/room.js'
 import { residents, residentsIn } from '../src/npcs/residents.js'
 import { cast, personAt } from '../src/npcs/index.js'
+import { twoShotScale } from '../src/framing.js'
 import { locations } from '../src/locations.js'
 import { surfaces } from '../src/receivers.js'
 import { walkSurface } from '../src/walk-surface.js'
@@ -438,6 +439,42 @@ test('Nina’s plaits swing through the catch, clear her back and settle when mo
   const still = plaits.map((s) => s.quaternion.clone())
   pose(4.83, true)
   plaits.forEach((s, i) => assert.ok(s.quaternion.equals(still[i])))
+})
+
+test('The conversation shot fits both figures on the way out, back and at the reduced-motion stop', () => {
+  for (const id of ['malte', 'frank']) {
+    const person = { ...cast.find((p) => p.id === id) }
+    const { pose } = model(person)
+    const { spot, height } = person
+    const unit = locations[person.room].playerScale
+    const shots = [
+      [468, 690, false],
+      [276, 320, false],
+      [390, 211, true],
+      [320, 142, true],
+    ]
+    function check() {
+      const at = person.labelAt
+      for (const [width, h, phone] of shots) {
+        const zoom = twoShotScale(spot, at, unit, width, h)
+        const middle = spot.x + (at.x - spot.x) * (phone ? 0.54 : 0.5)
+        const centre = (spot.y + at.y - height) / 2
+        for (const feet of [spot, at]) {
+          const x = width / 2 + (feet.x - middle) * zoom
+          const y = h / 2 + (feet.y - centre) * zoom
+          assert.ok(Math.min(x, width - x) >= 30 * unit * zoom, id)
+          assert.ok(y < h && y - height * zoom > 0, id)
+        }
+        assert.ok(height * zoom > 55, id)
+      }
+    }
+    for (let i = 0; i <= 26 * 6; i++) {
+      pose(i / 6, false, spot)
+      check()
+    }
+    pose(0, true, spot, true)
+    check()
+  }
 })
 
 test('Frank and Malte carry the name tag along their route without changing the conversation mark', () => {

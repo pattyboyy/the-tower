@@ -17,7 +17,7 @@ import { apartment, corridor, poolRoom, amenities, towerRoom } from './room.js'
 import { locations } from './locations.js'
 import { porter } from './porter.js'
 import { hushed } from './cues.js'
-import { followScale, focusY, overviewScale } from './framing.js'
+import { followScale, focusY, overviewScale, twoShotScale } from './framing.js'
 import { conductor, windingGear } from './crosswind.js'
 
 const scenes = {
@@ -240,6 +240,7 @@ export async function createView(canvas) {
   // so the shot can use the space above short passages without a forced
   // layout on every frame. Keep this breakpoint paired with conversation.css.
   const stacked = matchMedia('(max-width: 580px), (max-width: 760px) and (min-height: 531px)')
+  const sidebarWidth = () => Math.min(486, innerWidth * 0.47)
   let logHeight = 0
   const panel = document.getElementById('panel')
   const measure = new ResizeObserver(([entry]) => {
@@ -247,7 +248,7 @@ export async function createView(canvas) {
   })
   measure.observe(panel)
   const ease = (a, b, t) => ({ x: T.MathUtils.lerp(a.x, b.x, t), y: T.MathUtils.lerp(a.y, b.y, t) })
-  function render(t, dt, player, exits, destination) {
+  function positionCamera(dt, player) {
     // The projected foot position already accounts for stair and floor height.
     // Frame the middle of the body, even at the outermost walkable tiles.
     cx = player.x
@@ -258,7 +259,7 @@ export async function createView(canvas) {
       framing = reduced ? 1 : Math.min(1, framing + dt * 2.8)
       const f = T.MathUtils.smoothstep(framing, 0, 1)
       const mobile = stacked.matches
-      const w = mobile ? innerWidth : innerWidth - Math.min(486, innerWidth * 0.47) - 32
+      const w = mobile ? innerWidth : innerWidth - sidebarWidth() - 32
       const space = logHeight ? innerHeight * 0.985 - logHeight : innerHeight * 0.31
       const available = mobile ? clamp(space, innerHeight * 0.25, innerHeight * 0.72) : innerHeight
       // Reframe promptly as a page grows, more slowly as space opens.
@@ -277,7 +278,7 @@ export async function createView(canvas) {
           h / (Math.abs(at.y - player.y) + 150 * room.playerScale),
         )
       // Somebody on a round may go on with it while he talks. Keep them both in.
-      const { now, look, sweep } = speaker.person
+      const { now, look, sweep, labelAt } = speaker.person
       // Somebody who goes back and forth the whole time is followed from as far
       // off as their round ever takes them, or the shot would pump in and out.
       const far = sweep && {
@@ -287,6 +288,11 @@ export async function createView(canvas) {
       if (far) speaker.far = reduced || !speaker.far ? far : ease(speaker.far, far, Math.min(1, dt * 1.4))
       let at = desk ? { x: look.x, y: look.y - 20 } : speaker.id === 'lilja' && room.breakfast ? { x: 278, y: 310 } : now ?? look,
         scale = far ? wide(speaker.far) : now ? wide(now) : close
+      if (labelAt && !now) {
+        // On phones leave space for the conductor beyond the ticket.
+        at = mobile ? { x: labelAt.x + 0.08 * (labelAt.x - player.x), y: labelAt.y } : labelAt
+        scale = Math.min(close, twoShotScale(player, labelAt, room.playerScale, w, h))
+      }
       // The marker is out in the aisle. Frame the actual head of the table.
       if (speaker.id === 'chair') at = room.scene.userData.chairFocus ?? at
       // What he has just done may happen on the other side of the room. The shot
@@ -306,6 +312,12 @@ export async function createView(canvas) {
       cy += f * ((at.y - player.y) / 2 + (innerHeight - h) / 2 / camera.zoom)
     }
     camera.position.set(cx - 512, (700 - cy) * cos + 2500 * sin, -(700 - cy) * sin + 2500 * cos)
+  }
+  function render(t, dt, player, exits, destination) {
+    // A moving label is placed by the actor's update below. Sample it in
+    // the same frame, even when switching to the reduced-motion pose.
+    const followLabel = speaker?.person.labelAt
+    if (!followLabel) positionCamera(dt, player)
     // The warmest greeting in the room is the one Elias answers.
     let hail
     if (voiced >= 0) {
@@ -341,6 +353,7 @@ export async function createView(canvas) {
       const sign = update(t, dt, player, speaking, facts, reduced, speaking ? speech : null)
       if (sign?.hello > (hail?.hello ?? 0)) hail = sign
     }
+    if (followLabel) positionCamera(dt, player)
     room.breakfast?.(dt, player, speaker?.id === 'lilja', facts, reduced, room.player, speaker?.beat)
     room.player.acknowledge(hail)
     if (!reduced) room.windTime = t
@@ -353,7 +366,21 @@ export async function createView(canvas) {
     room.reflect?.(player, t, reduced)
     room.glass?.(player)
     room.doors(dt, camera.zoom, reduced, exits)
-    renderer.render(room.scene, camera)
+    // Only draw the exposed part of these wide shots. At the near end
+    // of the walk the entire ticket counter can be behind the sidebar.
+    // Match the viewport in device pixels and allow for the panel edge.
+    if (followLabel && !stacked.matches && panel.classList.contains('conversation')) {
+      const ratio = renderer.getPixelRatio()
+      const width = Math.ceil((innerWidth - sidebarWidth() + 2) * ratio)
+      camera.setViewOffset(canvas.width, canvas.height, 0, 0, width, canvas.height)
+      renderer.setViewport(0, 0, width / ratio, canvas.height / ratio)
+      try {
+        renderer.render(room.scene, camera)
+      } finally {
+        camera.clearViewOffset()
+        renderer.setViewport(0, 0, innerWidth, innerHeight)
+      }
+    } else renderer.render(room.scene, camera)
     if (!speaker) feeds.sample(t, reduced)
     stamp(destination, pixel, camera.zoom * room.playerScale, t, reduced)
   }
