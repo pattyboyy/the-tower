@@ -1,3 +1,4 @@
+import { poolWaves } from './pool-light.js'
 import { pearWindow, pearCoat } from './espalier.js'
 import { orchardMask } from './pear-gallery.js'
 import { Vector3 } from 'three'
@@ -13,7 +14,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, pool, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -90,6 +91,10 @@ export function characterLighting(
   const windowLight = gallery && !projections.length && !spots.length && !flash && !lantern
   const stairLight = stairClock && !projections.length && !spots.length && !flash && !lantern
   if (stairLight) uniforms.stairTime = stairClock
+  if (pool) {
+    uniforms.poolTime = pool.clock
+    uniforms.waterRay = pool.direction
+  }
   const basins = bath && !projections.length && !spots.length && !flash && !lantern
   if (basins) {
     uniforms.bathTime = bath.clock
@@ -109,7 +114,7 @@ export function characterLighting(
   }
   const handLamp = lantern?.signal && !beams.length && !spots.length && !projections.length && !flash
   if (playroom) uniforms.playroomTime = playroom
-  const variant = pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -291,6 +296,11 @@ function bind(material, slots, uniforms, variant) {
 }
 
 const lighting = `
+#ifdef POOL_LIGHTS
+uniform float poolTime;
+uniform vec3 waterRay;
+${poolWaves}
+#endif
 #ifdef PEAR_LIGHTS
 uniform float pearTime;
 ${pearWindow}
@@ -519,7 +529,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
       amount=2.65*exp(-dot(c,c));
       #endif
       L=normalize(vec3(-c.x*.31,1.,.24-c.y*.29));
-    #elif defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
+    #elif defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
     #elif defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
@@ -645,6 +655,19 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      color+=vec3(.42,.78,1.)*windowLight*runoff*(5.2*response(n,viewRay,ray,base,finish,rim)+.78*rim*(.24+sqrt(base))*smoothstep(-.42,.41,dot(n,ray)));
      float turn=smoothstep(365.,465.,q.x)*smoothstep(608.,720.,q.y);
      color+=vec3(1.,.48,.18)*turn*(1.6*response(n,viewRay,normalize(vec3(.71,-.37,.39)),base,finish,rim)+.17*rim);
+  #endif
+  #ifdef POOL_LIGHTS
+    float waterGain=length(waterRay);
+    if(waterGain>.001){
+      vec3 lightDir=normalize(waterRay/waterGain-vec3(0.,.21+.006*height,0.));
+      float arc=reflectedWave(floorPt,actorWorld.y,.88*poolTime);
+      float falloff=1.-smoothstep(17.,104.,height);
+      float edgeLight=smoothstep(-.45,.5,dot(n,lightDir));
+      vec3 cloth=response(n,viewRay,lightDir,base,finish,rim);
+      vec3 edgeGlow=rim*edgeLight*(.21+sqrt(base));
+      color+=vec3(.18,.87,1.)*falloff*waterGain*(.44+2.08*arc)*
+        (1.48*cloth+.69*edgeGlow+.13*sqrt(base)+.012);
+    }
   #endif
   #ifdef BATH_LIGHTS
     // Warm from the two hall doors, greenish white from the tubes.

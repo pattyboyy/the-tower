@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, Texture, Vector3 } from 'three'
+import { atmosphere } from '../src/atmosphere.js'
+import { poolDirection } from '../src/pool-light.js'
+import { landingHeight } from '../src/pool.js'
+import { locations } from '../src/locations.js'
+import { point } from '../src/navigation.js'
+
+test('Reflected light follows the water on both sides of the pool and stays below the landing', () => {
+  const ray = new Vector3()
+  poolDirection(point(478, 562), ray)
+  assert.ok(ray.x < 0 && ray.z > 0 && ray.length() > 0.72)
+  poolDirection(point(470, 830), ray)
+  assert.ok(ray.z < 0 && ray.length() > 0.5)
+  poolDirection(point(820, 807), ray)
+  assert.ok(ray.z < 0 && ray.length() < 0.5)
+  for (const p of [point(478, 562, landingHeight), point(846, 558, 20), point(563, 960)]) {
+    poolDirection(p, ray)
+    assert.equal(ray.length(), 0)
+  }
+  const last = new Vector3()
+  for (let i = 0; i <= 100; i++) {
+    poolDirection(point(478 + 0.42 * i, 562 + 0.18 * i), ray)
+    assert.ok(ray.length() <= 1.00001)
+    if (i) assert.ok(last.distanceTo(ray) < 0.04)
+    last.copy(ray)
+  }
+})
+
+test('The deck, pillar, moving coat and basin share a clock and leave both stencil bits intact', () => {
+  const scene = new Scene()
+  const material = new MeshBasicMaterial()
+  material.userData.actorFinish = 'porter'
+  scene.add(new Mesh(new BoxGeometry(), material))
+  const draw = atmosphere(scene, new Texture(), 'pool', locations.pool)
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+  material.onBeforeCompile(shader)
+  const water = scene.getObjectByName('Atmosphere • water')
+  const strips = scene.getObjectsByProperty('name', 'Atmosphere • poolReturn')
+  const { time, speed, phase } = water.material.uniforms
+  assert.equal(strips.length, 3)
+  assert.equal(shader.uniforms.poolTime, time)
+  assert.match(shader.fragmentShader, /#define POOL_LIGHTS/)
+  for (const strip of strips) {
+    const { material: mat, geometry: geo } = strip
+    assert.ok(strip.renderOrder > water.renderOrder)
+    assert.equal(mat.stencilFuncMask, 3)
+    assert.equal(mat.stencilWriteMask, 0)
+    assert.equal(mat.stencilRef, 0)
+    assert.equal(mat.uniforms.time, time)
+    assert.equal(mat.uniforms.speed.value, speed.value)
+    assert.equal(mat.uniforms.phase.value, phase.value)
+    assert.equal(geo.index.count, (geo.attributes.position.count - 2) * 3)
+  }
+  const tick = (t, p, still) => draw(t, p, { illuminate() {} }, 1, still)
+  tick(4.37, point(478, 562), false)
+  const ray = shader.uniforms.waterRay.value
+  assert.ok(ray.length() > 0.7)
+  tick(6.21, point(478, 562, landingHeight), true)
+  assert.equal(time.value, 4.37)
+  assert.equal(ray.length(), 0)
+  tick(7.5, point(470, 830), true)
+  assert.equal(time.value, 4.37)
+  assert.ok(ray.z < 0)
+  tick(8.04, point(470, 830), false)
+  assert.equal(time.value, 8.04)
+})

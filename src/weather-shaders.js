@@ -1,3 +1,4 @@
+import { poolReturn, poolWaves } from './pool-light.js'
 import { pearWindow, pearSun, pearGlass } from './espalier.js'
 import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
@@ -147,6 +148,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  poolReturn,
   pearGlass,
   pearSun,
   wickGlass,
@@ -556,11 +558,7 @@ const fragments = {
       // Light focuses in narrow, broken arcs where two families of
       // refracted waves converge. Foreshorten them in the floor plane.
       vec2 bed=q*vec2(.053,.125)+.64*disp;
-      vec2 bend=sin(bed.yx*1.31+vec2(.34,-.39)*t)+.43*sin(bed*2.18-t*.46);
-      vec2 rays=bed+.75*bend;
-      float lens=cos(rays.x+t*.34)+cos(rays.y-t*.49)+.48*cos(rays.x+rays.y+.61*t);
-      float width=.14+min(.48,fwidth(lens));
-      float focus=bell((lens-.34)/width)*(.14/width);
+      float focus=basinFocus(bed,t,.14);
       // Preserve the dark column reflections and the white window panes.
       float depthLight=smoothstep(.20,.56,edgeLight)*(1.-smoothstep(.69,.97,edgeLight));
       float sun=depthLight*(.48+.52*clamp(.5+2.*grainWave,0.,1.));
@@ -872,5 +870,6 @@ export function fragmentShader(kind) {
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
   const brass = kind === 'coatCheck' ? checkTools : ''
-  return watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const basin = kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
+  return basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

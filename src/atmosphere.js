@@ -1,3 +1,4 @@
+import { poolDirection, poolLight } from './pool-light.js'
 import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
@@ -371,6 +372,7 @@ export function atmosphere(scene, map, name, room) {
   const torchPass = name === 'security' ? inspectionBeam(scene, patch, rect) : null
   const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
+  const pool = name === 'pool' ? poolLight(patch, clock) : null
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -423,12 +425,13 @@ export function atmosphere(scene, map, name, room) {
     dialClock: name === 'twelve' ? clock : null,
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
+    pool,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
-    trimLamps: name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
+    trimLamps: !!pool || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
     basicLights: ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
     trimPerActor: name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
@@ -453,6 +456,7 @@ export function atmosphere(scene, map, name, room) {
     flash?.update(reduced)
     lantern?.update()
     torchPass?.()
+    if (pool) poolDirection(p, pool.direction.value)
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)
     pinsetter?.()
@@ -549,7 +553,7 @@ export function atmosphere(scene, map, name, room) {
         Math.min(374, p.x) - 44, Math.max(481, p.x) + 44,
         Math.min(449, p.y) - 66, Math.max(462, p.y) + 28,
       )
-    } else if (flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
+    } else if (pool || flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
       // Only the porter crosses the long landing. Include his raised
       // arms, the step above and the coat trailing behind on descent.
       illuminate(clock.value, p.x - 46, p.x + 46, p.y - 99, p.y + 36)
