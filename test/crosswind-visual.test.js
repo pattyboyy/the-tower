@@ -63,3 +63,55 @@ test('The Winding House roller catches one notch per knock, independent of frame
   for (let i = 0; i < 240; i++) tick(i / 60)
   assert.equal(angle(3.065), halfway)
 })
+
+test('Nine leather grips hang from the painted rail and lag the start of the car', () => {
+  const scene = new Scene()
+  const tick = conductor(scene)
+  const straps = scene.getObjectsByProperty('name', 'Hand strap')
+  const pins = straps.map((strap) => ground(strap.position))
+  const angles = () => straps.map((strap) => strap.rotation.z)
+  const running = Object.freeze({ car: 'running', night: 'roofs' })
+  assert.equal(straps.length, 9)
+  for (const [i, pin] of pins.entries()) {
+    assert.ok(Math.abs(pin.y + 0.5 * pin.x - 323) < 2)
+    assert.ok(straps[i].geometry.attributes.position.array.every(Number.isFinite))
+  }
+  tick(3.1, {})
+  assert.ok(angles().every((a) => a > 0.01 && a < 0.1))
+  tick(3.7, {})
+  assert.ok(angles().every((a) => a < 0 && a > -0.1))
+  assert.equal(tick(4, running), 0)
+  tick(5, running)
+  assert.ok(angles().every((a) => a === 0))
+  tick(5.3, running)
+  const first = angles()
+  assert.ok(first.every((a) => a < -0.28 && a > -0.36))
+  tick(5.76, running)
+  assert.ok(angles().every((a) => a > 0.1))
+  assert.deepEqual(straps.map((strap) => ground(strap.position)), pins)
+  assert.equal(tick(11, running), 7)
+  assert.ok(angles().every((a) => a === 0))
+
+  // Repeat with small steps between the very same two time stamps.
+  tick(3.7, {})
+  for (let i = 0; i < 78; i++) tick(4 + i / 60, running)
+  tick(5.3, running)
+  assert.deepEqual(angles(), first)
+})
+
+test('Reduced motion and a loaded roofs ending leave the grips at rest', () => {
+  const scene = new Scene()
+  const tick = conductor(scene)
+  const straps = scene.getObjectsByProperty('name', 'Hand strap')
+  const roofs = { night: 'roofs' }
+  for (const [t, facts, reduced] of [
+    [2, roofs, false],
+    [3.1, roofs, false],
+    [3.7, {}, true],
+    [4, roofs, true],
+    [5.3, roofs, false],
+  ]) {
+    tick(t, facts, reduced)
+    assert.ok(straps.every((strap) => strap.rotation.z === 0))
+  }
+})

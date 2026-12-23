@@ -216,6 +216,22 @@ export function atmosphere(scene, map, name, room) {
     scene.add(mesh)
     return mesh
   }
+  // Axis-aligned patches sharing a material and a clock draw together.
+  function quadBatch(kind, quads, color, amount, speed = 1) {
+    const mesh = patch(kind, quads[0], color, amount, speed, 0, 0)
+    const geo = mesh.geometry
+    const positions = [], uv = [], indices = []
+    for (const corners of quads) {
+      const start = positions.length / 3
+      for (let i = 0; i < 8; i += 2) positions.push(...world(point(corners[i], corners[i + 1])))
+      uv.push(...geo.attributes.uv.array)
+      for (const index of geo.index.array) indices.push(start + index)
+    }
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.setIndex(indices)
+    return mesh
+  }
   function rect(x, y, w, h, slant = 0) {
     const a = x - w / 2,
       b = x + w / 2,
@@ -280,6 +296,7 @@ export function atmosphere(scene, map, name, room) {
     },
     television: () => firstTape(patch, rect, lights),
     patch,
+    quadBatch,
     rect,
     shaft,
     // The reflection already exists in the painting. Only moving figures
@@ -348,19 +365,7 @@ export function atmosphere(scene, map, name, room) {
       [404.25, 340.1], [418.7, 334.8], [431.7, 330.9],
     ]
     const bulb = ([x, y]) => rect(x, y - 1.12, 26, 30)
-    const rim = patch('opalBulb', bulb(sockets[0]), 0xffab56, 0.97, 1.43, 0, 0)
-    const geo = rim.geometry
-    const positions = [], uv = [], indices = []
-    for (const socket of sockets) {
-      const start = positions.length / 3
-      const corners = bulb(socket)
-      for (let i = 0; i < 8; i += 2) positions.push(...world(point(corners[i], corners[i + 1])))
-      uv.push(...geo.attributes.uv.array)
-      for (const index of geo.index.array) indices.push(start + index)
-    }
-    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    geo.setIndex(indices)
+    const rim = quadBatch('opalBulb', sockets.map(bulb), 0xffab56, 0.97, 1.43)
     rim.renderOrder = 3
     const marble = patch('inlaidStone', rect(381, 522, 191, 101), 0xffbd69, 0.89, 0.7, 0, 0)
     Object.assign(marble.material, { stencilFuncMask: 5, stencilRef: 4 })

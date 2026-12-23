@@ -55,9 +55,11 @@ test('All locations have moving scenery and can pause it independently of the pl
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name)
       if (m.isMesh) {
         const geometry = m.geometry
-        // One draw for the fourteen separate quads on the lobby chandelier.
-        // The other unsegmented meshes are single triangulated outlines.
-        const polygons = m.name === 'Atmosphere • opalBulb' && name === 'lobby' ? 14 : 1
+        // The chandelier sockets and the windows behind the hand straps
+        // each batch a set of independent quads into one draw.
+        let polygons = 1
+        if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
+        if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         const triangles =
           geometry instanceof T.PlaneGeometry
             ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments
@@ -1278,4 +1280,29 @@ test('The west window shadow follows the head and each boot independently across
   const moved = frame(405)
   const shift = new T.Vector3(12, 0, 0)
   for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
+})
+
+test('The Glass Car reveals the window behind each swinging grip in a single masked pass', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)
+  const patches = scene.getObjectsByProperty('name', 'Atmosphere • behindStrap')
+  assert.equal(patches.length, 1)
+  const { material, geometry } = patches[0]
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 36)
+  assert.equal(uv.count, position.count)
+  assert.equal(geometry.index.count, 54)
+  for (let i = 0; i < 9; i++) {
+    const start = i * 4
+    const quad = geometry.index.array.slice(i * 6, i * 6 + 6)
+    assert.deepEqual(new Set(quad), new Set([start, start + 1, start + 2, start + 3]))
+    assert.equal(uv.getX(start), 0)
+    assert.equal(uv.getY(start + 2), 1)
+    assert.ok(position.getX(start + 1) > position.getX(start))
+    assert.ok(position.getZ(start + 2) > position.getZ(start))
+  }
 })

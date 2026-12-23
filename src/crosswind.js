@@ -9,6 +9,7 @@ import {
   DoubleSide,
   ReplaceStencilOp,
 } from 'three'
+import { handStraps } from './hand-straps.js'
 import { pigmentMap } from './porter-mesh.js'
 import { point, world } from './navigation.js'
 import { Tailored, costume } from './npcs/atelier.js'
@@ -24,11 +25,11 @@ const { sin, cos } = Math
 
 // Polished edges reflect the two long openings in the side of the car.
 // The varnish and iron inlay take only the diffuse light.
-function hardware(clock) {
+function hardware(clock, map, straps = false) {
   // The fittings never leave their mounts. Use the two fixed openings
   // as area lights without running the full character lighting pass.
-  const map = pigmentMap()
   const material = new ShaderMaterial({
+    defines: straps ? { STRAPS: 1 } : {},
     vertexColors: true,
     side: DoubleSide,
     stencilWrite: true,
@@ -36,6 +37,7 @@ function hardware(clock) {
     stencilZPass: ReplaceStencilOp,
     uniforms: { carTime: clock, brush: { value: map } },
     vertexShader: `
+      uniform float carTime;
       attribute vec3 finishKind;
       varying vec3 N,base;
       varying vec2 tex;
@@ -43,6 +45,13 @@ function hardware(clock) {
       void main(){
         N=normalMatrix*normal;
         base=color;
+        #ifdef STRAPS
+          // The same passing headlight that glances off the painted rail.
+          float x=(modelMatrix[3].x+280.)/284.;
+          float beam=(x*1.15+.2-1.68*fract(carTime/9.))*6.;
+          float rim=smoothstep(0.,.85,N.x+.4*N.z);
+          base*=1.+(.49+1.48*exp(-beam*beam))*(.33+1.8*rim);
+        #endif
         tex=uv;
         metallic=finishKind.y;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -211,7 +220,7 @@ export function conductor(scene) {
   root.position.set(...world(point(685, 298)))
   root.rotation.y = 0.21
   const clock = { value: 0 }
-  const finish = hardware(clock)
+  const finish = hardware(clock, pigmentMap())
   const m = new Tailored(root, finish, 'Conductor’s quadrant')
   m.position.y = 13
   m.fabric = [0.48, 0.04, 0.68]
@@ -262,7 +271,13 @@ export function conductor(scene) {
   hoop(pull, brass, 0, -25, 0, 3.2, 0.84, 4.6)
   pull.finish()
   labels(root, order)
-  return carryLever(handle, order, pull, clock)
+  const swing = handStraps(scene, hardware(clock, finish.map, true))
+  const moveLever = carryLever(handle, order, pull, clock)
+  return (seconds, facts, reduced) => {
+    const age = moveLever(seconds, facts, reduced)
+    swing(seconds, age, reduced)
+    return age
+  }
 }
 
 // Lettering is painted once, in the local planes of the printed sheet

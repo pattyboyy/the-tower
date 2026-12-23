@@ -1,11 +1,14 @@
+import { strapWindows } from './hand-straps.js'
+
 // The car waits at the landing. Headlights down on the street travel across
 // its wet thresholds. The narrow upper strip catches only the rail and loops.
-export function cabinLights({ patch, rect }) {
+export function cabinLights({ patch, quadBatch, rect }) {
   patch('sill', [105, 452, 184, 411, 307, 465, 192, 522], 0xffa757, 0.87, 1, 0, 0)
   patch('sill', [414, 312, 491, 273, 626, 336, 512, 396], 0x99eaff, 0.87, 1, 0, 3.1)
 
   patch('railLight', rect(374, 152, 284, 54, -72), 0xffde96, 0.82, 1, 0, 0)
   patch('railLight', rect(548, 181, 32, 42), 0xffda88, 0.78, 1, 1, 0)
+  quadBatch('behindStrap', strapWindows(rect), 0xffffff, 1)
   patch('plinth', rect(684, 299, 98, 45, -4.4), 0x120b11, 0.88)
 }
 
@@ -241,6 +244,30 @@ export const crosswind = {
   plinth: `
     float edgeDistance=length(max(abs(c)-vec2(.41,.17),0.));
     a=fade*(.68*bell(edgeDistance*3.7)+.34*bell(length(c)*1.35));
+  `,
+  behindStrap: `
+    // Follow the diagonal window bars except at the dark vertical post.
+    float dx=(p.x-.5)*14.;
+    float radius=mix(2.6,5.8,smoothstep(.14,.54,p.y));
+    float offset=q.x<230. ? -1.55*smoothstep(.2,.61,p.y) : .1;
+    float d=dx-offset;
+    // At the forward end the curved transom replaces the sloping bar.
+    vec2 rail=vec2(1.,q.x>517. ? .11 : -.48);
+    vec3 left=paint(q-rail*(6.4+d));
+    vec3 right=paint(q+rail*(6.4-d));
+    rgb=mix(left,right,smoothstep(-6.,6.,d));
+    // The third grip sits next to a mullion. Borrow only from the clear pane.
+    if(q.x>290.&&q.x<310.)rgb=right;
+    if(q.x>252.&&q.x<310.){
+      vec3 street=paint(q+vec2(0.,7.-24.*(p.y-.77)));
+      rgb=mix(rgb,street,smoothstep(.77,.97,p.y));
+    }
+    if(q.x>327.&&q.x<344.)rgb=paint(q+vec2(0.,26.));
+    if(q.x<230.){
+      rgb=left;
+      radius=max(radius,4.9*smoothstep(.05,.3,p.y));
+    }
+    a=fade*(1.-smoothstep(radius-1.,radius,abs(d)));
   `,
   railLight: `
     vec3 b=paint(q);
