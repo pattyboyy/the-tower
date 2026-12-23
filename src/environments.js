@@ -3,7 +3,7 @@ import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
-import { drops, mailTubes, signal } from './cues.js'
+import { drops, mailTubes, score, signal } from './cues.js'
 import { pearGallery } from './pear-gallery.js'
 import { ciderPress } from './cider-press.js'
 import { inside } from './navigation.js'
@@ -127,11 +127,21 @@ export const environments = {
     glint(439, 316, 175, 54, ice, 0.22, 0.39, 24)
     patch('clock', rect(364, 182, 6, 7, 1), 0x39201b, 0.9, 1, 0, 0)
   },
-  watch({ patch, rect, glint, shaft }) {
+  watch({ patch, rect, shaft }) {
     shaft(400, 49, 514, 348, 31, 165, ice, 0.17, 0.37)
-    glint(396, 171, 57, 37, sun, 0.42, 0.43)
-    for (const [i, x] of [492, 507, 527, 544, 555].entries())
-      patch('clock', rect(x, 185 + i * 8.5, 9, 5, 1), 0x2b1811, 0.95, 1 + i * 0.31, 0, i)
+    patch('magnifier', rect(395.37, 170.56, 57, 34, 0.6), ice, 1, 0.26, 0, 0)
+    // Each case lies at its own angle. The two escapements advance the
+    // same distance per minute, in whole and half second steps.
+    for (const [x, y, w, h, slope, enamel, start, beat] of [
+      [491.96, 183.18, 9.65, 5.42, -0.16, 0x6a1c12, 23, 1],
+      [506.85, 192.11, 9.46, 5.42, -0.08, 0x14344c, 42, 1],
+      [527.23, 200, 10.1, 5.38, -0.47, 0x461d13, 9, 0],
+      [543.15, 210.27, 9.81, 5.56, -0.62, 0xffce76, 31, 1],
+      [554.32, 218.9, 10.22, 5.67, -0.47, 0x5e1614, 52, 0],
+    ]) {
+      const [period, at] = score.watch[beat]
+      patch('pocketWatch', rect(x, y, w, h, slope), enamel, 1, 1 / period, start, -at / period)
+    }
   },
   pendulum({ shaft, lamp, glint }) {
     shaft(471, 75, 382, 369, 22, 107, ice, 0.17, 0.31)

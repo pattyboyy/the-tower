@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { playCues } from '../src/cues.js'
 import { atmosphere } from '../src/atmosphere.js'
 import { environments, wetFloor } from '../src/environments.js'
 import { locations } from '../src/locations.js'
@@ -1118,6 +1119,54 @@ test('The library window projects the climber onto the books even when ambient m
   for (const i of [0, 1, 2, 4, 5]) assert.deepEqual(reach[i], initial[i])
   assert.ok(frame({ x: 569, y: 851, h: 0 }, 3)[0].x < 0)
   assert.deepEqual(frame(climb, 4), reach)
+})
+
+test('The magnifier and five watch spindles fit the painted bench and stop together', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'watch', locations.watch)
+  const lens = scene.getObjectByName('Atmosphere • magnifier')
+  const cases = scene.children.filter((m) => m.name === 'Atmosphere • pocketWatch')
+  assert.equal(cases.length, 5)
+  const clock = lens.material.uniforms.time
+  // Centers in the original 5376 × 3584 painting, including the tilt of each dial.
+  const centers = [[2657, 1146], [3306, 1231], [3406, 1291], [3543, 1344], [3650, 1413], [3725, 1471]]
+  for (const [i, mesh] of [lens, ...cases].entries()) {
+    const { material, geometry } = mesh
+    assert.equal(material.uniforms.time, clock)
+    assert.equal(material.uniforms.plate.value, plate)
+    assert.equal(material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(material.stencilFuncMask & 1, 1)
+    assert.equal(material.stencilRef & 1, 0)
+    geometry.computeBoundingBox()
+    const center = geometry.boundingBox.getCenter(new T.Vector3())
+    const [x, y] = centers[i]
+    assert.ok(Math.abs((center.x + 512) * 6.72 - x) < 1)
+    assert.ok(Math.abs((center.z * sin + 700) * 6.72 - y) < 1)
+  }
+  const frame = (time, reduced) => draw(time, { x: 395, y: 295, h: 0 }, { illuminate() {} }, 1, reduced)
+  frame(1.23, false)
+  frame(12, true)
+  assert.equal(clock.value, 1.23)
+  frame(14, false)
+  assert.equal(clock.value, 14)
+})
+
+test('The case movements land on the two Watch Hospital tick cues', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'watch', locations.watch)
+  const cases = scene.children.filter((m) => m.name === 'Atmosphere • pocketWatch')
+  for (const [time, expected] of [[1, 2], [1.23, 3], [1.5, 0], [1.73, 3], [2, 2]]) {
+    const ticks = []
+    playCues('watch', time - 0.01, time + 0.01, (x, kind) => ticks.push(kind))
+    assert.deepEqual(ticks, expected ? ['tick'] : [])
+    const hits = cases.filter(({ material }) => {
+      const { speed, phase } = material.uniforms
+      const beat = time * speed.value + phase.value
+      return Math.abs(beat - Math.round(beat)) < 1e-6
+    })
+    assert.equal(hits.length, expected)
+  }
 })
 
 test('The postal lamp reaches the brass and stone together while the visitor crosses the paused room', () => {

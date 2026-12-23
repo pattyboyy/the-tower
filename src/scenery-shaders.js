@@ -506,6 +506,55 @@ export const scenery = {
     rgb+=brass*rim*.36;
     a=max(rim,1.-smoothstep(.87,1.,r));
   `,
+  magnifier: `
+    // The upper windows in the painting, reflected in the convex glass.
+    // Bend the bars near the rim and let passing light change their value.
+    vec2 d=c*vec2(1.117,1.113);
+    float r=length(d);
+    float aa=clamp(fwidth(r),.009,.11);
+    vec2 sky=vec2(353.,70.)+(d+vec2(.31,.32))*vec2(57.,-48.)*(1.+.63*r*r);
+    vec3 panes=paint(sky);
+    // A fainter, softer return from the underside of the lens.
+    vec3 ghost=blurPaint(sky+vec2(-1.3,2.4),4.18);
+    float sweep=.78*sin(t);
+    float light=bell((d.x+.32*d.y-sweep)*1.72);
+    vec3 print=paint(q);
+    vec3 glass=paint(q-d*vec2(1.35,.82)*(1.-r*r));
+    glass*=vec3(.90,.955,.98)-vec3(.25,.18,.11)*smoothstep(.65,1.,r);
+    float gleam=.19+.41*light;
+    vec3 reflection=.78*panes*lum(panes)+.36*ghost*smoothstep(.24,.92,lum(ghost));
+    glass+=(1.-glass)*(reflection*gleam+.075*light)*tint;
+    float line=d.x+.36*d.y+.13*r*r-sweep;
+    float rim=bell((r-.948)/(.019+aa));
+    glass+=(1.-glass)*tint*(.2*rim+.096*bell(line*11.));
+    float inside=1.-smoothstep(.98-aa,.98+aa,r);
+    vec3 brass=expose(print,vec3(1.,.88,.48),2.1*bell(line*5.),.16);
+    rgb=mix(brass,glass,inside);
+    a=max(inside,bell((r-1.024)/(.039+aa))*fade);
+  `,
+  pocketWatch: `
+    // One small recoil at the tooth. param sets the initial reading.
+    float age=fract(t)/speed;
+    float stepTime=floor(t)-1.+smoothstep(0.,.078,age)+.08*bell((age-.093)*44.);
+    float turn=(param+stepTime/speed)*6.2831853/60.;
+    vec2 axis=vec2(sin(turn),-cos(turn));
+    float reach=dot(c,axis);
+    vec2 offset=c-axis*clamp(reach,-.18,.71);
+    float r=length(c);
+    float aa=clamp(length(fwidth(c))*.42,.026,.36);
+    float line=1.-smoothstep(.012,.046+aa,length(offset));
+    float pin=1.-smoothstep(.068,.117+aa*.66,r);
+    float shadow=bell(length(offset-vec2(.04,.085))/(.066+aa));
+    vec3 face=paint(q)*(1.-.38*shadow);
+    vec3 gold=vec3(1.,.74,.35);
+    float ray=c.x+.32*c.y-.78*sin(.26*time)+.013*param;
+    float light=bell((ray+.17*r*r)*6.);
+    vec3 dial=mix(face,tint,line);
+    dial=mix(dial,gold*(.34+.78*bell(length(c+.046)*13.)),pin);
+    dial+=(1.-dial)*vec3(.65,.87,1.)*(.23*light+.09*bell((ray+.18)*18.));
+    rgb=dial+gold*.27*bell((r-.87)*17.)*light;
+    a=1.-smoothstep(.83,.97,r);
+  `,
   clock: `
     float angle=6.283185*(floor(t)+smoothstep(.86,1.,fract(t)))/60.;
     vec2 hand=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*c;
