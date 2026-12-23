@@ -642,7 +642,8 @@ p i {
   min-width: 20px;
   text-align: center;
 }
-.elevator-panel .floor-code {
+.elevator-panel .floor-code,
+#lift-ride .floor-code {
   display: grid;
   place-items: center;
   flex: none;
@@ -659,6 +660,77 @@ p i {
     conic-gradient(from 20deg, #714425, #f2cd8b 18%, #9e6539 44%, #ffd699 62%, #815029 82%, #714425);
   box-shadow: 0 2px 2px #050805, inset 0 1px #ffecad, 0 0 12px #eda53855;
   transition: transform .12s, box-shadow .12s;
+}
+/* The lift's brass instrument sits above the room fade. It never takes input. */
+#lift-ride {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  width: min(92vw, 360px);
+  font-size: clamp(22px, 4vmin, 29px);
+  text-shadow: 0 2px 4px #000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .135s ease-out, visibility 0s .135s;
+}
+#game.crossing #lift-ride:not(:empty) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .2s .09s;
+}
+#lift-ride::before {
+  content: '';
+  position: absolute;
+  inset: -50% -30%;
+  background: radial-gradient(ellipse, #a45e2029, transparent 68%);
+}
+#lift-ride .lift-dial {
+  width: min(92%, 48vh, 10em);
+  color: #d5a966;
+  stroke-width: .85;
+  z-index: 1;
+}
+#lift-ride .lit-stop {
+  fill: #fff9cd;
+  stroke: #ee994c;
+  filter: drop-shadow(0 0 2px #ffb347);
+}
+#lift-ride .floor-code {
+  position: relative;
+  width: 2.5em;
+  height: 2.5em;
+  margin: -1.24em 0 .32em;
+  z-index: 2;
+  font-size: .93em;
+  box-shadow: 0 2px 6px #060402, inset 0 1px #fff1cb, 0 0 28px #f5ac425c;
+}
+#lift-ride .floor-code::before,
+#lift-ride .floor-code::after {
+  content: '';
+  position: absolute;
+  right: 100%;
+  width: min(4.7em, 28vw);
+  height: .4em;
+  --brass: linear-gradient(90deg, #744023, #f7cc88 70%, #975221);
+  background:
+    var(--brass) right top / 100% 20% no-repeat,
+    var(--brass) right center / 88% 16% no-repeat,
+    var(--brass) right bottom / 76% 15% no-repeat;
+}
+#lift-ride .floor-code::after {
+  left: 100%;
+  transform: scaleX(-1);
+}
+#lift-ride:not(.still) .needle {
+  animation: lift-sweep .42s .14s cubic-bezier(.46, 0, .28, 1.08) both;
+}
+@keyframes lift-sweep {
+  from { transform: rotate(var(--departure)); }
 }
 .elevator-panel .choice.dark {
   color: #c2bcab;

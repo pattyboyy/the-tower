@@ -1,0 +1,70 @@
+import { test, expect } from '@playwright/test'
+
+test('Lift dial holds through loading, clears on failure and follows a return trip', async ({ page }) => {
+  test.setTimeout(180000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.setViewportSize({ width: 920, height: 620 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const ride = page.locator('#lift-ride')
+  const panel = page.locator('#panel')
+  const arrived = async (title) => {
+    await expect(page.locator('h1')).toHaveText(title, { timeout: 50000 })
+    await expect(page.locator('#game')).not.toHaveClass(/crossing/)
+    await expect(ride).toBeHidden()
+  }
+  const ring = async () => {
+    await page.keyboard.press('0')
+    await page.locator('#elevator').dblclick()
+    await expect(panel).toHaveClass(/elevator-panel/, { timeout: 50000 })
+    await expect(panel).toBeVisible()
+  }
+  await page.locator('#passage').dblclick()
+  await arrived('Hallway')
+  await ring()
+  await page.keyboard.press('t')
+  await expect(panel.locator('.refusal')).toContainText('1440')
+  await expect(ride).toBeEmpty()
+
+  // Hold the painting after the normal travel timer, then fail just this request.
+  let fail
+  const pending = new Promise((resolve) => { fail = resolve })
+  await page.route('**/lobby.png', async (route) => {
+    await pending
+    await route.abort()
+  }, { times: 1 })
+  const loading = page.waitForRequest('**/lobby.png')
+  await page.keyboard.press('g')
+  await loading
+  try {
+    await expect(ride).toBeVisible()
+    await expect(ride).toHaveCSS('opacity', '1')
+    await expect(ride).toHaveCSS('pointer-events', 'none')
+    await expect(ride).toContainText('Grand Lobby')
+    await expect(ride.locator('.floor-code')).toHaveText('G')
+    await expect(ride.locator('.needle')).toHaveCSS('animation-name', 'lift-sweep')
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+  } finally {
+    fail()
+  }
+  await expect(panel).toContainText('Room unavailable')
+  await arrived('Hallway')
+  await panel.locator('.choice').click()
+
+  await ring()
+  await panel.locator('.choice').filter({ hasText: 'Grand Lobby' }).click()
+  await arrived('Grand Lobby')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await ring()
+  await page.keyboard.press('4')
+  await arrived('Hallway')
+  await expect(ride.locator('.floor-code')).toHaveText('4')
+  await expect(ride.locator('.needle')).toHaveCSS('animation-name', 'none')
+  await page.keyboard.press('0')
+  await page.getByRole('button', { name: 'Go to Apartment 4B' }).dblclick()
+  await arrived('Apartment 4B')
+  await expect(ride).toBeEmpty()
+  expect(errors).toEqual([])
+})

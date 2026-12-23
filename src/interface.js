@@ -30,18 +30,20 @@ export const el = (id) => document.getElementById(id)
 const key = 'apartment-4b.v1'
 // One engraved tick per stop, with the basements at the left end.
 // The printed label remains the accessible indication of the current floor.
-function liftDial(stop) {
-  const angle = (index) => 70 - (140 * index) / (stops.length - 1)
+const liftAngle = (index) => 70 - (140 * index) / (stops.length - 1)
+function liftDial(stop, riding = false) {
+  const target = liftAngle(stops.indexOf(stop))
   const marks = stops.map((entry, i) =>
-    '<path transform="rotate(' + angle(i) + ')" d="M0 -45v' + (i % 2 ? 5 : 9) + '"/>',
+    '<path transform="rotate(' + liftAngle(i) + ')" d="M0 -45v' + (i % 2 ? 5 : 9) + '"/>',
   )
   return `<svg class="lift-dial" aria-hidden="true" viewBox="-63 -58 126 63">
     <path fill="#101c1d" stroke="#956837" d="M-60 0h120l-6-5a54.2 54.2 0 0 0-108 0Z"/>
     <path d="M-51 -5a51.3 51.3 0 0 1 102 0M-59 0H59M-26 -5H26"/>
     <g stroke-width="1.3">${marks.join('')}</g>
     <path d="M-30 -11a32 32 0 0 1 60 0" opacity=".52"/>
-    <path fill="#eb9c58" stroke="#f5c587" stroke-width="1"
-      transform="rotate(${angle(stops.indexOf(stop))})" d="M-2 0 0 -43 2 0Z"/>
+    ${riding ? `<path class="lit-stop" transform="rotate(${target})" d="M0 -49l2.4 4-2.4 4-2.4-4Z"/>` : ''}
+    <path class="needle" fill="#eb9c58" stroke="#f5c587" stroke-width="1"
+      transform="rotate(${target})" d="M-2 0 0 -43 2 0Z"/>
     <path fill="#956737" d="M-8 0a8 8 0 0 1 16 0Z"/>
   </svg>`
 }
@@ -1703,6 +1705,22 @@ export function gameUI(view, walk, callCat) {
   }
   return {
     changeRoom,
+    // Keep the destination lit through room loading, however long it takes.
+    beginCrossing(liftTo) {
+      const indicator = el('lift-ride')
+      indicator.replaceChildren()
+      if (liftTo) {
+        const from = stops.findIndex(([, name]) => name === room)
+        const stop = stops.find(([, name]) => name === liftTo)
+        indicator.classList.toggle('still', reduced())
+        indicator.style.setProperty('--departure', liftAngle(from) + 'deg')
+        indicator.innerHTML =
+          liftDial(stop, true) +
+          '<span class="floor-code">' + stop[0] + '</span>' +
+          '<span>' + locations[liftTo].title + '</span>'
+      }
+      el('game').classList.add('crossing')
+    },
     // On the quay, or the boat. There is no room under that.
     outdoors: quay.shown,
     exits(hover) {

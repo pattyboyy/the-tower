@@ -65,7 +65,7 @@ async function travel({ to, elevator, pair, link }) {
     tone(146.83, 0, 0.77, 0.048)
     tone(220, 0.19, 0.65, 0.027)
   }
-  el('game').classList.add('crossing')
+  ui.beginCrossing(elevator && to)
   await new Promise((resolve) => setTimeout(resolve, elevator ? 600 : 265))
   try {
     await view.enter(to)
