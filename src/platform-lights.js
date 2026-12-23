@@ -1,3 +1,4 @@
+import { windsock } from './squall.js'
 import { Vector3, AdditiveBlending } from 'three'
 import { sin, cos } from './navigation.js'
 
@@ -23,7 +24,9 @@ export function platformLights(scene, { patch, rect }) {
   }
   // The reflection, halo and cloth all sample the same moving lens.
   const lamp = light && { position: lens, color: light.color, range: light.distance || 48, power: 0, signal: true }
-  function update(greenLamp) {
+  const cloth = windsock(scene, patch, rect, glass)
+  function update(greenLamp, reduced) {
+    cloth(reduced)
     glass.visible = paving.visible = !!greenLamp
     if (!light) return
     halo.visible = reflection.visible = shadow.visible = lantern.parent.visible && lantern.visible

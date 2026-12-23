@@ -1,3 +1,4 @@
+import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
 import { poolReturn, poolWaves } from './pool-light.js'
 import { pearWindow, pearSun, pearGlass } from './espalier.js'
@@ -149,6 +150,8 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  platformRain,
+  platformSky,
   palmTiles,
   poolReturn,
   pearGlass,

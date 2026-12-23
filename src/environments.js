@@ -224,8 +224,8 @@ export const environments = {
     shaft(192, 204, 278, 427, 29, 110, ice, 0.13)
     glint(329, 468, 150, 54, blue, 0.2, 0.51, 48)
   },
-  platform({ rain, water, ripple, patch, rect, glint }) {
-    rain([282, 114, 510, 179, 509, 257, 282, 184], 0.64)
+  platform({ water, ripple, patch, rect, glint }) {
+    patch('platformRain', [281, 87, 515, 154, 513, 258, 281, 184], 0xc2eaff, 0.76)
     patch('haze', rect(398, 186, 231, 74, 69), blue, 0.2, 0.65)
     water(floods.platform[0], 0.28)
     ripple(598, 339, 25, 0.67)

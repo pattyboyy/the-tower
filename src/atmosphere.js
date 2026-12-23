@@ -453,7 +453,7 @@ export function atmosphere(scene, map, name, room) {
     fx.panorama?.(dressed, clock.value, reduced)
     fx.boilerWorks?.(dressed.steam, clock.value, reduced)
     island?.(clock.value, !!dressed.islandLamp, reduced)
-    if (signals) signals.update(dressed.greenLamp)
+    if (signals) signals.update(dressed.greenLamp, reduced)
     flash?.update(reduced)
     lantern?.update()
     torchPass?.()
