@@ -1,3 +1,4 @@
+import { pinnedCurls, readingGlasses } from './mira.js'
 import { fingerWaves, necklace } from './selma.js'
 import { Vector3, Quaternion, Euler, Float32BufferAttribute } from 'three'
 import {
@@ -8,10 +9,8 @@ import {
   stripe,
   hoop,
   earring,
-  curls,
   hairline,
   lapels,
-  spectacles,
   box,
   sides,
   ivory,
@@ -35,9 +34,9 @@ import { brimmedHat } from './millinery.js'
 // At the end of the reading table. The leaf hinges at the sewn spine.
 // Mira lets the plate fall away once it passes the vertical.
 export function mira(scene, person, scale) {
-  const skin = 0xf3c6ae,
-    hair = 0x302535,
-    shirt = 0xa94326
+  const skin = 0xeab091,
+    hair = 0x291c1c,
+    shirt = 0x983922
   const { body, head, part, root, limbs, pose, finish } = figure(scene, person, scale, {
     hip: 32,
     yaw: 1.04,
@@ -51,7 +50,9 @@ export function mira(scene, person, scale) {
     build: 0.94,
     shoe: 0x702922,
     nose: 1.32,
-    jaw: 4.23,
+    jaw: 4.28,
+    browSize: 0.55,
+    mouth: 0xa13f3e,
   })
   body.loft(
     shirt,
@@ -70,7 +71,7 @@ export function mira(scene, person, scale) {
   for (let j = 0; j < 3; j++) stripe(body, 0xefac51, 4 + j * 1.32, 11.64, 8.63, 0.62)
   // A folded rib knit collar. Roll the last row back into the neckline.
   body.loft(
-    0xb64921,
+    0xa53821,
     [
       [29.6, 6.44, 7, 0.38, 0.64],
       [31, 7.73, 7.52, 0.41, 1.03],
@@ -82,13 +83,10 @@ export function mira(scene, person, scale) {
     80,
     (v, a) => {
       v[1] += 0.49 * sin(2 * a + 0.3) - 0.37 * cos(a)
-      v[3] *= 0.94 + 0.2 * cos(40 * a)
+      v[3] *= 0.93 + 0.36 * cos(40 * a)
     },
   )
-  head.oval(hair, 0, 9, -3.53, 7.64, 7.48, 6.5)
-  curls(head, hair, 16, 6.6, 11.1, 2.16)
-  curls(head, 0x392739, 11, 4.1, 14.32, 2.65)
-  head.oval(hair, 1.2, 15, -6, 5.8, 4.7, 5)
+  pinnedCurls(head, hair)
   // Pleats taper towards the knot above her left ear.
   const band = (v) =>
     Array.from({ length: 41 }, (_, i) => {
@@ -124,7 +122,7 @@ export function mira(scene, person, scale) {
   head.oval(0x532533, -9.85, 11.6, 2.41, 1.09, 1.19, 0.63)
   head.oval(0x5dc1b1, -10.04, 11.72, 2.74, 0.8, 0.87, 0.5)
   head.oval(ivory, -10.14, 12.04, 3.12, 0.22, 0.21, 0.18)
-  spectacles(head, 0xe8b361)
+  readingGlasses(head)
   for (const s of sides)
     earring(head, s * 7.16, 2.66, 1.1, () => {
       hoop(head, gold, s * 7.16, 0.3, 1.1, 1.69, 0.26, 2.36)

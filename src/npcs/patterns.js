@@ -82,7 +82,24 @@ function textile(name, base, hem) {
       return fabric.clone().lerp(dark, 0.29 * fade(side, 0.73, 1))
     }
   }
-  const motley = ['Mira', 'Vera', 'Ada', 'Oona', 'Leon', 'Petra', 'Lune', 'Selma']
+  if (name === 'Mira') {
+    // Two courses of linked diamonds under a scalloped yoke. All
+    // three follow the same folds as the ribbed waist of her jumper.
+    const amber = tint(0xf4a547, 0.81)
+    const cream = tint(0xffdeb1, 0.73)
+    return (a, y) => {
+      const h = y + 3.3 * cos(a) ** 2
+      const column = abs(cos(6 * a))
+      if (abs(h - 29) < 0.65 || abs(h - 12) < 0.58) return amber
+      if (h < 13 || h > 28) return fabric
+      const diamond = column + abs(sin((h - 16.36) * 0.39))
+      if (diamond < 0.4) return cream
+      if (diamond < 0.78) return dark
+      if (diamond < 1.07) return amber
+      return diamond > 1.79 ? cream : fabric
+    }
+  }
+  const motley = ['Vera', 'Ada', 'Oona', 'Leon', 'Petra', 'Lune', 'Selma']
   const plaid = ['Milo', 'Basil', 'Tom', 'Frank', 'Otto']
   const stripe = [
     'Lucian',
@@ -153,7 +170,7 @@ function textile(name, base, hem) {
       const h = y + 3.3 * cos(a) ** 2
       const diamond = abs(cos(6 * a)) + abs(sin((h - 16) * 0.41))
       const trim = ['Petra', 'Lune', 'Oona'].includes(name) ? snow : gold
-      if (name === 'Leon' || name === 'Mira' || name === 'Petra') {
+      if (name === 'Leon' || name === 'Petra') {
         if (h > 13 && h < 28) {
           if (diamond < 0.56) return light
           if (diamond < 1.05) return dark

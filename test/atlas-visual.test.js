@@ -150,3 +150,48 @@ test('Mira turns over her shoulder to the visitor and returns to the page withou
   frame(18, true, true)
   assert.deepEqual(head.matrixWorld.elements, fixed.elements)
 })
+
+test('Mira can look over her wire rims without bending them as she speaks', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  frame(8.3, false, true)
+  const head = scene.getObjectByName('Torso').getObjectByName('Mira Wallin')
+  const eyes = head.getObjectByName('Eyelids')
+  const [first, end] = head.userData.glasses
+  const p = head.geometry.attributes.position
+  const shapes = head.geometry.morphAttributes.position
+  const v = new Vector3()
+  const top = [0, 0]
+  for (let i = first; i < end; i++) {
+    for (const shape of shapes) assert.equal(v.fromBufferAttribute(shape, i).lengthSq(), 0)
+    const x = p.getX(i)
+    if (Math.abs(Math.abs(x) - eyes.userData.center) < 0.7) {
+      const side = x < 0 ? 0 : 1
+      top[side] = Math.max(top[side], p.getY(i))
+    }
+  }
+  for (const y of top) assert.ok(y > eyes.position.y - 1 && y < eyes.position.y + 0.1)
+})
+
+test('The temple curls follow her turn, stay pinned at the band and settle in reduced motion', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const head = scene.getObjectByName('Torso').getObjectByName('Mira Wallin')
+  const p = head.geometry.attributes.position
+  const [sway, trail] = ['sway', 'trail'].map((name) => head.morphTargetDictionary[name])
+  const shapes = head.geometry.morphAttributes.position
+  assert.equal(head.userData.tendrils.length, 2)
+  for (const [first, end] of head.userData.tendrils) {
+    let loose = 0
+    for (let i = first; i < end; i++) {
+      const travel = Math.hypot(shapes[sway].getX(i), shapes[trail].getZ(i))
+      if (p.getY(i) > 11) assert.equal(travel, 0)
+      loose = Math.max(loose, travel)
+    }
+    assert.ok(loose > 0.4 && loose < 1)
+  }
+  for (let i = 0; i < 60; i++) frame(7.95 + i / 60, false, true)
+  const w = head.morphTargetInfluences
+  assert.ok(Math.hypot(w[sway], w[trail]) > 0.1)
+  frame(9, true, true)
+  assert.equal(w[sway], 0)
+  assert.equal(w[trail], 0)
+})
