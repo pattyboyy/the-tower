@@ -361,7 +361,7 @@ export async function createView(canvas) {
     room.butterflies?.(dt, player, reduced)
     room.drafts?.(room.windTime ?? 0, dt, player, reduced)
     room.resident?.update(dt, player, reduced)
-    room.atmosphere(t, player, room.player, camera.zoom * renderer.getPixelRatio(), reduced, dressed, facts?.air, departure)
+    room.atmosphere(t, player, room.player, camera.zoom * renderer.getPixelRatio(), reduced, dressed, facts?.air, departure, facts?.occupancy)
     room.cast(player, room.player.keyLight)
     room.reflect?.(player, t, reduced)
     room.glass?.(player)

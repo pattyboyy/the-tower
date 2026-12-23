@@ -1,0 +1,122 @@
+import { Vector2, Vector3 } from 'three'
+import { neighbors } from './cues.js'
+import { sin } from './navigation.js'
+
+// The playable floor starts several boards out from the wall. Clip the
+// spill against each painted threshold instead, keeping the actor stencil.
+export function eastLights(scene, { patch, windowLight }) {
+  const feet = [new Vector2(), new Vector2()]
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const sample = new Vector3()
+  const amber = 0xffb45d
+  const doors = []
+  const power = 0.35
+  for (const [i, [x, start]] of neighbors.residential.entries()) {
+    const y = [327, 246, 201, 154][i]
+    // Follow the diverging edges to keep the fragment work on the boards.
+    const boards = [x - 7, y - 1.3, x + 30, y - 15.7, x + 112, y + 5.2, x + 28, y + 38]
+    const pool = patch('eastSill', boards, amber, 1)
+    const { uniforms } = pool.material
+    uniforms.sill = { value: new Vector2(x, y) }
+    uniforms.feet = { value: feet }
+    const beam = windowLight(x + 11, y - 7, x + 65, y + 16, 24, 55, amber, power)
+    beam.modulated = true
+    const steps = new Vector2()
+    uniforms.steps = { value: steps }
+    doors.push({ start, speaker: x === 339, beam, steps, param: uniforms.param })
+  }
+  // The open nursery and the wet window bracket the warm pools.
+  windowLight(243, 260, 309, 331, 31, 86, amber, 0.32)
+  const blue = 0x90dbff
+  windowLight(725, 59, 618, 214, 53, 124, blue, 0.39)
+  const glass = patch('eastGlass', [641, 134, 728, 168, 657, 231, 569, 197], blue, 0.8)
+  Object.assign(glass.material, { stencilFuncMask: 5, stencilRef: 4 })
+
+  return (time, p, occupancy) => {
+    // Evaluate the footfalls once for the painted floor and the coat.
+    for (const { start, speaker, beam, steps, param } of doors) {
+      if (speaker) {
+        // The loudspeaker jolts the sill in the same place every nine
+        // seconds. Leave the room lit when the recording stops.
+        const t = (time - start + 9) % 9
+        const playing = !occupancy || occupancy === 'kept'
+        param.value = playing ? 0.92 * bell((t - 0.13) * 10) + 0.4 * bell((t - 0.36) * 10) : 0
+        beam.power = power * (1 - 0.42 * param.value)
+      } else {
+        const t = ((time - start + 27.6) % 27) - 0.6
+        const walk = 0.12 + t * 0.54
+        const swing = 0.115 * Math.sin(t * 6.04)
+        steps.set(walk - swing, walk + swing - 0.28)
+        param.value = -1
+        const cut = bell((steps.x - 0.5) * 3) + bell((steps.y - 0.5) * 3)
+        beam.power = power * (1 - 0.33 * cut)
+      }
+    }
+    for (const [i, foot] of feet.entries()) {
+      const boot = boots[i]
+      if (!boot) {
+        foot.set(p.x + (i ? 3 : -3), p.y)
+        continue
+      }
+      boot.updateWorldMatrix(true, false)
+      sample.set(0, -3, 0).applyMatrix4(boot.matrixWorld)
+      foot.set(512 + sample.x, 700 + sin * sample.z)
+    }
+  }
+}
+
+function bell(x) {
+  return Math.exp(-x * x)
+}
+
+export const eastSill = `
+  vec2 d=q-sill;
+  float depth=d.y+.3913*d.x;
+  float across=d.x-1.19*max(depth,0.);
+  float reach=smoothstep(.6,4.,depth)*(1.-smoothstep(12.,49.,depth));
+  float width=11.5+.34*max(0.,depth);
+  float grainLight=noiseAt(q*vec2(.51,1.62));
+  float u=(across-11.5)/width;
+  float pool=reach*(1.-smoothstep(.48,1.36,abs(u)+.13*(grainLight-.5)));
+  float seam=bell(depth*.94)*smoothstep(0.,3.,min(d.x,23.-d.x));
+  float cut=param*bell((u+.26)*1.65);
+  if(param<0.){
+    // The penumbra widens along the boards, with a sharper cut at the sill.
+    vec2 gap=(.5*u+.5-steps)*8./(1.+max(0.,depth)*.029);
+    cut=clamp(bell(gap.x)+bell(gap.y),0.,1.);
+  }
+  float shade=0.;
+  for(int i=0;i<2;i++){
+    vec2 f=q-feet[i];
+    float along=f.y+.3913*f.x;
+    float gap=abs(f.x-1.19*along);
+    float radius=4.+.29*along;
+    shade=max(shade,smoothstep(-1.,2.,along)*(1.-smoothstep(9.,24.,along))*
+      (1.-smoothstep(.36,1.35,gap/max(1.,radius))));
+  }
+  vec3 base=paint(q);
+  float varnish=smoothstep(.28,.85,grainLight+.62*lum(base));
+  float shine=bell((u+.28+.22*(grainLight-.5))*2.3)*varnish;
+  vec3 lit=expose(base,tint,.62+.84*shine+seam,.064);
+  rgb=mix(lit,base*mix(.63,.24,seam),max(cut,shade));
+  a=max(pool,seam*.83);
+`
+
+export const eastGlass = `
+  // The transom is high above the runner. Two broken stripes of cold
+  // skylight travel down the polished boards on either side of the bar.
+  vec2 d=q-vec2(681.,154.);
+  float depth=d.y-.39*d.x;
+  float pane=d.x+.79*depth;
+  float grainLight=noiseAt(q*vec2(.46,1.47));
+  float ripple=softNoise(vec2(pane*.18,depth*.042-t*.32));
+  float bar=abs(pane-5.+3.*(ripple-.5));
+  float light=smoothstep(0.,8.,bar)*(1.-smoothstep(24.,43.,abs(pane)));
+  vec3 base=paint(q);
+  float shine=smoothstep(.41,.98,grainLight+lum(base));
+  rgb=expose(base,tint,.43+.74*shine,.055);
+  float cloth=smoothstep(.04,.16,base.r-base.b);
+  float floorEdge=1.-smoothstep(0.,10.,q.y+.4*q.x-449.);
+  a=light*smoothstep(-3.,23.,depth)*(1.-smoothstep(35.,86.,depth))*(.69+.52*ripple);
+  a*=floorEdge*(1.-.59*cloth);
+`

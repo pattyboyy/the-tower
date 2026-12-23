@@ -1,3 +1,4 @@
+import { eastSill, eastGlass } from './east-hall.js'
 import { pipeFall, pipeSplash, sillLight } from './conduit.js'
 import { cafeProjection, cafeGlass, cafeTiles } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
@@ -152,6 +153,8 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  eastSill,
+  eastGlass,
   pipeFall,
   pipeSplash,
   sillLight,
@@ -908,5 +911,6 @@ export function fragmentShader(kind) {
   const palms = kind === 'palmTiles' ? palmLight : ''
   const cafe = kind === 'cafeGlass' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
-  return tunnel + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
+  return east + tunnel + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

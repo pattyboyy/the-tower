@@ -1,3 +1,4 @@
+import { eastLights } from './east-hall.js'
 import { tunnelLights } from './conduit.js'
 import { cafeLight } from './glissade.js'
 import { poolDirection, poolLight } from './pool-light.js'
@@ -267,7 +268,11 @@ export function atmosphere(scene, map, name, room) {
     scatter((x + u) / 2, (y + v) / 2, Math.abs(u - x) + start, Math.abs(v - y) + start, 42, color)
   }
   const sweep = name === 'horizon' ? { value: new T.Vector3() } : null
+  let east
   const fx = {
+    eastDoors() {
+      east = eastLights(scene, fx)
+    },
     television: () => firstTape(patch, rect, lights),
     patch,
     rect,
@@ -275,7 +280,9 @@ export function atmosphere(scene, map, name, room) {
     // The reflection already exists in the painting. Only moving figures
     // and their floor shadows need to receive this light.
     windowLight(x, y, u, v, start, end, color, power) {
-      beams.push({ x, y, u, v, start, end, color: new T.Color(color), power, moving: false })
+      const beam = { x, y, u, v, start, end, color: new T.Color(color), power, moving: false }
+      beams.push(beam)
+      return beam
     },
     scatter,
     lamp,
@@ -438,15 +445,15 @@ export function atmosphere(scene, map, name, room) {
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
     trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
-    basicLights: ['tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
-    trimPerActor: name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
+    basicLights: ['residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
+    trimPerActor: !!east || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
     lantern: signals?.lamp ?? lantern,
   })
   const breath = name === 'apartment' ? windowClue(patch, optics) : null
   const color = new T.Color()
-  return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0) => {
+  return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0, occupancy) => {
     departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value)
@@ -463,6 +470,7 @@ export function atmosphere(scene, map, name, room) {
     lantern?.update()
     torchPass?.()
     tunnel?.(p)
+    east?.(clock.value, p, occupancy)
     cafe?.update(clock.value, p)
     if (pool) poolDirection(p, pool.direction.value)
     moveCurtains?.(clock.value)

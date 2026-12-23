@@ -160,7 +160,7 @@ export function characterLighting(
       k += 12
     }
     for (const b of beams) {
-      if (b.rotating) {
+      if (b.rotating || b.modulated) {
         addBeam(b)
         continue
       }

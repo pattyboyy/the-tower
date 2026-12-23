@@ -759,6 +759,51 @@ test('The Service Tunnel runoff and splash share a clock and stop with reduced m
   assert.equal(clock.value, 4.2)
 })
 
+test('East Hall keeps 8C on the nine-second recording while the other neighbours walk', () => {
+  const scene = new T.Scene()
+  const boot = new T.Group()
+  boot.name = 'Boot'
+  boot.position.set(-122, 3, -440 / sin)
+  scene.add(boot)
+  const draw = atmosphere(scene, new T.Texture(), 'residential', locations.residential)
+  const doors = scene.getObjectsByProperty('name', 'Atmosphere • eastSill')
+  const glass = scene.getObjectByName('Atmosphere • eastGlass')
+  assert.equal(glass.material.stencilFuncMask, 5)
+  assert.equal(glass.material.stencilRef, 4)
+  const lamps = doors.map(({ material }) => {
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    return material.uniforms
+  })
+  assert.deepEqual(lamps.map((u) => u.sill.value.toArray()), [[104, 327], [339, 246], [455, 201], [575, 154]])
+  const [west, speaker] = lamps
+  const at = (time, occupancy, reduced = false) => {
+    draw(time, { x: 390, y: 260, h: 0 }, { illuminate() {} }, 1, reduced, {}, undefined, 0, occupancy)
+    return speaker.param.value
+  }
+  const pulse = at(6.63)
+  assert.ok(pulse > 0.9)
+  assert.ok(at(7.5) < 0.001)
+  assert.ok(Math.abs(at(15.63, 'kept') - pulse) < 1e-6)
+  assert.equal(at(15.63, 'asked'), 0)
+  assert.equal(at(15.63, 'struck'), 0)
+  assert.deepEqual(lamps.map((u) => u.param.value), [-1, 0, -1, -1])
+  at(12.3)
+  assert.ok(Math.abs(west.steps.value.x - 0.12) < 1e-6)
+  const plant = west.steps.value.clone()
+  at(12.8)
+  assert.ok(plant.distanceTo(west.steps.value) > 0.2)
+  at(39.3)
+  assert.ok(plant.distanceTo(west.steps.value) < 1e-6)
+  const foot = speaker.feet.value[0]
+  assert.ok(foot.distanceTo(new T.Vector2(390, 260)) < 1e-6)
+  boot.position.x += 4
+  at(42.63, 'kept', true)
+  assert.ok(plant.distanceTo(west.steps.value) < 1e-6)
+  assert.ok(speaker.param.value < 0.001)
+  assert.equal(foot.x, 394)
+})
+
 test('Both tunnel lamps cast the moving coat and each boot onto the floor only', () => {
   const scene = new T.Scene()
   const joint = (parent, name, x, y) => {
