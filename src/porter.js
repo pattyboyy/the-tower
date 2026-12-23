@@ -445,6 +445,7 @@ export function porter(scene, room, scale, navigation) {
     gesture = 0,
     heard = 0,
     heed = 0,
+    bench = 0,
     tip = 0,
     hailed = 0,
     hailX = 0,
@@ -532,11 +533,17 @@ export function porter(scene, room, scale, navigation) {
     heard = engaged && !calm && idle > 0 ? heard + dt : 0
     heed += ((heard > 0 ? 1 : 0) - heed) * ease(4)
     tip += ((heard > 0 ? tipAt(heard) : 0) - tip) * ease(4)
-    stance.x = 1.9 * weight - 1.3 * pivotFoot * hop
+    // At the watch bench the two faces line up in projection. Settle over
+    // the right boot first, then let the shoulders follow the weight.
+    const atBench = room === 'watch' && engaged && !target && Math.cos(yaw) < -0.98
+    bench = calm ? +atBench : clamp(bench + (atBench ? 1 : -1) * dt * 1.55, 0, 1)
+    const brace = smoothstep(bench, 0, 0.8)
+    const loadSide = lerp(weight, -1.56 + 0.15 * weight, brace)
+    stance.x = 1.9 * loadSide - 1.3 * pivotFoot * hop
     stance.lift = 3.1 * hop
     stance.foot = pivotFoot
-    stance.tilt = 0.8 * weight
-    stance.sink = 0.3 * Math.abs(weight)
+    stance.tilt = 0.8 * lerp(weight, -1, brace)
+    stance.sink = 0.3 * Math.abs(loadSide)
     const ice = trace && pair === rinkSkate && onIce(p)
     const { phase, amount, sprint, slope, shift, load, lateral, height, landing, skating } = cycle(
       dist / scale,
@@ -552,7 +559,8 @@ export function porter(scene, room, scale, navigation) {
     moving = amount
     const rest = (ladder ? 1 - ladderBlend(ladderBeat(p.h)) : 1) * (1 - amount)
     const breathe = Math.sin(time * 2.5)
-    const lean = rest * carry
+    const listenRight = rest * smoothstep(bench, 0.17, 1)
+    const lean = rest * carry * (1 - brace)
     const glance = rest * look
     const watch = rest * gesture
     // Answer a resident's greeting with a look and a nod, once per greeting,
@@ -600,7 +608,7 @@ export function porter(scene, room, scale, navigation) {
     // Load the support side and let the shoulders counter-rotate against
     // the hips. Catch the impact in the torso while keeping the gaze steady.
     body.position.set(
-      lateral + rest * (1.55 * weight + 0.2 * Math.sin(time * 0.91)) - 2.1 * avoid,
+      lateral + rest * (1.55 * loadSide + 0.2 * Math.sin(time * 0.91)) - 2.1 * avoid,
       height + 0.34 * breathe * rest + 0.33 * bounce,
       0.52 * amount * load,
     )
@@ -624,6 +632,13 @@ export function porter(scene, room, scale, navigation) {
       rest * (0.035 * Math.sin(time * 0.76) + 0.84 * glance) - 0.103 * drive + 0.38 * gaze + 0.24 * watch,
       -0.02 * rest + 0.03 * lean + 0.024 * shift * amount + 0.048 * bank,
     )
+    // Keep the eyes on Tom. The broad straw brim needs extra clearance.
+    if (listenRight) {
+      body.rotation.z += (veil?.visible ? 0.214 : 0.133) * listenRight
+      body.rotation.y += 0.105 * listenRight
+      head.rotation.z -= 0.114 * listenRight
+      head.rotation.y += 0.102 * listenRight
+    }
     if (skating) {
       const rock = calm ? 0.044 : 0.105
       body.rotation.x = lerp(body.rotation.x, 0.195 + 0.17 * sprint + 0.046 * load, skating)
@@ -702,6 +717,7 @@ export function porter(scene, room, scale, navigation) {
         s * (0.114 + 0.021 * Math.cos(time * 2) + amount * (0.036 + 0.097 * sprint - 0.035 * pump)),
         'ZXY',
       )
+      arm.rotation.z -= (s < 0 ? 0.104 : 0.036) * listenRight
       forearm.rotation.set(
         -0.22 - 0.11 * (rest + s * lean) - amount * (0.19 + 0.83 * sprint - (0.16 + 0.14 * sprint) * lag),
         -s * (0.07 + amount * (0.16 + 0.1 * sprint) * forward),

@@ -5,6 +5,7 @@ import { locations } from '../src/locations.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { cast } from '../src/npcs/index.js'
 import { porter } from '../src/porter.js'
 import { point, world, sin, cos } from '../src/navigation.js'
 
@@ -281,6 +282,38 @@ test('The study gesture leaves space for the net and returns to the chin when ba
   const worn = clearance('veil')
   assert.ok(worn > 13.5 && worn < 17)
   assert.ok(Math.abs(clearance(null) - bare) < 0.2)
+})
+
+test('The watch bench leaves Tom’s face clear through the count, with both boots planted', (t) => {
+  const scale = locations.watch.playerScale
+  const { scene, player } = model(t, scale, 'watch')
+  const tom = cast.find((p) => p.id === 'tom')
+  const update = tom.model(scene, tom, scale)
+  const elias = scene.getObjectByName('Elias')
+  const head = scene.getObjectByName('Torso').getObjectByName(tom.name)
+  const watch = scene.getObjectByName('Open escapement')
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  assert.equal(boots.length, 2)
+  const position = (part) => part.getWorldPosition(new T.Vector3())
+  const faceX = (part) => part.localToWorld(new T.Vector3(0, 6, 0)).x
+  player.face(tom.spot, tom.look)
+  player.update(tom.spot, null, 0, false, 0, 0.5)
+  const feet = boots.map(position)
+  const ear = new T.Vector3(-10.85, 4.2, 0.2)
+  player.attend(true)
+  for (let i = 0; i < 480; i++) {
+    if (i === 420) player.headwear('veil')
+    const time = i / 30
+    player.update(tom.spot, null, 0, false, time, 1 / 30)
+    update(time, 1 / 30, tom.spot, true, {}, false)
+    boots.forEach((boot, j) => assert.ok(position(boot).distanceTo(feet[j]) < 1e-5))
+    if (i < 54) continue
+    assert.ok(faceX(elias) - faceX(head) > (i >= 420 ? 20 : 17) * scale)
+    assert.ok(head.worldToLocal(position(watch)).distanceTo(ear) < 1e-5)
+  }
+  player.attend(false)
+  for (let i = 0; i < 36; i++) player.update(tom.spot, null, 0, false, 16 + i / 30, 1 / 30)
+  assert.ok(Math.abs(scene.getObjectByName('Overcoat').rotation.z) < 0.05)
 })
 
 test('Only an equipped service watch adds a dial and draws the idle glance', (t) => {

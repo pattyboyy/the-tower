@@ -1306,14 +1306,19 @@ export function tom(scene, person, scale) {
     loupe.position.copy(spindle).applyQuaternion(loupe.quaternion).negate().add(hinge)
     const show = welcome * (1 - turn)
     r.focus = (0.46 + 0.48 * up) * (1 - 0.94 * listen - 0.4 * wind) + 0.6 * show
-    body.rotation.set(
-      0.32 - 0.16 * up - 0.18 * turn - 0.14 * show,
-      0.13 + 0.49 * turn + 0.24 * show,
-      -0.036 - 0.048 * turn,
-    )
-    head.rotation.set(0.39 - 0.41 * up - 0.59 * turn - 0.57 * show, 0.035 + 0.32 * turn, 0.055 + 0.24 * listen)
+    // Incline towards the listening ear as the loupe clears. The case
+    // and fingers below follow the final position of the ear.
     const count = listen * windowed(t % 4.9, 1.08, 1.61, 1.92, 2.58)
-    head.rotation.x += 0.079 * count
+    body.rotation.set(
+      0.32 - 0.16 * up - 0.18 * turn - 0.14 * show + 0.052 * lift,
+      0.13 + 0.49 * turn + 0.24 * show,
+      -0.036 - 0.048 * turn + 0.203 * lift,
+    )
+    head.rotation.set(
+      0.39 - 0.41 * up - 0.59 * turn - 0.57 * show - 0.066 * lift + 0.079 * count,
+      0.035 + 0.32 * turn + 0.17 * lift,
+      0.055 + 0.24 * listen - 0.164 * lift,
+    )
     settleBody()
     // Once the torso and head have settled, swing wide of the loupe,
     // then bring the case in alongside Tom's left ear.
