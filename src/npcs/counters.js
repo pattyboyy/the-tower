@@ -1,3 +1,4 @@
+import { whiskers, temples } from './watchmaker.js'
 import { callSlip, livery, deskPencil } from './dictation.js'
 import { waxedLace, hireLoop, skateLeather, hireApron, coil } from './rental.js'
 import { Color, Vector3, Quaternion, Euler } from 'three'
@@ -1092,9 +1093,9 @@ export function noor(scene, person, scale) {
 }
 
 export function tom(scene, person, scale) {
-  const skin = 0xdcab90,
+  const skin = 0xd09471,
     hair = 0xc1b7a3,
-    shirt = 0x587c79
+    shirt = 0x356964
   const { body, head, part, root, pose, finish, limbs, settleBody } = figure(scene, person, scale, {
     hip: 33,
     yaw: -1.02,
@@ -1102,7 +1103,8 @@ export function tom(scene, person, scale) {
     hair,
     nape: { top: 9.6, spread: 1.5 },
     shirt,
-    brow: 0x665043,
+    brow: 0x635043,
+    browSize: 0.84,
     short: true,
     trim: 0xddd4bc,
     pants: 0x493b33,
@@ -1134,44 +1136,8 @@ export function tom(scene, person, scale) {
     ],
     0.25,
   )
-  head.oval(hair, 0, 6, -4, 7.82, 7.39, 5.4)
-  for (const s of sides) {
-    // The side tufts sit above and behind the ears, not over them.
-    head.oval(hair, s * 6.5, 8.6, -2.6, 1.4, 3.1, 3.8)
-    head.oval(hair, s * 2.38, 1.87, 7.24, 3.11, 1.25, 0.96, -s * 0.28)
-  }
-  head.oval(hair, 0, -0.56, 5.1, 4.56, 4.64, 2.47)
-  // Combed silver at the temples, tapering away to a few flyaways.
-  for (const side of sides) {
-    for (let i = 0; i < 12; i++) {
-      const u = i / 11
-      head.stroke(
-        i % 3 === 1 ? 0x928677 : i % 3 === 2 ? 0xe6dbc1 : hair,
-        [
-          [side * (5.8 + 0.48 * u), 8.1 + 2.4 * u, 2.1 - 0.7 * u, 0.14],
-          [side * (7.44 - 0.75 * u), 7.7 + 3.74 * u, 0.41 - u],
-          [side * (7.7 - 1.32 * u), 7.37 + 4.1 * u, -2.3 - u * 0.74],
-          [side * (7.16 - 1.75 * u), 6.7 + 5.2 * u, -5.7],
-          [side * (5.1 - 2 * u), 4.7 + 6.82 * u, -8.46, 0.12],
-        ],
-        0.34,
-        [side, 0, 0],
-        0.77,
-        5,
-      )
-    }
-    for (let i = 0; i < 5; i++)
-      head.stroke(
-        i % 2 ? 0xe6dbc1 : 0xb1a695,
-        [
-          [0.12 * side, 2 + i * 0.23, 7.91, 0.24],
-          [2.3 * side, 1.63 + i * 0.26, 8.12],
-          [4.35 * side, 0.53 + i * 0.28, 7.5],
-          [5.17 * side, 0.99 + i * 0.27, 6.9, 0.09],
-        ],
-        0.31,
-      )
-  }
+  whiskers(head, hair)
+  temples(head, hair)
   for (const { upper, s } of limbs) {
     stripe(upper, 0x312422, -10.4, 5.01, 5.04, 2.52)
     stripe(upper, 0xa0703c, -10.34, 5.09, 5.13, 0.32)
@@ -1375,10 +1341,11 @@ export function tom(scene, person, scale) {
     pose(1, [9, 5.6, 16, 0.18], tool.position.toArray())
     pose(-1, [-7, 5.6, 24, -0.12], grip(watch, -4.9, -0.66 * listen, -2.38 * listen))
     r.face = {
-      effort: 0.7 * (1 - listen),
+      effort: 0.7 * (1 - listen) + 0.55 * count,
       wink: 0.61 * up,
       tilt: -0.61 * listen,
-      brow: 0.64 * listen,
+      brow: 0.24 * listen - 0.34 * count,
+      jaw: 0.14 * listen * (1 - count),
       y: -0.88 + 0.78 * up + 0.81 * listen + 0.74 * show,
       smile: 0.39 * show,
       blink: 0.87 * count,

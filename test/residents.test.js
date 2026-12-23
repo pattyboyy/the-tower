@@ -1638,3 +1638,50 @@ test('Petra follows each pull of the lace while speaking and holds her gaze with
   pose(21, true, visitor, true)
   assert.deepEqual(head.matrixWorld, still)
 })
+
+test('Tom’s beard follows his jaw while the loupe hinge stays on the temple', () => {
+  const person = residentsIn('watch').find((p) => p.profile === 'Tom')
+  const { scene, pose } = model(person)
+  const head = scene.getObjectByName('Eyelids').parent
+  const { position } = head.geometry.attributes
+  const jaw = head.geometry.morphAttributes.position.find((shape) => shape.name === 'jaw')
+  let tip = 0
+  for (let i = 1; i < position.count; i++) {
+    if (position.getZ(i) > 5 && position.getY(i) < position.getY(tip)) tip = i
+  }
+  assert.ok(position.getY(tip) < -3)
+  assert.ok(jaw.getY(tip) < -0.65)
+  const point = new Vector3()
+  const hinge = new Vector3(7.44, 8.25, 2.3)
+  const lens = scene.getObjectByName('Eye loupe')
+  let low = Infinity, high = -Infinity
+  for (let i = 0; i <= 90; i++) {
+    pose(i / 30, false, person.spot, i > 6)
+    head.getVertexPosition(tip, point)
+    low = Math.min(low, point.y)
+    high = Math.max(high, point.y)
+    const wire = head.worldToLocal(lens.localToWorld(point.set(4.44, -5.1, -1.95)))
+    assert.ok(wire.distanceTo(hinge) < 1e-5)
+  }
+  assert.ok(high - low > 0.09)
+})
+
+test('The combed hair clears the face of the watch while Tom counts', () => {
+  const person = residentsIn('watch').find((p) => p.profile === 'Tom')
+  const { scene, pose } = model(person)
+  const head = scene.getObjectByName('Eyelids').parent
+  const watch = scene.getObjectByName('Open escapement')
+  const p = head.geometry.attributes.position
+  const point = new Vector3()
+  let nearest = Infinity
+  for (let i = 0; i <= 84; i += 3) {
+    pose(11.5 + i / 30)
+    const local = watch.matrixWorld.clone().invert().multiply(head.matrixWorld)
+    for (let k = head.userData.faceCount; k < p.count; k++) {
+      if (p.getX(k) > -4) continue
+      head.getVertexPosition(k, point).applyMatrix4(local)
+      if (Math.hypot(point.x, point.y) < 5.54) nearest = Math.min(nearest, point.z)
+    }
+  }
+  assert.ok(nearest > 1.55 && nearest < 4, 'hair to case plane ' + nearest)
+})
