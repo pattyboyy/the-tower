@@ -943,3 +943,33 @@ test('Both tunnel lamps cast the moving coat and each boot onto the floor only',
     assert.ok(Math.abs(p.y - next[i].y + 72) < 1e-5)
   }
 })
+
+test('Winding House oil, brass and grate follow one pausable roller stroke', () => {
+  const scene = new T.Scene()
+  const room = locations.winding
+  const draw = atmosphere(scene, new T.Texture(), 'winding', room)
+  const layers = ['sightGlass', 'feedPipe', 'oilSpill'].map((kind) => {
+    const { material } = scene.getObjectByName('Atmosphere • ' + kind)
+    assert.equal(material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    return material.uniforms
+  })
+  const sample = (time, reduced = false) => {
+    draw(time, room.doors[0].arrival, { illuminate() {} }, 1, reduced)
+    const { phase, param } = layers[0]
+    for (const layer of layers) {
+      assert.equal(layer.phase.value, phase.value)
+      assert.equal(layer.param.value, param.value)
+    }
+    return [phase.value, param.value]
+  }
+  const rest = sample(2.9)
+  assert.ok(rest[1] < 0.01)
+  const impact = sample(3.22)
+  assert.ok(impact[1] > 0.99)
+  assert.deepEqual(sample(4.75, true), impact)
+  const settled = sample(4.75)
+  assert.ok(settled[1] < 0.03)
+  sample(6.42).forEach((v, i) => assert.ok(Math.abs(v - impact[i]) < 1e-8))
+})

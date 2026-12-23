@@ -374,7 +374,7 @@ export function atmosphere(scene, map, name, room) {
   const signals = name === 'platform' && platformLights(scene, fx)
   if (name === 'beach') boardwalkLights(fx)
   if (name === 'gondola') cabinLights(fx)
-  if (name === 'winding') motorLights(fx)
+  const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
   const candles = name === 'chapel' ? lightCandles(fx, lights) : null
   const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
@@ -477,6 +477,7 @@ export function atmosphere(scene, map, name, room) {
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)
     pinsetter?.()
+    oil?.(clock.value)
     brass?.(clock.value)
     marquee?.(clock.value, p, reduced)
     updateStage(clock.value, player.footfall, reduced, p)

@@ -61,9 +61,87 @@ export function motorLights({ patch, rect, lamp }) {
   patch('stove', rect(551, 368, 78, 72, 8), 0xff9d40, 0.82)
   patch('ironLight', rect(477, 310, 172, 178), 0xff9953, 0.84)
   lamp(511, 355, 138, 0xff924c, 0.51, (t) => 0.17 + 0.65 * Math.exp(-((((t % 12.8) - 4.44) / 0.32) ** 2)))
+
+  // Feed the knock up the brass before it breaks the surface. All three
+  // receivers sample the same stroke, even when the room clock is parked.
+  const oil = [
+    patch('sightGlass', rect(217.5, 294, 41, 53), 0xffad47, 0.88, 0),
+    patch('feedPipe', rect(203, 342, 50, 60), 0xffbd66, 0.82, 0),
+    patch('oilSpill', rect(240, 418, 104, 52, 25), 0xffae55, 0.75, 0),
+  ].map((mesh) => mesh.material.uniforms)
+  return (time) => {
+    const age = (time + 0.16) % 3.2
+    const pressure = Math.min(1, age / 0.18) ** 2 * Math.exp(-2.55 * Math.max(0, age - 0.18))
+    for (const u of oil) {
+      u.phase.value = age
+      u.param.value = pressure
+    }
+  }
 }
 
 export const crosswind = {
+  sightGlass: `
+    vec2 d=q-vec2(217.5,301.7);
+    float x=d.x/16.7;
+    float rim=sqrt(max(0.,1.-x*x));
+    float surge=param*sin(12.*t-1.+2.3*x);
+    float level=d.y+1.8*param+1.25*surge;
+    float face=7.1*rim;
+    float base=6.15+7.4*rim;
+    float glass=(1.-smoothstep(.94,1.04,abs(x)))*(1.-smoothstep(base-1.,base+.2,d.y));
+    float oil=smoothstep(-face-1.,-face+.55,level);
+    float front=smoothstep(face-.8,face+.5,level);
+    // Bend the painted window in the oil. Keep the standing white streak
+    // visible in front of the liquid and the cold reflection on the crown.
+    vec3 b=paint(q);
+    vec3 bent=paint(q+vec2(2.3*x+surge,1.8*surge-1.4));
+    vec3 body=bent*vec3(1.11,.82,.55)+vec3(.093,.023,.003);
+    body=mix(body,body*vec3(.71,.56,.45),front);
+    float glint=bell((level-face)*1.8)*(.14+.86*bell((x-.53+surge*.46)*3.));
+    glint+=.55*bell((level+face)*1.4)*bell((x+.37-surge*.3)*2.);
+    float lens=bell((x-.77+.11*surge)*6.)+.42*bell((x+.64)*7.);
+    body=expose(body,tint,.18+1.9*glint+(.63+param)*lens+.46*param,.22);
+    float window=bell((x+.47)*4.7)*smoothstep(.27,.57,lum(b))+.6*smoothstep(.85,1.,abs(x));
+    // Separate, rising air pockets. A ring widens where each meets the oil.
+    for(int i=0;i<4;i++){
+      float n=float(i);
+      float u=(t-.14-.092*n)/(.36+.08*n);
+      if(u>0. && u<1.55){
+        float dx=d.x-sin(n*4.+.45)*(1.+5.*u)-.64*sin(u*7.+n);
+        float dy=level-1.1-10.*(1.-u*u);
+        float r=.85-.12*n;
+        float edgeDist=length(vec2(dx,dy))-r;
+        float bead=bell(edgeDist*2.4)*(.28-.26*clamp((dy+.72*dx)/r,-1.,1.));
+        bead-=.21*bell((edgeDist+r)*2.1);
+        float wave=length(vec2(dx,(level-1.1)*2.45))-12.*(u-1.);
+        body+=vec3(1.,.82,.49)*(bead*smoothstep(0.,.24,u)*(1.-smoothstep(.89,1.,u))
+          +.25*bell(wave*1.65)*(.6+.4*sin(1.1*dx+.3*level))*smoothstep(.95,1.1,u)*(1.-smoothstep(1.1,1.55,u)));
+      }
+    }
+    rgb=mix(body,b,.73*window);
+    float flash=bell((x-.65+.14*surge)*12.)*bell((d.y+13.)*.105)*param;
+    rgb=mix(expose(b,vec3(.61,.95,1.),flash*1.35,.2),rgb,oil);
+    a=glass*max(oil,flash);
+  `,
+  feedPipe: `
+    vec2 d=q-vec2(217.4,351.);
+    vec3 b=paint(q);
+    float stem=bell((d.x+1.2)*.32)*smoothstep(-36.,-32.,d.y)*(1.-smoothstep(2.,6.,d.y));
+    float crossPipe=bell((d.y+.47*d.x+1.)*.28)*smoothstep(-33.,-26.,d.x)*(1.-smoothstep(-7.,-3.,d.x));
+    float pulse=smoothstep(0.,.065,t)*bell((d.y-1.6*d.x+204.*t-14.)*.09);
+    float flicker=bell((d.x+1.5+1.8*sin(d.y*.5-10.*t))*.8)*param;
+    rgb=expose(b,tint,.43+1.6*pulse+flicker+.6*param,.1);
+    a=fade*max(stem,crossPipe)*smoothstep(.06,.22,lum(b));
+  `,
+  oilSpill: `
+    vec3 b=paint(q);
+    float u=q.x-231.+1.87*(q.y-416.);
+    float v=q.x-231.-1.87*(q.y-416.);
+    float band=bell((u+3.*param*sin(.16*v-8.*t))*.033)*bell(v*.027);
+    float caustic=bell((u-11.*param+3.*sin(.21*v+10.*t)*param)*.18);
+    rgb=expose(b,tint,.42+.81*param+caustic*(.39+.85*param),.055);
+    a=fade*band*smoothstep(.105,.3,lum(b));
+  `,
   exhaust: `
     float age=mod(time,12.8)-4.3;
     a=0.;
