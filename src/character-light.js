@@ -1,3 +1,4 @@
+import { westLight, westCoat } from './sunset.js'
 import { loftProjection, loftCoat } from './organ-light.js'
 import { cafeProjection, cafeCoat } from './glissade.js'
 import { palmCoat, palmLight } from './promenade.js'
@@ -17,7 +18,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, pool, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, baggage, dialClock, wellClock, watchBench, bath, pool, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -119,7 +120,9 @@ export function characterLighting(
   }
   const handLamp = lantern?.signal && !beams.length && !spots.length && !projections.length && !flash
   if (playroom) uniforms.playroomTime = playroom
-  const variant = loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const west = sunset && !spots.length && !projections.length && !flash && !lantern
+  if (west) uniforms.westTime = sunset.clock
+  const variant = west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -313,6 +316,10 @@ function bind(material, slots, uniforms, variant) {
 }
 
 const lighting = `
+#ifdef WEST_LIGHTS
+uniform float westTime;
+${westLight}
+#endif
 #ifdef LOFT_LIGHTS
 ${loftProjection}
 #endif
@@ -556,7 +563,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
       amount=2.65*exp(-dot(c,c));
       #endif
       L=normalize(vec3(-c.x*.31,1.,.24-c.y*.29));
-    #elif defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
+    #elif defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
     #elif defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
@@ -661,6 +668,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
   #endif
   #ifdef PALM_LIGHTS
     ${palmCoat}
+  #endif
+  #ifdef WEST_LIGHTS
+    ${westCoat}
   #endif
   #ifdef GALLERY_LIGHTS
      // Intersect the ray through this piece of cloth with the painted runner.

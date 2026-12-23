@@ -1,3 +1,4 @@
+import { westGlass, westLight, westMarble, marbleProjection } from './sunset.js'
 import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js'
 import { bookSpines } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
@@ -157,6 +158,8 @@ const common = `
 `
 const fragments = {
   ...penthouseFragments,
+  westGlass,
+  westMarble,
   eastSill,
   eastGlass,
   pipeFall,
@@ -930,5 +933,6 @@ export function fragmentShader(kind) {
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
-  return reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const west = kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
+  return west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

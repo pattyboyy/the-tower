@@ -1128,3 +1128,61 @@ test('The postal slip and its shadow start in the open slot and keep their landi
     assert.equal(phase.value, 0.13)
   }
 })
+
+test('Executive Hall keeps the west windows, coat and marble on the same paused sun', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'executive', locations.executive)
+  const stone = scene.getObjectByName('Atmosphere • westMarble').material
+  const sky = scene.getObjectByName('Atmosphere • westGlass').material
+  const { westTime, sources, sourceCount } = porter.compile()
+  assert.equal(westTime, sky.uniforms.time)
+  assert.equal(westTime, stone.uniforms.time)
+  // The navigation stencil cuts through the marble along the foreground.
+  // Only the actor silhouette should mask the light here.
+  assert.equal(stone.stencilFunc, T.EqualStencilFunc)
+  assert.equal(stone.stencilRef, 0)
+  assert.equal(stone.stencilFuncMask, 1)
+  const frame = (t, paused) => draw(t, { x: 393, y: 260, h: 0 }, { illuminate() {} }, 1, paused)
+  frame(3, false)
+  frame(17, true)
+  assert.equal(westTime.value, 3)
+  // Signe can be waiting at the lift when the porter reaches the far end.
+  draw(20, { x: 628, y: 174, h: 0 }, { illuminate() {} }, 1, true)
+  const lamps = Array.from({ length: sourceCount.value }, (_, i) => sources.value[i * 12])
+  assert.ok(lamps.includes(103) && lamps.includes(164))
+  frame(21, false)
+  assert.equal(westTime.value, 21)
+})
+
+test('The west window shadow follows the head and each boot independently across the inlay', () => {
+  const scene = new T.Scene()
+  const { root, head } = testFigure(scene, 'porter')
+  head.name = 'Elias'
+  const boots = [new T.Group(), new T.Group()]
+  for (const boot of boots) {
+    boot.name = 'Boot'
+    root.add(boot)
+  }
+  const draw = atmosphere(scene, new T.Texture(), 'executive', locations.executive)
+  const points = scene.getObjectByName('Atmosphere • westMarble').material.uniforms.sunShadow.value
+  const frame = (x) => {
+    const p = { x, y: 260, h: 0 }
+    root.position.set(...world(p))
+    draw(7, p, { illuminate() {} }, 1, true)
+    return points.map((v) => v.clone())
+  }
+  const still = frame(393)
+  assert.ok(still.every((p) => p.z > 0))
+  assert.ok(still[0].x > still[1].x && still[0].y > still[1].y)
+  assert.ok(Math.hypot(still[3].x - 393, still[3].y - 260) < 1e-6)
+  head.position.y += 5
+  boots[0].position.z += 8
+  const step = frame(393)
+  assert.ok(step[0].x > still[0].x && step[0].y > still[0].y)
+  assert.ok(Math.abs(step[3].y - still[3].y - 8 * sin) < 1e-6)
+  for (const i of [1, 2, 4]) assert.deepEqual(step[i], still[i])
+  const moved = frame(405)
+  const shift = new T.Vector3(12, 0, 0)
+  for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
+})

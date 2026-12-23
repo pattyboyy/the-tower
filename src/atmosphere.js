@@ -1,3 +1,4 @@
+import { hallSun } from './sunset.js'
 import { loftLight } from './organ-light.js'
 import { stackLight } from './stack-light.js'
 import { eastLights } from './east-hall.js'
@@ -318,6 +319,7 @@ export function atmosphere(scene, map, name, room) {
   if (sweep) fx.tankWater = (outline, power) => tankWater(fx.water(outline, power), sweep)
   environments[name](fx)
   const island = sweep && tankLamp(fx, beams, sweep)
+  const sunset = name === 'executive' ? hallSun(scene, fx, room.playerScale) : null
   const updateStage = stageEffects(name, fx)
   const dress = nightShift(name, room, fx)
   const tunnel = name === 'tunnel' ? tunnelLights(scene, fx) : null
@@ -435,6 +437,7 @@ export function atmosphere(scene, map, name, room) {
     spots,
     projections,
     grain: noiseTexture(),
+    sunset,
     gallery: name === 'gallery',
     kitchen: hemLight,
     lobby: name === 'lobby',
@@ -489,6 +492,7 @@ export function atmosphere(scene, map, name, room) {
     oil?.(clock.value)
     brass?.(clock.value)
     marquee?.(clock.value, p, reduced)
+    sunset?.update()
     updateStage(clock.value, player.footfall, reduced, p)
     updateShore?.()
     updateDoorGlass?.()

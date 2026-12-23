@@ -702,12 +702,10 @@ export const environments = {
     glint(293, 486, 206, 88, blue, 0.17, 0.61, 44)
     plume(483, 699, 146, 181, blue, 0.22, 0.69, -0.25)
   },
-  executive({ shaft, lamp, glint, plume }) {
+  executive({ shaft, lamp, plume }) {
     shaft(339, 134, 453, 289, 49, 126, sun, 0.26, 0.38)
     shaft(445, 102, 548, 263, 37, 123, gold, 0.22, 0.46)
     plume(399, 106, 51, 53, 0x795958, 0.36, 0.41, 0.47)
-    glint(383, 268, 360, 94, 0xffd18b, 0.22, 0.37, -72)
-    glint(568, 194, 199, 74, sun, 0.2, 0.47, -37)
     lamp(164, 309, 133, gold, 0.18, 'passing')
     lamp(657, 140, 91, sun, 0.23, 'fire')
   },
