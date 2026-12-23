@@ -214,6 +214,58 @@ function testFigure(scene, finish) {
   }
 }
 
+test('Penthouse windows share both lightning pulses and the hearth lights only the upper walkway', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const room = locations.penthouse
+  const draw = atmosphere(scene, new T.Texture(), 'penthouse', room)
+  const { sourceCount, sources } = porter.compile()
+  const layer = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const panes = layer('harbourSky')
+  const piano = layer('pianoLid')
+  const floor = layer('harbourParquet')
+  const rail = layer('loungeRail')
+  const glow = layer('fireReturn')
+  const storm = panes.material.uniforms.param
+  const heat = glow.material.uniforms.param
+  assert.equal(heat, layer('marbleHearth').material.uniforms.param)
+  assert.equal(floor.material.stencilFuncMask, 5)
+  assert.equal(floor.material.stencilRef, 4)
+  for (const mesh of [rail, piano, floor]) assert.equal(mesh.material.uniforms.param, storm)
+  const at = (time, reduced = false, p = { x: 340, y: 367, h: 118 }) => {
+    porter.root.position.set(...world(p))
+    draw(time, p, { illuminate() {} }, 1.5, reduced)
+    for (const mesh of [rail, floor, glow]) {
+      assert.deepEqual(mesh.material.uniforms.contactPoint.value.toArray(), [p.x, p.y])
+    }
+    for (const mesh of [panes, piano]) assert.equal(mesh.visible, storm.value > 0.0001)
+    const beam = {}
+    for (let i = 0; i < 12 * sourceCount.value; i += 12) {
+      const data = sources.value
+      if (data[i + 7] === 1) beam[data[i]] = Math.max(data[i + 4], data[i + 5], data[i + 6])
+    }
+    return beam
+  }
+  const rest = at(3)[327]
+  assert.equal(storm.value, 0)
+  const strike = at(4.275)[327]
+  assert.ok(strike > rest + 0.4)
+  assert.equal(storm.value, 1)
+  assert.equal(at(4.59)[327], rest)
+  const echo = at(5.255)[327]
+  assert.ok(echo > rest && echo < strike)
+  assert.ok(Math.abs(storm.value - 0.69) < 1e-6)
+  assert.equal(at(5.3, true)[327], rest)
+  assert.equal(storm.value, 0)
+  const hearth = { x: 580, y: 361, h: 118 }
+  const level = at(2, false, hearth)[591]
+  const frozen = heat.value
+  assert.equal(at(4.275, true, hearth)[591], level)
+  assert.equal(heat.value, frozen)
+  assert.notEqual(at(2.3, false, hearth)[591], level)
+  assert.equal(at(4.275, false, { x: 362, y: 562, h: 0 })[591] ?? 0, 0)
+})
+
 test('The equipment gallery carries the identification signal and the storm across glass, metal and coat', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

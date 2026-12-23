@@ -1,3 +1,4 @@
+import { highWindows } from './penthouse.js'
 import { keyGlint } from './keyglint.js'
 import { floorMouse } from './whiskers.js'
 import { flyingLetter } from './paper.js'
@@ -51,15 +52,15 @@ export function nightShift(name, room, fx) {
       (t) => pulse((t + period - start) % period, 0, 0.67) * (0.78 + 0.21 * Math.cos(27 * t)),
     )
   }
+  const flash = (t) => pulse(t % 22, 4, 0.55) + 0.69 * pulse(t % 22, 4.63, 1.25)
   function storm(x, y, w) {
-    const flash = (t) => pulse(t % 22, 4, 0.55) + 0.69 * pulse(t % 22, 4.63, 1.25)
     lamp(x, y, w, ice, 0.49, flash)
     lamp(x + 105, y + 152, w * 1.6, ice, 0.23, flash)
   }
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let sidedoor, grinder, junctionDrop, scurry, tray
+  let lounge, sidedoor, grinder, junctionDrop, scurry, tray
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -308,7 +309,7 @@ export function nightShift(name, room, fx) {
       break
     case 'penthouse':
       birds(297, 265, 307, 129, -62)
-      storm(297, 265, 334)
+      lounge = highWindows(fx, flash)
       break
     case 'greenhouse':
       halo(457, 346, 315, 230, 16, 0xffe987)
@@ -356,7 +357,8 @@ export function nightShift(name, room, fx) {
   }
   keyGlint(name, room, fx)
   // What he has done to the room tonight.
-  return ({ bare, pledgeReturned }, reduced, time) => {
+  return ({ bare, pledgeReturned }, reduced, time, player) => {
+    lounge?.(time, reduced, player)
     if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)
     scurry?.(time, reduced)
     if (junctionDrop) junctionDrop.visible = !reduced

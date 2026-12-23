@@ -1,3 +1,4 @@
+import { firelight } from './penthouse.js'
 import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
@@ -713,7 +714,7 @@ export const environments = {
     fire(591, 317, 24, 15)
     fire(584, 314, 10, 11)
     strip(565, 309, 606, 328, 10, gold, 0.74, 3.3)
-    lamp(563, 330, 165, 0xff863a, 0.31, 'fire')
+    lamp(563, 330, 165, 0xff863a, 0.31, firelight)
     lamp(318, 499, 146, 0xff642a, 0.24, 'fire')
     shaft(179, 268, 362, 651, 43, 213, 0xffbb7f, 0.19, 0.46)
     shaft(373, 191, 495, 405, 49, 146, sun, 0.18, 0.39)

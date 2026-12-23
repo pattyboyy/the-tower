@@ -236,7 +236,7 @@ export function atmosphere(scene, map, name, room) {
       style,
       intensity: mesh.material.uniforms.amount,
       // Skip the light-box bulbs and the broad lightning patches between cues.
-      exposure: (name === 'clocking' || name === 'transmitter') && typeof style === 'function' ? mesh : null,
+      exposure: (name === 'clocking' || name === 'transmitter' || name === 'penthouse') && typeof style === 'function' ? mesh : null,
     })
     return mesh.material.uniforms.amount
   }
@@ -445,8 +445,8 @@ export function atmosphere(scene, map, name, room) {
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
-    trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
-    basicLights: ['residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
+    trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
+    basicLights: ['residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
     trimPerActor: !!east || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
@@ -457,7 +457,7 @@ export function atmosphere(scene, map, name, room) {
   return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0, occupancy) => {
     departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
-    dress(dressed, reduced, clock.value)
+    dress(dressed, reduced, clock.value, p)
     breath?.(dressed.windowRead, t, reduced)
     fx.dinner?.(dressed.tableRead, t, reduced)
     fx.recital?.(dressed.tvRead, clock.value, reduced, p)
@@ -570,7 +570,7 @@ export function atmosphere(scene, map, name, room) {
         Math.min(374, p.x) - 44, Math.max(481, p.x) + 44,
         Math.min(449, p.y) - 66, Math.max(462, p.y) + 28,
       )
-    } else if (pool || name === 'promenade' || flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
+    } else if (pool || name === 'promenade' || flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'penthouse' || name === 'clocking') {
       // Only the porter crosses the long landing. Include his raised
       // arms, the step above and the coat trailing behind on descent.
       illuminate(clock.value, p.x - 46, p.x + 46, p.y - 99, p.y + 36)
