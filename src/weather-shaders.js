@@ -718,24 +718,46 @@ const fragments = {
     a=1.-smoothstep(.69,.89,r);
   `,
   crt: `
-    float row=floor(p.y*96.);
-    float snow=noiseAt(vec2(row,floor(t*24.)));
+    // The original still and a recorded room share the same phosphor and glass.
+    // Keep a full-density picture until the edge, even over a bright corridor.
+    vec2 square=c*c;
+    vec2 curve=abs(c)+.052*square.yx;
+    float rim=max(curve.x,curve.y);
     float roll=bell((fract(p.y-.23*t)-.5)*6.);
+    float snow=noiseAt(vec2(floor(p.y*96.),floor(t*24.)));
     float sync=bell((mod(t,13.)-2.1)*6.)*bell((c.y+.7*sin(t*11.))*5.);
-    vec3 base=paint(q+vec2((.08+1.4*sync)*(snow-.5),0.));
+    vec3 base;
     if(reelSize>0.){
       float frame=mod(first+mod(floor(t*3.),reelSize),16.);
       vec2 cell=vec2(mod(frame,4.),floor(frame/4.));
       vec2 tube=clamp(.5+c*(.445+.028*dot(c,c))+vec2((snow-.5)*(.004+sync*.039),0.),.018,.982);
       vec2 at=(cell+tube)*.25;
       float l=lum(texture2D(replay,vec2(at.x,1.-at.y)).rgb);
-      vec3 phosphor=tint*(.043+1.48*pow(l,.81))+.32*smoothstep(.63,1.,l);
-      base=mix(base,phosphor,.97);
+      float signal=smoothstep(.02,.64,l);
+      base=vec3(.028,.096,.098)+tint*signal+vec3(.31,.09,.10)*smoothstep(.52,.92,l);
+    }else{
+      base=paint(q+vec2((.08+1.4*sync)*(snow-.5),0.));
     }
     float scan=1.-smoothstep(.35,1.,fwidth(p.y)*35.);
-    float mask=.93+.063*scan*sin(p.y*220.)+.19*roll;
-    rgb=base*mask+tint*(.04*roll+.066*snow+.21*sync);
-    a=fade*(1.-.28*dot(c,c));
+    float mask=.93+.076*scan*sin(p.y*220.)+.19*roll;
+    vec3 phosphor=base*mask+tint*(.035*roll+.045*snow+.19*sync);
+    // Recessed mask, a short arc of the strip light and a warm return from the desk.
+    vec3 glass=vec3(.025,.067,.068);
+    rgb=mix(phosphor*(1.04-.21*dot(c,c)),glass,smoothstep(.77,.98,rim));
+    float strip=bell(27.*(c.y+.81+.16*c.x-.22*square.x))*bell(1.75*(c.x+.24));
+    float bevel=bell(37.*(rim-.91));
+    rgb+=vec3(.74,1.,.98)*(.30*strip+.16*bevel*max(0.,-c.y));
+    rgb+=vec3(.93,.64,.38)*bell((c.x-.81+.12*square.y)*19.)*bell((c.y-.4)*1.9)*.23;
+    a=1.-smoothstep(.96,1.,max(abs(c.x),abs(c.y)));
+  `,
+  consoleGlow: `
+    // Each keyboard borrows the passing band from the tube just above it.
+    float left=bell((fract(.54-.23*(time*speed+param))-.5)*5.);
+    float right=bell((fract(.54-.23*t)-.5)*5.);
+    float pool=bell(3.3*(c.x+.44))*(.27+.73*left)+bell(3.5*(c.x-.56))*(.26+.74*right);
+    float falloff=bell(1.95*c.y)*pool;
+    rgb=expose(paint(q),tint,1.2,.045);
+    a=fade*falloff;
   `,
   projector: `
     // Orthographic view of a spool. Resolve the view ray along the projected

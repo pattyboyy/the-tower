@@ -668,25 +668,29 @@ export const environments = {
     patch('galleryDust', rect(472, 241, 149, 154, -47), 0xffebb2, 0.74, 0.37)
   },
   security({ patch, rect, lamp, shaft, glint, plume }) {
-    for (const [x, y, w, h] of [
-      [165, 246, 50, 41],
-      [228, 216, 56, 48],
-      [289, 178, 50, 44],
-      [366, 155, 61, 40],
-      [165, 319, 52, 44],
-      [226, 279, 54, 42],
-      [292, 246, 55, 41],
-      [365, 219, 58, 41],
-      [184, 388, 39, 35],
-      [240, 353, 44, 34],
-      [291, 328, 46, 33],
-    ])
-      patch('crt', rect(x, y, w, h, -w * 0.24), 0x8dfff2, 0.99, 1.35)
+    // Follow each painted bezel. The right stack turns away from the desk.
+    // Row order also locates the four replays in monitors.js.
+    const speed = 1.35
+    const tubes = [
+      [137, 240, 189, 208, 191, 254, 139, 283],
+      [199, 202, 258, 176, 257, 224, 201, 251],
+      [265, 169, 320, 142, 321, 189, 265, 217],
+      [334, 143, 400, 126, 399, 171, 334, 187],
+      [135, 312, 190, 282, 193, 329, 138, 355],
+      [199, 274, 257, 245, 259, 294, 202, 323],
+      [264, 242, 319, 213, 323, 260, 266, 290],
+      [332, 206, 392, 186, 396, 231, 335, 252],
+      [165, 383, 204, 362, 205, 398, 165, 417],
+      [217, 346, 258, 324, 264, 362, 222, 385],
+      [267, 318, 315, 302, 318, 340, 271, 357],
+    ].map((corners) => patch('crt', corners, 0x8dfff2, 0.99, speed))
     shaft(645, 280, 626, 385, 15, 82, gold, 0.38)
     lamp(240, 283, 219, 0x55ffd8, 0.21, 'neon')
     lamp(392, 208, 132, blue, 0.23, 'tube')
     glint(354, 469, 245, 155, 0x57e3dd, 0.21, 1.3, 54)
     plume(655, 573, 46, 104, ice, 0.31, 0.81, 0.22)
+    const phase = (i) => tubes[i].material.uniforms.phase.value
+    patch('consoleGlow', rect(256, 419, 246, 102, -59), 0x60f5e4, 0.82, speed, phase(8), phase(10))
   },
   stairs({ patch, shaft, plume, lamp, glint }) {
     patch('stairGlass', [420, 102, 493, 143, 492, 398, 420, 295], 0xc2eaff, 0.93)
