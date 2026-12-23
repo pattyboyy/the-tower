@@ -7,6 +7,7 @@ import { world, depth, upper, clamp, sin } from './navigation.js'
 
 import { climbingPose, ladderBeat, ladderBlend } from './ladder.js'
 import { railPose } from './rail-pose.js'
+import { lapel } from './lapel.js'
 import { orchardBoot, rinkSkate, tuck } from './footwear.js'
 import { bootFlex } from './npcs/ice-costume.js'
 import { gaitCycle } from './gait.js'
@@ -89,6 +90,7 @@ const wool = [0.86, 0, 1],
   silk = [0.49, 0, 1],
   skin = [0.68, 0, 0]
 const finishes = new Map([
+  ...[0xf32b27, 0x781825, 0xba1421, 0xfff2c4].map((c) => [c, [0.25, 0.08, 0]]),
   [0xc2d4d7, [0.24, 0.47, 0]],
   [0xe3ddc4, [0.56, 0, 0]],
   ...[0xe9b967, 0xeab566, 0xedb86a, 0xffcf75, 0x96653b].map((c) => [c, brass]),
@@ -254,6 +256,7 @@ export function porter(scene, room, scale, navigation) {
   const weave = scarfEnd(silk)
   portrait(head, eyes)
   overcoat(body)
+  const fasten = lapel(body)
   keyring(keys)
   const limbs = [-1, 1].map((s) => {
     const arm = joint(body, 'Sleeve', 14.28 * s, 29.57, 0.3)
@@ -281,6 +284,7 @@ export function porter(scene, room, scale, navigation) {
       part.layers.enable(1)
     }
   })
+  fasten('badge')
   for (const leg of limbs) leg.flex(0, 0, 0.1)
   const focusEyes = animateEyes(eyes)
   shadows[0].material.opacity = 0.63
@@ -761,6 +765,7 @@ export function porter(scene, room, scale, navigation) {
   return {
     update,
     footwear,
+    lapel: fasten,
     keyLight,
     setFacts(facts) {
       keys.visible = !facts.nightKeys || facts.nightKeys === 'elias'

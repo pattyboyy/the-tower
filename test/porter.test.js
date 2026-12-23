@@ -47,6 +47,57 @@ test('All porter sections have complete, finite geometry and use one shared surf
   assert.equal(materials.size, 1)
 })
 
+test('Lapel fittings change on the same coat, clear its surface and come off cleanly', (t) => {
+  const { scene, player } = model(t, 1)
+  const coat = scene.getObjectByName('Overcoat')
+  const { geometry } = coat
+  const { index, drawRange, attributes } = geometry
+  const original = index.array.slice(0, drawRange.count)
+  player.lapel(null)
+  const plain = drawRange.count
+  const pin = () => index.array.slice(plain, drawRange.count)
+  const depth = (x, y) =>
+    new T.Raycaster(new T.Vector3(x, y, 20), new T.Vector3(0, 0, -1)).intersectObject(coat, false)[0].point.z
+  const cloth = depth(7.57, 27.57)
+  const side = depth(10.4, 27.57)
+  const top = depth(7.57, 29.5)
+  player.lapel('badge')
+  assert.deepEqual(index.array.slice(0, drawRange.count), original)
+  const flat = depth(7.57, 27.57)
+  assert.ok(flat > cloth + 0.5 && depth(10.4, 27.57) > side + 0.4)
+  assert.equal(depth(7.57, 29.5), top)
+  const brass = pin()
+  player.lapel('bent-badge')
+  assert.ok(depth(7.57, 27.57) > flat + 0.7)
+  assert.equal(depth(10.4, 27.57), side)
+  const bent = pin()
+  player.lapel('committee-button')
+  assert.ok(depth(7.57, 29.5) > top + 0.4)
+  assert.equal(depth(10.4, 27.57), side)
+  const button = pin()
+  const version = index.version
+  player.lapel('committee-button')
+  assert.equal(index.version, version)
+  player.reduceMotion(true)
+  player.update(point(449, 781), null, 0, false, 1, 1 / 60)
+  assert.deepEqual(pin(), button)
+  player.lapel('bent-badge')
+  assert.deepEqual(pin(), bent)
+  player.lapel('badge')
+  assert.deepEqual(pin(), brass)
+  for (const id of [null, 'unknown', undefined]) {
+    player.lapel(id)
+    assert.equal(drawRange.count, plain)
+    assert.equal(depth(7.57, 27.57), cloth)
+  }
+  assert.equal(coat.geometry, geometry)
+  assert.deepEqual(index.array.slice(0, plain), original.slice(0, plain))
+  for (const part of [brass, bent, button]) {
+    assert.equal(part.length % 3, 0)
+    assert.ok(part.every((i) => i < attributes.finishKind.count && attributes.finishKind.getZ(i) === 0))
+  }
+})
+
 test('Elias closes and reopens his lids without scaling the eyeballs or moving in reduced motion', (t) => {
   const { scene, player } = model(t, 1)
   const eyes = scene.getObjectByName('Eyes')
