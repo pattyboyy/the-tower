@@ -180,7 +180,7 @@ export function atmosphere(scene, map, name, room) {
         stencilZPass: T.ReplaceStencilOp,
       })
     if (
-      ['blinds', 'dance', 'mirrorFloor', 'scurry', 'headlights', 'fronds', 'playroom', 'stained', 'lancets'].includes(kind)
+      ['blinds', 'dance', 'mirrorFloor', 'scurry', 'headlights', 'fronds', 'palmTiles', 'playroom', 'stained', 'lancets'].includes(kind)
     )
       Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
     if (kind === 'letter' && param === 1) Object.assign(material, { stencilFuncMask: 5, stencilRef: 4 })
@@ -426,12 +426,13 @@ export function atmosphere(scene, map, name, room) {
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
     pool,
+    palmClock: name === 'promenade' ? clock : null,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
-    trimLamps: !!pool || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
+    trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
     basicLights: ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
     trimPerActor: name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
@@ -553,7 +554,7 @@ export function atmosphere(scene, map, name, room) {
         Math.min(374, p.x) - 44, Math.max(481, p.x) + 44,
         Math.min(449, p.y) - 66, Math.max(462, p.y) + 28,
       )
-    } else if (pool || flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
+    } else if (pool || name === 'promenade' || flood || name === 'daycare' || name === 'luggage' || marquee || island || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || name === 'cider' || name === 'backdrop' || name === 'transmitter' || name === 'clocking') {
       // Only the porter crosses the long landing. Include his raised
       // arms, the step above and the coat trailing behind on descent.
       illuminate(clock.value, p.x - 46, p.x + 46, p.y - 99, p.y + 36)

@@ -1,3 +1,4 @@
+import { palmTiles, palmLight } from './promenade.js'
 import { poolReturn, poolWaves } from './pool-light.js'
 import { pearWindow, pearSun, pearGlass } from './espalier.js'
 import { wickGlass } from './bedside.js'
@@ -148,6 +149,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  palmTiles,
   poolReturn,
   pearGlass,
   pearSun,
@@ -871,5 +873,6 @@ export function fragmentShader(kind) {
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
   const brass = kind === 'coatCheck' ? checkTools : ''
   const basin = kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
-  return basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const palms = kind === 'palmTiles' ? palmLight : ''
+  return palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

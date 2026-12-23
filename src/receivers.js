@@ -1,3 +1,4 @@
+import { archShadow, tileEdge } from './promenade.js'
 import * as T from 'three'
 import { point, world } from './navigation.js'
 import { classic, surfaces } from './room-floors.js'
@@ -68,6 +69,8 @@ export function shadowPass(renderer) {
   })
   return (scene, room, name) => {
     const strength = { value: 0 }
+    const projection = name === 'gallery' ? '#define GALLERY_SHADOW\n'
+      : name === 'promenade' ? '#define PALM_SHADOW\n' + tileEdge : ''
     const settings = {
       uniforms: { origin, scale, strength, mask: { value: target.texture } },
       transparent: true,
@@ -95,13 +98,13 @@ export function shadowPass(renderer) {
           #endif
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,.7,0.),1.);
         }`,
-      fragmentShader: (name === 'gallery' ? '#define GALLERY_SHADOW\n' : '') + `
+      fragmentShader: projection + `
         varying vec2 d;
         uniform sampler2D mask;
         #ifdef FLIGHT_SHADOW
           varying float across;
         #endif
-        #ifdef GALLERY_SHADOW
+        #if defined(GALLERY_SHADOW) || defined(PALM_SHADOW)
           uniform vec3 origin;
           uniform float scale;
         #endif
@@ -131,6 +134,12 @@ export function shadowPass(renderer) {
           float toe=1.-smoothstep(2.,14.,r);
           float endFade=mix(1.,max(toe,edge),smoothstep(404.,415.,onPrint.x)*(1.-smoothstep(542.,567.,onPrint.x)));
           gl_FragColor=vec4(.105,.058,.063,penumbra*endFade*mix(min(.38,strength)*fade,strength*(1.-smoothstep(85.,141.,r)),windowLight));
+          #elif defined(PALM_SHADOW)
+          vec2 at=origin.xz+scale*d;
+          vec2 tile=vec2(at.x+512.,700.+at.y*.425);
+          float aisle=1.-smoothstep(40.,99.,abs(origin.x+280.));
+          float edge=mix(1.,tileEdge(tile),aisle*smoothstep(12.,42.,r));
+          gl_FragColor=vec4(.036,.026,.058,penumbra*strength*fade*edge);
           #else
           gl_FragColor=vec4(.019,.014,.024,penumbra*strength*fade);
           #endif
@@ -200,6 +209,7 @@ export function shadowPass(renderer) {
       if (onFlight) slope.value.set(-0.22, 0.37)
       else slope.value.copy(key.direction)
       strength.value = (onFlight ? 0.43 : key.density) * transition
+      if (name === 'promenade') strength.value = archShadow(pos, slope.value, strength.value)
       // Blend into the direction of the tall window as he crosses
       // the strip on the runner. Leave the shared light vector alone.
       if (name === 'gallery') {

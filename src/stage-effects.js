@@ -150,8 +150,8 @@ export function stageEffects(name, fx) {
         patch('lamps', rect(x, y, 44, 5, 11.5), amber, 0.96, 1, 9, 0)
         spill(x - 10, y + 71, 105, 46, amber, (t) => 0.19 + 0.1 * Math.sin(t * 3.4), 19)
       }
-      patch('fronds', rect(276, 307, 199, 64, 43), ivory, 0.69, 0.96)
-      patch('fronds', rect(179, 255, 136, 48, 25), ivory, 0.56, 0.74)
+      patch('palmTiles', rect(234, 285, 206, 78, 46.35), 0xffce72, 0.9, 1, 0, 0)
+      patch('fronds', rect(142, 244, 87, 48, 18), ivory, 0.52, 0.74)
       plume(524, 370, 58, 41, blue, 0.3, 0.73, -0.28)
       lamp(278, 118, 121, amber, 0.12, (t) => 1 + 0.64 * Math.sin(t * 3.4))
       break
