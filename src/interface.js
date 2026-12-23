@@ -1,3 +1,4 @@
+import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
 import { pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
@@ -730,7 +731,7 @@ export function gameUI(view, walk, callCat) {
       'locked',
       secret ? locations[room].title : door.link ? door.link.title : door.label,
       'Shut  /  Floor ' + locations[room].floor,
-      '<p>' + why + '</p>',
+      shutDoor(why, reduced()),
       [['Step back', close]],
     )
   }
@@ -756,7 +757,12 @@ export function gameUI(view, walk, callCat) {
       'discovery',
       link.title,
       'Hidden passage  /  Floor ' + locations[room].floor,
-      '<p>' + (typeof link.story === 'function' ? link.story(state()) : link.story) + '</p><p class="gain">Both entrances marked in your journal.</p>',
+      discoveredPassage(
+        locations[room],
+        locations[door.to],
+        typeof link.story === 'function' ? link.story(state()) : link.story,
+        reduced(),
+      ),
       [
         [
           'Cross to ' + destination(door),

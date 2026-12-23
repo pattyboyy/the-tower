@@ -34,6 +34,14 @@ test('Walk the pipe stairs and uncover both ends of the linen hoist', async ({ p
   await button('Investigate Linen hoist').dblclick()
   const panel = page.locator('#panel')
   await expect(panel).toContainText('Both entrances', { timeout: 55000 })
+  await expect(panel.locator('.passage-end b')).toHaveText(['4', '318'])
+  await expect(panel.locator('[aria-current="location"]')).toContainText('Laundromat')
+  await expect(panel.locator('#close')).toBeFocused()
+  for (const [width, height] of [[320, 568], [568, 320], [667, 375], [844, 390], [920, 620]]) {
+    await page.setViewportSize({ width, height })
+    await expect(panel.locator('.choice').first()).toBeInViewport({ ratio: 0.99 })
+    await expect(panel.locator('.choice').last()).toBeInViewport({ ratio: 0.99 })
+  }
   await panel.locator('.choice').first().click()
   await arrived('linen')
   await go('laundry', 'Shortcut to ')

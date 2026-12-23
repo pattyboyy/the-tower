@@ -4,6 +4,7 @@
 @import '@fontsource/barlow-condensed/latin-500.css';
 @import '@fontsource/barlow-condensed/latin-600.css';
 @import './waybook.css';
+@import './door-panel.css';
 @import './pause.css';
 
 :root {

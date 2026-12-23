@@ -1,0 +1,181 @@
+/* Hardware and floor stamps for the two outcomes of trying a door. */
+#panel:is([data-mode='discovery'], [data-mode='locked']) {
+  --rim: #c7a46b;
+  --accent: #9bd6c9;
+  --pad: clamp(16px, 5vw, 28px);
+  width: min(444px, 92vw);
+  padding: 0;
+  border-color: var(--rim);
+  background:
+    radial-gradient(ellipse at 50% 23%, #37616080, transparent 64%),
+    linear-gradient(145deg, #1b3032, #10191e 80%);
+}
+#panel[data-mode='locked'] {
+  --rim: #b98059;
+  --accent: #ecaf88;
+  background:
+    radial-gradient(ellipse at 50% 26%, #84423557, transparent 67%),
+    linear-gradient(145deg, #342623, #1b171a 80%);
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) #close {
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  outline-offset: -4px;
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) #paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 22px;
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) .label {
+  padding-inline: var(--pad) 52px;
+  color: var(--gold);
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) h2 {
+  margin: 6px var(--pad) 14px;
+  font-size: clamp(26px, 8vw, 36px);
+  text-wrap: balance;
+}
+.door-plate {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  margin: 0 var(--pad);
+  padding-block: 11px;
+  border-block: 1px solid #dcb36a59;
+  background: linear-gradient(90deg, transparent, #0002 50%, transparent);
+}
+.door-engraving {
+  width: clamp(68px, 20vw, 94px);
+  color: var(--rim);
+}
+.passage-end {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  min-width: 0;
+  font: 500 17px/1.08 var(--small);
+  color: var(--accent);
+  text-wrap: balance;
+}
+.passage-end b {
+  border: 1px solid currentColor;
+  padding: 3px 8px;
+  min-width: 38px;
+  font-size: 19px;
+  background: #0f2025;
+}
+.passage-end[aria-current] { color: #f6d39c; }
+.passage-end[aria-current] b {
+  background: linear-gradient(#f6d39c, #ce9456);
+  color: #172828;
+  border-color: #f2c889;
+}
+#panel[data-mode='locked'] .door-plate {
+  border: none;
+  background: none;
+  padding-block: 0;
+}
+#panel[data-mode='locked'] .door-plate::before,
+#panel[data-mode='locked'] .door-plate::after {
+  content: '';
+  border-block: 1px solid #c98a5377;
+  height: 4px;
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) #paper p {
+  margin: 14px var(--pad) 17px;
+  line-height: 1.33;
+  text-wrap: pretty;
+}
+#panel[data-mode='discovery'] #paper p.gain {
+  margin-top: -6px;
+  color: var(--accent);
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) .choice {
+  min-height: 48px;
+  padding: 12px var(--pad);
+  gap: 13px;
+  border-color: #b6915f77;
+  background: #03080a55;
+}
+#panel[data-mode='discovery'] .choice:not(:last-child) {
+  background: #cda56820;
+  color: #ffdfa7;
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) .choice em {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border: 1px solid #cfab72a1;
+}
+#panel:is([data-mode='discovery'], [data-mode='locked']) .choice:is(:hover, :focus-visible) {
+  outline: 1px solid var(--gold);
+  outline-offset: -3px;
+  background: #d99d4a40;
+  color: #fff2cf;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .door-plate.moving .door-leaf { animation: unseal 720ms cubic-bezier(.3,0,.19,1) both; }
+  .door-plate.moving .door-light { animation: threshold-light 720ms ease-out both; transform-origin: 50px 60px; }
+  .door-plate.moving .door-bolt { animation: latch 350ms ease-out both; }
+}
+.door-leaf { --slide: -12px; transform: translateX(var(--slide)); }
+.door-leaf + .door-leaf { --slide: 12px; }
+@keyframes unseal {
+  0%, 12% { transform: translateX(0); }
+  100% { transform: translateX(var(--slide)); }
+}
+@keyframes threshold-light {
+  0%, 13% { transform: scale(.08, 0); opacity: 0; }
+  70%, 100% { transform: scale(1); opacity: 1; }
+}
+@keyframes latch {
+  from { transform: translateX(-13px); }
+  57% { transform: translateX(0); }
+  72% { transform: translateX(-2px); }
+  to { transform: translateX(0); }
+}
+@media (max-height: 545px), (max-width: 400px) {
+  #panel:is([data-mode='discovery'], [data-mode='locked']) { --pad: 16px; max-height: 93dvh; }
+  #panel:is([data-mode='discovery'], [data-mode='locked']) #paper { padding-top: 13px; }
+  #panel:is([data-mode='discovery'], [data-mode='locked']) h2 { margin-block: 4px 10px; font-size: 28px; }
+  .door-plate { padding-block: 7px; }
+  .door-engraving { width: 64px; }
+  .passage-end { font-size: 16px; gap: 4px; }
+  .passage-end b { font-size: 16px; min-width: 31px; padding: 2px 5px; }
+  #panel:is([data-mode='discovery'], [data-mode='locked']) #paper p {
+    font-size: 17px;
+    margin-block: 10px 13px;
+    line-height: 1.23;
+  }
+}
+@media (min-width: 460px) and (max-height: 484px) {
+  #panel[data-mode='discovery'] #paper { grid-template-columns: minmax(0, 1fr) auto; }
+  #panel[data-mode='discovery'] #paper > :not(.choice) { grid-column: 1 / -1; }
+  #panel[data-mode='discovery'] .choice { padding: 8px 13px; gap: 8px; font-size: 17px; }
+  #panel[data-mode='discovery'] .choice:last-child { border-left: 1px solid #b6915f77; }
+}
+@media (min-width: 460px) and (max-height: 364px) {
+  .door-plate { padding-block: 4px; }
+  .door-engraving { width: 47px; }
+  .passage-end {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.02;
+  }
+  .passage-end b { flex: none; }
+  #panel:is([data-mode='discovery'], [data-mode='locked']) #paper p {
+    margin-block: 7px 10px;
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,47 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { locations } from '../src/locations.js'
+import { crossings } from '../src/crossings.js'
+import { discoveredPassage, shutDoor } from '../src/door-panel.js'
+
+test('Each hidden passage lists the current landing first from either direction', () => {
+  for (const link of crossings.filter((link) => !link.signed)) {
+    const stops = [locations[link.a[0]], locations[link.b[0]]]
+    const stories = typeof link.story === 'function'
+      ? [undefined, 'quiet', 'open'].map((loft) => link.story({ facts: { loft } }))
+      : [link.story]
+    for (const [from, to] of [stops, stops.slice().reverse()]) {
+      for (const story of stories) {
+        const html = discoveredPassage(from, to, story, false)
+        const ends = [...html.matchAll(/<span class="passage-end"(.*?)><b>(.*?)<\/b>(.*?)<\/span>/g)]
+        assert.deepEqual(ends.map((m) => m.slice(1)), [
+          [' aria-current="location"', from.floor, from.title],
+          ['', to.floor, to.title],
+        ], link.title)
+        assert.ok(html.includes('<p>' + story + '</p>'))
+        assert.match(html, /Both entrances marked in your journal\./)
+      }
+    }
+  }
+})
+
+test('A locked passage gives only the original reason, without naming either end', () => {
+  const reason = 'Look for <i>the key</i>.'
+  const html = shutDoor(reason, false)
+  assert.ok(html.endsWith('<p>' + reason + '</p>'))
+  assert.doesNotMatch(html, /passage-end|aria-current|journal/)
+  assert.equal(html.replace(/<[^>]*>/g, '').trim(), 'Look for the key.')
+})
+
+test('Reduced motion keeps the same door artwork and leaves focus to existing controls', () => {
+  for (const render of [
+    (quiet) => discoveredPassage(locations.laundry, locations.linen, 'Story', quiet),
+    (quiet) => shutDoor('Reason', quiet),
+  ]) {
+    const moving = render(false)
+    assert.match(moving, /door-plate moving/)
+    assert.equal(render(true), moving.replace('door-plate moving', 'door-plate'))
+    assert.match(moving, /<svg [^>]*aria-hidden="true"/)
+    assert.doesNotMatch(moving, /<button|<a |tabindex/)
+  }
+})
