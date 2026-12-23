@@ -1,3 +1,4 @@
+import { loftLight } from './organ-light.js'
 import { stackLight } from './stack-light.js'
 import { eastLights } from './east-hall.js'
 import { tunnelLights } from './conduit.js'
@@ -378,6 +379,7 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'gondola') cabinLights(fx)
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
+  const loft = name === 'organ' ? loftLight(scene, fx) : null
   const stacks = name === 'library' ? stackLight(scene, fx) : null
   const candles = name === 'chapel' ? lightCandles(fx, lights) : null
   const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
@@ -443,6 +445,7 @@ export function atmosphere(scene, map, name, room) {
     watchBench: name === 'watch',
     pool,
     cafe,
+    loft,
     palmClock: name === 'promenade' ? clock : null,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
@@ -477,6 +480,7 @@ export function atmosphere(scene, map, name, room) {
     tunnel?.(p)
     east?.(clock.value, p, occupancy)
     cafe?.update(clock.value, p)
+    loft?.update(clock.value, p)
     if (pool) poolDirection(p, pool.direction.value)
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)

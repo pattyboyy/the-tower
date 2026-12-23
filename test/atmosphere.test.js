@@ -351,6 +351,67 @@ test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one t
   assert.deepEqual(feet.toArray(), [p.x, p.y])
 })
 
+test('The Organ Loft windows, pipes, boards and clothing follow the rink and pause together', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const player = { illuminate() {} }
+  const p = { x: 470, y: 385, h: 0 }
+  porter.root.position.set(...world(p))
+  const loft = atmosphere(scene, new T.Texture(), 'organ', locations.organ)
+  const cafe = new T.Scene()
+  const bar = atmosphere(cafe, new T.Texture(), 'cocoa', locations.cocoa)
+  const barSweep = cafe.getObjectByName('Atmosphere • cafeGlass').material.uniforms.iceSweep
+  const { iceSweep } = porter.compile()
+  for (const name of ['loftGlass', 'loftPipes', 'loftBoards']) {
+    const layer = scene.getObjectByName('Atmosphere • ' + name).material
+    assert.equal(layer.uniforms.iceSweep, iceSweep)
+    assert.equal(layer.stencilWriteMask, 0)
+    assert.equal(layer.stencilFuncMask, name === 'loftBoards' ? 5 : 1)
+    assert.equal(layer.stencilRef, name === 'loftBoards' ? 4 : 0)
+  }
+  for (const t of [0, 1.7, 4.5, 9, 13.5, 18]) {
+    loft(t, p, player, 1, false)
+    bar(t, p, player, 1, false)
+    const phase = barSweep.value
+    assert.equal(iceSweep.value, phase)
+    loft(t + 3, p, player, 1, true)
+    assert.equal(iceSweep.value, phase)
+  }
+})
+
+test('A moving boot and a nod interrupt the gallery light independently while the sweep is paused', () => {
+  const scene = new T.Scene()
+  const { head, root } = testFigure(scene, 'porter')
+  const p = { x: 483, y: 376, h: 0 }
+  root.position.set(...world(p))
+  head.name = 'Elias'
+  head.parent.position.y = 53
+  const boots = [-1, 1].map((side) => {
+    const boot = new T.Group()
+    boot.name = 'Boot'
+    boot.position.set(side * 8, 3, 0)
+    root.add(boot)
+    return boot
+  })
+  const draw = atmosphere(scene, new T.Texture(), 'organ', locations.organ)
+  const { loftBody, iceSweep } = scene.getObjectByName('Atmosphere • loftBoards').material.uniforms
+  const frame = (t, paused) => {
+    draw(t, p, { illuminate() {} }, 1, paused)
+    return loftBody.value.map((sample) => sample.clone())
+  }
+  const rest = frame(4.5, false)
+  assert.ok(rest[2].x < rest[1].x && rest[1].x < rest[0].x)
+  assert.ok(rest[2].y > rest[1].y && rest[1].y > rest[0].y)
+  assert.deepEqual(rest[3].toArray(), [p.x - 8, p.y])
+  boots[0].position.z += 12
+  head.position.x -= 7
+  const moving = frame(13.5, true)
+  assert.equal(iceSweep.value, 1)
+  assert.equal(moving[2].x, rest[2].x - 7)
+  assert.ok(Math.abs(moving[3].y - rest[3].y - 12 * sin) < 1e-6)
+  for (const i of [0, 1, 4]) assert.ok(rest[i].equals(moving[i]))
+})
+
 test('Rotunda lights follow each traveller between the two ticket windows', () => {
   const scene = new T.Scene()
   const a = testFigure(scene, 'resident'), b = testFigure(scene, 'porter')

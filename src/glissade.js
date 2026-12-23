@@ -3,6 +3,10 @@ import { Vector2, Vector3 } from 'three'
 
 // The spot on the rink takes eighteen seconds to sweep out and back.
 // Keep the window, projected panes, coat and two pools of fill in phase.
+export function rinkSweep(time) {
+  return Math.sin(time * Math.PI / 9)
+}
+
 export function cafeLight(scene, { patch, rect, lamp }) {
   const sweep = { value: 0 }
   const feet = new Vector2()
@@ -26,7 +30,7 @@ export function cafeLight(scene, { patch, rect, lamp }) {
   return {
     sweep,
     update(time, p) {
-      sweep.value = Math.sin(time * Math.PI / 9)
+      sweep.value = rinkSweep(time)
       feet.set(p.x, p.y)
       if (head) {
         head.updateWorldMatrix(true, false)
