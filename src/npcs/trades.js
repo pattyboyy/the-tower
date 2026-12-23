@@ -2,6 +2,7 @@ import {
   roomKeys,
   serviceBell,
   register,
+  fountainPen,
   pillbox,
   bathSheet,
   settleLinen,
@@ -11,6 +12,9 @@ import {
 } from './hotel-work.js'
 import {
   figure,
+  settle,
+  ease,
+  lerp,
   grip,
   ink,
   ivory,
@@ -78,23 +82,30 @@ export function nadia(scene, p, scale) {
   serviceBell(base, button)
   const book = part(fixture(marks[1], 'Guest ledger'), 'Guest list', -4, 50, 33)
   const pageHeight = register(book)
-  return finish((t, g, r) => {
-    const { at, foot, bob, sweep, shift, leadTurn, visit: round } = visit(t)
+  const write = fountainPen(part, book, tap)
+  const greet = settle(0.69)
+  let attention = 0, delay = 0, canPause = false
+  const update = finish((t, g, r) => {
+    const { at, foot, bob, sweep, shift, leadTurn, visit: round } = visit(t - delay)
     const fetch = windowed(at(0), 0.2, 1.1, 3.88, 5.16)
     const show = windowed(at(0), 1.39, 2.16, 3.26, 4.18)
-    const read = windowed(at(1), 0, 0.82, 3.04, 4)
-    const row = windowed(at(1), 1, 2.67, 2.82, 3.72)
+    const read = windowed(at(1), 0, 0.8, 3.37, 4.07)
+    const row = windowed(at(1), 1.31, 2.62, 2.77, 3.29)
+    canPause = (at(1) >= 1.26 && at(1) <= 2.74) || show === 1
+    const eyes = ease(attention, 0, 0.33)
+    const chin = ease(attention, 0.12, 0.85)
+    const rise = ease(attention, 0.28, 1)
     const reach = windowed(at(2), 0.18, 1, 2.39, 3.08)
     const ring = (u) => windowed(u, -0.23, 0, 0.047, 0.23)
     const press = ring(at(2) - 1.34) + (round % 3 ? ring(at(2) - 1.98) : 0)
     const land = (u) => windowed(u, -0.32, -0.23, 0.23, 0.32)
     const touch = land(at(2) - 1.34) + (round % 3 ? land(at(2) - 1.98) : 0)
     button.position.y = -1.39 * press
-    const hello = r.hello * (1 - reach) * (1 - read)
+    const hello = r.hello * (1 - reach) * (1 - read) * (1 - eyes)
     const confirm = round % 2 ? windowed(at(0), 2.12, 2.48, 2.89, 3.45) : 0
     r.focus = 1 - 0.84 * read - 0.71 * reach - 0.67 * confirm
-    body.position.set(shift, 51 + bob - 2 * read, 2 * read)
-    body.rotation.set(0.09 + 0.27 * read + 0.32 * reach, 0.09 * fetch + 0.12 * g + 0.18 * reach, 0.04 * reach)
+    body.position.set(shift, 51 + bob - 2 * read * (1 - rise), 2 * read)
+    body.rotation.set(0.09 + 0.27 * read * (1 - rise) + 0.32 * reach, 0.09 * fetch + 0.12 * g + 0.18 * reach, 0.04 * reach)
     head.rotation.set(
       0.17 + 0.38 * read + 0.14 * reach - 0.22 * show,
       -0.28 * read + 0.26 * row + 0.34 * confirm,
@@ -114,46 +125,53 @@ export function nadia(scene, p, scale) {
       0.29 * sin(5.4 * t) * fetch,
     )
     swing(t, sweep, leadTurn, fetch, show)
-    // Trace the left entry, lift across the spine and follow the facing column.
-    const pageX = -8 + 16 * row
-    const lift = 2.1 * Math.exp(-0.18 * pageX ** 2)
-    const deskHand = read + reach
-    let palm = blend(
-      [-17.65, 56, 11 + 6 * sweep],
-      [
-        book.position.x + pageX - 4.93,
-        book.position.y + pageHeight(pageX) + 3.28 + lift,
-        book.position.z - 4.86 + 2.23 * row,
-      ],
-      read,
-    )
+    const pen = write(at(1), pageHeight, row, chin)
+    let palm = blend([-17.65, 56, 11 + 6 * sweep], pen.palm, read)
+    // Open a path around the standing barrel before closing the grip.
+    const arc = sin(PI * read)
+    palm[0] -= 4.3 * arc
+    palm[1] += 3.2 * arc
+    palm[2] += 5.4 * arc
     palm = blend(palm, [-0.8, 60.5, 27], show)
     palm = blend(palm, [-5.58, 55.11 - 2 * touch + button.position.y, 33.8], reach)
     palm = blend(palm, [-21 + 3 * sin(t * 10), 96, 18], hello)
     palm[2] += 10 * sin(PI * hello)
     pose(-1, foot(-1), palm, [-1, -1, -0.59])
-    limbs[0].hand.quaternion.slerp(tap, deskHand)
+    limbs[0].hand.quaternion.slerp(tap, reach).slerp(pen.writing, read)
     pose(1, foot(1), keys.position.toArray())
+    // Meet the guest's eyes before straightening away from the page.
+    head.rotation.x = lerp(head.rotation.x, -body.rotation.x - 0.065, chin)
+    head.rotation.y = lerp(head.rotation.y, r.aim - body.rotation.y, chin)
+    head.rotation.z += 0.074 * rise
     r.face = {
-      smile: 0.56 * show,
-      brow: 0.49 * fetch + 0.23 * press,
-      effort: 0.65 * read,
-      y: -read - 0.78 * reach,
-      x: read * (row - 0.52),
+      smile: lerp(0.56 * show, 0.76, rise),
+      brow: 0.49 * fetch + 0.23 * press + 0.48 * eyes * (1 - rise),
+      effort: 0.65 * read * (1 - eyes),
+      y: lerp(-read - 0.78 * reach, 0.12, eyes),
+      x: lerp(read * (row - 0.52), r.aim * (1 - chin), eyes),
     }
     r.hands = [
       {
-        curl: 0.27 - 0.2 * hello - 0.21 * deskHand,
-        point: 0.12 * deskHand,
-        spread: 0.91 * hello + 0.32 * deskHand,
+        curl: 0.27 - 0.2 * hello - 0.21 * reach + 0.22 * read,
+        pinch: 0.58 * read,
+        point: 0.12 * reach,
+        spread: 0.91 * hello + 0.32 * reach,
         roll: 0.32 * hello + 0.76 * show,
         bend: 0.13 * hello * sin(9 * t),
-        notes: [-0.12 * deskHand, -0.13 * deskHand, -0.17 * deskHand, 0],
-        targets: deskHand > 0.98 ? [null, null, null, indexPad] : undefined,
+        notes: [-0.12 * reach, -0.13 * reach, -0.17 * reach, 0],
+        targets: reach > 0.98 ? [null, null, null, indexPad] : undefined,
       },
       { curl: 0.76 - 0.23 * show, pinch: 0.47 + 0.37 * show, roll: 0.13 * show },
     ]
   })
+  return (time, dt, player, active, facts, reduced) => {
+    attention = greet(active, dt, reduced)
+    // Hold the line or the offered keys. Let the bell finish its stroke
+    // and the feet complete the walk between stations.
+    if (reduced) delay = 0
+    else if (canPause && (active || attention > 0)) delay += dt
+    return update(time, dt, player, active, facts, reduced)
+  }
 }
 export function pearl(scene, p, scale) {
   const hair = 0x462520,

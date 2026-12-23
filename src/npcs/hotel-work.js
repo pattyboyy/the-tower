@@ -1,4 +1,5 @@
-import { box, ink, ivory, gold, sides, sin, cos, PI } from './workshop.js'
+import { Quaternion, Vector3 } from 'three'
+import { box, ink, ivory, gold, sides, sin, cos, PI, windowed } from './workshop.js'
 
 const brass = [0.32, 0.57, 0.21],
   leather = [0.49, 0.05, 0.61],
@@ -216,6 +217,72 @@ export function serviceBell(m, button) {
     14,
   )
   button.oval(ivory, 0, 7, 0, 2.2, 0.69, 2.2, 0, 16)
+}
+
+// Book coordinates put the nib at the origin of the pen. The socket
+// is part of the stationary ledger mesh. Only the barrel needs to move.
+export function fountainPen(part, book, tap) {
+  const x = -14.16, z = 2.25
+  const enamel = 0x154745
+  book.fabric = leather
+  book.loft(0x37232a, [[-0.97, 3.01, 2.65, z, 0.32, x - 0.31], [-0.76, 2.68, 2.54, z, 0.75, x]], 16)
+  book.fabric = brass
+  book.loft(gold, [
+    [-0.81, 2.51, 2.51, z, 0.52, x],
+    [-0.24, 2.54, 2.54, z, 0.9, x],
+    [0.37, 2.16, 2.16, z, 1.28, x],
+    [0.65, 1.64, 1.64, z, 0.68, x],
+  ], 16)
+  book.loft(enamel, [
+    [0.47, 1.76, 1.76, z, 0.79, x],
+    [1.95, 2.01, 2.01, z, 1.3, x],
+    [2.79, 1.3, 1.3, z, 0.94, x],
+  ], 12)
+  book.loft(gold, [[2.68, 1.42, 1.42, z, 0.66, x], [3.09, 1.49, 1.49, z, 1.3, x]], 14)
+  book.loft(ink, [[3.1, 1.16, 1.16, z, 1, x], [3.16, 1.16, 1.16, z, 1, x]], 14)
+  const pen = part(book, 'Fountain pen')
+  pen.fabric = [0.22, 0.12, 0]
+  pen.loft(gold, [
+    [0, 0.097, 0.09, 0, 0.36],
+    [1.15, 0.61, 0.19, 0, 1.52],
+    [2.38, 0.46, 0.29, 0, 0.88],
+  ], 8)
+  pen.loft(enamel, [
+    [2.15, 0.54, 0.54], [2.83, 0.61, 0.61], [5.9, 0.54, 0.54],
+    [7.03, 0.77, 0.77], [13.67, 0.78, 0.78], [15.17, 0.58, 0.58], [15.48, 0.19, 0.19],
+  ], 12)
+  for (const [y, radius] of [[2.31, 0.66], [6.9, 0.82], [12.31, 0.85], [14.57, 0.76]])
+    pen.loft(gold, [[y, radius, radius, 0, 0.75], [y + 0.37, radius, radius, 0, 1.42]], 12)
+  pen.stroke(highlight, [[0, 14.58, 0.69], [0, 14.25, 0.91], [0, 10.74, 0.92]], 0.16)
+
+  const upright = new Vector3(0, 1, 0)
+  const axis = new Vector3(-0.74, 0.5, 0.45).normalize().applyQuaternion(tap)
+  const grip = new Vector3(2.04, -2.75, 2.61).applyQuaternion(tap)
+  const direction = new Vector3(), wrist = new Vector3(), offset = new Vector3()
+  const roll = new Quaternion(), writing = new Quaternion()
+  const pose = { palm: [0, 0, 0], writing }
+  return (readTime, pageHeight, row, attention) => {
+    const take = windowed(readTime, 0.85, 1.26, 2.74, 3.33)
+    const pageX = -8 + 16 * row
+    const cross = Math.exp(-0.18 * pageX ** 2)
+    const lift = 4.6 * sin(PI * take) + (1.96 * cross + 2.87 * attention) * take
+    pen.position.set(
+      x + (pageX - x) * take,
+      2.35 + (pageHeight(pageX) + 0.12 - 2.35) * take + lift,
+      z + (2.23 * row - 1.56 - z) * take,
+    )
+    direction.copy(axis)
+    direction.x += take * (0.17 * row + 0.11 * attention)
+    direction.z += take * (0.19 * row - 0.09 * attention)
+    direction.normalize()
+    pen.quaternion.setFromUnitVectors(upright, direction)
+    // Roll the hand with the shaft, keeping the grip between index and thumb.
+    roll.setFromUnitVectors(axis, direction)
+    writing.copy(roll).multiply(tap)
+    wrist.copy(book.position).add(pen.position).addScaledVector(direction, 4.67)
+    wrist.sub(offset.copy(grip).applyQuaternion(roll)).toArray(pose.palm)
+    return pose
+  }
 }
 
 export function register(book) {

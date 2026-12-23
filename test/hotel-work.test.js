@@ -17,8 +17,8 @@ function shift(room, visitor) {
     const update = person.model(scene, person, locations[room].playerScale)
     return {
       scene,
-      frame(t, reduced = false) {
-        update(t, 1 / 60, visitor, false, {}, reduced)
+      frame(t, reduced = false, active = false) {
+        update(t, 1 / 60, visitor, active, {}, reduced)
         scene.updateMatrixWorld(true)
       },
     }
@@ -27,6 +27,74 @@ function shift(room, visitor) {
     else globalThis.document = old
   }
 }
+
+test('Nadia lifts the nib, holds the same line for a guest and resumes before returning the pen', () => {
+  const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
+  const pen = scene.getObjectByName('Fountain pen')
+  const head = scene.getObjectByName('Torso').getObjectByName('Nadia Berg')
+  const hand = scene.getObjectByName('Fingers')
+  const v = new Vector3()
+  const pos = hand.geometry.attributes.position
+  const [, , , index, thumb] = hand.userData.digits
+  const clock = (i, active = false) => frame(16 + i / 60, false, active)
+  clock(0)
+  const rest = pen.position.clone()
+  const local = pen.matrixWorld.clone()
+  let overSpine = false, finished = false
+  for (let i = 1; i <= 416; i++) {
+    const talking = i > 105 && i <= 235
+    clock(i, talking)
+    const { x, y, z } = pen.position
+    if (x > -8 && x < 8) {
+      assert.ok(y > 0.96 + 0.99 * Math.sin(Math.abs(x) * 0.254), 'nib below page')
+      if (Math.abs(x) < 0.34) {
+        assert.ok(y > 2.65)
+        overSpine = true
+      }
+      if (x > 6) finished = true
+    }
+    if (i === 105) {
+      assert.ok(head.rotation.x > 0.36)
+      assert.ok(x > -8 && x < -4)
+    }
+    if (i === 155 || i === 235) {
+      assert.ok(head.rotation.x < -0.06)
+      assert.ok(y > 4.6)
+      assert.ok(x > -8 && x < -4 && z < 0)
+    }
+    if (i === 276) assert.ok(head.rotation.x > 0.36 && y < 2.5)
+    // Measure the skin in the barrel's own frame, including pickup and release.
+    local.copy(pen.matrixWorld).invert().multiply(hand.matrixWorld)
+    let finger = Infinity, pad = Infinity
+    for (let j = 0; j < pos.count; j++) {
+      v.fromBufferAttribute(pos, j).applyMatrix4(local)
+      if (v.y < 2 || v.y > 15.47) continue
+      const radius = Math.hypot(v.x, v.z)
+      if (radius < 0.41) assert.fail('hand inside barrel on frame ' + i)
+      if (j >= thumb) pad = Math.min(pad, radius)
+      else if (j >= index) finger = Math.min(finger, radius)
+    }
+    if (!pen.position.equals(rest)) assert.ok(finger < 0.83 && pad < 0.71, 'lost grip at ' + i)
+  }
+  assert.ok(overSpine && finished)
+  assert.deepEqual(pen.position, rest)
+})
+
+test('Nadia holds the keys during a greeting and settles immediately with reduced motion', () => {
+  const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
+  const keys = scene.getObjectByName('Room keys')
+  const head = scene.getObjectByName('Torso').getObjectByName('Nadia Berg')
+  frame(2.4)
+  const offered = keys.position.clone()
+  for (let i = 1; i <= 150; i++) frame(2.4 + i / 60, false, true)
+  assert.ok(keys.position.distanceTo(offered) < 0.001)
+  frame(5, true, true)
+  const still = head.matrixWorld.clone()
+  frame(18, true, true)
+  assert.deepEqual(head.matrixWorld, still)
+  frame(19, true)
+  assert.ok(head.rotation.x > 0.05)
+})
 
 test('Nadia presses the button with her index fingertip on both strokes', () => {
   const { scene, frame } = shift('reception', { x: 350, y: 307, h: 0 })
