@@ -811,6 +811,26 @@
   }
 }
 
+#panel.conversation .keeper-strip {
+  display: block;
+  width: 100%;
+  max-height: min(22vh, 133px);
+  margin: 3px auto 9px;
+  pointer-events: none;
+  stroke: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .newest > .keeper-strip.projecting .keeper-beam {
+    animation: keeper-light .78s ease-in-out var(--delay) both;
+  }
+}
+@keyframes keeper-light {
+  from { opacity: .53; transform: translateX(-9px); }
+  55% { opacity: 1; transform: translateX(5px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* A framed detail follows the current inspection as the paper scrolls. */
 #panel.conversation :is(.directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
