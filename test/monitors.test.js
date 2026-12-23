@@ -74,3 +74,38 @@ test('Four distinct recordings stay on their designated screens and wrap within 
     assert.ok(screens[slot].renderOrder < -2)
   }
 })
+
+test('The low desk screen holds a single crop of the porter and restores its corridor', (t) => {
+  const { scene, screens } = office()
+  const canvas = { width: 960, height: 660 }
+  const camera = monitors(canvas)
+  const draws = []
+  const previous = globalThis.document
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  })
+  globalThis.document = {
+    createElement: () => ({ getContext: () => ({ drawImage: (...args) => draws.push(args) }) }),
+  }
+  camera.enter({ name: 'security', scene })
+  const desk = screens[10].material.uniforms
+  camera.showPorter(true, 512, 512, 2)
+  const still = desk.replay.value
+  assert.ok(still.isCanvasTexture)
+  assert.equal(desk.reelSize.value, 1)
+  assert.equal(desk.first.value, 0)
+  for (let i = 0; i < 60; i++) camera.showPorter(true, 200, 300, 1.5)
+  assert.equal(draws.length, 1)
+  assert.equal(draws[0][0], canvas)
+  assert.deepEqual(draws[0].slice(3), [230, 230, 0, 0, 96, 96])
+  for (const other of screens.slice(0, 10)) assert.equal(other.material.uniforms.reelSize.value, 0)
+  camera.showPorter(false)
+  assert.equal(desk.replay.value, null)
+  assert.equal(desk.reelSize.value, 0)
+  camera.showPorter(true, 959, 659, 10)
+  assert.equal(desk.replay.value, still)
+  assert.deepEqual(draws[1].slice(1, 5), [300, 0, 660, 660])
+  camera.enter({ name: 'gallery' })
+  assert.equal(desk.replay.value, null)
+})

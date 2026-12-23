@@ -288,6 +288,12 @@ export async function createView(canvas) {
       if (far) speaker.far = reduced || !speaker.far ? far : ease(speaker.far, far, Math.min(1, dt * 1.4))
       let at = desk ? { x: look.x, y: look.y - 20 } : speaker.id === 'lilja' && room.breakfast ? { x: 278, y: 310 } : now ?? look,
         scale = far ? wide(speaker.far) : now ? wide(now) : close
+      // Keep the low monitor in the conversation when the log stacks
+      // below Dag. Include the bezel, his raised hand and the porter's feet.
+      if (mobile && speaker.id === 'dag') {
+        at = { x: 300, y: 458 }
+        scale = Math.min(close, w / (player.x - at.x + 100), h / (player.y - at.y + 192))
+      }
       if (labelAt && !now) {
         // On phones leave space for the conductor beyond the ticket.
         at = mobile ? { x: labelAt.x + 0.08 * (labelAt.x - player.x), y: labelAt.y } : labelAt
@@ -366,6 +372,8 @@ export async function createView(canvas) {
     room.reflect?.(player, t, reduced)
     room.glass?.(player)
     room.doors(dt, camera.zoom, reduced, exits)
+    const desk = room.name === 'security' && speaker?.id === 'dag' && speaker.beat === 'hello'
+    if (room.name === 'security' && !desk) feeds.showPorter(false)
     // Only draw the exposed part of these wide shots. At the near end
     // of the walk the entire ticket counter can be behind the sidebar.
     // Match the viewport in device pixels and allow for the panel edge.
@@ -381,7 +389,11 @@ export async function createView(canvas) {
         renderer.setViewport(0, 0, innerWidth, innerHeight)
       }
     } else renderer.render(room.scene, camera)
-    if (!speaker) feeds.sample(t, reduced)
+    if (desk) {
+      const [x, y] = pixel(player.x, player.y)
+      const ratio = renderer.getPixelRatio()
+      feeds.showPorter(true, x * ratio, y * ratio, camera.zoom * room.playerScale * ratio)
+    } else if (!speaker) feeds.sample(t, reduced)
     stamp(destination, pixel, camera.zoom * room.playerScale, t, reduced)
   }
   return {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Scene, ShaderMaterial, Texture, Mesh, Vector3 } from 'three'
 import { peopleIn } from '../src/npcs/index.js'
+import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
 function setup(visitor = { x: 446, y: 534, h: 0 }) {
@@ -20,8 +21,8 @@ function setup(visitor = { x: 446, y: 534, h: 0 }) {
     const headset = scene.getObjectByName('Monitor headset')
     const hands = scene.getObjectsByProperty('name', 'Fingers')
 
-    const tick = (t, reduced = false) => {
-      actor(t, 1 / 60, visitor, false, {}, reduced)
+    const tick = (t, reduced = false, beat) => {
+      actor(t, 1 / 60, visitor, !!beat, {}, reduced, beat && { beat })
       scene.updateMatrixWorld(true)
     }
     return { torch, hands, headset, tick }
@@ -84,4 +85,54 @@ test('Reduced motion during the inspection leaves the torch at rest and dark', (
     assert.deepEqual(torch.position, mark)
     assert.equal(torch.userData.glow, 0)
   }
+})
+
+test('Dag aims at the low screen with his free hand and settles back on the keys', () => {
+  const { hands, torch, headset, tick } = setup({ x: 436, y: 546, h: 0 })
+  const [left, right] = hands
+  function checkAim() {
+    // Project the last segment of the extended index onto the print.
+    const tip = new Vector3()
+    const start = left.userData.tips[3]
+    for (let i = start; i < start + 9; i++) {
+      tip.add(new Vector3().fromBufferAttribute(left.geometry.attributes.position, i))
+    }
+    const a = ground(left.localToWorld(new Vector3(0, -1.9, 1.79)))
+    const b = ground(left.localToWorld(tip.divideScalar(9)))
+    assert.ok(b.y < a.y - 3 && b.x < a.x - 2)
+    const x = b.x + (329 - b.y) * (b.x - a.x) / (b.y - a.y)
+    assert.ok(x > 289 && x < 302, 'Index leads to the porter on screen eleven')
+  }
+
+  // Try the receiver, the torch sweep, and an overlapping ambient point.
+  for (const start of [5.7, 17, 28.6]) {
+    tick(start)
+    const wrist = left.quaternion.clone()
+    const last = left.position.clone()
+    for (let i = 1; i <= 138; i++) {
+      tick(start + i / 60, false, i <= 76 ? 'hello' : 'watch')
+      assert.ok(wrist.angleTo(left.quaternion) < 0.16)
+      assert.ok(last.distanceTo(left.position) < 2)
+      wrist.copy(left.quaternion)
+      last.copy(left.position)
+      if (i === 66) {
+        checkAim()
+        const palm = right.getWorldPosition(new Vector3())
+        if (start === 17) {
+          assert.equal(torch.userData.glow, 1)
+          assert.ok(torch.worldToLocal(palm).distanceTo(new Vector3(3.56, -0.85, -3.65)) < 0.01)
+        }
+        if (start === 5.7)
+          assert.ok(headset.worldToLocal(palm).distanceTo(new Vector3(12.54, 4.46, -1.68)) < 0.01)
+      }
+    }
+    if (start !== 28.6) assert.ok(left.position.y < 62)
+  }
+  tick(18, true, 'hello')
+  checkAim()
+  const held = left.matrixWorld.clone()
+  tick(33, true, 'hello')
+  assert.deepEqual(left.matrixWorld, held)
+  tick(35, true)
+  assert.ok(left.position.y < 62)
 })

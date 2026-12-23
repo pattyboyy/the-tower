@@ -653,16 +653,23 @@ export function dell(scene, p, scale) {
     .setFromAxisAngle(axisY, 0.55)
     .multiply(new Quaternion().setFromAxisAngle(axisX, -PI / 2))
   const turn = new Quaternion()
-  return finish((t, g, r) => {
+  // His right hand can be carrying the torch or cupping the receiver.
+  // Use the other hand to pick out the low screen above the keyboard.
+  const aim = new Quaternion().setFromAxisAngle(axisY, 0.22)
+    .multiply(new Quaternion().setFromAxisAngle(axisX, -2.21))
+  let indicate = 0
+  const update = finish((t, g, r) => {
+    const point = ease(indicate, 0.13, 0.93)
+    const look = ease(indicate, 0, 0.6)
     const phase = t % 41.4
     const check = windowed(phase, 15, 16.45, 21.2, 22.37)
     const sweep = windowed(phase, 16.56, 18.57, 19.18, 21.42)
     const reach = windowed(phase, 14.93, 15.55, 22.03, 22.69)
     const grasp = windowed(phase, 15.43, 15.74, 21.91, 22.19)
     const lift = windowed(phase, 15.72, 16.5, 21.23, 21.92)
-    const salute = r.hello * (1 - reach)
+    const salute = r.hello * (1 - reach) * (1 - look)
     const flag = windowed(phase, 28.85, 29.62, 30.96, 31.74) * (1 - salute)
-    r.focus = 1 - 0.93 * reach - 0.74 * flag
+    r.focus = (1 - 0.93 * reach - 0.74 * flag) * (1 - look)
     const u = t % 13.8,
       radio = windowed(u, 5.1, 6.26, 8.81, 10.32) * (1 - reach) * (1 - salute),
       scan = windowed(u, 0.7, 2.2, 4.25, 5.59) - windowed(u, 8, 9.83, 11.3, 13.6)
@@ -674,11 +681,15 @@ export function dell(scene, p, scale) {
       0.17 * scan + 0.14 * follow - 0.18 * down,
       -0.047 * down,
     )
+    body.rotation.x = lerp(body.rotation.x, 0.33, look)
+    body.rotation.y = lerp(body.rotation.y, 0.16, look)
     head.rotation.set(
       -0.41 + 0.63 * radio + 0.54 * down + 0.14 * lift,
       0.39 * scan * (1 - reach) + 0.48 * follow - 0.19 * lift + 0.26 * down,
       0.13 * radio - 0.04 * follow,
     )
+    head.rotation.x = lerp(head.rotation.x, -0.56, look)
+    head.rotation.y = lerp(head.rotation.y, -0.04, look)
     settleBody()
     const cup = grip(body, ...grip(head, 12.54, 4.46, -1.68))
     const tap = (offset) => {
@@ -688,7 +699,14 @@ export function dell(scene, p, scale) {
     const left = tap(0),
       right = tap(1.14)
     const other = [-12 + 3 * sin(1.8 * t), 60.67 + 0.34 * left * sin(14 * t), 41.5 + 1.1 * left]
-    pose(-1, [-9, 6, 23], blend(other, [-4, 81, 42], flag))
+    const finger = blend(other, [-4, 81, 42], flag)
+    if (point) {
+      finger[0] = lerp(finger[0], 0.8, point)
+      finger[1] = lerp(finger[1], 84, point)
+      finger[2] = lerp(finger[2], 37, point)
+    }
+    finger[1] += 3.2 * sin(PI * point) * (1 - flag)
+    pose(-1, [-9, 6, 23], finger)
     const typing = [6.4 + 2.7 * sin(2.45 * t), 60.72 + 0.39 * right * sin(16 * t), 42.1 + right]
     const travel = sin(PI * lift)
     const lamp = blend(rest, [6 + 17 * sweep, 68 + 0.45 * sin(4 * sweep), 32], lift)
@@ -705,7 +723,9 @@ export function dell(scene, p, scale) {
     pose(1, [6, 5.6, 25], hand, [1, -1, 0.16])
     // Rest with the palms down. Turn each wrist independently on
     // the way to the switch, the headset or the monitor.
-    limbs[0].hand.quaternion.slerp(wrists[0], 1 - flag)
+    // Both gestures share a wrist target, even if he was already
+    // pointing when the porter spoke. The elbow can pass vertical.
+    limbs[0].hand.quaternion.copy(wrists[0]).slerp(aim, lerp(flag, 1, point))
     const typingWeight = (1 - salute) * (1 - reach) * (1 - radio)
     const wrist = limbs[1].hand.quaternion
     wrist.copy(wrists[1])
@@ -720,7 +740,11 @@ export function dell(scene, p, scale) {
       y: -0.71 * (1 - radio) + flag + 0.57 * down,
     }
     r.hands = [
-      { curl: 0.25, point: flag, notes: [0, 0, 0.145 * left * sin(13 * t), -0.13 * left * sin(13 * t)] },
+      {
+        curl: 0.25 + 0.27 * point,
+        point: lerp(flag, 1, ease(indicate, 0.45, 0.94)),
+        notes: [0, 0, 0.145 * left * sin(13 * t), -0.13 * left * sin(13 * t)],
+      },
       {
         curl: 0.25 + 0.17 * radio - 0.22 * salute + 0.64 * grasp,
         spread: 0.44 * salute + 0.13 * radio,
@@ -730,6 +754,11 @@ export function dell(scene, p, scale) {
       },
     ]
   })
+  return (t, dt, player, active, facts, reduced, speech) => {
+    const show = active && speech?.beat === 'hello'
+    indicate = reduced ? Number(show) : Math.max(0, Math.min(1, indicate + (show ? dt / 0.84 : -dt / 0.64)))
+    return update(t, dt, player, active, facts, reduced)
+  }
 }
 
 export function maris(scene, p, scale) {
