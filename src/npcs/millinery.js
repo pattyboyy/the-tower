@@ -185,14 +185,6 @@ export function insignia(head) {
         )
       }
       break
-    case 'Kit':
-      for (const [x, z, c] of [
-        [-4, 2, 0xf0bd32],
-        [-2, 3, 0x4c9ca1],
-        [-3.2, 1.1, silk],
-      ])
-        head.oval(c, x, 16.37, z, 0.85, 0.36, 0.47, 0.1)
-      break
     case 'Kat':
       head.oval(dusk, -1.73, 17.36, 0, 0.68, 1.15, 0.68, 0.16)
       break

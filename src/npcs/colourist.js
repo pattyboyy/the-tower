@@ -24,7 +24,7 @@ function stain(m, surface, colour, u, v, w, h, slant = 0) {
   )
 }
 
-export function workClothes(body, limbs, head) {
+export function workClothes(body, limbs, head, hair) {
   // Flat woven braces meet at the back. The tails fall over the waist seam.
   for (const { s, upper } of limbs) {
     const path = [
@@ -133,34 +133,101 @@ export function workClothes(body, limbs, head) {
     )
   }
   body.oval(edge, 0, 9.43, -11.78, 1.66, 1.64, 1.24)
-  // A dark leather welt catches the hair under the slouched felt.
-  head.loft(
-    0x632027,
-    [
-      [9.37, 8.31, 9.46, -0.38],
-      [10.24, 8.6, 9.78, -0.38],
-      [11.15, 8.22, 9.55, -0.38],
-    ],
-    32,
-  )
-  head.loft(
-    0xbe2928,
-    [
-      [10.06, 8.53, 9.69, -0.41, 0.61],
-      [10.68, 10.31, 10.51, -0.45, 0.78, 1.07],
-      [12.39, 11.54, 11.15, -0.3, 1, 1.44],
-      [14.08, 11.25, 10.95, -0.39, 1.05, 1.39],
-      [16.07, 8.73, 8.77, -0.48, 1.1, 0.12],
-      [17.15, 5.11, 5.14, -0.52, 1.03, -1.12],
-      [17.36, 1.16, 1, -0.76, 1, -1.6],
-    ],
-    36,
-    (v, a, i) => {
-      v[1] -= (0.17 * v[0] + 0.48 * sin(3 * a) + 0.31 * cos(5 * a)) * sin((PI * i) / 6)
-      v[3] *= 1 + 0.047 * cos(8 * a + 0.4 * i)
-    },
-  )
-  head.oval(0x89222b, -1.69, 17.76, -0.8, 0.65, 1.13, 0.72, 0.34)
+  copperBob(head, hair)
+  beret(head)
+}
+
+// A short broken bob. The front edge follows the brow, with the heavier
+// ends turning under at the neck. Keep the crown inside the felt.
+function copperBob(head, hair) {
+  head.fabric = [0.57, 0, 0.53]
+  const cut = (a, t) => {
+    const front = ease(cos(a), 0.39, 0.78)
+    const w = 0.47 * sin(7 * a + 1.2) + 0.36 * cos(13 * a) + 0.21 * sin(19 * a)
+    const end = lerp(-2.16 - cos(a) + w, 9.74 + 0.5 * sin(4 * a) + 0.48 * w, front)
+    const y = lerp(end, 12.43, t)
+    const twist = a - 0.13 * sin(a) * sin(PI * t) + 0.06 * sin(6 * a + 7 * t)
+    const ridge = 0.28 * sin(13 * a + 5 * t) + 0.17 * sin(21 * a - 4 * t)
+    const r = 7.76 + ridge + 0.8 * sin(PI * t) - 1.36 * t * t - 0.71 * front
+    return [r * sin(twist), y, (r + 1) * cos(twist) - 0.56 - 0.74 * (1 - front) * (1 - t)]
+  }
+  head.grid(14, 88, (j, i, a) => {
+    const [x, y, z] = cut(a, j / 13)
+    const tone = 0.88 + 0.15 * sin(13 * a + j * 0.4) + 0.1 * cos(18 * a)
+    return head.vertex(i % 11 === 2 ? 0x883419 : hair, x, y, z, tone)
+  })
+  for (let i = 0; i < 23; i++) {
+    const a = 1.02 + i * (2 * PI - 2.04) / 22
+    const strand = [0.91, 0.7, 0.46, 0.22, 0.08, 0].map((t, j) => {
+      const [x, y, z] = cut(a + 0.07 * sin(6 * t + i), t)
+      const flare = 0.51 + 0.62 * cos(6 * a + 6 * t)
+      return [x + flare * sin(a), y - (j === 5 ? 0.8 + sin(i * 4) : 0),
+        z + flare * cos(a), [0.14, 0.79, 1, 0.82, 0.54, 0.06][j]]
+    })
+    head.stroke([hair, 0xa0461d, 0x81341b, 0xbf5520][i % 4], strand, 0.85 + 0.23 * cos(i))
+  }
+  // Bangs part just above the right eye.
+  for (let i = -4; i <= 4; i++) {
+    const s = i / 4
+    const x = 5.45 * s
+    const z = 7.71 - 2.49 * s * s
+    head.stroke(i % 2 ? hair : 0xab4924, [
+      [2 + x * 0.45, 12.4, z - 1.82, 0.36],
+      [0.92 + x * 0.88, 11.61, z - 0.55],
+      [x + 0.09, 10.38 + 0.23 * sin(i), z + 0.1, 0.85],
+      [x - 0.78 + 0.52 * s, 9.18 + 0.51 * cos(2 * i) - 0.53 * s * s, z - 0.11, 0.05],
+    ], 0.95, [0, 0, 1], 0.62)
+  }
+  for (const side of [-1, 1]) {
+    head.stroke(0xb45126, [
+      [5.75 * side, 11, 4.45, 0.38], [6.7 * side, 8.96, 5.18],
+      [6.32 * side, 6.92, 4.52], [6.42 * side, 4.97, 4.61, 0.87],
+      [6.98 * side, 3.12, 5.43, 0.46], [6.64 * side, 1.33, 5.11, 0.06],
+    ], 0.67)
+  }
+  head.fabric = null
+  head.stroke(gold, [
+    [7.14, 8.15, 5.65], [8.21, 7.93, 4.06], [9.14, 7.59, 2.8],
+    [9.68, 7.37, 1.85], [9.39, 6.86, 0],
+  ], 0.3)
+  head.oval(gold, 7.14, 8.15, 5.65, 0.45, 0.45, 0.4, 0, 8)
+}
+
+// Lift the leather band off the eyebrows and pull the felt back over
+// the left ear. The crown and its paint flecks share the same tilt.
+function beret(head) {
+  const rake = (a) => 1.24 * cos(a) + 0.57 * sin(a)
+  head.loft(0x632027, [
+    [9.87, 7.62, 8.32, -0.69, 0.52],
+    [10.24, 7.95, 8.64, -0.68],
+    [11.47, 7.68, 8.41, -0.65],
+  ], 48, (v, a) => { v[1] += rake(a) })
+  const crown = head.vertices.length
+  const segments = 64
+  head.loft(0xb0222c, [
+    [10.78, 7.93, 8.52, -0.75, 0.58],
+    [10.98, 9.43, 9.38, -1.54, 0.66, -1.08],
+    [11.82, 10.63, 10.17, -2.43, 0.91, -1.79],
+    [13.12, 10.76, 10.43, -2.71, 1.02, -1.86],
+    [14.7, 9.93, 9.93, -2.65, 1.04, -1.66],
+    [16.22, 8.04, 8.31, -2.42, 1.11, -1.18],
+    [17.4, 4.95, 5.33, -2.38, 1.06, -0.83],
+    [17.88, 1.1, 1.2, -2.39, 0.85, -0.62],
+  ], segments, (v, a, i) => {
+    const ridge = cos(8 * a + 0.32 * i + 0.94 * sin(3 * a))
+    const fold = sin(PI * i / 7)
+    v[1] += (1 - i / 7) * rake(a) + fold * (1.62 * sin(a) + 0.63 * cos(a) + 0.34 * ridge)
+    v[0] += 0.32 * sin(a) * fold * ridge
+    v[2] += 0.32 * cos(a) * fold * ridge
+    v[3] *= 1 + 0.095 * ridge * fold
+  })
+  head.oval(0x832231, -0.51, 18.15, -2.47, 0.61, 1.14, 0.69, -0.38)
+  // Seat the splashes directly on the folds of the last full ring.
+  for (const [sector, c, size] of [[9, 0xf0bd32, 0.76], [11, teal, 0.52], [12, cream, 0.37], [14, cream, 0.2]]) {
+    const k = crown + 3 * (6 * segments + sector)
+    const [x, y, z] = head.vertices.slice(k, k + 3)
+    head.oval(c, x, y + 0.06, z, size, 0.19, size * 0.61, -0.1, 7)
+  }
 }
 
 export function paintingTools(part, root) {

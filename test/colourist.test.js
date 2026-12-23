@@ -16,8 +16,8 @@ function painter() {
   try {
     const person = residentsIn('colour').find((p) => p.name === 'Klara Lind')
     const update = person.model(scene, person, locations.colour.playerScale)
-    function pose(t, reduced = false) {
-      update(t, 1 / 60, point(294, 348), false, {}, reduced)
+    function pose(t, reduced = false, visitor = point(294, 348), active = false, dt = 1 / 60) {
+      update(t, dt, visitor, active, {}, reduced)
       scene.updateMatrixWorld(true)
     }
     const named = (name) => scene.getObjectByName(name)
@@ -100,4 +100,31 @@ test('The brush crosses the marked side of the apron, then stays at the dish und
     assert.ok(tip().distanceTo(rest) < 1e-6)
     assert.equal(named('Water ring').visible, false)
   }
+})
+
+test('Klara looks over her shoulder between strokes and keeps the brush on its original path', () => {
+  const work = painter(), conversation = painter()
+  const head = conversation.named('Eyelids').parent
+  const previous = head.quaternion.clone()
+  const facing = new Vector3()
+  const visitor = point(380, 400)
+  for (let i = 0; i <= 32 * 30; i++) {
+    const t = i / 30
+    work.pose(t, false, visitor, false, 1 / 30)
+    conversation.pose(t, false, visitor, i >= 6 && i < 770, 1 / 30)
+    assert.ok(conversation.tip().distanceTo(work.tip()) < 1e-6)
+    if (i) assert.ok(head.quaternion.angleTo(previous) < 0.19, 'head turn at ' + t)
+    previous.copy(head.quaternion)
+    if (i === 48) {
+      head.getWorldDirection(facing)
+      assert.ok(facing.z > 0.5 && facing.y > 0, 'seated painter looks up at Elias')
+    }
+    if ((t >= 10 && t < 13) || (t >= 21.5 && t < 24) || t > 29) {
+      assert.ok(head.quaternion.angleTo(work.named('Eyelids').parent.quaternion) < 0.001)
+    }
+  }
+  conversation.pose(1, true, visitor, true)
+  previous.copy(head.quaternion)
+  conversation.pose(22, true, visitor, true)
+  assert.ok(previous.angleTo(head.quaternion) < 1e-6)
 })

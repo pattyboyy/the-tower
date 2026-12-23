@@ -35,9 +35,9 @@ import { stations, tie } from './rounds.js'
 import { apronFold, packingCase, orchardPear, pearStamp } from './orchard.js'
 
 export function kit(scene, person, scale) {
-  const skin = 0xe6ad84,
+  const skin = 0xf0ae84,
     shirt = 0xe8d7ac,
-    hair = 0x813922
+    hair = 0x983a1d
   const { body, root, head, limbs, pose, part, finish, settleBody } = figure(scene, person, scale, {
     hip: 38,
     yaw: -1.94,
@@ -65,33 +65,7 @@ export function kit(scene, person, scale) {
     22,
     fold,
   )
-  hairline(head, hair, 5)
-  workClothes(body, limbs, head)
-  // Heavier under-layers at the back of the bob, in place of a plain lobe.
-  for (let i = -4; i <= 4; i++) {
-    const w = Math.abs(i)
-    head.stroke(
-      i % 2 ? hair : 0x9a4a2c,
-      [
-        [0.3 * i, 6.6, -7.9, 0.55],
-        [0.62 * i, 4.4, -9.5 + 0.12 * w, 0.95],
-        [0.78 * i + 0.3 * sin(i * 2.1), 0.6, -9.9 + 0.2 * w],
-        [0.5 * i + 0.4 * sin(i * 3.3), -2.9 + 0.33 * w, -9.3 + 0.1 * w, 0.3],
-      ],
-      1.05,
-      [0, 0, 1],
-      0.62,
-    )
-  }
-  head.stroke(
-    gold,
-    [
-      [4, 6, 5],
-      [8, 7, -1],
-      [8, 7.2, -9],
-    ],
-    0.42,
-  )
+  workClothes(body, limbs, head, hair)
   const paint = paintingTools(part, root)
   const rinse = part(root, 'Blue rinse jar', 9, 65, 32)
   // An enamel jar with a rolled lip, open on tinted water, with a
@@ -131,7 +105,10 @@ export function kit(scene, person, scale) {
       ],
       0.34,
     )
-  return finish((t, g, r) => {
+  const turn = new T.Euler()
+  const target = new T.Quaternion()
+  let listening = 0, answering = 0
+  const update = finish((t, g, r) => {
     const cycle = t % 32
     const check = windowed(t % 8, 4.3, 5.15, 6.8, 8)
     const match = windowed(cycle, 21.37, 21.98, 22.39, 23.16)
@@ -150,8 +127,24 @@ export function kit(scene, person, scale) {
       -0.18 * check,
     )
     settleBody()
+    // Look back between strokes. Let the brush take her attention before
+    // the rinse, the comparison at the tiles and the wipe on the apron.
+    const busy = Math.max(windowed(cycle, 9.04, 9.57, 13.43, 14.2), windowed(cycle, 20.4, 21.2, 24.5, 25.1))
+    const glance = answering * (1 - busy) * (1 - 0.92 * check) * (1 - windowed(t % 8, 2.44, 3.1, 3.43, 4.19))
+    const yaw = T.MathUtils.clamp(r.bearing - body.rotation.y, -1.12, 1.12)
+    turn.set(-0.23 + 0.048 * sin(3.1 * t), yaw, -0.095 + 0.08 * sin(1.96 * t), 'YXZ')
+    head.quaternion.slerp(target.setFromEuler(turn), glance)
     paint(t, r, body, pose, check, wash, match, wipe)
+    r.face.x = lerp(r.face.x, 0.73 * yaw, glance)
+    r.face.y = lerp(r.face.y, 0.48, glance)
+    r.face.brow += 0.31 * glance
   })
+  return (time, dt, player, active, facts, reduced) => {
+    const easeIn = 1 - Math.exp(-T.MathUtils.clamp(dt, 0, 0.15) * 7.2)
+    listening = reduced ? 0 : lerp(listening, active ? 1 : 0, easeIn)
+    answering = reduced ? 0 : lerp(answering, listening, easeIn)
+    return update(time, dt, player, active, facts, reduced)
+  }
 }
 
 // Vera's glasses reflect a flicker from the projection booth while her
