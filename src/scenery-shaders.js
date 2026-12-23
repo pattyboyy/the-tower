@@ -339,6 +339,84 @@ export const scenery = {
     rgb=mix(expose(base,tint,2.*power,.23),mix(tint,vec3(1.,.97,.83),power),lens);
     a=fade*min(1.,(.42+.58*power)*lens+.71*halo);
   `,
+  // Under the desk lamp. Invert the projected edges of the board so the
+  // paper rules, turned leaves and clip all share the painted perspective.
+  cueSheet: `
+    vec2 d=q-vec2(316.6,233.65);
+    vec2 uv=mat2(11.5,-6.2,13.4,19.)*d/301.58;
+    float aa=clamp(fwidth(uv.y)*.52,.007,.063);
+    float u=uv.x,v=uv.y;
+    float edgeX=abs(u-.5)-.5;
+    float box=max(edgeX,abs(v-.5)-.5);
+    float board=1.-smoothstep(-aa,aa,box);
+    float depth=max(abs(u-.528)-.498,abs(v-.54)-.505);
+    float shadow=1.-smoothstep(-.02,.122,depth);
+    float fiber=noiseAt(q*2.7)-.5;
+    vec3 oak=vec3(.28,.145,.084)+.05*fiber+.076*softNoise(uv*vec2(64.,4.));
+    rgb=mix(vec3(.079,.047,.033),oak,board);
+    rgb+=vec3(.36,.26,.14)*bell((box+.027)*43.)*board;
+    a=max(.72*shadow,board);
+    float leaf=max(edgeX+.056,abs(v-.51)-.435);
+    float sheets=1.-smoothstep(-aa,aa,leaf);
+    vec3 paper=mix(vec3(.77,.595,.38),vec3(1.,.94,.79),1.-smoothstep(.18,.85,length(uv-vec2(.44,.32))));
+    paper+=fiber*.076;
+    paper*=.71+.29*(1.-smoothstep(.881,.922,v))+.13*bell(98.*(v-.927));
+    paper-=.16*bell(84.*(v-.902));
+    float header=bell(52.*(v-.238))*step(.105,u)*step(u,.89)*(.78+.22*sin(195.*u));
+    // The two hands break at different columns.
+    float margin=bell(81.*(u-.26));
+    float row=(v-.36)*11.;
+    float rule=bell(6.*(fract(row+.33)-.53));
+    float endAt=.568+.157*sin(2.6*floor(row+.5)+3.);
+    float writing=bell(5.9*(fract(row+.5)-.5+fiber*.46))*step(.117,u)*step(u,endAt);
+    writing*=smoothstep(.021,.04,abs(u-.247));
+    float ruled=step(.31,v)*step(v,.87);
+    paper-=.66*header+ruled*(.16*rule+(.36+fiber*.14)*margin+.6*writing);
+    vec3 lead=vec3(.68,.088,.047);
+    float mark=0.;
+    // Red rule, initials or a new column, in the same order as the choices.
+    if(param==1.)mark=bell(37.*(v-.263+.047*u))*step(.079,u)*step(u,.92);
+    if(param==2.)mark=bell(29.*(v-.315+.04*sin(53.*u)))*step(.72,u)*step(u,.89);
+    if(param==3.)mark=max(bell(42.*(u-.746))*ruled,bell(34.*(v-.19+.018*sin(67.*u)))*step(.21,u)*step(u,.805));
+    paper=mix(paper,lead,mark);
+    rgb=mix(rgb,paper,sheets);
+    float clampEdge=max(abs(u-.5)-.187,abs(v-.07)-.078);
+    float iron=1.-smoothstep(-aa,aa,clampEdge);
+    float spring=bell(31.*(v-.032))+.65*bell(62.*(v-.117));
+    rgb*=1.-.32*bell(23.*(v-.148))*step(.31,u)*step(u,.735);
+    rgb=mix(rgb,vec3(.147,.149,.128)+vec3(.78,.69,.48)*spring*(.68-.27*sin(31.*u)),iron);
+    a=max(a,iron);
+    float handle=length((uv-vec2(.5,.007))*vec2(1.,1.56));
+    float steel=1.-smoothstep(.012,.017+aa,abs(handle-.092));
+    rgb=mix(rgb,vec3(.21,.195,.15)+.58*bell((handle-.082)*132.),steel);
+    a=max(a,steel);
+
+    // A length of string knotted at the corner. The pencil lags the
+    // swing of the string, then comes to rest when motion is reduced.
+    vec2 cord=q-vec2(304.9,244.95);
+    float sway=.126*sin(4.73*t)+.034*sin(3.1*t);
+    vec2 tip=vec2(sin(sway),cos(sway))*9.8;
+    float width=clamp(fwidth(q.x)*.59,.071,.6);
+    float knot=length(cord);
+    float thread=abs(cord.x-cord.y*tan(sway));
+    float twine=(1.-smoothstep(.105,.113+width,thread))*step(0.,cord.y)*step(cord.y,tip.y);
+    rgb=mix(rgb,vec3(.74,.56,.32),twine);
+    a=max(a,twine);
+    float hook=1.-smoothstep(.55-width,.69+width,knot);
+    rgb=mix(rgb,vec3(.16,.11,.094)+vec3(.71,.58,.33)*bell(5.*(knot-.46)),hook);
+    a=max(a,hook);
+    float tilt=.06+.237*sin(4.73*t-.57)+.073*sin(6.3*t);
+    vec2 pen=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*(cord-tip);
+    float taper=clamp((12.1-pen.y)/2.6,0.,1.);
+    float stroke=max(abs(pen.x)-.68*taper,max(-.58-pen.y,pen.y-12.1));
+    float pencil=1.-smoothstep(-width,width,stroke);
+    vec3 lacquer=vec3(.87,.124,.059)+.26*bell((pen.x+.29)*6.)-.134*pen.x;
+    if(pen.y<1.47)lacquer=vec3(.86,.62,.29)*(.74-.42*pen.x-.21*cos(6.*pen.y));
+    if(pen.y>9.5)lacquer=pen.y>11.31?lead:vec3(.99,.72,.42);
+    lacquer*=.94-.025*pen.y+.09*fiber;
+    rgb=mix(rgb,lacquer,pencil);
+    a=fade*max(a,pencil);
+  `,
   // A bell turns about the hook. Let the striker run ahead, hit the
   // inside of the skirt and settle faster than the weighted cord.
   chime: `

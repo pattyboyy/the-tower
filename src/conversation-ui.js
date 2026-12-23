@@ -1,3 +1,4 @@
+import { cueSheet } from './foley-order.js'
 import { frameNine } from './frame-nine.js'
 import { dicePair } from './dice.js'
 import './conversation.css'
@@ -297,6 +298,7 @@ export function startConversation(person, { progress, open, close, sync, voice, 
         listener,
       })
     } else if (direction) passages.push({ who: node.speaker ?? person.name, text: direction, kind: 'npc' })
+    if (person.id === 'cues') passages[0].inset = cueSheet(node.key, progress.facts.occupancy, progress.reducedMotion)
     const inset = person.id === 'frank' ? frameNine(node.key, progress.reducedMotion) : ''
     passages.push({ who: node.speaker ?? person.name, text: line, kind: 'npc', aloud: true, inset })
     for (const [who, text] of node.others ?? []) passages.push({ who, text, kind: 'npc', aloud: true })

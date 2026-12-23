@@ -1,50 +1,7 @@
+import { write } from './handwriting.js'
+
 // A single hand for both lines in the minutes. Each stroke starts from
 // the baseline. Keep the long entry stroke and turning loop on both Vs.
-const letters = {
-  A: [20, 'M-3 1Q6 -1 14 -22L17 -23Q13 -3 17 1L20 -1M1 -7L19 -10'],
-  C: [18, 'M15 -14C28 -34 3 -21 2 -6Q2 6 18 -5'],
-  D: [22, 'M2 0L8 -21M-2 -14C3 -26 27 -26 20 -11Q15 2 0 0'],
-  E: [17, 'M17 -17C22 -26 1 -22 5 -14Q6 -11 12 -12C-5 -11 -4 6 16 -2'],
-  H: [22, 'M-1 -16Q2 -23 7 -22L1 0M-1 -8L22 -12M23 -23Q14 0 18 0L22 -2'],
-  P: [18, 'M0 2L7 -21M-3 -15C2 -25 24 -25 17 -14Q13 -8 5 -9'],
-  V: [22, 'M-4 -16Q3 -26 5 -21L6 1Q17 -8 21 -21C23 -29 11 -19 19 -15L24 -14'],
-  a: [13, 'M10 -10C4 -16 -3 0 2 0Q6 0 11 -12Q5 5 14 -3'],
-  c: [11, 'M9 -8C13 -17 0 -12 1 -2Q2 3 12 -4'],
-  d: [14, 'M10 -10C2 -15 -2 1 2 0Q9 -2 17 -23Q2 8 15 -4'],
-  e: [11, 'M-1 -4C12 -7 9 -16 4 -11C-3 -4 1 5 12 -4'],
-  f: [10, 'M-2 9Q5 -22 12 -22Q16 -22 11 -15M-2 -8L11 -10'],
-  g: [13, 'M10 -10C4 -16 -3 1 2 0Q7 -2 11 -11C9 2 3 16 -3 10Q-6 7 14 -4'],
-  h: [13, 'M0 0L8 -23Q6 -13 1 -4C12 -20 13 -10 9 -4Q7 2 14 -2'],
-  i: [7, 'M4 -12Q-4 5 8 -3M6 -17L6.4 -18'],
-  l: [8, 'M-1 -5C16 -21 9 -28 5 -19Q-4 5 9 -3'],
-  m: [20, 'M2 -12L0 0Q12 -23 7 0C18 -20 19 -11 16 -5Q14 3 21 -3'],
-  n: [14, 'M3 -12L0 0C8 -16 14 -16 10 -5Q8 3 15 -3'],
-  o: [13, 'M10 -10C5 -16 -3 -4 2 -1C8 3 13 -10 8 -12Q9 -7 14 -8'],
-  p: [13, 'M4 -12L-2 10M2 -6C13 -21 15 -5 6 -1Q2 1 2 -2L14 -3'],
-  r: [10, 'M-1 -4Q5 -17 4 -11L2 0Q7 -15 11 -11'],
-  s: [10, 'M-1 -3L8 -13C0 -7 15 -2 3 0Q0 0 0 -2'],
-  t: [9, 'M7 -19Q-6 9 10 -4M-1 -11L11 -13'],
-  u: [14, 'M4 -12C-4 4 3 4 12 -12Q6 5 15 -3'],
-  y: [14, 'M3 -12C-4 4 4 4 12 -12C9 0 5 13 -3 10Q-9 7 15 -3'],
-  ' ': [9, ''],
-  '.': [6, 'M2 0l.6 -1'],
-  ':': [6, 'M2 0l.6 -1M4 -10l.3 -1'],
-  '’': [5, 'M5 -22l-3 6'],
-  '“': [11, 'M5 -22l-3 6M11 -22l-3 6'],
-  '”': [11, 'M4 -22l-3 6M10 -22l-3 6'],
-}
-
-function write(text, left, baseline, width, scale) {
-  let x = 0
-  const strokes = Array.from(text, (char, i) => {
-    const [advance, d] = letters[char]
-    const stroke = d && `<path transform="translate(${x} ${Math.round(Math.sin(1.7 * i))})" d="${d}"/>`
-    x += advance
-    return stroke
-  })
-  return `<g data-script="${text}" transform="translate(${left} ${baseline}) rotate(-1) scale(${(width / x).toFixed(3)} ${scale})">${strokes.join('')}</g>`
-}
-
 function minutes(study) {
   const script = study
     ? write('for relief’s card.', 99, 83, 312, 1.66) + write('A.V. to supply.', 92, 165, 374, 2.22)

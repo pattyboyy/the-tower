@@ -392,6 +392,7 @@ export function atmosphere(scene, map, name, room) {
   const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
   const pool = name === 'pool' ? poolLight(patch, clock) : null
+  const order = name === 'foley' ? patch('cueSheet', rect(315, 250, 52, 47), 0xffe3af, 1, 1, 0, 0) : null
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -482,6 +483,11 @@ export function atmosphere(scene, map, name, room) {
     torchPass?.()
     tunnel?.(p)
     east?.(clock.value, p, occupancy)
+    if (order) {
+      const { param, speed } = order.material.uniforms
+      param.value = occupancy === 'struck' ? 1 : occupancy === 'kept' ? 2 : occupancy === 'asked' ? 3 : 0
+      speed.value = reduced ? 0 : 1
+    }
     cafe?.update(clock.value, p)
     loft?.update(clock.value, p)
     if (pool) poolDirection(p, pool.direction.value)
