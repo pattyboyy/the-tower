@@ -1,3 +1,4 @@
+import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
 import { westGlass, westLight, westMarble, marbleProjection } from './sunset.js'
 import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js'
 import { bookSpines } from './stack-light.js'
@@ -157,6 +158,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  alarmGlass,
   ...penthouseFragments,
   westGlass,
   westMarble,
@@ -572,6 +574,7 @@ const fragments = {
     rgb=surface*(1.+n.y*.085)+tint*(.068*caustic+.29*glint)*min(param,1.);
     ${tankReflection}
     #ifdef FLOOD_EDGE
+      ${alarmReflection}
       // A broken, shallow ridge against each submerged leg. The water
       // stencil leaves the far arc hidden behind the cloth.
       for(int i=0;i<2;i++){
@@ -934,5 +937,6 @@ export function fragmentShader(kind) {
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
   const west = kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
-  return west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
+  return alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

@@ -658,6 +658,50 @@ test('The greenhouse cascade uses the scenery clock and respects the player sten
   assert.notEqual(tick(7, false), running)
 })
 
+test('The storage beacon drives the glass, coat and flooded aisle from one held lamp', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const { sourceCount, sources } = porter.compile()
+  const wall = scene.getObjectByName('Atmosphere • alarmGlass')
+  const water = scene.getObjectByName('Atmosphere • water')
+  const lamp = scene.getObjectByName('Atmosphere • lamp')
+  const alarm = wall.material.uniforms.alarmPower
+  assert.equal(alarm, lamp.material.uniforms.amount)
+  assert.equal(alarm, water.material.uniforms.alarmPower)
+  assert.equal(wall.material.stencilFuncMask, 1)
+  assert.equal(wall.material.stencilRef, 0)
+  assert.equal(water.material.stencilWriteMask, 2)
+  const bridge = { x: 538, y: 248, h: 147 }
+  const frame = (t, reduced = false) => {
+    draw(t, bridge, { illuminate() {} }, 1.5, reduced)
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (sources.value[i] === 511 && sources.value[i + 1] === 163) {
+        assert.ok(Math.abs(sources.value[i + 4] - alarm.value) < 1e-6)
+        return alarm.value
+      }
+    }
+    assert.fail('No red light on the bridge')
+  }
+  const period = (2 * Math.PI) / 2.8
+  const peak = frame(0)
+  const low = frame(period / 2)
+  assert.ok(peak > low * 6)
+  assert.equal(frame(period, true), low)
+  assert.equal(frame(2 * period, true), low)
+  assert.equal(frame(2 * period), peak)
+})
+
+test('The pool, junction and baths keep their own water lighting', () => {
+  for (const id of ['pool', 'junction', 'bathhouse']) {
+    const scene = new T.Scene()
+    atmosphere(scene, new T.Texture(), id, locations[id])
+    const water = scene.getObjectByName('Atmosphere • water')
+    assert.equal(water.material.uniforms.alarmPower, undefined)
+    assert.equal(scene.getObjectByName('Atmosphere • alarmGlass'), undefined)
+  }
+})
+
 test('Storage uses one water level for the shin, the reflection and the leading edge of a step', async () => {
   const { floorReflections } = await import('../src/reflections.js')
   const scene = new T.Scene()

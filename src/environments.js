@@ -811,14 +811,16 @@ export const environments = {
     shaft(142, 342, 202, 503, 24, 121, ice, 0.24)
     fx.boilerWorks = boilerWorks(fx, leaks)
   },
-  storage({ water, lamp, plume, shaft, ripple, glint }) {
-    water(floods.storage[0], 0.92)
+  storage({ water, lamp, plume, shaft, ripple, patch, rect }) {
+    const basin = water(floods.storage[0], 0.92)
     ripple(470, 551, 63, 0.56)
     ripple(361, 606, 85, 0.46)
     ripple(510, 616, 76, 0.67)
     shaft(626, 230, 539, 333, 20, 115, ice, 0.28)
-    lamp(511, 163, 134, red, 0.39, 'alarm')
-    glint(457, 586, 65, 112, red, 0.22, 2.8)
+    const alarm = lamp(511, 163, 134, red, 0.39, 'alarm')
+    const glass = patch('alarmGlass', rect(486, 178, 112, 134), red, 1)
+    glass.material.uniforms.alarmPower = alarm
+    basin.material.uniforms.alarmPower = alarm
     plume(450, 618, 221, 175, 0xaadbe0, 0.22, 0.61, 0.29)
   },
 }
