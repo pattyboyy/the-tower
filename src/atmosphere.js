@@ -235,7 +235,8 @@ export function atmosphere(scene, map, name, room) {
       color: new T.Color(color),
       style,
       intensity: mesh.material.uniforms.amount,
-      exposure: name === 'clocking' && typeof style === 'function' ? mesh : null, // Light-box bulbs
+      // Skip the light-box bulbs and the broad lightning patches between cues.
+      exposure: (name === 'clocking' || name === 'transmitter') && typeof style === 'function' ? mesh : null,
     })
     return mesh.material.uniforms.amount
   }

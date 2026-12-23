@@ -70,6 +70,7 @@ export function shadowPass(renderer) {
   return (scene, room, name) => {
     const strength = { value: 0 }
     const projection = name === 'gallery' ? '#define GALLERY_SHADOW\n'
+      : name === 'transmitter' ? '#define RELAY_SHADOW\n'
       : name === 'promenade' ? '#define PALM_SHADOW\n' + tileEdge : ''
     const settings = {
       uniforms: { origin, scale, strength, mask: { value: target.texture } },
@@ -104,7 +105,7 @@ export function shadowPass(renderer) {
         #ifdef FLIGHT_SHADOW
           varying float across;
         #endif
-        #if defined(GALLERY_SHADOW) || defined(PALM_SHADOW)
+        #if defined(GALLERY_SHADOW) || defined(PALM_SHADOW) || defined(RELAY_SHADOW)
           uniform vec3 origin;
           uniform float scale;
         #endif
@@ -128,6 +129,11 @@ export function shadowPass(renderer) {
           penumbra*=(1.-smoothstep(15.,51.,r))*(1.-smoothstep(.62,1.,abs(across)));
           #endif
           float fade=(1.-smoothstep(67.,144.,r))*(1.-.36*smoothstep(9.,88.,r));
+          #ifdef RELAY_SHADOW
+          // The equipment aisle is narrow and lit from both sides.
+          // Soften the cast before it hits the edge of the gallery mask.
+          if(origin.y>77.) fade*=1.-smoothstep(9.,44.,r);
+          #endif
           #ifdef GALLERY_SHADOW
           float carpet=307.+.31313*(onPrint.x-409.);
           float edge=smoothstep(.1,10.4,carpet-onPrint.y);

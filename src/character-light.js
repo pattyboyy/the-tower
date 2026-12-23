@@ -218,12 +218,28 @@ export function characterLighting(
             if (data[i] + radius < west || data[i] - radius > east) continue
             if (data[i + 1] + radius < north || data[i + 1] - radius > south) continue
           }
+        } else if (data[i + 7] === 1 && beams[i / 12 - lights.length]?.modulated && west !== undefined) {
+          // Use the supplied bounds even on the first frame, before
+          // the porter has been placed at the gallery entrance.
+          const dx = (west + east) / 2 - data[i]
+          const dy = (north + south) / 2 - data[i + 1]
+          if (!beamReaches(data, i, dx, dy, (east - west) / 2, (south - north) / 2)) continue
         }
         for (let j = 0; j < 12; j++) active[length++] = data[i + j]
       }
       uniforms.sourceCount.value = length / 12
     }
   }
+}
+
+// Project the bounds along and across the beam, including the soft
+// edges and the full excursion of a moving shaft.
+function beamReaches(data, i, dx, dy, halfW, halfH) {
+  const inv = data[i + 10], a = data[i + 2] * inv, b = data[i + 3] * inv
+  const h = dx * a + dy * b, reach = halfW * Math.abs(a) + halfH * Math.abs(b)
+  if ((h + reach) * inv < -0.06 || (h - reach) * inv > 1.27) return false
+  const radius = 1.16 * (Math.max(data[i + 8], data[i + 9]) + 2) + Math.abs(data[i + 11])
+  return Math.abs(dx * b - dy * a) <= radius + halfW * Math.abs(b) + halfH * Math.abs(a)
 }
 
 // A figure can only occupy a small part of the lit concourse. Test a
@@ -248,11 +264,7 @@ function nearbySources(data, size, active, anchor, scale) {
       const w = Math.max(0, Math.abs(anchor.z - data[i + 2]) - 75 * scale)
       if (u * u + v * v + w * w > data[i + 3] ** 2) continue
     } else if (kind === 1) {
-      const inv = data[i + 10], a = data[i + 2] * inv, b = data[i + 3] * inv
-      const h = dx * a + dy * b, reach = halfW * Math.abs(a) + halfH * Math.abs(b)
-      if ((h + reach) * inv < -0.06 || (h - reach) * inv > 1.27) continue
-      const radius = 1.16 * (Math.max(data[i + 8], data[i + 9]) + 2) + Math.abs(data[i + 11])
-      if (Math.abs(dx * b - dy * a) > radius + halfW * Math.abs(b) + halfH * Math.abs(a)) continue
+      if (!beamReaches(data, i, dx, dy, halfW, halfH)) continue
     }
     for (let j = 0; j < 12; j++) active[n++] = data[i + j]
   }

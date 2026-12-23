@@ -2,7 +2,7 @@ import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
 import { iceSheet } from './glide.js'
 import { boilerWorks } from './stoker.js'
-import { drops, mailTubes } from './cues.js'
+import { drops, mailTubes, signal } from './cues.js'
 import { pearGallery } from './pear-gallery.js'
 import { ciderPress } from './cider-press.js'
 import { inside } from './navigation.js'
@@ -351,9 +351,13 @@ export const environments = {
     glint(567, 201, 65, 97, ice, 0.16, 0.48, 12)
     glint(235, 387, 175, 51, sun, 0.17, 0.41, 16)
   },
-  transmitter({ rain, lamp, patch, rect, glint }) {
-    rain([207, 86, 232, 72, 232, 189, 207, 203], 0.52)
-    rain([270, 56, 315, 44, 315, 142, 270, 164], 0.56)
+  transmitter(fx) {
+    const { rain, lamp, patch, rect, glint } = fx
+    fx.relayPanes = [
+      rain([207, 86, 232, 72, 232, 189, 207, 203], 0.52),
+      rain([269, 55, 316, 43, 316, 147, 269, 197], 0.66),
+      rain([357, 40, 384, 41, 384, 117, 357, 134], 0.63),
+    ]
     for (const [x, y] of [
       [225, 92],
       [304, 78],
@@ -361,9 +365,10 @@ export const environments = {
       [375, 72],
     ])
       lamp(x, y, 27, red, 0.54, 'alarm')
+    const heat = (t) => 0.47 + 0.75 * signal(t)
+    lamp(385, 173, 47, gold, 0.41, heat)
+    lamp(415, 193, 47, gold, 0.41, heat)
     for (const [x, y] of [
-      [385, 173],
-      [415, 193],
       [448, 319],
       [473, 330],
       [495, 343],

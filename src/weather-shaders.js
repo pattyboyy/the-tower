@@ -501,6 +501,13 @@ const fragments = {
     float gleam=bell(length(bead-vec2(.22,.39))*2.1);
     vec3 refractColor=paint(q+clamp(bead,-1.,1.)*1.45);
     vec3 glass=mix(base,refractColor,w)+tint*(.56*gleam+.14*trail+.63*rain);
+    #ifdef RELAY_RAIN
+    // The same storm lights the observation windows downstairs.
+    // Short trails catch the skylight and bleed a little beacon red.
+    float beacon=smoothstep(.09,.38,base.r-base.b);
+    glass+=vec3(.72,.12,.05)*beacon*(.35*w+.71*trail);
+    glass=expose(glass,tint,param*(.53+.69*rain+.34*trail),.074);
+    #endif
     rgb=glass;
     a=fade*smoothstep(.025,.21,lum(blurPaint(q,2.)));
   `,
@@ -895,7 +902,8 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  const steel = kind === 'dialShade' || kind === 'steelFlight' ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
   const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''

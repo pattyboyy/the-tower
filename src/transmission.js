@@ -10,7 +10,7 @@ export function discharge(t) {
   return pulse(t % 12, 0.58, 0.45) + pulse(t % 12, 1.18, 0.21)
 }
 
-export function transmission({ patch, rect, lamp }) {
+export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   const blue = 0x90dcff,
     amber = 0xffbc59,
     red = 0xff3216
@@ -18,6 +18,10 @@ export function transmission({ patch, rect, lamp }) {
     flash = 0,
     level = 0
   const pane = patch('relayGlass', rect(249, 374, 220, 209, 58.85), blue, 1)
+  for (const { material } of relayPanes) {
+    material.defines = { RELAY_RAIN: 1 }
+    material.uniforms.param = pane.material.uniforms.param
+  }
   const coil = patch('coilLight', rect(373, 302, 102, 105, 21), blue, 0)
   lamp(361, 278, 134, blue, 0.92, () => surge)
   lamp(287, 106, 224, blue, 0.53, () => flash)
@@ -49,11 +53,25 @@ export function transmission({ patch, rect, lamp }) {
   patch('walkway', rect(449, 468, 116, 57, 13), amber, 0.93)
   const foot = new Vector2()
   metal.material.uniforms.contactPoint = { value: foot }
-  const animated = [bank, lower, valves, metal, pilot]
+  // Match the two hot valves in the foreground, the lamp over the
+  // oscilloscope and the three tall racks across the gallery.
+  const heaters = windowLight(390, 181, 425, 125, 29, 65, amber, 0)
+  const skylight = windowLight(323, 92, 431, 166, 55, 84, blue, 0)
+  const rack = windowLight(531, 173, 509, 263, 89, 132, 0xff8038, 0)
+  for (const beam of [heaters, skylight, rack]) beam.modulated = true
+  const tubes = patch('galleryTubes', rect(392, 178, 69, 42, 17.9), amber, 1)
+  const tiles = patch('galleryTiles', rect(532, 249, 76, 66, 20.14), 0xff923c, 0.89)
+  Object.assign(tiles.material, { stencilFuncMask: 5, stencilRef: 4 })
+  tubes.material.uniforms.lightning = pane.material.uniforms.param
+  for (const mesh of [tubes, tiles]) mesh.material.uniforms.contactPoint = metal.material.uniforms.contactPoint
+  const animated = [bank, lower, valves, metal, pilot, tubes, tiles]
   return (t, contact, reduced, player) => {
     flash = reduced ? 0 : storm(t)
     surge = reduced ? 0 : discharge(t)
     level = signal(t)
+    heaters.power = 0.085 + 0.18 * level
+    skylight.power = 0.23 + 0.16 * flash
+    rack.power = 0.15 + 0.22 * level
     const u = pane.material.uniforms
     u.param.value = flash
     u.phase.value = surge
@@ -223,6 +241,62 @@ export const transmissionFragments = {
     rgb=expose(b,tint,level*1.1,.092)+vec3(1.,.68,.22)*filaments*level*.66;
     rgb+=vec3(.42,.74,.99)*(edgeLight*(.38+.55*phase)+.36*phase*glass);
     a=fade*max(glass,edgeLight);
+  `,
+  // Hot tubes sit at different heights among the unpowered glass.
+  // Fit each envelope to its own silhouette on the print.
+  galleryTubes: `
+    vec3 bulb = q.x < 369. ? vec3(364.6,178.4,2.2)
+      : q.x < 379. ? vec3(373.5,175.7,3.46)
+      : q.x < 388.7 ? vec3(385.1,172.2,4.65)
+      : q.x < 396. ? vec3(390.6,183.8,2.64)
+      : q.x < 408. ? vec3(401.8,186.1,4.51)
+      : vec3(414.6,189.,5.02);
+    vec2 d=(q-bulb.xy)/bulb.z;
+    float wall=length(vec2(d.x,max(abs(d.y)-1.,0.)));
+    float glass=1.-smoothstep(.86,1.09,wall);
+    float hot=float((q.x>=379.&&q.x<388.7)||q.x>=408.);
+    float level=.24+.77*param;
+    vec3 base=paint(q);
+    // Vertical heaters sit behind a dark collar. Leave the other
+    // envelopes cool, with just the neighbouring glow on their rims.
+    float wire=abs(abs(d.x)-.39);
+    float lines=bell(wire/.091)+.82*bell(d.x/.082);
+    float filament=lines*smoothstep(.05,.44,d.y)*(1.-smoothstep(1.33,1.62,d.y));
+    float core=hot*bell((d.y-.89)*1.27);
+    vec3 lit=expose(base,tint,.9*level*core,.14);
+    lit+=vec3(1.,.84,.43)*hot*filament*level*.93;
+    float warm=bell((d.x-.78)*6.)*bell((d.y-.49)*.85);
+    lit+=tint*warm*(.19+.24*param);
+    // The window and the moving coat slide across the curved shoulder.
+    float rim=bell((d.x+.75+.07*d.y*d.y)/.105)*bell((d.y+.36)*.83);
+    float crown=bell((wall-.84)*12.)*smoothstep(.68,1.52,-d.y);
+    float glint=.59*rim+.44*crown;
+    float passing=bell((contactPoint.y-bulb.y+8.)/26.);
+    float angle=(contactPoint.x-bulb.x)/29.;
+    float coat=bell((d.x-.63*angle-.07*d.y)*3.4)*bell(d.y+.35)*bell(angle)*passing;
+    lit=mix(lit,vec3(.63,.36,.18),coat*.53);
+    lit+=vec3(.45,.84,1.)*glint*(.66+.59*lightning+.37*phase);
+    rgb=lit;
+    a=glass*fade;
+  `,
+  // Broken reflections from the switches run down the metal tiles.
+  galleryTiles: `
+    float depth=q.y-218.-.53*(q.x-528.);
+    float x=q.x+.72*depth;
+    float column=clamp(floor((x-496.)/17.8+.5),0.,4.);
+    float center=x-496.-column*17.8;
+    float grainLight=noiseAt(q*vec2(.51,1.6));
+    float strip=bell((center+1.8*(grainLight-.5))/(3.8+.072*max(0.,depth)));
+    float band=smoothstep(0.,16.,depth)*(1.-smoothstep(33.,58.,depth));
+    band*=smoothstep(498.,509.,q.x)*(1.-smoothstep(553.,565.,q.x));
+    float glow=bell((x-537.)/50.);
+    vec3 base=paint(q);
+    float metal=smoothstep(.15,.86,grainLight+.71*lum(base));
+    float shine=strip*(.21+1.12*metal)*(.52+.95*param);
+    vec2 delta=q-contactPoint;
+    float shade=bell((delta.x-.27*delta.y)/12.)*bell((delta.y-1.)/7.);
+    rgb=expose(base,tint,.36+shine,.096);
+    a=fade*band*glow*(1.-shade);
   `,
   steelFlight: `
     vec3 b=paint(q);

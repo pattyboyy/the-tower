@@ -214,6 +214,52 @@ function testFigure(scene, finish) {
   }
 }
 
+test('The equipment gallery carries the identification signal and the storm across glass, metal and coat', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'transmitter', locations.transmitter)
+  const { sourceCount, sources } = porter.compile()
+  const panes = scene.getObjectsByProperty('name', 'Atmosphere • rain')
+  const layer = (name) => scene.getObjectByName('Atmosphere • ' + name).material
+  const tubes = layer('galleryTubes')
+  const tiles = layer('galleryTiles')
+  assert.equal(panes.length, 3)
+  for (const pane of panes) {
+    assert.equal(pane.material.defines.RELAY_RAIN, 1)
+    assert.equal(pane.material.uniforms.param, tubes.uniforms.lightning)
+  }
+  assert.equal(tubes.stencilFuncMask, 1)
+  assert.equal(tiles.stencilFuncMask, 5)
+  assert.equal(tiles.stencilRef, 4)
+  assert.equal(tiles.uniforms.contactPoint, tubes.uniforms.contactPoint)
+  const at = (time, x = 400, y = 171, reduced = false, h = 78) => {
+    const p = { x, y, h }
+    porter.root.position.set(...world(p))
+    draw(time, p, { illuminate() {} }, 1.5, reduced)
+    assert.deepEqual(tubes.uniforms.contactPoint.value.toArray(), [x, y])
+    for (const material of [tubes, tiles]) {
+      assert.equal(material.uniforms.param.value, layer('relayBank').uniforms.param.value)
+      assert.equal(material.uniforms.phase.value, layer('relayGlass').uniforms.phase.value)
+    }
+    const beams = {}
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      const data = sources.value
+      if (data[i + 7] === 1) beams[data[i]] = Math.max(data[i + 4], data[i + 5], data[i + 6])
+    }
+    return beams
+  }
+  const dim = at(1.65)
+  assert.ok(at(0.145)[390] > dim[390] + 0.08)
+  assert.ok(at(7.22)[323] > dim[323] + 0.12)
+  assert.equal(tubes.uniforms.lightning.value, 1)
+  const held = at(8.05, 400, 171, true)
+  assert.equal(tubes.uniforms.lightning.value, 0)
+  assert.equal(held[323], dim[323])
+  assert.deepEqual(at(12.145, 400, 171, true), held)
+  assert.ok(at(0.455, 525, 261)[531] > at(1.65, 525, 261)[531] + 0.09)
+  assert.deepEqual(at(0.455, 228, 422, false, 0), {})
+})
+
 test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one turn and a pause', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
