@@ -734,3 +734,69 @@ test('The Jazz Bar mirror and its pools turn together and obey the actor and flo
   draw(17, p, player, 1, false)
   assert.equal(mirror.time.value, 17)
 })
+
+test('The Service Tunnel runoff and splash share a clock and stop with reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
+  const fall = scene.getObjectByName('Atmosphere • pipeFall')
+  const pool = scene.getObjectByName('Atmosphere • pipeSplash')
+  const clock = fall.material.uniforms.time
+  for (const m of [fall, pool]) {
+    const { uniforms } = m.material
+    assert.equal(uniforms.time, clock)
+    assert.equal(uniforms.phase.value, 0)
+    assert.equal(uniforms.speed.value, 1)
+    assert.equal(m.material.stencilFuncMask, 1)
+    assert.equal(m.material.stencilRef, 0)
+  }
+  const step = (t, reduced) => draw(t, { x: 140, y: 360, h: 0 }, { illuminate() {} }, 1.5, reduced)
+  step(0.75, false)
+  assert.equal(clock.value, 0.75)
+  step(1.3, true)
+  step(3, true)
+  assert.equal(clock.value, 0.75)
+  step(4.2, false)
+  assert.equal(clock.value, 4.2)
+})
+
+test('Both tunnel lamps cast the moving coat and each boot onto the floor only', () => {
+  const scene = new T.Scene()
+  const joint = (parent, name, x, y) => {
+    const node = new T.Group()
+    node.name = name
+    node.position.set(x, y, 0)
+    parent.add(node)
+    return node
+  }
+  const porter = joint(scene, 'Elias • night porter', 0, 0)
+  const coat = joint(porter, 'Overcoat', 0, 28)
+  const head = joint(coat, 'Elias', 0, 21)
+  const boot = joint(porter, 'Boot', -3, 3)
+  joint(porter, 'Boot', 3, 3)
+  const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere • sillLight')
+  assert.equal(lamps.length, 2)
+  const samples = lamps[0].material.uniforms.tunnelBody.value
+  for (const [i, lamp] of lamps.entries()) {
+    const { uniforms, stencilFuncMask, stencilRef } = lamp.material
+    assert.deepEqual(uniforms.threshold.value.toArray(), i ? [432, 228] : [225, 307])
+    assert.equal(stencilFuncMask, 5)
+    assert.equal(stencilRef, 4)
+    assert.equal(uniforms.tunnelBody.value, samples)
+  }
+  const at = (x, y) => {
+    porter.position.set(x - 512, 0, (y - 700) / sin)
+    draw(2, { x, y, h: 0 }, { illuminate() {} }, 1, true)
+    return samples.map((point) => point.clone())
+  }
+  const first = at(228, 332)
+  boot.position.x += 5
+  head.position.x -= 2
+  const next = at(228, 332)
+  assert.deepEqual(next.map((p, i) => p.x - first[i].x), [0, 0, -2, 5, 0])
+  const east = at(440, 260)
+  for (const [i, p] of east.entries()) {
+    assert.ok(Math.abs(p.x - next[i].x - 212) < 1e-5)
+    assert.ok(Math.abs(p.y - next[i].y + 72) < 1e-5)
+  }
+})

@@ -767,7 +767,7 @@ export const environments = {
     patch('reflectedFilm', rect(418, 561, 368, 192, -43), 0xffe8cf, 1, 1, 1, leader)
     lamp(489, 412, 205, 0xffe8cb, 0.31, (t) => 0.18 + 1.37 * beacon(t))
   },
-  tunnel({ plume, glint, lamp, shaft, ripple }) {
+  tunnel({ plume, glint, lamp, shaft, patch, rect }) {
     plume(316, 277, 96, 153, 0xe2eddf, 0.63, 1.8, 0.32)
     plume(332, 268, 64, 90, ice, 0.37, 2.3, -0.21)
     plume(511, 216, 123, 67, sun, 0.36, 1.45, 0.3)
@@ -776,7 +776,8 @@ export const environments = {
     glint(239, 326, 107, 64, sun, 0.24, 0.9, -23)
     lamp(627, 83, 165, ice, 0.32, 'tube')
     lamp(225, 235, 85, gold, 0.35, 'fire')
-    ripple(270, 328, 41, 0.81)
+    patch('pipeFall', rect(75, 313, 10, 119), ice, 1, 1, 0, 0)
+    patch('pipeSplash', rect(74, 362, 41, 19), ice, 1, 1, 0, 0)
   },
   junction({ water, ripple, plume, lamp, shaft, glint }) {
     // The walk passes behind the concrete pier. Cut its silhouette out

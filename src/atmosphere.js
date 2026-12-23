@@ -1,3 +1,4 @@
+import { tunnelLights } from './conduit.js'
 import { cafeLight } from './glissade.js'
 import { poolDirection, poolLight } from './pool-light.js'
 import { espalier } from './espalier.js'
@@ -308,6 +309,7 @@ export function atmosphere(scene, map, name, room) {
   const island = sweep && tankLamp(fx, beams, sweep)
   const updateStage = stageEffects(name, fx)
   const dress = nightShift(name, room, fx)
+  const tunnel = name === 'tunnel' ? tunnelLights(scene, fx) : null
   const cafe = name === 'cocoa' ? cafeLight(scene, fx) : null
   const rack = name === 'cloakroom' ? cloakroom(patch) : null
   const hemLight = name === 'minute' ? { value: 0 } : null
@@ -436,7 +438,7 @@ export function atmosphere(scene, map, name, room) {
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
     trimLamps: !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter',
-    basicLights: ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
+    basicLights: ['tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter'].includes(name),
     trimPerActor: name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
@@ -460,6 +462,7 @@ export function atmosphere(scene, map, name, room) {
     flash?.update(reduced)
     lantern?.update()
     torchPass?.()
+    tunnel?.(p)
     cafe?.update(clock.value, p)
     if (pool) poolDirection(p, pool.direction.value)
     moveCurtains?.(clock.value)

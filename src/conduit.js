@@ -1,0 +1,132 @@
+import { Vector2, Vector3 } from 'three'
+import { sin } from './navigation.js'
+
+// The two service doors are at the same level on the long diagonal wall.
+// Work in print coordinates so the leading edge stays on the iron drain.
+export function tunnelLights(scene, { patch, rect, windowLight }) {
+  const joints = Array.from({ length: 5 }, () => new Vector2())
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const head = scene.getObjectByName('Elias')
+  const sample = new Vector3()
+  for (const [x, sill] of [[225, 307], [432, 228]]) {
+    const amber = 0xffb253
+    windowLight(x, sill - 72, x + 19, sill + 50, 19, 72, amber, 0.38)
+    const spill = patch('sillLight', rect(x + 11, sill + 39, 156, 75, -29.6), amber, 1, 1, 0, 0)
+    Object.assign(spill.material, { stencilFuncMask: 5, stencilRef: 4 })
+    spill.material.uniforms.threshold = { value: new Vector2(x, sill) }
+    spill.material.uniforms.tunnelBody = { value: joints }
+  }
+  windowLight(706, 65, 647, 185, 27, 107, 0x97e5ff, 0.28)
+  // Project the hem, shoulders, crown and both ankles along the same ray.
+  function cast(node, offset, target) {
+    sample.set(0, offset, 0).applyMatrix4(node.matrixWorld)
+    target.set(512 + sample.x + 0.21 * sample.y, 700 + sin * sample.z + 0.36 * sample.y)
+  }
+  return (p) => {
+    if (head) {
+      head.updateWorldMatrix(true, false)
+      cast(head.parent, -9, joints[0])
+      cast(head.parent, 24, joints[1])
+      cast(head, 8, joints[2])
+    } else {
+      joints[0].set(p.x + 5, p.y + 9)
+      joints[1].set(p.x + 8, p.y + 14)
+      joints[2].set(p.x + 11, p.y + 19)
+    }
+    for (let i = 0; i < 2; i++) {
+      if (boots[i]) {
+        boots[i].updateWorldMatrix(true, false)
+        cast(boots[i], -3, joints[i + 3])
+      } else joints[i + 3].set(p.x + (i ? 3 : -3), p.y)
+    }
+  }
+}
+
+export const sillLight = `
+  vec2 d=q-threshold;
+  float depth=d.y+.38*d.x;
+  float distanceAcross=d.x-.19*depth;
+  float travel=smoothstep(3.,13.,depth)*(1.-smoothstep(57.,68.,depth));
+  float spread=16.+.32*depth;
+  float pool=(1.-smoothstep(.53,1.12,abs(distanceAcross)/spread))*travel;
+  vec2 shaft=tunnelBody[1]-tunnelBody[0];
+  vec2 delta=q-tunnelBody[0];
+  float along=clamp(dot(delta,shaft)/max(1.,dot(shaft,shaft)),0.,1.);
+  float radius=mix(7.3,8.6,along);
+  float silhouette=length((delta-along*shaft)*vec2(1.,1.5))-radius;
+  for (int i=3; i<5; i++) {
+    vec2 foot=tunnelBody[i];
+    vec2 leg=tunnelBody[0]-foot;
+    float k=clamp(dot(q-foot,leg)/max(1.,dot(leg,leg)),0.,1.);
+    float gap=length((q-foot-k*leg)*vec2(1.,1.4))-mix(2.,4.3,k);
+    silhouette=min(silhouette,gap);
+  }
+  float crown=length((q-tunnelBody[2])*vec2(1.,1.45))-5.8;
+  float shade=1.-smoothstep(-1.1,4.5,min(crown,silhouette)+1.74*(noiseAt(q*.84)-.5));
+  vec3 base=paint(q);
+  float grainLight=noiseAt(q*vec2(.68,2.13));
+  float broken=smoothstep(.17,.83,grainLight+.61*lum(base));
+  float glisten=bell((distanceAcross+5.*(grainLight-.5))*.115)*broken;
+  vec3 lit=expose(base,tint,.36+.57*glisten,.041);
+  rgb=mix(lit,base*vec3(.56,.58,.66),shade);
+  a=fade*pool;
+`
+
+// A varying feed of water separates into threads as it accelerates.
+// Sample the same flow at the lip and, one fall later, on the concrete.
+const flow = `
+  float pulse=.5+.5*sin(2.7*age+.57*sin(5.4*age));
+  float feed=.09+.78*smoothstep(.17,.85,pulse)+.12*sin(29.*age);
+`
+export const pipeFall = `
+  float y=q.y-262.1;
+  float drop=clamp(y/101.3,0.,1.);
+  float flight=sqrt(drop);
+  float age=t-.59*flight;
+  ${flow}
+  float dx=q.x-75.6+1.18*flight;
+  float core=dx+.38*drop*sin(age*47.)+.58*flight*sin(19.*age);
+  float width=(.53+1.68*feed)/(1.+1.85*flight);
+  float strand=1.-smoothstep(.09,width+.31,abs(core));
+  float shade=bell((core-.41*width)*1.34);
+  float glint=bell((core+.16*width)*3.7)*smoothstep(.07,.63,noiseAt(vec2(q.x*2.,age*27.)));
+  float links=smoothstep(.07,.31,feed+.27*sin(age*79.));
+  float second=bell((core-1.95+.84*drop*sin(age*37.))*2.41)*smoothstep(.42,.82,feed);
+  float edgeGlow=bell((core+.43*width)*2.8);
+  float flash=.5+.5*sin(103.*age+3.*sin(age*38.));
+  vec3 base=paint(q);
+  rgb=mix(base*.47,vec3(.78,.96,.97),.27+.38*edgeGlow+.27*flash-.25*shade+.64*glint);
+  a=fade*smoothstep(-1.,.86,y)*(1.-smoothstep(99.8,102.,y))*
+    (.81*strand*links+.63*second)*(.31+.78*max(feed,.0));
+`
+export const pipeSplash = `
+  float age=t-.59;
+  ${flow}
+  vec2 d=q-vec2(74.42,363.4);
+  vec2 plane=d*vec2(1.,2.35);
+  float radius=length(plane);
+  float concrete=smoothstep(58.,66.,q.x)*(1.-smoothstep(86.,91.,q.x));
+  concrete*=smoothstep(354.,360.,q.y)*(1.-smoothstep(366.4,368.,q.y-.19*d.x));
+  float ripple=sin(1.88*radius-21.*age+.52*noiseAt(q*.82));
+  float wake=bell((radius-6.)*.135)*(.51+.45*sin(2.7*age-.29*radius));
+  vec3 base=paint(q);
+  vec3 reflected=blurPaint(vec2(74.+d.x*.68,295.-3.*d.y+ripple*1.47),1.3);
+  vec3 pool=mix(base,reflected*vec3(.67,.91,1.03),.57);
+  pool+=vec3(.34,.57,.54)*wake*(.18+.29*ripple);
+  float foam=bell(radius*.37)*(.14+feed*.7)*(.49+.75*noiseAt(q+age*21.));
+  float spray=0.;
+  for(int i=0;i<7;i++){
+    float j=float(i);
+    float cycle=age*3.26+j*.396;
+    float k=fract(cycle);
+    float seed=hash(floor(cycle)+j*21.);
+    vec2 endPt=vec2((mod(j,2.)-.5)*(7.+13.*seed),1.6*sin(19.*seed));
+    vec2 bead=d-k*endPt;
+    bead.y+=4.*k*(1.-k)*(1.7+seed*3.4);
+    spray+=bell(length(bead*vec2(2.58,1.89)))*(.95-.34*k);
+  }
+  float wet=concrete*(1.-smoothstep(6.,17.,radius));
+  float white=foam+spray*(.09+.89*feed);
+  rgb=mix(pool,vec3(.87,1.,.95),clamp(white*1.34,0.,1.));
+  a=fade*max(.78*wet,white);
+`
