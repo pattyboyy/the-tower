@@ -88,7 +88,8 @@ function button(body) {
 
 // Bake the small fittings once. Swap only the final triangles in the coat's
 // index buffer so the pin shares its draw, lighting, stencil and motion.
-export function lapel(body) {
+export function lapel(body, inset = 0) {
+  const start = body.vertices.length
   const base = body.triangles.length
   const pins = new Map()
   function pin(id, build) {
@@ -99,6 +100,10 @@ export function lapel(body) {
   pin('badge', () => badge(body, false))
   pin('bent-badge', () => badge(body, true))
   pin('committee-button', () => button(body))
+  // The flat shirt pocket sits closer to the chest than a rolled lapel.
+  if (inset) {
+    for (let i = start + 2; i < body.vertices.length; i += 3) body.vertices[i] -= inset
+  }
   body.geometry.setDrawRange(0, base)
   let current
   return (id) => {

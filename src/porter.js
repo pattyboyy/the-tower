@@ -15,6 +15,7 @@ import { Section, pigmentMap } from './porter-mesh.js'
 import { portrait, animateEyes } from './porter-head.js'
 import { overcoat, coatPanel, keyring, scarfEnd } from './porter-coat.js'
 import { dinnerJacket, dinnerPanel } from './porter-gala.js'
+import { flesh, workShirt, rolledSleeve, trouserTop } from './porter-shirt.js'
 import { sleeve, fingers, trousers, boot } from './porter-limbs.js'
 
 const { lerp, smoothstep } = T.MathUtils
@@ -91,6 +92,7 @@ const wool = [0.86, 0, 1],
   silk = [0.49, 0, 1],
   skin = [0.68, 0, 0]
 const finishes = new Map([
+  [flesh, skin],
   ...[0xf32b27, 0x781825, 0xba1421, 0xfff2c4].map((c) => [c, [0.25, 0.08, 0]]),
   [0xc2d4d7, [0.24, 0.47, 0]],
   [0xe3ddc4, [0.56, 0, 0]],
@@ -314,7 +316,7 @@ export function porter(scene, room, scale, navigation) {
           x = original[j],
           y = original[j + 1],
           z = original[j + 2]
-        const weight = T.MathUtils.smoothstep(-y, formal ? 0 : -1.85, 12)
+        const weight = T.MathUtils.smoothstep(-y, cut === 'dinner-jacket' ? 0 : -1.85, 12)
         point.set(x, y, z)
         point.applyQuaternion(rotation)
         if (z < 0) {
@@ -357,29 +359,43 @@ export function porter(scene, room, scale, navigation) {
   }
   // Refit the existing joints only when the cut changes. This keeps the
   // pose, hand targets, shadow receivers and key ownership intact.
-  let formal = false
+  let cut = 'greatcoat'
   function coat(id) {
-    const next = id === 'dinner-jacket'
-    if (formal === next) return
-    formal = next
-    silk.visible = !formal
-    keys.position.z = formal ? 6.3 : 5.46
+    const next = id === 'dinner-jacket' || id === 'shirtsleeves' ? id : 'greatcoat'
+    if (cut === next) return
+    cut = next
+    const formal = cut === 'dinner-jacket'
+    const shirt = cut === 'shirtsleeves'
+    silk.visible = cut === 'greatcoat'
+    keys.position.set(shirt ? -8.42 : -9.72, 4.27, formal ? 6.3 : 5.46)
     const pieces = [body, ...limbs.flatMap(({ arm, forearm, tail }) => [arm, forearm, tail])]
     for (const piece of pieces) {
       piece.geometry.dispose()
       piece.geometry = new T.BufferGeometry()
       piece.begin()
     }
-    if (formal) dinnerJacket(body)
+    if (shirt) workShirt(body)
+    else if (formal) dinnerJacket(body)
     else overcoat(body)
-    fasten = lapel(body)
-    for (const { arm, forearm, tail, s } of limbs) {
-      sleeve(arm, forearm, s, formal)
-      if (formal) dinnerPanel(tail, s)
-      else coatPanel(tail, s)
+    fasten = lapel(body, shirt ? 1.14 : 0)
+    for (const { arm, forearm, tail, hip, s } of limbs) {
+      if (shirt) {
+        rolledSleeve(arm, forearm, s)
+        // Reuse the two vent draws for the upper trouser legs.
+        hip.add(tail)
+        trouserTop(tail)
+      } else {
+        sleeve(arm, forearm, s, formal)
+        if (tail.parent !== body) body.add(tail)
+        if (formal) dinnerPanel(tail, s)
+        else coatPanel(tail, s)
+      }
     }
     for (const piece of pieces) piece.finish()
-    for (const leg of limbs) fitHem(leg)
+    for (const leg of limbs) {
+      if (shirt) leg.drape = null
+      else fitHem(leg)
+    }
     fasten(pin)
   }
   actor.rotation.y = 0.78
@@ -656,7 +672,7 @@ export function porter(scene, room, scale, navigation) {
       -0.16 * drive + 0.23 * bank,
       0.09 * lean + 0.112 * amount * Math.sin(phase - 1.3) + 0.23 * bank,
     )
-    if (!formal) drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
+    if (cut === 'greatcoat') drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
     keys.rotation.set(
       -0.14 - 0.094 * amount * (1 + load),
       0.1,
@@ -771,7 +787,7 @@ export function porter(scene, room, scale, navigation) {
       else leg.contact.scale.set(step ? 0.29 : 0.32, step ? 0.48 : 0.62, 1)
       leg.contact.rotation.z = leg.toeOut
       leg.contact.material.opacity = 0.93 * clamp(1 - (leg.height - tread - 6) / (step ? 6 : 11), 0, 1)
-      leg.drape(amount * (0.5 - 0.5 * load), ladder ? 0 : slope)
+      leg.drape?.(amount * (0.5 - 0.5 * load), ladder ? 0 : slope)
       if (s === -1) keys.rotation.x += Math.min(0, hip.rotation.x + 0.2)
     }
     if (ladder && previousH !== undefined && p.h !== previousH) {

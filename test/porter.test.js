@@ -499,7 +499,7 @@ test('Only a loaded skate scores the rink, and reduced motion clears the marks',
   assert.equal(cuts.visible, false)
 })
 
-test('The dinner jacket refits the existing joints, releases old cloth and restores the greatcoat', (t) => {
+test('Outfit changes reuse the joints, release old cloth and restore the greatcoat', (t) => {
   const { scene, player } = model(t, 1)
   const body = scene.getObjectByName('Overcoat')
   const scarf = scene.getObjectByName('Scarf')
@@ -512,7 +512,7 @@ test('The dinner jacket refits the existing joints, releases old cloth and resto
   player.setFacts({ nightKeys: 'signe' })
   player.lapel('committee-button')
   let disposed = 0
-  for (const id of ['dinner-jacket', 'greatcoat']) {
+  for (const id of ['dinner-jacket', 'shirtsleeves', 'greatcoat']) {
     for (const part of parts) part.geometry.addEventListener('dispose', () => disposed++)
     player.coat(id)
     const geometry = parts.map(part => part.geometry)
@@ -543,12 +543,50 @@ test('The dinner jacket refits the existing joints, releases old cloth and resto
       assert.equal(hand.geometry, hands[i])
     }
   }
-  assert.equal(disposed, 14)
+  assert.equal(disposed, 21)
   player.setFacts({ nightKeys: 'elias' })
   player.coat('dinner-jacket')
   assert.equal(keys.visible, true)
   player.coat(undefined)
   assert.equal(scarf.visible, true)
+})
+
+test('Shirtsleeves tuck into the trousers and the cuffs expose skin without changing the hand rig', (t) => {
+  const { scene, player } = model(t, 1, 'stairs')
+  const cuffs = scene.getObjectsByProperty('name', 'Cuff')
+  const panels = scene.getObjectsByProperty('name', 'Vent')
+  const hands = scene.getObjectsByProperty('name', 'Hand')
+  const keys = scene.getObjectByName('Porter keys')
+  const issued = keys.position.clone()
+  player.setFacts({ nightKeys: 'elias' })
+  player.coat('shirtsleeves')
+  assert.equal(keys.visible, true)
+  assert.ok(keys.position.x > issued.x)
+  for (const [i, cuff] of cuffs.entries()) {
+    const { finishKind, position } = cuff.geometry.attributes
+    let exposed = 0
+    for (let j = 0; j < position.count; j++) {
+      if (position.getY(j) < -16 && finishKind.getZ(j) === 0 && finishKind.getY(j) === 0) exposed++
+    }
+    assert.ok(exposed > 0)
+    assert.equal(hands[i].parent, cuff)
+    assert.equal(panels[i].parent.name, 'Thigh')
+  }
+  const base = point(268, 749), top = point(342, 738, 51)
+  const cloth = panels.map((panel) => panel.geometry.attributes.position.array.slice())
+  player.update(base, top, 0, false, 0, 1 / 60)
+  const before = panels.map((panel) => panel.getWorldPosition(new T.Vector3()))
+  for (let i = 1; i <= 36; i++) {
+    player.update(mix(base, top, i / 36), top, distance(base, top) / 36, false, i / 60, 1 / 60)
+  }
+  for (const [i, panel] of panels.entries()) {
+    assert.deepEqual(panel.geometry.attributes.position.array, cloth[i])
+    assert.ok(panel.getWorldPosition(new T.Vector3()).distanceTo(before[i]) > 10)
+  }
+  player.coat('dinner-jacket')
+  for (const panel of panels) assert.equal(panel.parent.name, 'Overcoat')
+  player.coat('greatcoat')
+  assert.deepEqual(keys.position, issued)
 })
 
 test('The short jacket hem stays joined to the waist through the stair climb', (t) => {
