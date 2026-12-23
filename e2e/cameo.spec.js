@@ -22,7 +22,35 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
     for (let i = 0; i < 8 && (await panel.locator('.continue').count()); i++) await page.keyboard.press('Space')
     await expect(panel.locator('.continue')).toHaveCount(0)
   }
+  // In a short landscape window the camera reserves the right side
+  // for the transcript. The phone panel's left inset would cover Signe.
+  for (const [w, h, min] of [[840, 531, 360], [840, 530, 360], [581, 375, 130], [756, 508, 330]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await expect.poll(width).toBeGreaterThan(min)
+    const layout = await panel.evaluate((p) => {
+      const paper = p.querySelector('#paper')
+      const header = p.querySelector('header').getBoundingClientRect()
+      const line = p.querySelector('.said').getBoundingClientRect()
+      return {
+        right: p.getBoundingClientRect().right,
+        gap: line.top - header.bottom,
+        overflow: paper.scrollWidth - paper.clientWidth,
+      }
+    })
+    expect(layout.right).toBeCloseTo(w, 0)
+    expect(layout.gap).toBeGreaterThanOrEqual(0)
+    expect(layout.gap).toBeLessThan(24)
+    expect(layout.overflow).toBeLessThanOrEqual(1)
+    await expect(panel.locator('.continue')).toBeInViewport()
+  }
+  await page.keyboard.press('Space')
+  await expect.poll(width).toBeLessThan(220)
+  expect(await width()).toBeGreaterThan(140)
   await read()
+  await expect.poll(width).toBeLessThan(60)
+  await expect(panel.locator('.choice').last()).toBeInViewport()
+  expect(await portrait.getAttribute('src')).toBe(painting)
+  await page.setViewportSize({ width: 1160, height: 810 })
   const replies = panel.locator('.choice')
   await expect(replies.first()).toContainText('Knock twice')
   expect(await width()).toBeGreaterThan(400)

@@ -104,6 +104,7 @@
   border: 0;
   border-left: 1px solid #8e856d;
   top: 0;
+  left: auto;
   right: 0;
   transform: none;
   width: min(486px, 47vw);
@@ -528,7 +529,7 @@
 }
 /* A painted portrait fills only the space left by the text. As the
    transcript grows the header returns to its compact, sticky form. */
-@media (min-width: 761px) and (min-height: 531px) {
+@media (min-width: 761px), (min-width: 581px) and (max-height: 530px) {
   .conversation header:has(> img) {
     flex: 1 0 92px;
     container: portrait / size;
@@ -706,9 +707,65 @@
     padding: 9px 51px 10px 16px;
     gap: 10px;
   }
+  /* Preserve the bottom-aligned transcript. In landscape the sidebar
+     can be just 272px wide, so keep its sticky heading compact. */
+  .conversation header:has(> img) {
+    flex-basis: 66px;
+    padding-inline: 14px;
+  }
+  @container portrait (height < 116px) {
+    #panel.conversation #paper header img {
+      width: clamp(40px, 100cqh - 8px, 24cqw);
+    }
+    .conversation header > div {
+      padding-right: 37px;
+      line-height: 1.1;
+    }
+    .conversation header h2 {
+      font-size: 18px;
+      margin-bottom: 1px;
+    }
+    .conversation #paper header .label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: .1em;
+    }
+    .conversation header .topic {
+      display: block;
+      font-size: 13px;
+      margin: 1px 0 0;
+    }
+  }
+  @container portrait (116px <= height < 236px) {
+    #panel.conversation #paper header img {
+      width: min(51%, 100cqh + 56px);
+      object-position: 60% 36%;
+    }
+    .conversation header h2 {
+      font-size: clamp(19px, 6cqw, 24px);
+    }
+    .conversation #paper header .label {
+      padding-right: 36px;
+      font-size: 11px;
+      letter-spacing: .1em;
+    }
+    .conversation header .topic {
+      font-size: 14px;
+    }
+    .conversation .topic::before {
+      margin: 6px 0;
+    }
+  }
   #panel.conversation #paper img { width: 40px; }
   .conversation h2 { font-size: 19px; }
   .conversation .said, .conversation .choice { font-size: 16px; }
+}
+
+/* The longest topic wraps to two lines in the narrowest sidebar. */
+@media (min-width: 581px) and (max-width: 630px) and (max-height: 530px) {
+  .conversation header:has(> img) {
+    flex-basis: 74px;
+  }
 }
 
 /* Full-room names use a fine leader so they can sit beyond the cutaway. */
