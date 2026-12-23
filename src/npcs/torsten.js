@@ -1,7 +1,9 @@
+import { Euler, Quaternion, Vector3 } from 'three'
+import { newspaper, paperDepth } from './lilja.js'
 import { cleared, upstairs } from '../air.js'
 import { standing } from '../lift.js'
-import { moustache } from './rounds.js'
 import {
+  blend,
   figure,
   box,
   cos,
@@ -9,7 +11,6 @@ import {
   fold,
   gold,
   grip,
-  hairline,
   lerp,
   PI,
   sides,
@@ -32,7 +33,8 @@ function manager(scene, person, scale, held = false) {
   const rig = figure(scene, person, scale, {
     yaw: held ? 1.18 : -0.42,
     hip: held ? 41 : 53,
-    skin: 0xe6ae98,
+    skin: 0xcd9076,
+    brow: 0x776252,
     hair,
     shirt,
     pants: black,
@@ -40,11 +42,11 @@ function manager(scene, person, scale, held = false) {
     shoe: 0x17151b,
     build: 0.98,
     jaw: 5.36,
-    nose: 1.52,
-    browSize: 0.92,
+    nose: 1.69,
+    browSize: 1.04,
     rest: 3,
   })
-  const { body, head, limbs } = rig
+  const { body, limbs } = rig
   body.loft(
     shirt,
     [
@@ -86,6 +88,14 @@ function manager(scene, person, scale, held = false) {
       0.42,
       8,
     )
+    // Brass slides and a stitched return on the red webbing.
+    const x = s * 6.64
+    const y = 15.8 + s * 0.8
+    const z = body.chest(x, y) + 1.05
+    box(body, 0x75482c, x, y, z, 2.65, 1.94, 0.37)
+    box(body, 0x6d2428, x, y, z + 0.18, 1.98, 1.49, 0.23)
+    for (const dy of [-0.81, 0, 0.81]) box(body, gold, x, y + dy, z + 0.33, 2.62, 0.26, 0.28)
+    body.oval(gold, s * 6.1, 3.1, body.chest(s * 6.1, 3.1) + 0.98, 0.59, 0.59, 0.24)
     // The bow was undone at breakfast. Both ends hang.
     body.stroke(
       black,
@@ -117,38 +127,26 @@ function manager(scene, person, scale, held = false) {
     )
   }
   for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.2, 0.5, 0.5, 0.3)
-  const crown = head.vertices.length
-  hairline(head, hair, 0.72, -1)
-  if (held) {
-    // Lift the fringe off his high temples. Keep the root at the crown.
-    for (let i = crown; i < head.vertices.length; i += 3) {
-      const x = head.vertices[i],
-        y = head.vertices[i + 1],
-        z = head.vertices[i + 2]
-      const front = Math.max(0, Math.min(1, (z + 1) / 6))
-      const fringe = front * Math.max(0, Math.min(1, (14.8 - y) / 5))
-      const temple = Math.min(1, Math.abs(x) / 5)
-      head.vertices[i + 1] += fringe * (0.45 + 1.83 * temple + 0.21 * sin(x * 1.4))
-      head.vertices[i + 2] -= fringe * (0.59 + 0.29 * temple)
-      head.vertices[i] -= fringe * 0.82
-    }
-  }
-  moustache(head, 0x9c958b)
   // Gold armbands, to keep his cuffs out of the ink.
   for (const { upper } of limbs) stripe(upper, gold, -10.6, 4.82, 4.9, 0.9)
   return rig
 }
 
 export function torsten(scene, person, scale) {
-  const { root, body, head, part, pose, finish } = manager(scene, person, scale)
-  // The morning after the Gala, folded in four and gone the colour of tea.
+  const { root, body, head, part, pose, finish, limbs } = manager(scene, person, scale)
   const paper = part(root, 'The oldest newspaper', -5, 68, 21)
-  box(paper, 0xd3bd8d, 0, 0, 0, 13.4, 17, 0.9)
-  box(paper, 0xbfa677, 0.2, -0.2, 0.62, 13, 16.6, 0.3)
-  for (const side of [-1, 1]) {
-    const z = side > 0 ? 0.86 : -0.52
-    box(paper, 0x4a4037, 0, 5.9, z, 11, 1.7, 0.1)
-    for (let i = 0; i < 7; i++) for (const x of [-3, 3]) box(paper, 0x8c7a5c, x, 3.4 - 1.5 * i, z, 4.7, 0.42, 0.1)
+  newspaper(paper)
+  const gripPoints = Array.from({ length: 4 }, () => new Vector3())
+  const fingertips = Array.from({ length: 4 }, () => new Vector3())
+  const inverse = new Quaternion()
+  const flat = new Quaternion().setFromEuler(new Euler(-PI / 2, -1.69, -0.32, 'ZYX'))
+  const wrist = new Quaternion()
+  function contact(points, surface, hand) {
+    inverse.copy(hand.quaternion).invert()
+    for (const point of points) {
+      point.multiply(surface.scale).applyQuaternion(surface.quaternion).add(surface.position)
+      point.sub(hand.position).applyQuaternion(inverse)
+    }
   }
   let home = false
   const update = finish((t, g, r) => {
@@ -159,18 +157,46 @@ export function torsten(scene, person, scale) {
     paper.visible = home
     const line = sin(0.9 * t)
     r.focus = 1 - 0.5 * read
-    body.rotation.set(0.05 + 0.02 * read, 0.03 * line, 0)
+    body.rotation.set(0.027 + 0.075 * read + 0.049 * pat, 0.03 * line - 0.083 * pat, 0.034 * pat)
     head.rotation.set(0.24 * read + 0.1 * pat, -0.1 * read + (home ? 0.05 : 0.16) * line + 0.12 * pat, 0.03 * pat)
     paper.position.set(-5, 68 - 5 * pat, 21 - 1.5 * pat)
     paper.rotation.set(-0.34 - 0.3 * pat, 0.1, 0.03 * line)
     // With nothing to hold, a thumb goes behind his braces.
-    pose(-1, [-7.6, 5.6, 1], home ? grip(paper, -5.6, -5.2, -0.2) : [-7.9, 58 + 0.4 * line, 11.6], [-0.8, -1, -0.4])
-    // His hand goes to the inside pocket, and finds shirt.
-    pose(1, [8, 5.6, 4], [13.5 - 11 * pat, 47 + 25 * pat + 0.9 * search, 6 + 8.4 * pat], [0.9, -1, -0.5])
-    r.face = { effort: 0.24 * pat, brow: 0.5 * pat, y: -0.5 * read, x: 0.2 * line * read }
+    pose(-1, [-7.6, 5.6, 1], home ? grip(paper, -7.22, -4.93, 0.95) : [-7.9, 58 + 0.4 * line, 11.6], [-0.8, -1, -0.4])
+    // Turn the palm inward as the elbow lifts, then press against the
+    // shirt where the inside pocket would have been.
+    const pocket = 18.2 + 1.23 * search
+    const palm = grip(body, 5.1, pocket, 10.72)
+    const reach = blend([14.5, 47, 5], palm, pat)
+    reach[2] += 3.9 * sin(PI * pat)
+    pose(1, [8, 5.6, 4], reach, [0.9, -1, -0.5], -0.78 * pat)
+    // Align the back of the hand with the moving shirt before placing the pads.
+    wrist.multiplyQuaternions(body.quaternion, flat)
+    limbs[1].hand.quaternion.slerp(wrist, ease(pat, 0.52, 0.98))
+    const press = ease(pat, 0.88, 1)
+    if (press) {
+      for (const [i, pad] of fingertips.entries()) {
+        const x = [1.31, 0.92, 0.69, 1.34][i]
+        const y = pocket - 0.24 + i * 1.32
+        pad.set(x, y, body.chest(x, y) + 0.44)
+      }
+      contact(fingertips, body, limbs[1].hand)
+    }
+    if (home) {
+      for (const [i, pad] of gripPoints.entries()) {
+        const x = [-4.02, -3.51, -3.64, -4.41][i]
+        const y = -6.31 + 1.26 * i
+        pad.set(x, y, paperDepth(x, y) + 0.56)
+      }
+      contact(gripPoints, paper, limbs[0].hand)
+    }
+    r.face = {
+      effort: 0.43 * pat, brow: 0.41 * pat, y: -0.56 * read - 0.37 * pat,
+      x: 0.24 * line * read, blink: windowed(u, 7.65, 7.74, 7.78, 7.93),
+    }
     r.hands = [
-      { curl: 0.6, pinch: 0.35, spread: 0.2 },
-      { curl: 0.28 + 0.14 * pat, spread: 0.24 + 0.1 * search },
+      { curl: 0.57, pinch: 0.35, spread: 0.2, targets: home ? gripPoints : undefined },
+      { curl: 0.33 - 0.16 * pat, spread: 0.18 + 0.17 * pat, targets: press ? fingertips : undefined, targetWeight: press },
     ]
   })
   return visible(root, person, (time, dt, player, active, facts, ...rest) => {

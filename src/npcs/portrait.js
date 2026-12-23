@@ -1,3 +1,4 @@
+import { managerFace } from './lilja.js'
 import { cornea } from './eyes.js'
 import { expressionMotion } from './performance.js'
 import { Color, MathUtils } from 'three'
@@ -41,7 +42,7 @@ const profiles = {
   Ivo: [5.62, 6.64, 1.06, 0.55, 0.32, 0.39, 2, 0x573323],
   Selma: [4.1, 6.42, 1.13, 0.63, 0.74, 0.46, 1, 0x79633e],
   Signe: [4.35, 6.3, 1.05, 0.7, 0.42, 0.34, 0, 0x406079],
-  Torsten: [5.32, 6.34, 1.5, 0.5, 0.3, -0.16, 2, 0x6b7f8c],
+  Torsten: [5.32, 6.34, 1.5, 0.44, 0.22, -0.17, 2.5, 0x6b7f8c],
 }
 // Silhouette in three-quarter view, nose width and tip, canthal tilt,
 // lip fullness, mouth width and the set of the brows at rest.
@@ -83,7 +84,7 @@ const features = {
   Ivo: [1.03, 1.11, 1.39, -0.03, 0.01, 1.32, 1.1, -0.03],
   Selma: [1.01, 1.12, 0.93, 0.07, 0.24, 1.42, 1.02, 0.27],
   Signe: [1.06, 1.08, 0.97, 0.11, 0.13, 1.19, 0.99, 0.12],
-  Torsten: [1, 1.13, 0.94, -0.2, -0.04, 0.82, 0.92, 0.02],
+  Torsten: [1.05, 1.1, 1.09, -0.32, 0.04, 0.82, 0.99, 0.14],
 }
 const bell = (x) => Math.exp(-x * x)
 const mix = (c, d, t) => new Color(c).lerp(new Color(d), t)
@@ -512,6 +513,7 @@ export function portrait(h, eyes, o) {
   if (o.hair !== undefined && o.nape !== false) nape(h, o.hair, o.nape ?? {})
   h.userData.lobe = cheek - 0.29
   h.userData.faceCount = h.vertices.length / 3
+  if (name === 'Torsten') managerFace(h, front, section, hair)
   // Cropped hair around the back and sides of the skull, from one temple
   // to the other. Every cut starts from this layer, so a bowed head never
   // shows a bare occiput under a bun, a row of curls or the band of a hat.

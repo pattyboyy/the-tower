@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { Scene, Vector3 } from 'three'
 import { spareMinute } from '../src/npcs/torsten.js'
 import { locations } from '../src/locations.js'
-function fixture() {
+import { cast } from '../src/npcs/index.js'
+import { paperDepth } from '../src/npcs/lilja.js'
+
+function fixture(onLanding = false) {
   const previous = globalThis.document
   const scene = new Scene()
   const reaches = [],
@@ -19,6 +22,13 @@ function fixture() {
       createElement: () => ({
         getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
       }),
+    }
+    if (onLanding) {
+      const torsten = cast.find((p) => p.id === 'torsten')
+      const update = torsten.model(scene, torsten, locations.hall.playerScale)
+      const actor = scene.getObjectByName(torsten.name)
+      const frame = (t, facts, reduced = false) => update(t, 1 / 60, torsten.spot, false, facts, reduced)
+      return { actor, frame }
     }
     const frame = spareMinute(scene, locations.minute.playerScale)
     const actor = scene.getObjectByName('Torsten Lilja')
@@ -97,4 +107,55 @@ test('The resolved kitchen restores the same saucer or swept pieces without repl
     assert.deepEqual(pose(live.pile), pose(fresh.pile))
     assert.deepEqual(pose(live.plate), pose(fresh.plate))
   }
+})
+
+test('The manager keeps the same face and swept hair on both floors', () => {
+  const head = ({ actor }) => actor.getObjectByName('Torso').getObjectByName('Torsten Lilja')
+  const kitchen = head(fixture())
+  const hall = head(fixture(true))
+  const { faceCount } = hall.userData
+  assert.ok(faceCount > 0 && faceCount < hall.geometry.attributes.position.count)
+  assert.equal(faceCount, kitchen.userData.faceCount)
+  assert.deepEqual(hall.geometry.attributes.position.array, kitchen.geometry.attributes.position.array)
+})
+
+function pads(hand, surface) {
+  return hand.userData.tips.map((start) => {
+    const pad = new Vector3()
+    for (let i = start; i < start + 9; i++) {
+      pad.add(new Vector3().fromBufferAttribute(hand.geometry.attributes.position, i))
+    }
+    return surface.worldToLocal(hand.localToWorld(pad.multiplyScalar(1 / 9)))
+  })
+}
+
+test('The newspaper stays in his grip while the other hand searches the missing pocket', () => {
+  const { actor, frame } = fixture(true)
+  const facts = { minute: 'caught', nightKeys: 'signe', strikeReport: 'partial' }
+  const body = actor.getObjectByName('Torso')
+  const page = actor.getObjectByName('The oldest newspaper')
+  const [left, right] = actor.getObjectsByProperty('name', 'Fingers')
+  frame(0, facts)
+  assert.ok(actor.visible && !page.visible)
+  facts.collector = 'home'
+  for (let i = 0; i <= 136; i++) {
+    frame(i / 10, facts)
+    assert.ok(actor.visible && page.visible)
+    for (const { x, y, z } of pads(left, page)) {
+      assert.ok(x > -6.7 && x < 0 && y > -8.28 && y < 0)
+      const gap = z - paperDepth(x, y)
+      assert.ok(gap > 0.3 && gap < 0.7)
+    }
+    if (i >= 83 && i <= 102) {
+      for (const { x, y, z } of pads(right, body)) {
+        assert.ok(x > 0 && x < 6 && y > 15 && y < 24)
+        const gap = z - body.chest(x, y)
+        assert.ok(gap > 0.3 && gap < 0.7)
+      }
+    }
+  }
+  frame(0, facts, true)
+  const still = pose(actor)
+  frame(9, facts, true)
+  assert.deepEqual(pose(actor), still)
 })
