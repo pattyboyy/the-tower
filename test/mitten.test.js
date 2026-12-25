@@ -293,6 +293,45 @@ test('Asked for the mittens too soon, she finishes putting them down first', () 
   assert.ok(!room.find(heldKey).visible)
 })
 
+test('Edith’s pin holds while the garnets swing with her turn to the mittens', () => {
+  const room = studio('organ', 'edith')
+  const head = room.find('Torso').getObjectByName('Edith Moss')
+  const { position, color } = head.geometry.attributes
+  const at = (i) => new Vector3().fromBufferAttribute(position, i)
+  const v = new Vector3()
+  const travel = (i) => head.getVertexPosition(i, v).distanceTo(at(i))
+
+  // Sample the outer end of the hairpin and the lowest point of each stone.
+  let pin = -1
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) < 14 || position.getZ(i) > -9) continue
+    if (pin < 0 || position.getX(i) > position.getX(pin)) pin = i
+  }
+  assert.ok(pin >= 0 && position.getX(pin) > 8)
+  const stones = head.userData.drops.map(([start, end]) => {
+    let tip = -1
+    for (let i = start; i < end; i++) {
+      if (color.getX(i) < 4 * color.getY(i)) continue
+      if (tip < 0 || position.getY(i) < position.getY(tip)) tip = i
+    }
+    assert.ok(tip >= 0 && position.getY(tip) < 0)
+    return tip
+  })
+  assert.equal(stones.length, 2)
+  assert.ok(position.getX(stones[0]) * position.getX(stones[1]) < 0)
+
+  const facts = { loft: 'quiet' }
+  let swing = 0
+  room.run(11, facts, () => {
+    assert.equal(travel(pin), 0)
+    swing = Math.max(swing, Math.min(...stones.map(travel)))
+  })
+  assert.ok(swing > 0.05 && swing < 1)
+  room.run(1, facts, () => {
+    for (const i of stones) assert.equal(travel(i), 0)
+  }, { reduced: true })
+})
+
 test('Edith lands on both painted manuals without playing through the red mitten', () => {
   const room = studio('organ', 'edith')
   const planes = [

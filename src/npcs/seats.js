@@ -173,43 +173,73 @@ function seatedJacket(body, shirt) {
 }
 
 function pinnedBun(head) {
-  // Two interleaved locks wrap around the knot. The highlights spiral
-  // inwards with them, leaving a darker hollow under the crossed pins.
-  head.oval(0x927f6b, 0, 9.7, -8.45, 5.48, 5.18, 4.49)
-  for (const s of sides) {
-    const lock = (edge) =>
-      Array.from({ length: 21 }, (_, i) => {
-        const u = i / 20
-        const angle = (s * PI) / 2 + 8.15 * u
-        const radius = 5.27 - 4.15 * u + edge * 0.26
-        return [
-          radius * cos(angle) + 0.46 * sin(3 * angle - 0.45),
-          9.62 + radius * sin(angle) + 0.25 * cos(2 * angle),
-          -8.6 - 4.93 * sin(1.7 * u) - edge * 1.33,
-          0.38 + 0.62 * sin(PI * u) ** 0.54,
-        ]
-      })
-    head.stroke(s < 0 ? 0xbba992 : 0xd5c1a5, lock(0), 1.57, [0, 0, 1], 0.95, 8)
-    head.stroke(s < 0 ? 0xf3e3c8 : 0xf8ead5, lock(1), 0.24, [0, 0, 1], 0.77, 5)
-    head.stroke(
-      0xb97b35,
-      [
-        [s * 5.7, 14.2, -11.8],
-        [s * 3.2, 12.7, -13.6],
-        [-s * 2.4, 7.8, -14],
-        [-s * 4.6, 6.2, -11.73, 0.28],
-      ],
-      0.36,
-    )
-    head.oval(0xefbe6c, s * 5.7, 14.2, -11.8, 0.93, 0.96, 0.92, 0, 9)
-    head.oval(s < 0 ? 0xa53047 : ivory, s * 5.95, 14.44, -12.28, 0.69, 0.69, 0.64, 0, 9)
-    head.oval(0xffefcc, s * 6.07, 14.69, -12.82, 0.17, 0.22, 0.17, 0, 6)
+  // The plait is wound round a high knot, with an inclined axis so its
+  // crossings remain visible when Edith looks down at the manuals.
+  head.oval(0x766457, 0, 12.17, -8.87, 5.14, 4.63, 4.52)
+  const silver = [0xd7c1ab, 0x9f826a, 0xb69d8b]
+  for (let strand = 0; strand < 3; strand++) {
+    const wrap = (highlight) => Array.from({ length: 33 }, (_, i) => {
+      const a = 2 * PI * i / 32
+      const phase = 4 * a + strand * 2 * PI / 3
+      const across = 1.34 * sin(phase)
+      const r = 5.35 + .65 * sin(2 * phase) + highlight
+      return [
+        r * cos(a),
+        11.86 + .82 * r * sin(a) + .57 * across,
+        -8.24 + .57 * r * sin(a) - .82 * across,
+      ]
+    })
+    head.stroke(silver[strand], wrap(0), 1.02, undefined, 1, 6)
+    head.stroke(0xf7e6d3, wrap(.93), .13, undefined, 1, 3)
   }
+  for (const s of sides) {
+    const coil = (ridge) => Array.from({ length: 16 }, (_, i) => {
+      const t = i / 15, a = (s * PI) / 2 + 7.84 * t
+      const r = 4.91 - 3.92 * t
+      const h = 4.46 * sin(1.61 * t) + ridge
+      return [
+        r * cos(a) + .46 * sin(3 * a),
+        12.17 + .82 * r * sin(a) + .57 * h + .4 * cos(2 * a + .1),
+        -8.87 + .57 * r * sin(a) - .82 * h,
+        .31 + .69 * sin(PI * t),
+      ]
+    })
+    head.stroke(s < 0 ? 0xc6ad99 : 0x927766, coil(0), 1.22, undefined, 1, 7)
+    head.stroke(0xe7d5bb, coil(1.14), .18, undefined, 1, 4)
+    // The silver waves sweep over the temple, then fold up under the pins.
+    for (let j = 0; j < 4; j++) {
+      const h = 1.16 * j, sweep = .49 * sin(j * 1.83 + s)
+      const curl = [
+        [s * 3.43, 11.33 + .5 * h, 6.5 - .28 * h, .18],
+        [s * 5.87, 10.28 + .54 * h, 4.66 - .26 * h, .84],
+        [s * 7.48, 8.33 + .83 * h, 2.13 - .62 * h],
+        [s * 7.78, 7.96 + h + sweep, -.84 - .62 * h],
+        [s * 6.88, 8.78 + h + .35 * sweep, -4.52 - .36 * h],
+        [s * 4.29, 11.1 + .73 * h, -7.62, .08],
+      ]
+      head.stroke([0x9a7b6b, 0xb29b84, 0x947a69, 0xd3bfaa][j], curl, 1.09, [s, 0, .13], .66)
+      const fine = curl.map(([x, y, z, width]) => [x + s * .61, y + .22, z, width])
+      if (j !== 2) head.stroke(0xd9c2af, fine, .093, undefined, 1, 5)
+    }
+    head.stroke(0x997d70, [
+      [s * 6.44, 7.6, -2.41, .32], [s * 6.39, 5.75, -5.26],
+      [s * 3.54, 5.13, -7.81], [s * 1.09, 6.55, -9.12, .67],
+      [s * .46, 8.63, -9.22, .05],
+    ], 1.27, [s, 0, -1], .72)
+    head.stroke(0xe2d2bd, [
+      [s * 4.42, 10.7, 5.6, .1], [s * 5.93, 8.68, 4.83],
+      [s * 6.52, 6.72, 3.74], [s * 6.18, 4.15, 3.72, .65],
+      [s * 6.77, 2.7, 4.2, .5], [s * 6.67, 1.2 + s * .77, 5.3, .05],
+    ], .31)
+  }
+  head.stroke(0xdc9f52, [[8.36, 15.46, -10.77], [4.41, 14.61, -10.58], [-5.4, 10.21, -8.08, .21]], .31)
+  head.oval(gold, 8.36, 15.46, -10.77, .79, .8, .78, 0, 9)
+  head.oval(0xffefcc, 8.7, 15.69, -11.24, .21, .24, .19, 0, 6)
 }
 
 export function edith(scene, p, scale) {
-  const shirt = 0x633048,
-    hair = 0xd5c4a9
+  const shirt = 0x502436,
+    hair = 0xac9786
   const { root, body, head, limbs, part, pose, finish, seatShadow } = figure(scene, p, scale, {
     yaw: -2.37,
     hip: 32,
@@ -252,8 +282,21 @@ export function edith(scene, p, scale) {
   stripe(body, 0xe3ac59, 7, 11.44, 8.76, 1.4)
   hairline(head, hair, 6)
   pinnedBun(head)
+  // A gathered ivory frill just inside the gold binding.
+  body.loft(0xead1ac, [
+    [35.26, 5.45, 5.72, .72, .68], [35.84, 5.51, 5.79, .76],
+    [36.68, 5.62, 5.71, .81], [36.51, 4.92, 4.95, .88],
+  ], 72, (v, a) => {
+    const fold = cos(18 * a)
+    v[1] += .24 * fold
+    v[3] *= 1 + .21 * fold
+  })
   for (const s of sides) {
-    earring(head, s * 7.27, 2, 0.77, () => head.oval(ivory, s * 7.27, 1, 0.77, 0.97, 1.36, 0.91))
+    earring(head, s * 7.27, 2, .77, () => {
+      head.oval(gold, s * 7.27, .79, .77, .86, 1.36, .97, 0, 9)
+      head.oval(0x771d32, s * 7.57, .79, .77, .72, 1.12, .84, 0, 9)
+      head.oval(0xffbaa0, s * 8.14, 1.19, .57, .17, .24, .19, 0, 6)
+    })
     body.stroke(
       0xad714f,
       [
