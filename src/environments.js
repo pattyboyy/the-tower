@@ -504,17 +504,11 @@ export const environments = {
     scatter(706, 595, 38, 17, 2, 0xffedba, 'moth')
     windowLight(869, 504, 593, 838, 32, 105, 0xffd893, 0.29)
   },
-  bowling({ lamp, glint, strip, patch, rect, shaft }) {
+  bowling({ lamp, glint, strip, shaft }) {
     shaft(433, 257, 531, 566, 48, 171, blue, 0.23)
     strip(231, 446, 458, 563, 8, ice, 0.68, 1.6)
     glint(345, 505, 280, 52, ice, 0.4, 1.12, 73)
     glint(406, 478, 263, 45, blue, 0.33, 1.28, 68)
-    for (const [x, y] of [
-      [483, 469],
-      [531, 448],
-      [581, 428],
-    ])
-      patch('crt', rect(x, y, 26, 13, -6), ice, 0.96)
     lamp(907, 535, 100, rose, 0.37, 'neon')
     lamp(756, 318, 64, sun, 0.27, 'fire')
     glint(631, 638, 214, 100, rose, 0.2, 0.9, -34)

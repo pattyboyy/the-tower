@@ -167,7 +167,15 @@ function lacquer(ball) {
   }
 }
 
-export function bindPinsetter(scene, { patch, rect }) {
+export function bindPinsetter(scene, { patch, rect, quadBatch }) {
+  // Follow each sloping bezel individually, sharing a single draw.
+  const screens = quadBatch('laneScore', [
+    [474.6, 470.1, 499.2, 459.6, 492.8, 474.8, 471.3, 482.6],
+    [521.9, 451.6, 547.1, 441.1, 541.2, 457.4, 517.9, 466.1],
+    [570, 434.2, 595.4, 424, 588.5, 439.6, 566, 447.3],
+  ], 0xffffff, 0.96)
+  const age = { value: 5 }
+  screens.material.uniforms.param = age
   const ball = scene.getObjectByName('Sea glass • drilled resin')
   if (!ball) return
   const inPit = lacquer(ball)
@@ -176,7 +184,6 @@ export function bindPinsetter(scene, { patch, rect }) {
   deck.renderOrder = -1
   bar.renderOrder = 1
   const pins = rack(scene)
-  const age = { value: 0 }
   const center = new T.Vector2()
   deck.material.uniforms.center = { value: center }
   const fade = pins.material.uniforms.gain
@@ -240,6 +247,49 @@ export function bindPinsetter(scene, { patch, rect }) {
 export const deckUniforms =
   'uniform float age,gain; uniform vec2 center; uniform vec3 feet[10]; uniform vec2 ends[10];\n' + fascia
 export const deckFragments = {
+  laneScore: `
+    // Three bowed score tubes. The outside two still carry the painted
+    // score cards. The middle one takes its signal from the pinsetter.
+    vec2 glass=c*(1.+.043*c.yx*c.yx);
+    float rim=max(abs(glass.x),abs(glass.y));
+    float side=step(510.,q.x)+step(560.,q.x)-1.;
+    float tick=floor(t*22.);
+    float grit=noiseAt(floor(p*vec2(71.,33.))+tick);
+    float roll=bell((fract(p.y*.62-.32*t+.23*side)-.5)*6.);
+    float scan=1.-smoothstep(.32,.94,fwidth(p.y)*27.);
+    float raster=.94+.077*scan*sin(170.*p.y)+.13*roll+.056*(grit-.5);
+    vec3 ink=vec3(.068,.114,.146);
+    vec3 paper=paint(q);
+    if(side==0.){
+      // Row of four towards the pit, head pin nearest the player.
+      float row=clamp(floor((glass.y+.62)/.36+.5),0.,3.);
+      float col=clamp(floor(glass.x/.36+2.-.5*row),0.,3.-row);
+      vec2 d=glass-vec2((col+.5*row-1.5)*.36,row*.36-.62);
+      float r=length(d*vec2(1.36,1.));
+      float hit=(3.-row)*.047+.026*abs(col+.5*row-1.5)-.039;
+      float outAt=smoothstep(hit,hit+.16,param);
+      float reset=smoothstep(1.27,1.61,param);
+      float lamp=1.-outAt*(1.-reset);
+      // Allow for the foreshortened diagonal on the tilted face.
+      float diagonal=abs(abs(glass.x)*1.42-abs(glass.y));
+      diagonal*=1.+.27*clamp(glass.x*glass.y*35.,-1.,1.);
+      float strike=smoothstep(.31,.56,param)*(1.-smoothstep(1.04,1.35,param));
+      float x=(1.-smoothstep(.089,.18,diagonal))*(1.-smoothstep(.57,.72,abs(glass.y)));
+      rgb=ink+.11*paper+vec3(.25,.82,.78)*(.32*bell(4.*r)+.87*bell(9.*r))*(.09+.91*lamp);
+      rgb+=vec3(.94,.52,.19)*strike*(x+.33*bell(diagonal*4.));
+    }else{
+      vec3 dye=side<0.?vec3(1.,.67,.44):vec3(.39,.86,.96);
+      float rule=bell(27.*(glass.y-.21));
+      float boxes=bell(9.*(fract(2.84*glass.x)-.5))*smoothstep(.17,.29,glass.y);
+      rgb=ink+dye*(.42*lum(paper)+.19*rule+.18*boxes)+.25*paper;
+    }
+    rgb*=raster*(1.1-.19*dot(c,c));
+    float strip=bell(18.*(c.y+.71+.14*c.x-.21*c.x*c.x))*bell(1.6*(c.x+.29));
+    float bezel=bell(23.*(rim-.89))*smoothstep(-.15,.86,-c.y);
+    rgb=mix(rgb,vec3(.09,.082,.106),smoothstep(.78,1.,rim));
+    rgb+=vec3(.79,.91,1.)*(.36*strip+.19*bezel)+vec3(.31,.13,.081)*bell((c.x-.81)*11.);
+    a=1.-smoothstep(.88,1.02,rim);
+  `,
   pinDeck: `
     vec2 px=4.*(q-vec2(200.,343.));
     float row=dot(px-vec2(277.,339.),vec2(.49,.87));

@@ -55,11 +55,12 @@ test('All locations have moving scenery and can pause it independently of the pl
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name)
       if (m.isMesh) {
         const geometry = m.geometry
-        // The chandelier sockets and the windows behind the hand straps
+        // The sockets, lane monitors and windows behind the hand straps
         // each batch a set of independent quads into one draw.
         let polygons = 1
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
+        if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         let triangles =
           geometry instanceof T.PlaneGeometry
             ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments

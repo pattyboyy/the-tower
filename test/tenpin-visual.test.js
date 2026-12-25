@@ -32,6 +32,7 @@ function alley() {
       ball: get('Sea glass • drilled resin'),
       pit: get('Ball in pit'),
       pins: get('Maple pins'),
+      screens: get('Atmosphere • laneScore'),
       deck: get('Atmosphere • pinDeck'),
       bar: get('Atmosphere • sweepBar'),
       hands: scene.getObjectsByProperty('name', 'Fingers'),
@@ -70,6 +71,26 @@ test('Two fingers stay in the holes, the other hand supports the ball and the ro
       }
     }
   }
+})
+
+test('The three score tubes share one mesh and follow the live rack through the sweep and reset', () => {
+  const { step, deck, screens, ball } = alley()
+  assert.equal(screens.geometry.attributes.position.count, 12)
+  assert.equal(screens.geometry.index.count, 18)
+  assert.equal(screens.material.stencilRef, 0)
+  assert.equal(screens.material.stencilFuncMask, 1)
+  const clock = screens.material.uniforms.param
+  assert.equal(clock, deck.material.uniforms.age)
+  for (const t of [2.8, 3.15, 3.8, 4.54, 5.2, 12.1]) {
+    step(t)
+    assert.equal(clock.value, ball.userData.deliveryTime - 3)
+    assert.ok(screens.visible)
+  }
+  step(15.7, {}, true)
+  const rest = clock.value
+  assert.ok(rest > 1.61)
+  step(27.1, {}, true)
+  assert.equal(clock.value, rest)
 })
 
 test('The ball enters the pit at impact and the pins fall in sequence before the sweep clears the deck', () => {
