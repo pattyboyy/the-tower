@@ -238,12 +238,13 @@ export function portrait(h, eyes, o) {
         f = Math.max(v, 0)
       const warm = f * (0.39 * cheekPad(x, y) + 0.16 * bell((y - 3.95) / 0.87) * bell(x / 1.58))
       const c = mix(skin, 0xb43827, warm)
-      if (name === 'Basil') {
-        // Close stubble follows the skin as he chews. Leave a clean strip
+      if (name === 'Basil' || name === 'Len') {
+        // Close stubble follows the moving jaw. Leave a clean strip
         // along the upper lip and a little light on the point of the chin.
         const edge = 0.75 + 0.091 * x * x + 0.12 * Math.sin(13 * x)
         const grain = 0.5 + 0.09 * Math.sin(37 * x + 57 * y) - 0.19 * bell(x / 2)
-        c.lerp(hairInk, grain * MathUtils.smoothstep(edge - y, 0, 1.55))
+        const density = name === 'Len' ? .57 : 1
+        c.lerp(hairInk, density * grain * MathUtils.smoothstep(edge - y, 0, 1.55))
       }
       const temple = bell((Math.abs(x) - 5.46) / 1.32) * bell((y - 6.94) / 2.33)
       c.lerp(shadow, 0.19 * temple + 0.15 * bell((y + 1.8) / 1.4))
@@ -279,6 +280,14 @@ export function portrait(h, eyes, o) {
       xy.map(([x, y, t]) => [x, y, front(x, y) + d, t]),
       r,
     )
+  if (name === 'Len') {
+    // A small mole below his left cheekbone and a furrow under each eye.
+    h.oval(0x723d2d, 4.05, 3.71, front(4.05, 3.71) + .044, .29, .31, .19, 0, 8)
+    for (const s of [-1, 1]) {
+      stroke(h, shadow, [[s * 1.67, 5.45, .09], [s * 3.13, 5.1], [s * 5.3, 5.95, .05]], .081)
+      stroke(h, shadow, [[s * .41, 8.11, .12], [s * .81, 8.92], [s * .74, 9.63, .08]], .098)
+    }
+  }
   if (name === 'Tom') {
     // Tension gathers at the inner brows. Shallow grooves follow the
     // receding forehead, leaving the temple clear of the loupe barrel.

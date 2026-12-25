@@ -27,12 +27,56 @@ const stop = 4.9
 // The end of the divider between the lanes, for a man with his back to them.
 const kerb = new T.Vector3(25.4, 13.8, -9.4)
 
+function sidePart(head, hair) {
+  hairline(head, hair, 1.19)
+  // The curl over the brow rises from the short side and folds under
+  // at his left temple. Comb the crest back into the crown.
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6, rise = 3.35 * t, curl = sin(i * 2.37)
+    const path = [
+      [5.12, 10.2 + .49 * rise, 4.53 - 3.68 * t, .1],
+      [3.29, 12.75 + .91 * rise, 6.54 - 3.3 * t, .81],
+      [.47 - .91 * t, 13.32 + .91 * rise, 7.51 - 5.26 * t],
+      [-2.82 + .36 * curl, 12.4 + 1.15 * rise + .48 * curl, 7.94 - 6.49 * t],
+      [-4.93 + .35 * curl, 10.19 + 1.41 * rise + .32 * curl, 7.58 - 7.86 * t, .89],
+      [-6.58, 10.14 + 1.18 * rise + .57 * curl, 6.64 - 8.38 * t, .56],
+      [-6.67, 10.48 + .59 * rise + .34 * curl, 4.29 - 8.64 * t, .05],
+    ]
+    head.stroke([hair, 0x503126, 0x2c1d19, 0x40251a][i % 4], path, 1.21 + .34 * curl, [0, 1, .67], .86)
+    if (i % 2 === 0) {
+      const ridge = path.map(([x, y, z, w]) => [x, y + .75, z + .88, w])
+      head.stroke(0x9b633c, ridge, .126, undefined, 1, 4)
+    }
+  }
+  for (const s of sides) {
+    for (let j = 0; j < 4; j++) {
+      const y = 8.01 + 1.07 * j
+      head.stroke(j === 0 ? 0x45362d : hair, [
+        [s * 5.67, y + .14, 4.41, .14], [s * 7.21, y + .33, 2.83],
+        [s * 7.24, y + .51, -1.07], [s * 5.87, y + .18, -4.91],
+        [s * 2.41, y - 1.41, -7.36, .1],
+      ], 1.07, [s, 0, -1], .5)
+    }
+  }
+  // A darker roll at the nape breaks up the straight comb marks.
+  for (const s of sides) {
+    for (let i = 0; i < 3; i++) {
+      const h = 1.69 * i + .47 * s
+      head.stroke(i === 1 ? 0x3e2923 : hair, [
+        [s * 6.61, 7.1 + h, -2.18, .18], [s * 5.88, 7.06 + h, -4.9],
+        [s * 3.31, 5.74 + h, -7.47], [s * .71, 4.91 + h, -7.91, .83],
+        [-s * 1.72, 4.27 + h, -7.73, .11],
+      ], 1.12, [s, 0, -1], .49, 5)
+    }
+  }
+}
+
 // Lennart bowls right handed. Phase zero is shared with the lane sound and
 // the relay light above the pins. All coordinates are in his stance frame.
 export function len(scene, person, scale) {
-  const shirt = 0x1b8893,
-    skin = 0xdcaa8a,
-    hair = 0x342127
+  const shirt = 0x11616a,
+    skin = 0xc58c6b,
+    hair = 0x34221d
   const { body, head, part, limbs, root, pose, finish } = figure(scene, person, scale, {
     pivot: true,
     yaw: -2.46,
@@ -46,8 +90,8 @@ export function len(scene, person, scale) {
     pants: 0x302939,
     shoe: 0xa33d28,
     lace: ivory,
-    cheek: 7,
-    jaw: 6.26,
+    cheek: 7.44,
+    jaw: 6.96,
     browSize: 0.9,
     rest: 8,
   })
@@ -66,45 +110,42 @@ export function len(scene, person, scale) {
     144,
     fold,
   )
-  body.loft(ivory, [
-    [31.5, 7.4, 6.5, 0.62], [33.2, 6.83, 6.16, 0.57], [35.4, 5.63, 5.82, 0.5],
+  // Roll the collar around the nape, leaving a notch at the throat.
+  const band = (y, w, d) => Array.from({ length: 25 }, (_, i) => {
+    const a = .78 + (2 * PI - 1.56) * i / 24
+    return [w * sin(a), y, .54 + d * cos(a)]
+  })
+  body.panel(0x104953, [
+    band(31.27, 7.43, 6.54), band(33.18, 6.87, 6.18), band(35.29, 5.51, 5.61),
+    band(35.36, 5.12, 5.37), band(34.15, 3.96, 4.13),
+  ])
+  body.stroke(0xd9ab68, band(34.62, 6.02, 5.91), .205, undefined, 1, 4)
+  const opening = (y, width, lift) => [-width, 0, width].map(x => [x, y, body.chest(x, y) + lift])
+  body.panel(skin, [
+    opening(24.61, .17, .35), opening(27.51, 1.66, .42), opening(30.71, 3.17, .52),
+    opening(33.21, 4.17, .53), [[-4.27, 34.44, 4.88], [0, 35.08, 5.4], [4.27, 34.44, 4.88]],
   ])
   for (const s of sides) {
     // Roll the collar over the curved shirt and lift the points off it.
     const at = (x, y, h) => [s * x, y, body.chest(s * x, y) + h]
-    const edge = [at(1.18, 27.5, 0.88), at(5.2, 26.1, 1.38), at(9, 23.3, 1.79)]
+    // The dark facing folds back under the cream point.
+    body.panel(0x13505a, [
+      [at(.12, 21.46, .44), at(.63, 21.73, .41), at(.95, 21.98, .28)],
+      [at(1.26, 26, .87), at(3.23, 25.46, .86), at(5.34, 25.74, .53)],
+      [at(2.81, 30.72, 1.2), at(5.14, 29.29, .91), at(7.06, 28.46, .93)],
+      [at(3.69, 33.12, 1.19), at(6.31, 32.19, 1.12), at(7.29, 31.67, 1.03)],
+    ])
+    body.stroke(0x0c3039, [at(.19, 21.46, .46), at(1.26, 26, .91), at(2.81, 30.72, 1.22)], .19)
+    const edge = [at(3.28, 28.25, 1.42), at(6.59, 27.1, 1.64), at(10.68, 24.35, 1.74)]
     body.panel(ivory, [
       edge,
-      [at(2.2, 29, 0.96), at(5.3, 28.5, 1.45), at(8.86, 27, 1.25)],
-      [at(3.31, 31.24, 0.89), at(6, 31, 1.24), at(9.42, 30, 1.08)],
-      [[s * 3, 35, 5.8], [s * 5.9, 33.85, 4.7], [s * 8.9, 31.9, 4.6]],
+      [at(3.93, 29.5, 1.64), at(6.31, 28.68, 1.48), at(10.24, 27.11, 1.24)],
+      [at(4.36, 31.51, 1.32), at(6.67, 31.09, 1.45), at(9.87, 29.89, 1.09)],
+      [[s * 4.56, 34.71, 5.8], [s * 6.27, 33.68, 4.82], [s * 8.94, 31.91, 4.67]],
     ])
-    body.stroke(0xf3bb58, edge, 0.29)
-    head.oval(hair, s * 1.74, 2.36, 7.49, 2.35, 0.94, 0.86, -s * 0.3)
+    body.stroke(0xf3bb58, edge, .21)
   }
-  hairline(head, hair, 3)
-  // A pompadour combed up off the forehead and back over the crown, highest
-  // in the middle and leaning a little to his left.
-  for (let j = 0; j < 11; j++) {
-    const u = j / 10 - 0.5,
-      x = 10.6 * u,
-      mid = 1 - 4 * u * u,
-      round = Math.sqrt(1 - (x / 7.6) ** 2)
-    head.stroke(
-      j % 3 === 1 ? 0x4a2a25 : hair,
-      [
-        [x * 1.02, 10.2 + 0.5 * mid, 7.5 * round + 0.2, 0.4],
-        [x, 12.3 + 0.7 * mid, (7.9 + 1 * mid) * round + 0.4],
-        [x * 0.97 + 0.3, 14.7 + 1.3 * mid, (7.3 + 0.9 * mid) * round + 0.4],
-        [x * 0.92 + 0.6, 15.7 + 0.9 * mid, 4.3],
-        [x * 0.85 + 0.8, 15.6 + 0.3 * mid, 0.8, 0.3],
-      ],
-      1.22 + 0.13 * Math.cos(j * 2.3),
-      undefined,
-      1,
-      8,
-    )
-  }
+  sidePart(head, hair)
   for (let j = 0; j < 5; j++) body.oval(ivory, 0, 2 + 5.4 * j, 9.46, 0.47, 0.53, 0.47)
   // Three embroidered pins on the back, a turned cuff and two-tone shoes.
   for (const x of [-4, 0, 4]) {

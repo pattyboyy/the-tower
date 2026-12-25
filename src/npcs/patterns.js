@@ -412,6 +412,11 @@ function embroidery(m, name, grid, cols, start, uniform) {
     )
   }
   if (name === 'Len') {
+    // A second line of silk just inside each broad insert.
+    const piping = [[.404, -3.9], [.404, 1], [.404, 7], [.404, 13], [.404, 21], [.404, 27], [.516, 30.8], [.57, 32.2, .18]]
+    mirror(cream, piping, .29)
+    mirror(gold, [[0, 1.81, .15], [.17, 2.12], [.33, 3.54], [.4, 5.21, .15]], .22)
+    mirror(gold, [[0, 29.5], [.16, 29.8], [.39, 30.52], [.56, 31.8, .16]], .32)
     // The gold arcs frame the raised pin badge from below.
     mirror(gold, [[0, 4.3], [0.14, 4.6], [0.27, 5.7], [0.39, 7.8, 0.25]], 0.32)
     mirror(cream, [[0.28, 8.8, 0.18], [0.35, 9.6], [0.392, 10.9, 0.21]], 0.26)

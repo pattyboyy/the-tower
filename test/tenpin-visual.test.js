@@ -27,6 +27,7 @@ function alley() {
     const get = (name) => scene.getObjectByName(name)
     return {
       step,
+      torso: get('Torso'),
       card: get('Lane four • score card'),
       pencil: get('Scoring pencil'),
       ball: get('Sea glass • drilled resin'),
@@ -42,6 +43,37 @@ function alley() {
     else globalThis.document = original
   }
 }
+
+test('Lennart’s side part clears his eyes and the folded collar leaves room for the scoring pencil', () => {
+  const { torso, pencil, step } = alley()
+  const head = torso.getObjectByName('Lennart Fors')
+  const hair = head.geometry.attributes.position
+  let fringe = Infinity
+  for (let i = head.userData.faceCount; i < hair.count; i++) {
+    if (Math.abs(hair.getX(i)) < 4.9 && hair.getZ(i) > 5.69) fringe = Math.min(fringe, hair.getY(i))
+  }
+  assert.ok(fringe > 7.7 && fringe < 11)
+
+  // Track the cream point over his pocket as the shoulder lifts, including
+  // the draw and return of the pencil. Its eraser extends above the welt.
+  const { color, position } = torso.geometry.attributes
+  const lapel = []
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) < 24 || position.getZ(i) < 5 || position.getX(i) < 3) continue
+    if (color.getX(i) > 0.5 && color.getZ(i) > 0.39) lapel.push(i)
+  }
+  assert.ok(lapel.length > 0)
+  const cap = new Vector3()
+  const cloth = new Vector3()
+  for (let frame = 0; frame <= 720; frame += 3) {
+    step(frame / 60)
+    torso.worldToLocal(pencil.localToWorld(cap.set(0, 11.7, 0)))
+    for (const i of lapel) {
+      torso.getVertexPosition(i, cloth)
+      assert.ok(cloth.distanceTo(cap) > 0.72, 'collar meets the eraser at frame ' + frame)
+    }
+  }
+})
 
 test('Two fingers stay in the holes, the other hand supports the ball and the roll continues through release', () => {
   const { ball, hands, step } = alley()
