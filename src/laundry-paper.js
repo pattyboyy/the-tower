@@ -1,0 +1,150 @@
+import * as T from 'three'
+import { world, point, sin, cos } from './navigation.js'
+
+// The crease and the free edge of each paper on the folding table.
+// The left sheet already hangs over the edge. The right one lies almost flat.
+const leaves = [
+  [
+    [340.9, 466.5, 345.3, 487.6], [344.2, 468.1, 348.5, 486.6],
+    [349.9, 469.4, 354.5, 485.3], [355.3, 468.1, 359.8, 484.3],
+    [361.7, 460.7, 366.9, 482.6], [372.6, 453.9, 373.5, 482.8],
+    [381.9, 452.5, 382.3, 483], [392.5, 452.2, 392.9, 483.2],
+    [401.7, 451.8, 402.2, 483.2],
+  ],
+  [
+    [436.2, 483.8, 440.5, 518.1], [441.6, 483.6, 445.9, 517.9],
+    [448.6, 484.7, 451.9, 517.1], [454.2, 484.9, 457.1, 515.6],
+    [458.5, 485.7, 463.5, 512.5], [464.9, 486.5, 470.7, 509],
+    [469.2, 487.5, 477.7, 505.3],
+  ],
+]
+
+const vertex = `
+  attribute vec2 printPoint;
+  attribute vec3 restNormal;
+  attribute float rise;
+  varying vec2 p, q;
+  varying vec2 fold;
+  void main(){
+    p=uv;
+    q=printPoint;
+    fold=vec2(rise,dot(normal-restNormal,vec3(-.7,.4,.56)));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`
+
+export const newsprint = `
+    float lifted=abs(fold.x);
+    float activeFold=smoothstep(.02,.9,lifted);
+    float margin=bell((p.y-.986)*68.);
+    if(fold.x<0.){
+      // A second leaf stays on the pile. The opening darkens at the hinge.
+      float gap=(1.-p.y)*mix(24.,33.,param);
+      float shade=smoothstep(.0,1.,gap/max(lifted,.1));
+      vec2 column=q+mix(vec2(15.,-10.),vec2(-16.,-7.),param);
+      vec3 under=paint(column);
+      float paper=.7+.3*lum(under);
+      float inkLine=.07*smoothstep(.2,.8,cos(5.*column.y-1.4*column.x));
+      rgb=(.23+.77*under)*vec3(.82,.78,.68)*(.99-.51*shade);
+      rgb+=.08*margin-paper*inkLine;
+    }else{
+      vec3 ink=paint(q);
+      float turn=clamp(fold.y,-.4,.4);
+      rgb=ink*(1.+.72*turn)+vec3(.155,.133,.083)*margin;
+      rgb+=vec3(.96,.93,.7)*.064*smoothstep(.05,.3,turn);
+    }
+    a=activeFold;`
+
+function page(patch, outline, index) {
+  const rows = 12, cols = (outline.length - 1) * 3, stride = cols + 1
+  const count = (rows + 1) * stride
+  const geometry = new T.BufferGeometry()
+  const positions = new T.BufferAttribute(new Float32Array(6 * count), 3)
+  const uv = new T.BufferAttribute(new Float32Array(4 * count), 2)
+  const print = new T.BufferAttribute(new Float32Array(4 * count), 2)
+  const rise = new T.BufferAttribute(new Float32Array(2 * count), 1)
+  const faces = []
+  // Draw the sheet beneath first, then the turning paper in the same call.
+  for (const base of [0, count]) {
+    for (let j = 0; j <= cols; j++) {
+      const left = outline[Math.floor(j / 3)], right = outline[Math.ceil(j / 3)]
+      const [x, y, u, v] = left.map((a, k) => T.MathUtils.lerp(a, right[k], (j % 3) / 3))
+      for (let i = 0; i <= rows; i++) {
+        const f = i / rows, k = base + i * stride + j
+        const px = T.MathUtils.lerp(x, u, f), py = T.MathUtils.lerp(y, v, f)
+        const height = 49 - (py - y) * (index ? .12 : .58)
+        positions.setXYZ(k, ...world(point(px, py, height)))
+        uv.setXY(k, j / cols, f)
+        print.setXY(k, px, py)
+        if (i && j) faces.push(k - stride - 1, k - 1, k - stride, k - stride, k - 1, k)
+      }
+    }
+  }
+  geometry.setIndex(faces)
+  geometry.setAttribute('position', positions.setUsage(T.DynamicDrawUsage))
+  geometry.setAttribute('rise', rise.setUsage(T.DynamicDrawUsage))
+  geometry.setAttribute('uv', uv)
+  geometry.setAttribute('printPoint', print)
+  geometry.computeVertexNormals()
+  geometry.setAttribute('restNormal', geometry.attributes.normal.clone())
+  const mesh = patch('newsprint', [0, 0, 1, 0, 1, 1, 0, 1], 0xffffff, 1, 1, index, 0)
+  mesh.geometry.dispose()
+  mesh.geometry = geometry
+  mesh.frustumCulled = false
+  mesh.material.vertexShader = vertex
+
+  return (time, wake, reduced) => {
+    const cycle = Math.floor(time / 7.4)
+    const strength = .78 + .22 * Math.cos(2.4 * cycle + .9 * index)
+    const age = time - cycle * 7.4 - index * (.38 + .16 * Math.sin(cycle * 1.8))
+    const passing = time - wake
+    mesh.visible = !reduced && ((age >= 0 && age < 3.6) || (passing >= 0 && passing < 1.75))
+    if (!mesh.visible) return
+    for (let j = 0; j <= cols; j++) {
+      const free = index ? j / cols : 1 - j / cols
+      const exposure = T.MathUtils.smoothstep(free, .12, 1)
+      for (let i = 1; i <= rows; i++) {
+        const v = i / rows, k = i * stride + j, prev = k - stride
+        // The draught runs outwards from the fold, with a smaller second lift.
+        const t = Math.max(0, age - .17 * v - .18 * (1 - free))
+        const gust = t < 3.2 ? Math.sin((2.26 + .36 * index) * t) ** 2 * Math.exp(-.84 * t)
+          * (1 - T.MathUtils.smoothstep(t, 2.4, 3.2)) : 0
+        const w = T.MathUtils.clamp((passing - .12 * v) / 1.6, 0, 1)
+        const flutter = .41 * Math.sin(Math.PI * w) ** 2 * (1 + .21 * Math.sin(11 * w))
+        const liftAmount = strength * gust + flutter * (1 - gust * 1.52)
+        const angle = (index ? .64 : 1.39) * exposure * v * liftAmount
+        const c = Math.cos(angle), s = Math.sin(angle)
+        // Rotate each segment from its original tangent. Integrating from
+        // the pinned row keeps the printed columns from stretching.
+        const dy = positions.getY(k) - positions.getY(prev)
+        const dz = positions.getZ(k) - positions.getZ(prev)
+        const y = positions.getY(count + prev) + dy * c + dz * s
+        const z = positions.getZ(count + prev) + dz * c - dy * s
+        positions.setY(count + k, y)
+        positions.setZ(count + k, z)
+        const lift = cos * (y - positions.getY(k)) - sin * (z - positions.getZ(k))
+        rise.setX(k, -lift)
+        rise.setX(count + k, lift)
+      }
+    }
+    positions.needsUpdate = rise.needsUpdate = true
+    geometry.computeVertexNormals()
+  }
+}
+
+export function foldingTable({ patch }) {
+  const pages = leaves.map((outline, i) => page(patch, outline, i))
+  // A porter passing close to the long side disturbs the nearer sheet first.
+  let last, near = false, first = 0, wake = -10
+  return (time, contact, reduced, player) => {
+    const distance = Math.hypot(player.x - 420, (player.y - 504) / sin)
+    if (reduced) wake = -10
+    else if (!near && distance < 90 && last !== undefined && time > last && time - last < 1) {
+      first = player.x < 420 ? 0 : 1
+      wake = time
+    }
+    near = distance < (near ? 111 : 90)
+    last = time
+    pages[first](time, wake, reduced)
+    pages[1 - first](time, wake + .36, reduced)
+  }
+}

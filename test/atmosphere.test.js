@@ -60,10 +60,17 @@ test('All locations have moving scenery and can pause it independently of the pl
         let polygons = 1
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
-        const triangles =
+        let triangles =
           geometry instanceof T.PlaneGeometry
             ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments
             : geometry.attributes.position.count - 2 * polygons
+        // Each newspaper batches a fixed sheet and a curling one. Both
+        // sheets have twelve rows, with a narrower grid at the far end.
+        if (name === 'laundry' && m.name === 'Atmosphere • newsprint') {
+          const columns = m.material.uniforms.param.value === 0 ? 24 : 18
+          assert.equal(geometry.attributes.position.count, 2 * 13 * (columns + 1))
+          triangles = 2 * 12 * columns * 2
+        }
         assert.equal(geometry.index.count, triangles * 3, m.name + ' in ' + name)
       }
     }

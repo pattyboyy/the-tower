@@ -1,3 +1,4 @@
+import { foldingTable } from './laundry-paper.js'
 import { Vector2 } from 'three'
 import { phoneRelay } from './carrier.js'
 import { dryingLine } from './lather.js'
@@ -94,6 +95,8 @@ export function stageEffects(name, fx) {
       }
       break
     }
+    case 'laundry':
+      return foldingTable(fx)
     case 'linen':
       return dryingLine(fx)
     case 'postal': {

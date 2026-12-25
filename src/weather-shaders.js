@@ -1,3 +1,4 @@
+import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection } from './corner-light.js'
 import { boothLight, boothCarpet } from './carrier.js'
 import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
@@ -160,6 +161,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  newsprint,
   alarmGlass,
   cornerLight,
   boothCarpet,
@@ -944,5 +946,6 @@ export function fragmentShader(kind) {
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
   const corner = kind === 'cornerLight' ? cornerProjection : ''
-  return corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const news = kind === 'newsprint' ? 'varying vec2 fold;\n' : ''
+  return news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }
