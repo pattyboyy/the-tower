@@ -398,6 +398,14 @@ export function atmosphere(scene, map, name, room) {
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
   const pool = name === 'pool' ? poolLight(patch, clock) : null
   const order = name === 'foley' ? patch('cueSheet', rect(315, 250, 52, 47), 0xffe3af, 1, 1, 0, 0) : null
+  const stairFoot = name === 'stairs' ? new T.Vector3() : null
+  if (stairFoot) {
+    const turns = quadBatch('stairPool', [
+      [387, 496, 492, 430, 553, 461, 460, 506],
+      [405, 733, 487, 662, 555, 697, 457, 756],
+    ], 0xc2eaff, 1)
+    turns.material.uniforms.stairFoot = { value: stairFoot }
+  }
   const boothFoot = name === 'radio' ? new T.Vector2() : null
   if (boothFoot) {
     const rug = patch('boothCarpet', rect(365, 250, 188, 58, 29.33), 0x45deff, 1)
@@ -525,6 +533,7 @@ export function atmosphere(scene, map, name, room) {
     updateStage(clock.value, player.footfall, reduced, p)
     updateShore?.()
     updateDoorGlass?.()
+    stairFoot?.set(p.x, p.y, p.h ?? 0)
     cornerFoot?.set(p.x, p.y)
     boothFoot?.set(p.x, p.y)
     dialFoot?.set(p.x, p.y)

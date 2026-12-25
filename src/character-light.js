@@ -1,3 +1,4 @@
+import { stairWeather } from './stair-rain.js'
 import { cornerProjection, cornerCoat } from './corner-light.js'
 import { boothLight } from './carrier.js'
 import { westLight, westCoat } from './sunset.js'
@@ -348,6 +349,7 @@ ${orchardMask}
 #endif
 #ifdef STAIR_LIGHTS
 uniform float stairTime;
+${stairWeather}
 #endif
 #ifdef FLOOD_LIGHTS
 uniform float floodTime, floodLevel;
@@ -714,7 +716,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      float lowPane=smoothstep(464.,540.,q.y)*(1.-smoothstep(635.,735.,q.y));
      float east= smoothstep(280.,430.,q.x)*(1.-smoothstep(474.,561.,q.x));
      float cutout=smoothstep(81.,191.,q.y);
-     float windowLight=east*cutout*max(topPane,lowPane*.73);
+     float overcast=stairSky(stairTime);
+     float landing=bell((floorPt.y-463.)/44.)*bell((actorAnchor.y-343.)/39.);
+     float windowLight=east*cutout*max(max(topPane,lowPane*.73),landing*.76)*(.58+.55*overcast);
      vec3 ray=normalize(vec3(.64,.43,-.78));
      float runoff=.67+.33*softNoise(q*vec2(.25,.049)+vec2(.45*stairTime,-.62*stairTime));
      color*=mix(vec3(.85,.88,.95),vec3(.48,.62,.79),windowLight);

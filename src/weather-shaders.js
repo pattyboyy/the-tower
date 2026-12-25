@@ -1,3 +1,4 @@
+import { stairGlass, stairPool, stairWeather } from './stair-rain.js'
 import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection } from './corner-light.js'
 import { boothLight, boothCarpet } from './carrier.js'
@@ -461,36 +462,8 @@ const fragments = {
       a=mix(a*.33,cut*bell(c.x*1.58)*fade,cut);
     }else a*=.7+.10*sin(t)+.10*softNoise(vec2(t*2.,phase));
   `,
-  // Fast slanting rain beyond the window, slow beads on the pane.
-  stairGlass: `
-    vec3 base=paint(q);
-    float rain=0.;
-    float gust=.19+.054*sin(t*.77)+.029*sin(t*1.4);
-    for(int i=0;i<2;i++){
-      float k=float(i);
-      vec2 lane=vec2(q.x+(gust+.026*k)*(q.y-350.)*.37,q.y)/vec2(6.7+3.*k,76.+26.*k);
-      lane.y-=t*(2.2-.31*k)+hash(floor(lane.x)+k)*23.;
-      float value=noiseAt(floor(lane));
-      vec2 uv=fract(lane)-vec2(.14+.72*value,.5);
-      rain+=bell(uv.x*18.)*bell(uv.y*5.3)*smoothstep(.48,.92,value);
-    }
-    vec2 strip=q/vec2(7.1,51.);
-    float id=hash(floor(strip.x)+31.);
-    float age=t*(.14+.18*id)+id*23.;
-    strip.y-=age-.083*sin(6.283*age);
-    vec2 cell=fract(strip)-vec2(.16+.68*noiseAt(floor(strip)),.68);
-    cell.x+=.04*sin(q.y*.31+id*23.)+.026*sin(q.y*.81);
-    vec2 norm=cell*vec2(9.,28.);
-    float d=length(norm);
-    float drop=1.-smoothstep(.54,1.04,d);
-    float trail=bell(cell.x*23.)*bell((cell.y+.22)*3.7)*smoothstep(0.,.12,-cell.y);
-    float sparkle=bell(length(norm-vec2(.3,.38))*3.);
-    vec3 refracted=paint(q+norm*1.24);
-    float mask=fade*smoothstep(.08,.41,lum(base));
-    vec3 glass=mix(base,refracted*.73,drop);
-    rgb=glass+tint*(.26*rain+.14*trail+.56*sparkle+.12*drop*smoothstep(.3,.85,d));
-    a=mask;
-  `,
+  stairGlass,
+  stairPool,
   rain: `
     // Separate wind-blown rain behind the glass from droplets creeping
     // down the pane. Refraction is limited to the water's meniscus.
@@ -947,5 +920,7 @@ export function fragmentShader(kind) {
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
   const corner = kind === 'cornerLight' ? cornerProjection : ''
   const news = kind === 'newsprint' ? 'varying vec2 fold;\n' : ''
-  return news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const stairs = kind === 'stairGlass' || kind === 'stairPool' ? stairWeather : ''
+  const landing = kind === 'stairPool' ? 'uniform vec3 stairFoot;\n' : ''
+  return stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

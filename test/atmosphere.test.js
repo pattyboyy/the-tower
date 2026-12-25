@@ -61,6 +61,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
+        if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
         let triangles =
           geometry instanceof T.PlaneGeometry
             ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments
@@ -1313,4 +1314,28 @@ test('The Glass Car reveals the window behind each swinging grip in a single mas
     assert.ok(position.getX(start + 1) > position.getX(start))
     assert.ok(position.getZ(start + 2) > position.getZ(start))
   }
+})
+
+test('Stair rain pauses on both panes and landings while floor contact follows the climb', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'stairs', locations.stairs)
+  const glass = scene.children.filter(m => m.name === 'Atmosphere • stairGlass')
+  const turns = scene.getObjectByName('Atmosphere • stairPool')
+  assert.equal(glass.length, 2)
+  assert.equal(turns.geometry.index.count, 12)
+  assert.equal(turns.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(turns.material.stencilFuncMask, 1)
+  assert.equal(turns.material.stencilRef, 0)
+  const { time, stairFoot } = turns.material.uniforms
+  for (const pane of glass) assert.equal(pane.material.uniforms.time, time)
+  const foot = stairFoot.value
+  const player = { illuminate() {} }
+  draw(2, { x: 491, y: 691, h: 112 }, player, 1, false)
+  assert.deepEqual(foot.toArray(), [491, 691, 112])
+  draw(5, { x: 431, y: 481, h: 343 }, player, 1, true)
+  assert.equal(time.value, 2)
+  assert.deepEqual(foot.toArray(), [431, 481, 343])
+  draw(6, { x: 262, y: 710 }, player, 1, false)
+  assert.equal(time.value, 6)
+  assert.deepEqual(foot.toArray(), [262, 710, 0])
 })
