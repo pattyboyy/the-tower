@@ -41,7 +41,7 @@ const profiles = {
   Oona: [4.22, 6.47, 0.95, 0.58, 0.25, 0.39, 0, 0x633b29],
   Ivo: [5.62, 6.64, 1.06, 0.55, 0.32, 0.39, 2, 0x573323],
   Selma: [4.1, 6.42, 1.13, 0.63, 0.74, 0.46, 1, 0x79633e],
-  Signe: [4.35, 6.3, 1.05, 0.7, 0.42, 0.34, 0, 0x406079],
+  Signe: [4.64, 6.41, 1.09, 0.62, 0.38, 0.23, 0, 0x506364],
   Torsten: [5.32, 6.34, 1.5, 0.44, 0.22, -0.17, 2.5, 0x6b7f8c],
 }
 // Silhouette in three-quarter view, nose width and tip, canthal tilt,
@@ -206,7 +206,7 @@ export function portrait(h, eyes, o) {
       [2.47, 4.12, 0.11], [3.12, 4.67, 0.15], [4.42, 4.34, 0.12],
     ]) h.oval(0xa96143, x, y, front(x, y), r, r * 0.84, 0.08, 0, 5)
   }
-  if (name === 'Benji' || name === 'Oona' || name === 'Mira' || name === 'Ada') {
+  if (name === 'Benji' || name === 'Oona' || name === 'Mira' || name === 'Ada' || name === 'Signe') {
     // Sun freckles on the tops of the cheeks, following the nose relief.
     for (const [x, y, r] of [
       [-4.38, 4.83, 0.14], [-3.63, 4.22, 0.18], [-3.31, 4.91, 0.1], [-2.35, 4.56, 0.12],

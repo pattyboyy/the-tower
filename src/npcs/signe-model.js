@@ -18,7 +18,7 @@ const navy = 0x233751,
   skin = 0xe7a580
 
 function sculptHead(head, eyes) {
-  portrait(head, eyes, { skin, hair, brow: 0x734432 })
+  portrait(head, eyes, { skin, hair, brow: 0x5d3724, mouth: 0xa75748 })
   for (const s of [-1, 1]) head.oval(gold, s * 6.48, 2.61, 0.8, 0.5, 0.55, 0.5)
   head.oval(0xa77f46, 0, 6.85, -2.15, 7.29, 7.44, 6.62)
   head.oval(hair, 0, 2.5, -8.8, 5.78, 4.67, 4.4)
@@ -55,104 +55,86 @@ function sculptHead(head, eyes) {
       0.42,
     )
   }
+  // Unequal waves from the part to the nape, gathered behind the ear.
   for (const s of [-1, 1]) {
+    const near = s < 0
     for (let j = 0; j < 5; j++) {
-      const q = j * 0.64
-      head.stroke(
-        [hair, flax, 0xb18a50, 0xf1c981, hair][j],
-        [
-          [2, 10.41 + q * 0.72, 6.27, 0.72],
-          [s * 4.82, 9.84 + q * 0.74, 5.53],
-          [s * 6.41, 7.86 + q, 3.64 - q],
-          [s * 7, 5.46 + q, -1.5 - q],
-          [s * 5.65, 3.4 + q, -5.52],
-          [s * 2.3, 3, -9, 0.55],
-        ],
-        1.36,
-        [s, 0, 1],
-        0.58,
-      )
+      const h = j * 0.59
+      const wave = [
+        [1.46 + h * 0.21, 10.54 + h * 0.44, 6.54, 0.42],
+        [s * 3.76, (near ? 9.25 : 10.04) + h * 0.68, 6.35 - h * 0.22, 0.95],
+        [s * 5.82, (near ? 8.42 : 9.23) + h * 0.39, 4.11 - h * 0.58],
+        [s * (7.06 + 0.18 * Math.sin(j)), 6.89 + h * 0.68, 1.28 - h * 0.64],
+        [s * 6.82, 6.31 + h * 0.96, -2.62 - h * 0.57],
+        [s * 5.16, 4.11 + h * 0.82, -6.53, 0.87],
+        [s * 2.45, 2.63 + h, -9.31, 0.32],
+      ]
+      head.stroke([0x966538, 0xd4a363, 0xac793f, 0xe3b977, hair][j], wave, 1.17, [s, 0, 1], 0.6)
+      if (j === 1 || j === 3)
+        head.stroke(flax, wave.map(([x, y, z, r]) => [x + s * 0.48, y + 0.14, z + 0.49, r]), 0.115)
     }
-    // A loose lock in front of each ear, fine enough to read as hair.
-    head.stroke(
-      0xe9c684,
-      [
-        [s * 5.3, 9.4, 4.28],
-        [s * 6.5, 6.75, 3.3, 0.9],
-        [s * 6.02, 4.1, 3.82, 0.55],
-        [s * 6.34, 2.2, 3.58, 0.12],
-      ],
-      0.4,
-    )
+    head.stroke(0xdab078, [
+      [s * 4.23, 9.42, 5.71, 0.76], [s * 5.78, 7.44, 4.47],
+      [s * 6.48, 5.27, 3.47, 0.92], [s * 6.12, 3.42, 3.5, 0.64],
+      [s * 6.46, near ? 1.45 : 2.54, 4.29, 0.38],
+      [s * 6.05, near ? 0.03 : 1.82, 4.67, 0.04],
+    ], 0.39)
   }
-  const tilt = (v) => {
-    v[1] += 0.16 * v[0]
+  // A soft navy side cap. The crown folds in on itself lengthwise,
+  // above the turned edge, with the near side falling lower over her ear.
+  function pitch(v, a) {
+    v[1] += 0.18 * v[0] + 0.34 * Math.cos(a) + 0.14 * Math.sin(3 * a)
+    v[3] *= 1 + 0.065 * Math.cos(6 * a + v[1] * 0.65)
   }
-  head.loft(
-    navy,
-    [
-      [10.4, 7.45, 7.9, -0.18, 0.68],
-      [11, 8.28, 8.65, -0.34],
-      [14.6, 8.52, 8.94, -0.89],
-      [15.3, 7.79, 8.5, -1.1],
-      [15.4, 6.9, 7.94, -1.1, 0.67],
-      [15.25, 1, 1, -1],
-    ],
-    30,
-    tilt,
-  )
-  head.loft(
-    gold,
-    [
-      [13.95, 8.58, 9.05, -0.86],
-      [14.29, 8.58, 9.05, -0.86],
-    ],
-    30,
-    tilt,
-  )
-  // A twin line of braid around the crown and an embroidered anchor.
-  for (const y of [11.04, 14.84]) {
-    head.loft(
-      y < 12 ? seam : 0xbb8c4c,
-      [
-        [y, 8.39, 8.85, -0.55],
-        [y + 0.21, 8.41, 8.87, -0.55],
-      ],
-      40,
-      tilt,
-    )
+  head.loft(0x182943, [
+    [10.06, 7.22, 7.66, -0.33, 0.55],
+    [10.46, 8.12, 8.41, -0.47, 0.81],
+    [11.05, 8.24, 8.58, -0.62],
+    [13.92, 8.12, 8.91, -0.81],
+    [14.21, 8.06, 8.91, -0.81, 1.09],
+    [14.31, 7.82, 8.73, -0.81, 0.58],
+    [14.23, 7.36, 8.63, -0.84, 0.58],
+  ], 48, pitch)
+  head.loft(0xe5b15b, [
+    [13.91, 8.21, 9.02, -0.81, 0.69],
+    [14.04, 8.25, 9.03, -0.81, 1.17],
+    [14.22, 8.13, 9.02, -0.81],
+  ], 48, pitch)
+  head.loft(0x172944, [
+    [12.4, 7.71, 8.59, -0.86, 0.64],
+    [14.55, 7.52, 8.64, -0.92, 0.89],
+    [15.54, 6.48, 8.01, -1.09, 1.09, -0.15],
+    [16.26, 4.81, 7.44, -1.17, 1.13, -0.42],
+    [16.42, 3.27, 6.68, -1.24, 1.05, -0.63],
+    [16.23, 2.19, 6.08, -1.25, 0.87, -0.67],
+    [15.98, 1.15, 5.12, -1.16, 0.63, -0.62],
+    [15.71, 0.45, 4.45, -1.08, 0.43, -0.58],
+    [15.61, 0.01, 0.04, -1, 0.4, -0.58],
+  ], 44, (v, a, row) => {
+    pitch(v, a)
+    const fold = Math.min(1, row / 3)
+    v[1] += fold * (0.33 * Math.cos(2 * a) + 0.26 * Math.sin(3 * a + 0.7))
+    // Ease the two ridges into a shallow crease above the hair.
+    if (row > 3) {
+      const blend = (row - 3) / 5
+      v[1] = T.MathUtils.lerp(v[1], 15.62 + 0.18 * v[0] + 0.08 * v[2], blend * blend)
+    }
+    v[0] += fold * (0.13 * Math.sin(v[2]) - 0.37)
+  })
+  // Cast brass anchor. Seat the pin on the curve of the band.
+  const pin = (u, v, r = 1) => {
+    const x = u - 1.12
+    return [x, 12.24 + v + 0.18 * x + 0.34, 8.37 - 0.067 * x * x + v * 0.044, r]
   }
-  for (let j = 0; j < 9; j++) {
-    const a = (2 * Math.PI * j) / 9
-    head.stroke(
-      lapel,
-      [
-        [7.54 * Math.sin(a), 15.25 + 1.19 * Math.sin(a), 8.19 * Math.cos(a) - 1],
-        [5.33 * Math.sin(a), 15.37 + 0.86 * Math.sin(a), 6.04 * Math.cos(a) - 1],
-        [0, 15.39, -1, 0.08],
-      ],
-      0.106,
-    )
+  head.stroke(gold, [pin(0, 0.94), pin(0, -1.46, 1.18)], 0.22)
+  head.stroke(gold, [pin(-0.89, 0.54), pin(0, 0.54), pin(0.89, 0.54)], 0.16)
+  head.stroke(gold, Array.from({ length: 10 }, (_, i) => {
+    const a = i * Math.PI * 2 / 9
+    return pin(0.34 * Math.cos(a), 1.18 + 0.34 * Math.sin(a))
+  }), 0.13)
+  for (const s of [-1, 1]) {
+    head.stroke(gold, [pin(0, -1.36), pin(s * 1.03, -1.01), pin(s * 1.46, -0.5, 1.55), pin(s * 1.58, -0.08, 0.11)], 0.21)
   }
-  head.oval(gold, 0, 15.53, -1, 0.87, 0.33, 0.81)
-  head.stroke(
-    gold,
-    [
-      [0, 14.54, 8.35],
-      [0, 11.23, 8.57],
-    ],
-    0.23,
-  )
-  head.stroke(
-    gold,
-    [
-      [-1.63, 12.19, 8.48],
-      [0, 11.26, 8.6],
-      [1.63, 12.19, 8.48],
-    ],
-    0.25,
-  )
-  head.oval(gold, 0, 14.44, 8.34, 0.42, 0.42, 0.34)
 }
 
 const cut = [
@@ -477,11 +459,6 @@ export function createSigne(scene, person, scale) {
     arm.rotation.z = s * 0.14
     const cuff = part(arm, 'Braid', 0, -18, 0)
     const bend = sleeve(arm, cuff, s, { shirt: navy, skin, button: gold }, true)
-    for (const y of [-14, -12])
-      cuff.loft(gold, [
-        [y, 4.08, 4.56],
-        [y + 0.72, 4.1, 4.56],
-      ])
     const hand = part(cuff, 'Hand', 0, -18.6, 0)
     fingers(hand, skin, s)
     hand.scale.setScalar(0.88)

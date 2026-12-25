@@ -4,7 +4,7 @@ import { Color, Vector3, Quaternion, MathUtils } from 'three'
 
 const { sin, cos, PI } = Math
 const down = new Vector3(0, -1, 0)
-const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62 }
+const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62, Signe: 0xf4c573 }
 
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from

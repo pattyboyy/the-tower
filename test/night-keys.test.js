@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
 import { createSigne } from '../src/npcs/signe-model.js'
 import { cast } from '../src/npcs/index.js'
 import { locations } from '../src/locations.js'
@@ -101,4 +101,44 @@ test('Only the key holder checks the ring, and reduced motion resets the whole a
   step(14, far, false, his)
   assert.ok(card.getWorldPosition(new Vector3()).distanceTo(reading) < 1e-6)
   assert.equal(sleeve.rotation.z, -0.14)
+})
+
+test('The fold in the top of the cap covers the hair when Signe looks down at her keys', () => {
+  const { coat, step } = fixture()
+  step(14)
+  const head = coat.getObjectByName('Signe')
+  const ray = new Raycaster()
+  const { color } = head.geometry.attributes
+  // Sample across the crease in head space. Every first hit should be navy,
+  // including the centre where the two sides dip closest to her scalp.
+  for (const x of [-2, -1.4, -0.9, -0.4, 0.1, 0.7, 1.2]) {
+    for (const z of [-3, -2, -1, 0, 1, 2, 3]) {
+      ray.set(head.localToWorld(new Vector3(x, 25, z)), new Vector3(0, -1, 0).transformDirection(head.matrixWorld))
+      const [hit] = ray.intersectObject(head, false)
+      assert.ok(hit)
+      assert.ok(color.getZ(hit.face.a) > color.getX(hit.face.a), 'exposed scalp')
+    }
+  }
+})
+
+test('Both gold stripes are woven into each sleeve above the turned cuff', () => {
+  const { coat } = fixture()
+  const arms = coat.children.filter((c) => c.name === 'Sleeve')
+  assert.equal(arms.length, 2)
+  for (const arm of arms) {
+    const { color, position } = arm.geometry.attributes
+    const rings = new Map()
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i)
+      if (y > -28 || y < -34) continue
+      const gold = color.getX(i) > color.getZ(i)
+      if (rings.has(y)) assert.equal(rings.get(y), gold, 'broken braid')
+      rings.set(y, gold)
+    }
+    const runs = []
+    for (const [, gold] of [...rings].sort(([a], [b]) => a - b)) {
+      if (gold !== runs.at(-1)) runs.push(gold)
+    }
+    assert.deepEqual(runs, [false, true, false, true, false])
+  }
 })
