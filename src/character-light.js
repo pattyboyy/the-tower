@@ -1,3 +1,4 @@
+import { cornerProjection, cornerCoat } from './corner-light.js'
 import { boothLight } from './carrier.js'
 import { westLight, westCoat } from './sunset.js'
 import { loftProjection, loftCoat } from './organ-light.js'
@@ -19,7 +20,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, sashPhase, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -97,6 +98,7 @@ export function characterLighting(
   const stairLight = stairClock && !projections.length && !spots.length && !flash && !lantern
   if (stairLight) uniforms.stairTime = stairClock
   if (loft || cafe) uniforms.iceSweep = (loft ?? cafe).sweep
+  if (sashPhase) uniforms.sashPhase = sashPhase
   if (palmClock) uniforms.palmTime = palmClock
   if (pool) {
     uniforms.poolTime = pool.clock
@@ -123,7 +125,7 @@ export function characterLighting(
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
   if (west) uniforms.westTime = sunset.clock
-  const variant = west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -355,6 +357,9 @@ uniform float bathTime, tubeLight;
 #endif
 #ifdef WELL_LIGHTS
 uniform float wellTime;
+#endif
+#ifdef CORNER_LIGHTS
+${cornerProjection}
 #endif
 #ifdef RADIO_LIGHTS
 ${boothLight}
@@ -646,6 +651,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
   float edgeLight=rim*smoothstep(-.44,.36,dot(n,ray));
   color*=mix(vec3(.68,.77,.89),vec3(.97,.95,.92),sun.w);
   color+=sun.rgb*sun.w*(4.1*response(n,viewRay,ray,base,finish,rim)+.77*edgeLight*sqrt(base));
+  #endif
+  #ifdef CORNER_LIGHTS
+    ${cornerCoat}
   #endif
   #ifdef RADIO_LIGHTS
     float through=boothLight(floorPt,actorWorld.y);

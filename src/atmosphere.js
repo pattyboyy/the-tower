@@ -403,6 +403,17 @@ export function atmosphere(scene, map, name, room) {
     const rug = patch('boothCarpet', rect(365, 250, 188, 58, 29.33), 0x45deff, 1)
     rug.material.uniforms.contactPoint = { value: boothFoot }
   }
+  let sashPhase, cornerFoot
+  if (name === 'corner') {
+    // Follow the sill, plaster and runner. Rain must fall over the glass.
+    const outline = [492, 29, 533, 29, 533, 244, 501, 314, 444, 354, 384, 354,
+      384, 241, 433, 232, 391, 215, 391, 107, 447, 66, 492, 64]
+    const light = patch('cornerLight', outline, 0xcff5ff, 1, 1, 0, 0)
+    light.renderOrder = -101
+    cornerFoot = new T.Vector2()
+    sashPhase = { value: new T.Vector2() }
+    Object.assign(light.material.uniforms, { sashPhase, contactPoint: { value: cornerFoot } })
+  }
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -461,6 +472,7 @@ export function atmosphere(scene, map, name, room) {
     pool,
     cafe,
     loft,
+    sashPhase,
     palmClock: name === 'promenade' ? clock : null,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
@@ -513,6 +525,7 @@ export function atmosphere(scene, map, name, room) {
     updateStage(clock.value, player.footfall, reduced, p)
     updateShore?.()
     updateDoorGlass?.()
+    cornerFoot?.set(p.x, p.y)
     boothFoot?.set(p.x, p.y)
     dialFoot?.set(p.x, p.y)
     if (updateProjector) {
@@ -582,7 +595,12 @@ export function atmosphere(scene, map, name, room) {
       if (style === 'alarm') strength = 0.19 + 1.14 * Math.pow(0.5 + 0.5 * Math.cos(s * 2.8), 3)
       if (style === 'tube')
         strength = 1 - 1.87 * Math.pow(0.5 + 0.5 * Math.sin(s * 0.91), 54) * (0.79 + 0.21 * Math.cos(17 * s))
-      if (style === 'passing') strength = 1.8 * Math.pow(0.5 + 0.5 * Math.sin(s * 0.55), 13)
+      if (style === 'passing') {
+        const angle = s * 0.55
+        const glow = Math.pow(0.5 + 0.5 * Math.sin(angle), 13)
+        strength = 1.8 * glow
+        sashPhase?.value.set(-Math.cos(angle), glow)
+      }
       light.intensity.value = power * strength
       if (light.exposure) light.exposure.visible = strength > 0.0001
       const u = x - p.x,

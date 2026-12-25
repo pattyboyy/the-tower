@@ -1,3 +1,4 @@
+import { cornerLight, cornerProjection } from './corner-light.js'
 import { boothLight, boothCarpet } from './carrier.js'
 import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
 import { westGlass, westLight, westMarble, marbleProjection } from './sunset.js'
@@ -160,6 +161,7 @@ const common = `
 `
 const fragments = {
   alarmGlass,
+  cornerLight,
   boothCarpet,
   ...penthouseFragments,
   westGlass,
@@ -918,7 +920,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
@@ -941,5 +943,6 @@ export function fragmentShader(kind) {
   const west = kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
-  return booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const corner = kind === 'cornerLight' ? cornerProjection : ''
+  return corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

@@ -572,7 +572,7 @@ export const environments = {
     patch('directoryGlass', [484, 141, 561, 183.35, 561, 285.35, 484, 243], gold, 0.96, 1, 0, 0)
   },
   corner({ rain, lamp, shaft, plume, glint }) {
-    rain([493, 59, 526, 74, 525, 157, 493, 141], 0.68)
+    rain([496, 68, 520, 77, 520, 150, 496, 141], 0.88)
     shaft(504, 76, 375, 296, 26, 132, ice, 0.28)
     lamp(490, 118, 181, blue, 0.22, 'passing')
     plume(509, 192, 77, 95, ice, 0.33, 0.87, -0.28)
