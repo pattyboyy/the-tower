@@ -64,6 +64,32 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   await expect(panel.locator('.said.you').last()).toContainText('Knock twice')
   await expect.poll(width).toBeLessThan(120)
   expect(await portrait.getAttribute('src')).toBe(painting)
+  // On tall phones the painting sits beside the name. The transcript
+  // and the close control must remain clear even after a reply.
+  for (const w of [360, 390, 580, 760]) {
+    await page.setViewportSize({ width: w, height: 844 })
+    await expect.poll(width).toBeGreaterThan(88)
+    const fits = await panel.evaluate((p) => {
+      const paper = p.querySelector('#paper')
+      const header = p.querySelector('header').getBoundingClientRect()
+      const face = p.querySelector('header img').getBoundingClientRect()
+      const text = p.querySelector('header > div').getBoundingClientRect()
+      const close = p.querySelector('#close').getBoundingClientRect()
+      return face.left >= header.left - 1 && face.bottom <= header.bottom + 1 &&
+        text.left >= face.left + face.width * 0.9 && text.right <= close.left &&
+        paper.scrollWidth <= paper.clientWidth + 1
+    })
+    expect(fits).toBe(true)
+    // Resizing a long transcript keeps the reader's scroll position.
+    const last = panel.locator('.choice').last()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 0.95 })
+    expect(await last.evaluate(button => {
+      const header = button.closest('#paper').querySelector('header')
+      return button.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
+    })).toBe(true)
+    expect(await portrait.getAttribute('src')).toBe(painting)
+  }
   // The sticky heading must not cover the exit on a narrow phone.
   await page.setViewportSize({ width: 280, height: 520 })
   await expect.poll(width).toBeLessThan(50)
