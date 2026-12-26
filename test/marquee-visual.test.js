@@ -139,3 +139,23 @@ test('The figure crosses the metal panel and clears it at the far end of the lan
   frame(4, point(630, 341, 87))
   near(visitor.y, 0)
 })
+
+test('The three poster panes share one reflection in the sloping cinema wall', () => {
+  const { object, frame, uniforms } = passage()
+  const glass = object('posterGlass')
+  assert.equal(glass.geometry.index.count, 18)
+  assert.equal(glass.material.stencilFuncMask, 1)
+  assert.equal(glass.material.stencilRef, 0)
+  const image = uniforms('posterGlass').imageFoot.value
+  for (const p of [point(623, 322, 87), point(651, 318, 87), point(701, 341, 87)]) {
+    frame(1.4, p)
+    const midX = (p.x + image.x) / 2
+    near((p.y + image.y) / 2, 294 + .503 * (midX - 675))
+    assert.ok(image.x > p.x && image.y < p.y && image.z > .5)
+    const fixed = image.clone()
+    frame(9, p, true)
+    assert.ok(image.equals(fixed))
+  }
+  frame(12, stairs)
+  near(image.z, 0)
+})

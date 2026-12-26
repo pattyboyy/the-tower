@@ -1,4 +1,5 @@
-import { Vector2, Vector4 } from 'three'
+import { Vector2, Vector3, Vector4 } from 'three'
+import { sin } from './navigation.js'
 
 // The tubes, their return on the stair nosings and the light falling
 // on the coat share one ballast. The cabinet has its own cold starter.
@@ -37,6 +38,8 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
       new Vector4(365.52, 177.88, 7.83, 2.01),
     ],
   }
+  const imageFoot = new Vector3()
+  scene.getObjectByName('Atmosphere • posterGlass').material.uniforms.imageFoot = { value: imageFoot }
   const visitor = new Vector2()
   cold.visitor = { value: visitor }
   lamp(316, 125, 82, 0x9bfff4, 0.48, starter)
@@ -54,6 +57,16 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
   const door = lights.find((l) => l.x === 605 && l.y === 246)
   return (t, player, reduced) => {
     shoes.set(player.x, player.y)
+    // Reflect the foot across the poster wall in ground space. The
+    // slope is measured on the print, so undo the depth compression.
+    const slope = 0.503
+    const offset = player.y - 294 - slope * (player.x - 675)
+    const distance = 2 * offset / (slope * slope + sin * sin)
+    imageFoot.set(
+      player.x + slope * distance,
+      player.y - sin * sin * distance,
+      player.h === 87 ? Math.exp(-((offset / 79) ** 2)) : 0,
+    )
     const pink = rose(t)
     strip.amount.value = 1.14 * pink
     steps.amount.value = 0.97 * pink
@@ -80,6 +93,7 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
 }
 
 export function marqueeUniforms(kind) {
+  if (kind === 'posterGlass') return 'uniform vec3 imageFoot;\n'
   if (kind === 'pinkSteps') return 'uniform vec2 mark;\n'
   if (kind === 'cabinet' || kind === 'coupe')
     return `
@@ -279,6 +293,29 @@ export const marqueeFragments = {
     float strength=(glow+front+sheen)*spill*rough*(1.-.84*shade);
     rgb=expose(base,tint,1.77*strength,.084);
     a=mask;
+  `,
+  posterGlass: `
+    // A narrow bevel and two cooler streaks of light on the curved pane.
+    vec3 base=paint(q);
+    float grain=noiseAt(q*1.87)-.5;
+    float x=p.x+.046*sin(3.14*p.y);
+    float seam=min(edge(p.x),edge(p.y)*2.4);
+    float frost=bell((seam-.064)*41.);
+    float band=x+.67*p.y+.09*floor((q.x-677.)/33.);
+    float sheen=.44*bell((band-.68)*5.6)+.65*bell((band-.45)*31.)+.18*bell((band-.52)*60.);
+    float warm=bell((x-.93)*19.)*bell((p.y-.63)*3.1);
+    // The dark silhouette cuts the bright return and picks up a trace of red at the neck.
+    vec2 v=q-imageFoot.xy;
+    v.x+=.33*grain+.6*sin(.12*q.y);
+    float head=length((v+vec2(0.,60.))*vec2(1.15,1.))-7.4;
+    float coat=length((v+vec2(0.,34.))*vec2(1.,.48))-10.3;
+    float legs=length(vec2(abs(v.x)-4.2,(v.y+13.)*.29))-3.7;
+    float shape=imageFoot.z*(1.-smoothstep(-1.8,3.7,min(legs,min(head,coat))));
+    vec3 sky=vec3(.40,.76,1.)*(.075+.94*sheen+.57*frost);
+    rgb=expose(base,sky+vec3(1.,.67,.19)*.46*warm,1.+.22*grain,.32);
+    vec3 scarf=vec3(.34,.04,.025)*bell((v.y+51.)*.24);
+    rgb=mix(rgb,.62*base+vec3(.036,.018,.031)+scarf,.86*shape);
+    a=smoothstep(0.,.052,seam);
   `,
   posterWax: `
     // Tarnished reflections of the three painted posters in the landing.

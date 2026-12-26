@@ -748,14 +748,18 @@ export const environments = {
     glint(448, 546, 119, 161, sun, 0.3, 0.76)
     patch('gardenFountain', rect(402, 543, 52, 46), 0xe2fff3, 0.89, 1, 0, 0)
   },
-  neon({ strip, glint, shaft, plume, lamp }) {
+  neon({ strip, glint, shaft, plume, lamp, quadBatch }) {
     strip(93, 259, 193, 135, 19, 0xff58bf, 0.96, 2.5)
     lamp(146, 200, 194, 0xff1978, 0.32, 'neon')
     lamp(373, 108, 124, 0x43eedd, 0.29, 'tube')
     shaft(595, 196, 487, 358, 57, 195, 0xff632b, 0.34, 1.68)
     glint(517, 290, 227, 115, rose, 0.24, 1.27, 48)
     plume(355, 229, 192, 113, 0x7ebbc5, 0.2, 0.47, -0.38)
-    glint(698, 283, 111, 86, sun, 0.22, 0.96, 21)
+    quadBatch('posterGlass', [
+      [679.4, 227.9, 704.2, 239.4, 704.2, 300.4, 679.4, 289.4],
+      [712.5, 245.4, 737.3, 256.2, 737.3, 316.9, 712.5, 306.8],
+      [745.7, 261.6, 769.8, 272.6, 769.8, 333.3, 745.7, 323.6],
+    ], 0xffffff, 1)
   },
   jazz({ shaft, plume, glint, lamp, strip, patch, windowLight }) {
     shaft(563, 211, 501, 401, 14, 125, rose, 0.43, 1.18)

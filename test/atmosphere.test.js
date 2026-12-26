@@ -62,6 +62,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         let polygons = 1
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
+        if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
