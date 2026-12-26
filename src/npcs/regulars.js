@@ -331,22 +331,20 @@ export { graderCap }
 const liftLight = falloff([1130, 120], [2430, 90], [[-1.168, -0.444, 0.889, 0.109, 0.286, -0.347], [-1.464, -0.513, 1.027, 0.133, 0.284, -0.405], [-2.213, -0.635, 1.265, 0.159, 0.282, -0.502]])
 const emptyLift = (scene) => {
   const print = [6144, 3072]
+  // Turn back inside the strip of clean stone left of the saucer.
+  // Stagger the grain across the joins while keeping the old falloff.
+  const stone = (x, y) => {
+    const u = 1013 + Math.abs(((x - 897) % 76) - 38)
+    const v = 2423 + 0.94 * (y - 2382) + 0.08 * (x - 1130) + 3 * Math.sin(x * 0.056 + y * 0.073)
+    return [u, v]
+  }
   const covers = [
-    repaint(scene, 'Lift floor', print, 0, [
-      [1056, 1096, 2418, 2484, [-42, 35]],
-      [1090, 1130, 2426, 2486, [-76, -10]],
-      [1124, 1164, 2434, 2486, [-110, 32]],
-      [1158, 1212, 2438, 2478, [-149, -18]],
-    ], { light: liftLight }),
-    repaint(scene, 'Lift floor, at the back', print, 0.43, [
-      [1056, 1096, 2357, 2426, [-42, 58]],
-      [1090, 1130, 2371, 2434, [-76, 74]],
-      [1124, 1164, 2386, 2442, [-110, 26]],
-      [1158, 1212, 2403, 2446, [-149, 42]],
-    ], { light: liftLight }),
+    repaint(scene, 'Lift floor', print, 0.425, [
+      [1058, 1209, 2379.5, 2479, stone],
+    ], { feather: 14, steps: 12, endSlope: 0, light: liftLight }),
     repaint(scene, 'Skirting', print, 0.425, [
-      [1092, 1172, 2320, 2381, 84],
-    ], { feather: 4 }),
+      [1096, 1167, 2316, 2382.5, -77],
+    ], { feather: 11 }),
   ]
   return (amount) => covers.forEach((cover) => cover(amount))
 }

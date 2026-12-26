@@ -19,6 +19,12 @@ export const falloff =
     return colors.map(([a, b, c, d, e, f]) => Math.exp(a + b * u + c * v + d * u * u + e * u * v + f * v * v))
   }
 
+function sampler(shift, slope) {
+  if (typeof shift === 'function') return shift
+  const [across, down] = Array.isArray(shift) ? shift : [shift, slope * shift]
+  return (x, y) => [x + across, y + down]
+}
+
 // Some things in a room are painted into it. When one of them is picked up, the
 // place where it lay is made good out of the same painting: a strip of what is
 // on either side of it, laid over it with a soft edge.
@@ -28,28 +34,41 @@ export const falloff =
 // the middle of it, and it is copied from `shift` further along the same line,
 // or from [across, down]. Where a lamp falls off over the distance it is copied,
 // `light` gives the colour of it at any place, and the strip is lit to match.
-export function repaint(scene, name, [width, height], slope, strips, { feather = 5, light } = {}) {
+// A sampler in place of a shift maps each point to its source on the
+// print. Subdivide for curved sampling and let the far edge follow
+// a different slope where the repair narrows into a corner.
+export function repaint(scene, name, [width, height], slope, strips, options = {}) {
+  const { feather = 5, light, steps = 1, endSlope = slope } = options
+  const axis = (a, b) => [
+    a - feather,
+    ...Array.from({ length: steps + 1 }, (_, i) => a + ((b - a) * i) / steps),
+    b + feather,
+  ]
   const positions = [],
     uv = [],
     colors = [],
     indices = []
   for (const [left, right, top, bottom, shift] of strips) {
-    const [across, down] = Array.isArray(shift) ? shift : [shift, slope * shift]
+    const source = sampler(shift, slope)
     const middle = (left + right) / 2,
       base = positions.length / 3
-    const columns = [left - feather, left, right, right + feather],
-      rows = [top - feather, top, bottom, bottom + feather]
+    const columns = axis(left, right),
+      rows = axis(top, bottom)
     rows.forEach((row, j) =>
       columns.forEach((x, i) => {
-        const y = row + slope * (x - middle)
+        const tilt = slope + ((row - top) / (bottom - top)) * (endSlope - slope)
+        const y = row + tilt * (x - middle)
         positions.push(...onto((x / width) * 800, (y / width) * 800))
-        uv.push((x + across) / width, 1 - (y + down) / height)
+        const [u, v] = source(x, y)
+        uv.push(u / width, 1 - v / height)
         const here = light?.(x, y),
-          there = light?.(x + across, y + down)
-        colors.push(...[0, 1, 2].map((k) => (light ? here[k] / there[k] : 1)), i % 3 && j % 3 ? 1 : 0)
+          there = light?.(u, v)
+        const edge = !i || !j || i === columns.length - 1 || j === rows.length - 1
+        colors.push(...[0, 1, 2].map((k) => (light ? here[k] / there[k] : 1)), edge ? 0 : 1)
         if (i && j) {
-          const k = base + 4 * j + i
-          indices.push(k - 5, k - 1, k - 4, k - 4, k - 1, k)
+          const k = base + columns.length * j + i,
+            m = k - columns.length
+          indices.push(m - 1, k - 1, m, m, k - 1, k)
         }
       }),
     )

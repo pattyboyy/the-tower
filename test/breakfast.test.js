@@ -281,6 +281,25 @@ function studio(room, id) {
   }
 }
 
+test('The empty lift borrows only clean stone and restores the painted saucer on reset', () => {
+  const room = studio('harvest', 'bengt')
+  const floor = room.find('Lift floor')
+  const { uv, color } = floor.geometry.attributes
+  const point = new Vector3()
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i) * 6144, v = (1 - uv.getY(i)) * 3072
+    assert.ok(u > 1006 && u < 1062 && v > 2326 + 0.43 * (u - 1005) && v < 2560 - 0.4 * (u - 1005))
+    point.fromBufferAttribute(color, i)
+    assert.ok(Number.isFinite(point.lengthSq()))
+  }
+  for (const pear of ['struck', 'relief', 'roof']) {
+    room.run(0.1, { pear })
+    assert.ok(room.seen('Lift floor') && room.seen('Skirting'))
+    room.run(0.1)
+    assert.ok(!room.seen('Lift floor') && !room.seen('Skirting'))
+  }
+})
+
 test('Bengt cradles the paper sack from outside through all three gestures and the set-down', () => {
   const room = studio('harvest', 'bengt')
   const sack = room.find('Kraft sack')
