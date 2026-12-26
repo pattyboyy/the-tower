@@ -25,44 +25,78 @@ function chart(mesh, side, moving) {
   mesh.fabric = [0.74, 0, 0.25]
   strip(ivory, 0, width, 7.8, -7.8, 0)
   strip(0x387778, 0.58, 11.37, 7.16, -5.69, 0.015)
-  strip(0x82aeb6, 0.79, 11.16, 6.95, -5.49, 0.03)
+  strip(0x569bab, 0.79, 11.16, 6.95, -5.49, 0.03)
   // Ragged inlets and a small island. Equal subdivision keeps the
   // shoreline attached when the top edge curls away from the binding.
   const shore = right
     ? [6.86, 5.8, 5.26, 3.75, 4.35, 3.6, 2.34, 2.7, 1.3, -1.9, -2.2, -3.7, -4.86]
     : [6.66, 4.7, 4.16, 2.1, 1.78, 2.35, -0.35, -1.7, -2.8, -1.74, -4.41, -4.08, -5.39]
-  strip(0xefd19c, 0.79, 11.16, 6.95, shore, 0.048)
+  strip(0xe2b971, 0.79, 11.16, 6.95, shore, 0.048)
   strip(
-    0x879468,
+    0x6a8054,
     0.79,
     11.16,
     6.95,
     shore.map((v) => Math.min(6.95, v + 1.96)),
     0.064,
   )
+  // Shade the tidal shelf and pick out the headlands in dark ink.
+  // Use the same columns as the land so the pen line curls with the page.
+  const offset = (n) => shore.map((v) => Math.max(-5.49, v + n))
+  strip(0xbce1cc, 0.79, 11.16, shore, offset(-0.79), 0.043)
+  strip(0x526341, 0.79, 11.16, offset(0.04), offset(-0.21), 0.055)
+  const north = right ? 3.14 : 8.93
+  strip(0x523523, north - 0.14, north + 0.14, 6.64, 3.92, 0.083, 1)
+  strip(0x523523, north - 1.45, north + 1.45, 5.44, 5.12, 0.083, 4)
+  strip(0x823628, north - 0.56, north + 0.56, [5.24, 6.74, 5.24], [5.24, 3.87, 5.24], 0.089, 2)
+  strip(0xffefbe, north, north + 0.56, [6.74, 5.24], [3.87, 5.24], 0.094, 1)
+  for (let i = 0; i < 5; i++) {
+    const x = 7.4 + i * 0.66
+    strip(i % 2 ? ivory : 0x54352c, x, x + 0.66, -6.89, -7.32, 0.035, 1)
+  }
   strip(0xffdf90, 1.7, 5.4, [-2.82, -2.47, -1.45, -2.19, -2.55], [-2.89, -3.5, -4.64, -3.71, -2.69], 0.05, 4)
   strip(0x815138, 1.46, 8.15, -6.16, -6.46, 0.03)
   strip(0x815138, 1.46, 6.8, -6.94, -7.15, 0.03)
   const town = right ? 9.5 : 6.5
-  strip(0xc11c15, 0, town, -0.43, -0.91, 0.087)
+  strip(0xb1140b, 0, town, -0.4, -0.94, 0.087)
   strip(0xb6120b, town - 0.72, town + 0.72, [-0.67, 0.25, -0.67], [-0.67, -1.59, -0.67], 0.1, 2)
   strip(0xffedcf, town - 0.26, town + 0.26, -0.45, -0.89, 0.12, 1)
   mesh.fabric = null
+}
+
+// The fore edge faces the reader when Mira raises the atlas. Build the
+// folded sections between the boards and the printed margins. Recess
+// alternate sections slightly so the gold catches at the lips.
+function binding(book, side) {
+  const x = side * 6.24
+  book.fabric = [0.42, 0.04, 0.31]
+  box(book, 0x104137, x, 0, 0.77, 12.5, 17, 0.56)
+  box(book, 0x247369, x, 0, 0.48, 12.43, 16.88, 0.16)
+  book.fabric = [0.8, 0, 0.16]
+  box(book, 0x9d7045, x, 0, -0.51, 11.57, 15.92, 1.9)
+  const pages = [0xffe4ae, 0xd5ae77, 0xefcc90, 0xc3976c]
+  for (let i = 0; i < pages.length; i++) {
+    const proud = i % 2 === 0
+    box(book, pages[i], x, 0, -1.23 + i * 0.47, proud ? 11.92 : 11.84, proud ? 16.22 : 16.17, 0.47)
+  }
+  book.fabric = [0.29, 0.76, 0.26]
+  for (const end of sides) {
+    box(book, gold, side * 6.4, end * 6.8, 1.07, 9.4, 0.22, 0.1)
+    box(book, gold, side * 6.4 + end * 4.7, 0, 1.07, 0.22, 13.82, 0.1)
+    // Turned brass corners on the board, with the stud inset into the edge.
+    box(book, 0xb37530, side * 11.62, end * 7.62, 0.75, 1.9, 1.9, 0.76)
+    box(book, gold, side * 11.62, end * 7.62, 0.51, 1.8, 1.86, 0.29)
+    box(book, 0x7e421b, side * 12.24, end * 7.72, 0.16, 0.46, 1.68, 0.53)
+    book.oval(0xffda82, side * 12.46, end * 7.75, 0.13, 0.11, 0.24, 0.22, 0, 8)
+  }
+  book.fabric = null
 }
 
 export function municipalAtlas(part, root) {
   const book = part(root, 'The municipal atlas', 0, 48, 16)
   const page = part(book, 'Unbound plate', 0, 0, -1.74)
   for (const s of sides) {
-    book.fabric = [0.42, 0.04, 0.31]
-    box(book, 0x165048, s * 6.24, 0, 0, 12.5, 17, 2.1)
-    book.fabric = null
-    box(book, 0xe9c590, s * 6.22, 0.13, -1.13, 11.84, 16, 0.65)
-    for (const e of sides) {
-      box(book, gold, s * 6.4, e * 6.8, 1.07, 9.4, 0.22, 0.1)
-      box(book, gold, s * 6.4 + e * 4.7, 0, 1.07, 0.22, 13.82, 0.1)
-      box(book, gold, s * 11.62, e * 7.62, 0.02, 1.9, 1.9, 2.21)
-    }
+    binding(book, s)
     chart(book, s, false)
     chart(page, s, true)
   }

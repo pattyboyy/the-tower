@@ -28,6 +28,38 @@ function shift(room, visitor) {
   }
 }
 
+test('Both faces of the loose chart register with the bound map at the end of the turn', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const page = scene.getObjectByName('Unbound plate')
+  const bound = page.parent.geometry.attributes.position
+  const loose = page.geometry.attributes.position
+  const key = (x, y, ink) => [x, y, ink].map((n) => Math.round(n * 1000)).join(',')
+  const print = new Set()
+  for (let i = 0; i < bound.count; i++) {
+    const ink = -1.5 - bound.getZ(i)
+    if (ink >= 0) print.add(key(bound.getX(i), bound.getY(i), ink))
+  }
+  // The front faces right while the verso folds onto the left stack.
+  for (let i = 0; i < loose.count; i++) {
+    const z = loose.getZ(i)
+    const x = -Math.sign(z) * loose.getX(i)
+    const y = loose.getY(i)
+    assert.ok(print.has(key(x, y, Math.abs(z) - 0.015)))
+  }
+  for (const side of [-1, 1]) {
+    assert.ok(print.has(key(side * 7.4, -6.89, 0.035)), 'scale')
+    assert.ok(print.has(key(side < 0 ? -8.93 : 3.14, 6.74, 0.089)), 'compass')
+  }
+  const flat = loose.array.slice()
+  frame(6.91)
+  assert.ok(page.visible)
+  for (let i = 0; i < loose.count; i++) {
+    assert.equal(loose.getY(i), flat[3 * i + 1])
+    assert.ok(loose.getX(i) >= 0 && loose.getX(i) <= flat[3 * i])
+    assert.ok(Number.isFinite(loose.getZ(i)))
+  }
+})
+
 test('The plate bends between finger and thumb and settles without a jump', () => {
   const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
   const page = scene.getObjectByName('Unbound plate')
