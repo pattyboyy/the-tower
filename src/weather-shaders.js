@@ -165,6 +165,34 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  skateSpill: `
+    // A stripe through the gap and two smaller reflections from the
+    // inspection windows. Keep the ridge of light parallel to the bench.
+    vec2 d=q-vec2(672.,268.);
+    float along=.48*d.y-.5*d.x;
+    float across=d.y+.44*d.x;
+    float softness=1.2+.056*max(along,0.);
+    float w=8.4+.051*along;
+    float gap=1.-smoothstep(w-softness,w+softness,abs(across));
+    float panes=bell((abs(across)-29.)/(4.+softness));
+    float roughness=.8+.2*softNoise(vec2(d.x*.14,across*2.1));
+    vec3 wood=paint(q);
+    float grain=.78+.22*smoothstep(.1,.37,lum(wood));
+    vec2 foot=q-contactPoint;
+    float behind=.48*foot.y-.5*foot.x;
+    float crossfoot=foot.y+.44*foot.x;
+    float shadow=bell(crossfoot/(7.+.21*max(behind,0.)))*
+      smoothstep(-4.,1.,behind)*(1.-smoothstep(18.,62.,behind));
+    float cone=1.-smoothstep(3.,144.,along);
+    float light=(.64*gap+.21*panes*smoothstep(18.,43.,along)+.18*bell(across/32.))*cone;
+    // The books on the foreground counter rise above the floor stencil.
+    float counter=q.y+.475*(q.x-637.)-298.;
+    vec2 top=q-vec2(657.,278.5);
+    float ledger=max(max(-10.8-top.x,.46*abs(top.x)-top.y),top.x-15.1);
+    float clear=smoothstep(-.5,1.,min(-counter,ledger));
+    rgb=expose(wood,tint,light*roughness*grain*(1.-.94*shadow),.49);
+    a=clear*smoothstep(-2.,2.,along)*(1.-smoothstep(138.,170.,along))*(1.-smoothstep(39.,56.,abs(across)));
+  `,
   vaultWax,
   evidence,
   newsprint,
@@ -895,7 +923,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''

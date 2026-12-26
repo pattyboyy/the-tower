@@ -86,11 +86,13 @@ export const environments = {
     glint(710, 171, 92, 94, rose, 0.26, 0.45, 18)
     glint(94, 257, 85, 34, ice, 0.31, 0.4, -19)
   },
-  blade({ lamp, glint, shaft }) {
-    shaft(673, 168, 501, 415, 12, 132, blue, 0.16)
+  blade({ lamp, glint, shaft, patch }) {
+    shaft(672, 187, 506, 306, 14, 76, 0x8edaff, 0.38)
     lamp(457, 193, 76, sun, 0.28)
     glint(275, 194, 111, 56, ice, 0.54, 0.82, -30)
     glint(458, 201, 44, 10, ice, 0.55, 1.13, 3)
+    const floor = patch('skateSpill', [403, 345, 688, 224, 688, 303, 403, 429], 0x83daff, 0.95)
+    Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
   },
   rink({ patch, lamp, glint }) {
     patch(

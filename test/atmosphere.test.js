@@ -1461,3 +1461,24 @@ test('Vault candles share their light with the pear and freeze behind the visito
   assert.deepEqual(frame(7, true), last)
   assert.notEqual(frame(8)[1], last[1])
 })
+
+test('The Blade Shop doorway lights the floor behind the porter and tracks him in reduced motion', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'blade', locations.blade)
+  const { material } = scene.getObjectByName('Atmosphere • skateSpill')
+  assert.equal(material.stencilFuncMask, 5)
+  assert.equal(material.stencilRef, 4)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.uniforms.plate.value, plate)
+  const { time, contactPoint } = material.uniforms
+  const step = (x, y, t, quiet) => {
+    draw(t, { x, y, h: 0 }, { illuminate() {} }, 1.5, quiet)
+    assert.deepEqual(contactPoint.value.toArray(), [x, y])
+  }
+  step(612, 289, 3.7, false)
+  step(545, 318, 4.3, true)
+  assert.equal(time.value, 3.7)
+  step(410, 381, 5.2, false)
+  assert.equal(time.value, 5.2)
+})

@@ -115,7 +115,7 @@ export function atmosphere(scene, map, name, room) {
   let sequence = 0
   let surf, updateShore
   let updateProjector
-  let updateDoorGlass, dialFoot
+  let updateDoorGlass, floorContact
   const projectorBeams = []
   // UVs are local to a pane, screen or pool. q in the shader is the original
   // painting coordinate. Use the stencil of the visible actor to protect him
@@ -172,9 +172,9 @@ export function atmosphere(scene, map, name, room) {
       updateShore = bindShore(scene, surf)
     }
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (kind === 'dialShade') {
-      dialFoot = new T.Vector2()
-      material.uniforms.contactPoint = { value: dialFoot }
+    if (kind === 'dialShade' || kind === 'skateSpill') {
+      floorContact = new T.Vector2()
+      material.uniforms.contactPoint = { value: floorContact }
     }
     if (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') updateDoorGlass = bindDoorGlass(scene, material.uniforms, room.playerScale)
     if (kind === 'shaft' && name === 'cinema') projectorBeams.push([material.uniforms.amount, amount])
@@ -550,7 +550,7 @@ export function atmosphere(scene, map, name, room) {
     stairFoot?.set(p.x, p.y, p.h ?? 0)
     cornerFoot?.set(p.x, p.y)
     boothFoot?.set(p.x, p.y)
-    dialFoot?.set(p.x, p.y)
+    floorContact?.set(p.x, p.y)
     if (updateProjector) {
       updateProjector(p)
       const gain = 0.88 + 0.63 * beacon(clock.value)
