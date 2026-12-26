@@ -136,7 +136,7 @@ function manager(scene, person, scale, held = false) {
 export function torsten(scene, person, scale) {
   const { root, body, head, part, pose, finish, limbs } = manager(scene, person, scale)
   const paper = part(root, 'The oldest newspaper', -5, 68, 21)
-  newspaper(paper)
+  const flex = newspaper(paper)
   const gripPoints = Array.from({ length: 4 }, () => new Vector3())
   const fingertips = Array.from({ length: 4 }, () => new Vector3())
   const inverse = new Quaternion()
@@ -150,18 +150,42 @@ export function torsten(scene, person, scale) {
     }
   }
   let home = false
+  let reciting = false
+  let since = 0
+  let fromLift = 0, fromDrop = 0, fromLook = 0
+  let raised = 0, lowered = 0, aside = 0
   const update = finish((t, g, r) => {
     const u = t % 13.6
-    const pat = windowed(u, 7.4, 8.3, 10.2, 11.1)
+    // He reads the report aloud, then drops it to look along the landing.
+    // Keep the arm continuous if the reply is dismissed halfway through.
+    const elapsed = Math.max(0, t - since)
+    const change = ease(elapsed, 0, 0.56)
+    const drop = ease(elapsed, 2.14, 2.99)
+    raised = lerp(fromLift, reciting ? 1 - drop : 0, change)
+    lowered = lerp(fromDrop, reciting ? drop : 0, change)
+    aside = lerp(fromLook, reciting ? windowed(elapsed, 2.36, 2.91, 3.39, 4.16) : 0, change)
+    const idle = 1 - raised - lowered
+    const pat = idle * windowed(u, 7.4, 8.3, 10.2, 11.1)
     const search = pat * sin(6.2 * u)
-    const read = home ? 1 - pat : 0
+    const read = home ? 1 - pat - lowered : 0
     paper.visible = home
     const line = sin(0.9 * t)
-    r.focus = 1 - 0.5 * read
+    r.focus = 1 - 0.5 * read - 0.41 * raised - 0.79 * aside
     body.rotation.set(0.027 + 0.075 * read + 0.049 * pat, 0.03 * line - 0.083 * pat, 0.034 * pat)
-    head.rotation.set(0.24 * read + 0.1 * pat, -0.1 * read + (home ? 0.05 : 0.16) * line + 0.12 * pat, 0.03 * pat)
-    paper.position.set(-5, 68 - 5 * pat, 21 - 1.5 * pat)
-    paper.rotation.set(-0.34 - 0.3 * pat, 0.1, 0.03 * line)
+    head.rotation.set(0.24 * read + 0.1 * pat, -0.1 * read + (home ? 0.05 : 0.16) * line + 0.12 * pat - 0.27 * aside, 0.03 * pat)
+    if (home) {
+      const glance = windowed(u, 2.16, 2.82, 3.31, 4.08) * idle
+      const shift = 0.6 * pat + lowered
+      const lift = raised + 0.42 * glance
+      const lag = windowed(u, 7.57, 8.47, 10.37, 11.27) * idle - pat
+      const turn = 4 * raised * lowered
+      paper.position.set(-5 - 2.1 * shift, 69 + 4.5 * lift - 12.8 * shift + 0.56 * line, 22 + 1.2 * lift - shift)
+      paper.rotation.set(-0.32 - 0.54 * shift + 0.12 * lift, 0.05 - 0.14 * line + 0.17 * shift, 0.062 * line - 0.19 * shift)
+      flex(
+        0.27 + 0.1 * line + 0.17 * shift + 0.24 * turn - 0.38 * lag,
+        0.08 + 0.09 * sin(2.6 * t) + 0.25 * shift - 0.21 * turn + 0.24 * lag,
+      )
+    }
     // With nothing to hold, a thumb goes behind his braces.
     pose(-1, [-7.6, 5.6, 1], home ? grip(paper, -7.22, -4.93, 0.95) : [-7.9, 58 + 0.4 * line, 11.6], [-0.8, -1, -0.4])
     // Turn the palm inward as the elbow lifts, then press against the
@@ -193,16 +217,28 @@ export function torsten(scene, person, scale) {
     }
     r.face = {
       effort: 0.43 * pat, brow: 0.41 * pat, y: -0.56 * read - 0.37 * pat,
-      x: 0.24 * line * read, blink: windowed(u, 7.65, 7.74, 7.78, 7.93),
+      x: 0.24 * line * read - 0.63 * aside,
+      blink: Math.max(windowed(u, 7.65, 7.74, 7.78, 7.93), reciting ? windowed(elapsed, 2.4, 2.52, 2.59, 2.72) : 0),
     }
     r.hands = [
       { curl: 0.57, pinch: 0.35, spread: 0.2, targets: home ? gripPoints : undefined },
       { curl: 0.33 - 0.16 * pat, spread: 0.18 + 0.17 * pat, targets: press ? fingertips : undefined, targetWeight: press },
     ]
   })
-  return visible(root, person, (time, dt, player, active, facts, ...rest) => {
+  return visible(root, person, (time, dt, player, active, facts, reduced, speech) => {
     home = facts?.collector === 'home'
-    return update(time, dt, player, active, facts, ...rest)
+    const reads = home && active && speech?.beat === 'reads'
+    if (reduced || !home) {
+      reciting = false
+      fromLift = fromDrop = fromLook = raised = lowered = aside = 0
+    } else if (reads !== reciting) {
+      reciting = reads
+      since = time
+      fromLift = raised
+      fromDrop = lowered
+      fromLook = aside
+    }
+    return update(time, dt, player, active, facts, reduced)
   })
 }
 

@@ -94,23 +94,83 @@ export function newspaper(page) {
       })
     }))
   }
-  sheet(0x956d47, -6.79, -8.53, 13.54, 17.12, -0.43, 13, 9)
-  sheet(0xe3ce9b, -6.54, -8.37, 13.57, 16.65, -0.22, 13, 9)
-  sheet(0xd8be8e, -6.7, -8.28, 13.32, 16.77, 0, 13, 9)
+  // Three nested leaves. The two below slip out on the open side.
+  sheet(0x977956, -6.73, -8.65, 15.97, 18.86, -0.51, 17, 13)
+  const inside = page.vertices.length / 3
+  sheet(0xeee1bf, -6.56, -8.38, 15.28, 18.95, -0.26, 17, 13)
+  const front = page.vertices.length / 3
+  sheet(0xe0cdab, -6.7, -8.28, 14.91, 18.38, 0, 17, 13)
   for (const x of [-6.7, 0]) {
-    page.stroke(0xab895a, [-8.24, -4, 0, 4, 8.48].map(y => [x, y, paperDepth(x, y)]), x ? 0.17 : 0.068)
+    const path = [-8.24, -4, 0, 4, 7, 10].map((y) => [x, y, paperDepth(x, y)])
+    page.stroke(x ? 0xb39976 : 0xf5e6c8, path, x ? 0.16 : 0.064)
   }
-  sheet(0x59473c, -5.92, 5.15, 11.86, 0.21, 0.07, 11)
+
+  // Suggest an old masthead with broken strokes, a narrow rule and the
+  // silhouette of the tower in coarse ink. Leave the text to the dialogue.
+  const ink = 0x423633
+  const rule = (x, y, w, h, tone = ink) =>
+    sheet(tone, x, y, w, h, 0.12, Math.max(2, Math.ceil(w) + 1))
+  rule(-6.14, 7.06, 13.7, 0.16)
+  rule(-6.14, 6.72, 13.7, 0.09)
   for (let i = 0; i < 12; i++) {
-    const x = -5.8 + i * 0.98
-    sheet(0x4e3d30, x, 5.69, 0.68 + 0.14 * sin(2 * i), 1.53 + 0.31 * cos(i * 2), 0.09)
+    const x = -5.76 + i * 1.05 + (i >= 5 ? 0.54 : 0)
+    const high = i === 0 || i === 5
+    const h = high ? 1.86 : 1.19 + 0.18 * cos(2.32 * i)
+    rule(x, 7.57, high ? 0.39 : 0.29, h)
+    rule(x + 0.58, 7.54, 0.23, h - 0.21)
+    rule(x - 0.08, 7.5 + h, 0.84, 0.26)
+    if (i % 3) rule(x + 0.12, 7.49, 0.69, 0.24)
   }
-  sheet(0x846750, -5.8, 1.3, 5.43, 3.14, 0.09, 5)
-  for (let i = 0; i < 6; i++) sheet(0x524234, -5.61 + 0.86 * i, 1.34, 0.69, i === 3 ? 2.65 : 1 + 0.58 * sin(i * 2), 0.16)
-  for (const x of [-5.79, 0.45]) {
-    for (let i = x < 0 ? 5 : 0; i < 16; i++) {
-      const w = i % 5 === 4 ? 3.55 : 5.03 + 0.29 * sin(i * 5.2)
-      sheet(i % 5 ? 0x83694e : 0x5f4a3a, x, 4.03 - i * 0.74, w, i % 5 ? 0.22 : 0.4, 0.1, 5)
+  sheet(0x9c8b77, -6.08, 1.31, 5.61, 4.76, 0.09, 7, 5)
+  for (let i = 0; i < 7; i++) {
+    const h = [1.2, 1.83, 2.56, 3.95, 2.57, 1.53, 1.17][i]
+    sheet(ink, -6.04 + 0.78 * i, 1.36, 0.79, h, 0.16, 2, 4)
+    for (let j = 0; j < h - 0.7; j++) {
+      sheet(0xe5c083, -5.8 + 0.78 * i, 1.86 + j * 0.9, 0.19, 0.35, 0.2)
     }
+  }
+  rule(0.6, 5.21, 6.93, 0.75)
+  rule(0.6, 4.3, 5.52, 0.62)
+  for (const x of [-5.98, 0.61, 4.33]) {
+    const w = x < 0 ? 5.49 : 3.15
+    for (let i = x < 0 ? 4 : 0; i < 16; i++) {
+      const length = w * (i % 5 === 4 ? 0.68 : 0.95 + 0.05 * sin(i * 5.2 + x))
+      rule(x, 3.42 - i * 0.71, length, i % 5 ? 0.22 : 0.36, i % 5 ? 0x796757 : ink)
+    }
+  }
+
+  // Bend the whole printed mesh with the same two creases. The lower
+  // left quarter, including all four finger pads, stays at rest.
+  let rest
+  let lastFold, lastLift
+  return (fold, lift) => {
+    if (fold === lastFold && lift === lastLift) return
+    lastFold = fold
+    lastLift = lift
+    const geometry = page.geometry
+    const { position } = geometry.attributes
+    rest ??= position.array.slice()
+    const c = cos(fold)
+    const s = sin(fold)
+    const a = cos(lift)
+    const b = sin(lift)
+    for (let i = 0; i < position.count; i++) {
+      const x = rest[3 * i]
+      const y = rest[3 * i + 1]
+      const z = rest[3 * i + 2]
+      const side = Math.max(0, x)
+      const top = Math.max(0, y)
+      const leaf = i < inside ? 1 : i < front ? 0.54 : 0
+      const slip = leaf * side * (0.08 + 0.13 * fold) * (0.57 + top * 0.055)
+      const curl = side * side * (0.012 + 0.014 * lift)
+      position.setXYZ(
+        i,
+        x + side * (c - 1) - curl * s,
+        y + top * (a - 1) + slip * 0.41,
+        z + side * s + top * b + curl * c - slip,
+      )
+    }
+    position.needsUpdate = true
+    geometry.computeVertexNormals()
   }
 }

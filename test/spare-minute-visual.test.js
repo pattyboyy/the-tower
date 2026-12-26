@@ -27,7 +27,8 @@ function fixture(onLanding = false) {
       const torsten = cast.find((p) => p.id === 'torsten')
       const update = torsten.model(scene, torsten, locations.hall.playerScale)
       const actor = scene.getObjectByName(torsten.name)
-      const frame = (t, facts, reduced = false) => update(t, 1 / 60, torsten.spot, false, facts, reduced)
+      const frame = (t, facts, reduced = false, beat) =>
+        update(t, 1 / 60, torsten.spot, !!beat, facts, reduced, beat && { beat })
       return { actor, frame }
     }
     const frame = spareMinute(scene, locations.minute.playerScale)
@@ -158,6 +159,56 @@ test('The newspaper stays in his grip while the other hand searches the missing 
   const still = pose(actor)
   frame(9, facts, true)
   assert.deepEqual(pose(actor), still)
+})
+
+test('Torsten lifts the paper to read the report and looks along the landing as he lowers it', () => {
+  const { actor, frame } = fixture(true)
+  const facts = { minute: 'caught', nightKeys: 'signe', strikeReport: 'partial', collector: 'home' }
+  const page = actor.getObjectByName('The oldest newspaper')
+  const hand = actor.getObjectsByProperty('name', 'Fingers')[0]
+  const head = actor.getObjectByName('Torso').getObjectByName('Torsten Lilja')
+  const pos = page.geometry.attributes.position
+  const outer = new Vector3()
+  const held = new Vector3()
+  const at = (t, beat = 'reads', reduced = false) => {
+    frame(7 + t, facts, reduced, beat)
+    for (const { x, y, z } of pads(hand, page)) assert.ok(Math.abs(z - paperDepth(x, y) - 0.56) < 1e-4)
+    return page.position.y
+  }
+  at(0)
+  const up = at(1)
+  outer.fromBufferAttribute(pos, 16)
+  held.fromBufferAttribute(pos, 0)
+  const down = at(3.1)
+  assert.ok(up > down + 15)
+  assert.ok(outer.distanceTo(new Vector3().fromBufferAttribute(pos, 16)) > 0.9)
+  assert.deepEqual(held, new Vector3().fromBufferAttribute(pos, 0))
+  const glance = head.rotation.y
+  at(4.6)
+  assert.ok(head.rotation.y > glance + 0.1)
+  at(5, 'hub', true)
+  const still = pos.array.slice()
+  const rest = page.position.clone()
+  at(11, 'reads', true)
+  assert.deepEqual(pos.array, still)
+  assert.deepEqual(page.position, rest)
+})
+
+test('Leaving mid-sentence keeps the free edge and supporting wrist continuous', () => {
+  const { actor, frame } = fixture(true)
+  const facts = { minute: 'caught', nightKeys: 'signe', strikeReport: 'partial', collector: 'home' }
+  const page = actor.getObjectByName('The oldest newspaper')
+  const hand = actor.getObjectsByProperty('name', 'Fingers')[0]
+  const pos = page.geometry.attributes.position
+  frame(0, facts, false, 'reads')
+  frame(2.64, facts, false, 'reads')
+  const shape = pos.array.slice()
+  const wrist = hand.position.clone()
+  frame(2.64, facts)
+  assert.deepEqual(pos.array, shape)
+  assert.ok(hand.position.distanceTo(wrist) < 1e-5)
+  frame(3.5, facts)
+  assert.ok(hand.position.distanceTo(wrist) > 2)
 })
 
 function telephone(scene) {
