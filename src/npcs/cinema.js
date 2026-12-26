@@ -1,53 +1,72 @@
 import * as T from 'three'
 import { ivory, gold, sin, cos, PI, sides, windowed, grip, keys, ease, lerp, box, hoop } from './workshop.js'
 
-// The yoke is knitted in the round. Carry the three ivory stripes over
-// the shoulder caps, with a turned edge and a line of slipped stitches.
+// The red jacket in Vera's portrait has a doubled shoulder over the sleeve.
+// Draw the hem to a point at the centre back and turn it under at the edge.
 export function yoke(body) {
-  const ochre = 0xd98235,
-    purl = 0xa34b2b
+  const wool = 0xa52925, edge = 0x571720
   const rows = [
-    [24.2, 16.3, 11.3, purl, 0.54],
-    [24.7, 17.3, 11.92, purl, 0.88],
-    [25.21, 17.5, 12.03, ochre],
-    [25.47, 17.5, 12.04, ivory],
-    [25.94, 17.42, 12.01, ivory],
-    [26.08, 17.39, 11.96, ochre],
-    [27.86, 17.05, 11.4, ochre],
-    [28.02, 17.07, 11.45, ivory],
-    [28.54, 16.97, 11.3, ivory],
-    [28.68, 16.86, 11.19, ochre],
-    [30.35, 15.99, 10.38, ochre],
-    [30.56, 15.86, 10.23, ivory],
-    [31.02, 15.5, 10.04, ivory],
-    [31.17, 15.25, 9.91, ochre],
-    [32.7, 12.7, 8.62, ochre],
-    [33.33, 8.4, 7.24, purl, 0.92],
-    [33.9, 7.25, 6.88, ochre],
-    [35.16, 6.75, 6.61, ochre],
-    [35.7, 5.2, 5.86, purl, 0.66],
+    [23.8, 16.3, 11.3, edge, 0.54],
+    [24.1, 17.3, 11.92, edge, 0.88],
+    [24.55, 17.54, 12.08, wool],
+    [25.08, 17.5, 12.04, 0xd85d37],
+    [25.35, 17.42, 12.01, wool],
+    [28.02, 17.07, 11.45, wool],
+    [30.35, 15.99, 10.38, wool],
+    [32.7, 12.7, 8.62, wool],
+    [33.33, 8.4, 7.24, edge, 0.92],
+    [33.9, 7.25, 6.88, wool],
+    [35.16, 6.75, 6.61, wool],
+    [35.7, 5.2, 5.86, edge, 0.66],
   ]
-  body.fabric = [0.81, 0, 0.91]
+  body.fabric = [0.82, 0, 0.88]
   body.grid(
     rows.length,
     64,
     (j, i, a) => {
       const [y, w, d, c, shade = 1] = rows[j]
-      const overSleeve = sin(a) ** 4
-      const rise = 0.37 * sin(2 * a) + 0.51 * cos(a) + 1.04 * overSleeve
-      const rib = cos(24 * a - 0.2 * j)
-      const stitch = (j === 5 || j === 6 || j === 9 || j === 10) && i % 4 === (j % 2 ? 1 : 2)
+      const drop = Math.max(0, -cos(a)) * (1 - Math.abs(sin(a))) * Math.max(0, (32 - y) / 8)
+      const rise = 0.37 * sin(2 * a) + 0.51 * cos(a) + 1.04 * sin(a) ** 4
+      const fold = 0.23 * cos(9 * a + 0.25 * j) + 0.12 * sin(15 * a)
       return body.vertex(
-        stitch ? 0xffc368 : c,
-        (w + 0.12 * rib) * sin(a),
-        y + rise + 0.12 * cos(6 * a),
-        (d + 0.096 * rib) * cos(a) + 0.26,
-        shade * (0.93 + 0.085 * rib + 0.054 * sin(11 * a + 0.27 * j)),
+        c,
+        (w + fold) * sin(a),
+        y + rise - 3.9 * drop,
+        (d + fold) * cos(a) + 0.26,
+        shade * (0.95 + 0.43 * fold - (i === 32 ? 0.26 : 0)),
       )
     },
     true,
     true,
   )
+
+  // Overlap the sleeve heads with the two layers of the shoulder tabs.
+  for (const s of sides) {
+    const tab = [
+      [17.96, 27.71, 4.56, edge],
+      [18.19, 28.26, 4.68, wool],
+      [17.51, 30.66, 4.66, 0xd04430],
+      [15.13, 33.17, 4.32, wool],
+      [11.42, 34.56, 3.56, wool],
+      [8.74, 34.55, 2.92, 0xc93a29],
+      [7.24, 34.05, 1.55, edge],
+    ]
+    body.grid(tab.length, 13, (j, i) => {
+      const [x, y, radius, c] = tab[j]
+      const v = i / 6 - 1
+      return body.vertex(
+        Math.abs(v) === 1 ? edge : i === 1 || i === 11 ? 0xd56939 : c,
+        s * (x - 0.99 * v * v),
+        y - 0.86 * v * v,
+        -0.29 + radius * v,
+        i === 2 || i === 10 ? 0.66 : 1,
+      )
+    }, false)
+    body.fabric = [0.34, 0.53, 0.22]
+    body.oval(0x4a1d1c, s * 10.46, 34.56, -0.5, 1.39, 0.32, 1.36)
+    body.oval(gold, s * 10.46, 34.9, -0.5, 1.09, 0.49, 1.09)
+    body.fabric = [0.82, 0, 0.88]
+  }
   body.fabric = null
 }
 
