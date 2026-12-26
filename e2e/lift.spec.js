@@ -14,11 +14,24 @@ test('Lift dial holds through loading, clears on failure and follows a return tr
     await expect(page.locator('#game')).not.toHaveClass(/crossing/)
     await expect(ride).toBeHidden()
   }
+  const checkDial = async (parent) => {
+    const dial = parent.locator('.lift-dial')
+    await expect(dial).toHaveAttribute('aria-hidden', 'true')
+    // Both dials can remain in the DOM. Each must resolve its own gradients.
+    expect(await dial.evaluate((svg) => {
+      const surfaces = [...svg.querySelectorAll('[fill^="url("]')]
+      return surfaces.length > 0 && surfaces.every((node) => {
+        const id = node.getAttribute('fill').slice(5, -1)
+        return svg.contains(document.getElementById(id))
+      })
+    })).toBe(true)
+  }
   const ring = async () => {
     await page.keyboard.press('0')
     await page.locator('#elevator').dblclick()
     await expect(panel).toHaveClass(/elevator-panel/, { timeout: 50000 })
     await expect(panel).toBeVisible()
+    await checkDial(panel)
   }
   await page.locator('#passage').dblclick()
   await arrived('Hallway')
@@ -44,6 +57,15 @@ test('Lift dial holds through loading, clears on failure and follows a return tr
     await expect(ride).toContainText('Grand Lobby')
     await expect(ride.locator('.floor-code')).toHaveText('G')
     await expect(ride.locator('.needle')).toHaveCSS('animation-name', 'lift-sweep')
+    await checkDial(ride)
+    const needle = ride.locator('.needle')
+    const lamp = ride.locator('.lit-stop')
+    await expect(lamp).toBeVisible()
+    expect(await lamp.evaluate((node) => node.parentElement.getAttribute('transform')))
+      .toBe(await needle.getAttribute('transform'))
+    // At rest the needle tip should leave the diamond unobscured.
+    const tip = await needle.evaluate((node) => -node.getBBox().y)
+    expect(await lamp.evaluate((node) => -(node.getBBox().y + node.getBBox().height))).toBeGreaterThan(tip)
     await page.keyboard.press('Escape')
     await expect(panel).toBeHidden()
   } finally {

@@ -42,18 +42,60 @@ const key = 'apartment-4b.v1'
 const liftAngle = (index) => 70 - (140 * index) / (stops.length - 1)
 function liftDial(stop, riding = false) {
   const target = liftAngle(stops.indexOf(stop))
-  const marks = stops.map((entry, i) =>
-    '<path transform="rotate(' + liftAngle(i) + ')" d="M0 -45v' + (i % 2 ? 5 : 9) + '"/>',
+  // The hidden crossing and the floor menu can coexist in the document.
+  const id = riding ? 'ride' : 'selector'
+  const marks = stops.map((_, i) =>
+    `<g transform="rotate(${liftAngle(i)})">
+       <path d="M0 -45v${i % 2 ? 5 : 8}" stroke="#f7da99" stroke-width="1.2"/>
+       <path d="M0 -31v12" opacity=".24" stroke-width=".65"/>
+     </g>`,
   )
   return `<svg class="lift-dial" aria-hidden="true" viewBox="-63 -58 126 63">
-    <path fill="#101c1d" stroke="#956837" d="M-60 0h120l-6-5a54.2 54.2 0 0 0-108 0Z"/>
-    <path d="M-51 -5a51.3 51.3 0 0 1 102 0M-59 0H59M-26 -5H26"/>
-    <g stroke-width="1.3">${marks.join('')}</g>
-    <path d="M-30 -11a32 32 0 0 1 60 0" opacity=".52"/>
-    ${riding ? `<path class="lit-stop" transform="rotate(${target})" d="M0 -49l2.4 4-2.4 4-2.4-4Z"/>` : ''}
-    <path class="needle" fill="#eb9c58" stroke="#f5c587" stroke-width="1"
-      transform="rotate(${target})" d="M-2 0 0 -43 2 0Z"/>
-    <path fill="#956737" d="M-8 0a8 8 0 0 1 16 0Z"/>
+    <defs>
+      <linearGradient id="${id}-brass" x2=".98" y2=".26">
+        <stop stop-color="#6f4623"/><stop offset=".18" stop-color="#ffd99e"/>
+        <stop offset=".33" stop-color="#b47736"/><stop offset=".53" stop-color="#e8b960"/>
+        <stop offset=".75" stop-color="#855027"/><stop offset=".89" stop-color="#fff2be"/>
+        <stop offset="1" stop-color="#8a542a"/>
+      </linearGradient>
+      <radialGradient id="${id}-enamel" cy="1" r="1.02">
+        <stop stop-color="#091718"/><stop offset=".57" stop-color="#295153"/>
+        <stop offset=".68" stop-color="#142f30"/><stop offset=".96" stop-color="#081115"/>
+      </radialGradient>
+      <linearGradient id="${id}-glass" x2=".84" y2=".3">
+        <stop stop-color="#fffcc9" stop-opacity="0"/><stop offset=".28" stop-color="#b3f3ef" stop-opacity=".19"/>
+        <stop offset=".39" stop-color="#edffff" stop-opacity=".03"/><stop offset=".73" stop-color="#edffff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#edffff" stop-opacity=".11"/>
+      </linearGradient>
+      <radialGradient id="${id}-halo">
+        <stop stop-color="#fff9ba"/><stop offset=".36" stop-color="#ffbb36" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#ffa317" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path fill="url(#${id}-brass)" stroke="#452515" d="M-62 0h124l-6-5a56.2 56.2 0 0 0-112 0Z"/>
+    <path d="M-55 -5a55.2 55.2 0 0 1 110 0" stroke="#ffeabc" stroke-width=".65"/>
+    <path d="M-53 -4a53.2 53.2 0 0 1 106 0" stroke="#483020"/>
+    <path fill="url(#${id}-enamel)" stroke="#291707" d="M-51 -3a51.1 51.1 0 0 1 102 0Z"/>
+    <path d="M-48 -6a48.4 48.4 0 0 1 96 0M-34 -6a34.5 34.5 0 0 1 68 0" opacity=".65" stroke-width=".6"/>
+    <path d="M-31 -9a32.3 32.3 0 0 1 62 0M-16 -5a16.8 16.8 0 0 1 32 0" opacity=".36"/>
+    ${marks.join('')}
+    <path d="M-43 -7h24m38 0h24M-36 -10h17m38 0h17" stroke="url(#${id}-brass)"/>
+    <g fill="url(#${id}-brass)" stroke="#3f2513" stroke-width=".65">
+      <circle cx="-46" cy="-7" r="1.7"/><circle cx="46" cy="-7" r="1.7"/>
+      <path d="M-46.8 -6.3l1.6-1.4m90.4 0 1.6 1.4"/>
+    </g>
+    <g class="needle" transform="rotate(${target})" stroke="none">
+      <path d="M-2 0 2 -41 5 -29 4 0Z" fill="#03090a" opacity=".66"/>
+      <path d="M-2 0 -1.4 -26 -3 -29 0 -42 3 -29 1.4 -26 2 0Z" fill="#df7b32" stroke="#ffc571" stroke-width=".6"/>
+      <path d="M-1.8 0 -1.25 -26 -2.6 -29 0 -42V0Z" fill="#ffefb2"/>
+    </g>
+    <path fill="url(#${id}-glass)" stroke="none" d="M-50 -4a50.2 50.2 0 0 1 100 0Q8 -30 -50 -4"/>
+    <path fill="url(#${id}-brass)" stroke="#452515" d="M-9 0a9 9 0 0 1 18 0Z"/>
+    <path d="M-5 -1a5.1 5.1 0 0 1 10 0" stroke="#664327" stroke-width="1.8"/>
+    ${riding ? `<g transform="rotate(${target})">
+      <circle cy="-47" r="9" stroke="none" fill="url(#${id}-halo)"/>
+      <path class="lit-stop" d="M0 -51l3 4-3 4-3-4Z"/>
+    </g>` : ''}
   </svg>`
 }
 
