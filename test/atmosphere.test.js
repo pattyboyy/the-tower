@@ -175,6 +175,36 @@ test('Night Reception carries the ballroom light onto the runner and freezes the
   assert.equal(sample(5, false), 5)
 })
 
+test('Hotel moths share the dust draw, actor mask and paused wake as the camera zooms', () => {
+  for (const [id, count] of [['suite', 2], ['ballroom', 9], ['reception', 4]]) {
+    const scene = new T.Scene()
+    const room = locations[id]
+    const draw = atmosphere(scene, new T.Texture(), id, room)
+    const clouds = scene.children.filter((item) => item.name === 'Atmosphere • suspended particles')
+    assert.equal(clouds.length, 1)
+    const [{ geometry, material }] = clouds
+    const { position } = geometry.attributes
+    const modes = Array.from({ length: position.count }, (_, i) => position.getZ(i))
+    assert.equal(modes.filter((mode) => mode === 3).length, count)
+    assert.ok(modes.includes(0))
+    assert.equal(material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.stencilWriteMask, 0)
+    const { time, pixels, eddies } = material.uniforms
+    const p = room.doors[0].arrival
+    const coat = { illuminate() {} }
+    draw(1, p, coat, 1, false)
+    draw(1.2, { ...p, x: p.x + 22 }, coat, 1, false)
+    const wake = eddies.value.map((e) => e.clone())
+    assert.ok(wake[0].z > 0)
+    draw(6, p, coat, 2, true)
+    assert.equal(time.value, 1.2)
+    assert.equal(pixels.value, 2)
+    assert.deepEqual(eddies.value, wake)
+  }
+})
+
 test('Harvest Exchange keeps both lamp rims aligned and stops the moth under reduced motion', () => {
   const scene = new T.Scene()
   const room = locations.harvest

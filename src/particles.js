@@ -119,6 +119,8 @@ export function particles(scene, clouds, scale, map, dimensions) {
           alpha*=.23+1.31*smoothstep(.012,.39,illum);
           rgb=mix(rgb,sqrt(light),.23);
         }
+        // The same ivory wings go russet in silhouette against a lampshade.
+        if(mode==3.)rgb=mix(tint,vec3(.75,.45,.23),smoothstep(.14,.68,illum));
         if(mode<5.)alpha*=smoothstep(0.,.2,age)*smoothstep(0.,.25,1.-age);
         alpha*=smoothstep(.0003,.005,illum);
         flutter=sin(s*(mode==6.?78.:mode==3.?37.:3.6));
@@ -148,16 +150,34 @@ export function particles(scene, clouds, scale, map, dimensions) {
           float rib=exp(-abs(v)*21.);
           col*=.82+.22*flutter+.25*sign(v)+.31*rib;
           a*=blade;
+        }else if(mode==3.){
+          // Two overlapping fans, like the silk moth on the hat. Bank
+          // the outer wing into the turn and let the tips trail the fold.
+          float bank=.06*sin(angle)*sign(p.x);
+          float u=abs(p.x)/(.68+.26*flutter+bank);
+          float v=p.y+u*(.29-.12*flutter+bank);
+          float fore=length(vec2((u-.47)*2.2,(v+.07)*3.45))+.34*u*v;
+          float hind=length(vec2((u-.33)*3.27,(v-.24)*4.22));
+          float edge=min(fore,hind);
+          float eye=length(vec2(u-.59,v+.04));
+          float bar=abs(u-.79+.56*v*v);
+          vec3 silk=rgb*(.88+.12*flutter+bank);
+          silk*=1.-.37*smoothstep(.57,.97,edge)-.21*(1.-smoothstep(.01,.08,bar));
+          silk+=vec3(.11,.09,.07)*(1.-smoothstep(.16,.68,hind));
+          silk=mix(silk,vec3(.29,.15,.12),1.-smoothstep(.056,.135,eye));
+          float body=1.-smoothstep(.53,1.19,length(p*vec2(8.9,2.05)));
+          col=mix(silk,vec3(.27,.14,.09),body);
+          a*=max(body,1.-smoothstep(.81,1.1,edge));
         }else{
           float f=.66+.29*flutter;
           vec2 w=vec2(abs(p.x)/f,p.y);
           float fore=length((w-vec2(.46,-.18+.25*flutter))*vec2(2.4,3.7));
           float hind=length((w-vec2(.29,.20))*vec2(3.45,4.7));
           float wing=1.-smoothstep(.71,1.09,min(fore,hind));
-          float body=1.-smoothstep(.63,1.17,length(p*vec2(mode==6.?4.9:8.4,2.35)));
-          vec3 shell=mode==6.?vec3(.55,.29,.05)*(.51+.46*sin(24.*p.y)):rgb*.24;
+          float body=1.-smoothstep(.63,1.17,length(p*vec2(4.9,2.35)));
+          vec3 shell=vec3(.55,.29,.05)*(.51+.46*sin(24.*p.y));
           col=mix(mix(rgb,vec3(.93,.88,.76),.53)*(.76+.17*flutter),shell,body);
-          a*=max(body,wing*(mode==6.?.49:.86));
+          a*=max(body,wing*.49);
         }
         gl_FragColor=vec4(col,a);
       }`,
