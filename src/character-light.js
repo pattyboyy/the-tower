@@ -23,7 +23,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -97,6 +97,24 @@ export function characterLighting(
   if (pearClock) uniforms.pearTime = pearClock
   const orchard = orchardClock && !flash && !lantern && !spots.length && !projections.length
   if (orchard) uniforms.orchardTime = orchardClock
+  const archive = archiveLamp && !projections.length && !spots.length && !flash && !lantern
+  if (archive) {
+    uniforms.archiveLamp = archiveLamp
+    // Follow the file through every turn. The tray and its dividers are
+    // rigid together, so the same soft blocker covers the full stack.
+    const tray = scene.getObjectByName('Index tray')
+    const inverse = scene.matrixWorld.clone()
+    uniforms.traySpace = { value: inverse }
+    poses.push(() => {
+      if (!tray?.visible || !tray.parent?.visible) {
+        // A collapsed transform leaves every sample inside the unshadowed core.
+        inverse.makeScale(0, 0, 0)
+        return
+      }
+      tray.updateWorldMatrix(true, false)
+      inverse.copy(tray.matrixWorld).invert()
+    })
+  }
   const windowLight = gallery && !projections.length && !spots.length && !flash && !lantern
   const stairLight = stairClock && !projections.length && !spots.length && !flash && !lantern
   if (cloakClock) uniforms.cloakTime = cloakClock
@@ -134,7 +152,7 @@ export function characterLighting(
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
   if (west) uniforms.westTime = sunset.clock
-  const variant = cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -328,6 +346,10 @@ function bind(material, slots, uniforms, variant) {
 }
 
 const lighting = `
+#ifdef ARCHIVE_LIGHTS
+uniform float archiveLamp;
+uniform mat4 traySpace;
+#endif
 #ifdef WEST_LIGHTS
 uniform float westTime;
 ${westLight}
@@ -589,7 +611,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
       amount=2.65*exp(-dot(c,c));
       #endif
       L=normalize(vec3(-c.x*.31,1.,.24-c.y*.29));
-    #elif defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(BEACH_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(CLOAK_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
+    #elif defined(ARCHIVE_LIGHTS) || defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(BEACH_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(CLOAK_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
     #elif defined(RADIO_LIGHTS) || defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
@@ -708,6 +730,36 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
   #endif
   #ifdef WEST_LIGHTS
     ${westCoat}
+  #endif
+  #ifdef ARCHIVE_LIGHTS
+    // The underside of the green glass is at (377,290) on the print.
+    // Measure from the actual bulb behind the lip, in front of the files.
+    vec3 toLamp=vec3(377.-floorPt.x,63.-actorWorld.y,(347.-floorPt.y)/.425);
+    float span=length(toLamp);
+    vec3 ray=toLamp/max(span,.001);
+    float reach=1.-smoothstep(48.,136.,span);
+    float current=smoothstep(-.64,.275,archiveLamp);
+    float openShade=smoothstep(-.09,.31,ray.y);
+    vec3 glass=mix(vec3(.58,.92,.61),vec3(1.,.63,.23),openShade);
+    vec3 falloff=mix(vec3(.46,.55,.67),vec3(.71,.72,.71),current);
+    color*=mix(vec3(1.),falloff,reach);
+    // Warm return from the typewriter paper onto her chin and frames.
+    vec3 reflected=normalize(ray+vec3(-.42,-.35,.18));
+    vec3 paper=vec3(1.,.61,.31)*response(n,viewRay,reflected,base,finish,rim);
+    vec3 direct=glass*response(n,viewRay,ray,base,finish,rim);
+    // Closest point on the light ray in tray space. Widen the shadow
+    // edge as it falls away from the cards, leaving the file itself lit.
+    vec3 radii=vec3(12.3,5.4,6.8);
+    vec3 fromTray=((traySpace*vec4(actorWorld,1.)).xyz-vec3(0.,2.,0.))/radii;
+    vec3 travel=(mat3(traySpace)*ray)/radii;
+    float along=clamp(-dot(fromTray,travel)/max(.00001,dot(travel,travel)),0.,span);
+    float edge=length(fromTray+travel*along);
+    float blockedLight=smoothstep(1.1,1.52,length(fromTray))*
+      (1.-smoothstep(.69,1.11+along*.025,edge));
+    float lit=reach*current*(1.-.86*blockedLight);
+    float lip=1.-smoothstep(14.,45.,toLamp.y);
+    color*=mix(vec3(1.),vec3(.76,.78,.84),reach*blockedLight);
+    color+=lit*(paper*(.42+.38*lip)+direct*(.53+.58*openShade)*(.4+.6*lip));
   #endif
   #ifdef GALLERY_LIGHTS
      // Intersect the ray through this piece of cloth with the painted runner.

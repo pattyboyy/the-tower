@@ -150,7 +150,7 @@ export function stageEffects(name, fx) {
     case 'archive': {
       // The lamp struggles as the typewriter starts. A page slips free.
       const failure = (t) => pulse(t % 14, 1.8, 0.32) + pulse(t % 14, 2.22, 0.58)
-      lamp(377, 287, 122, amber, 0.34, (t) => 0.82 - 2.8 * failure(t))
+      fx.archiveLamp = lamp(377, 287, 122, amber, 0.34, (t) => 0.82 - 2.8 * failure(t))
       spill(374, 403, 103, 56, amber, (t) => 0.19 * (1 - failure(t)), -22)
       flyingLetter(patch, [382, 371], [403, 426], 82, 16, 14, -4.2 / 14)
       patch('haze', rect(420, 176, 324, 196), mint, 0.097, 0.41)

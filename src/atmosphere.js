@@ -478,6 +478,7 @@ export function atmosphere(scene, map, name, room) {
     grain: noiseTexture(),
     sunset,
     gallery: name === 'gallery',
+    archiveLamp: fx.archiveLamp,
     kitchen: hemLight,
     lobby: name === 'lobby',
     playroom: name === 'daycare' ? clock : null,
