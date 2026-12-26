@@ -152,7 +152,30 @@ button.passage {
   align-items: center;
   filter: drop-shadow(0 2px 4px #070604c9);
 }
+/* Keep the title and clock readable across a moving pool of light. */
+.location::before,
+.tools::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: var(--plate);
+  background:
+    linear-gradient(90deg, transparent, #e4b6739e 23%, #b7945e55 84%, transparent) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, #c1985c70 23%, #b7945e44 84%, transparent) 0 100% / 100% 1px no-repeat,
+    linear-gradient(105deg, #102126de 0%, #111619cc 40%, #211711b5);
+  clip-path: polygon(
+    0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px)
+  );
+}
+.location h1,
+.level,
+.time {
+  text-shadow: 0 1px 3px #040302;
+}
 .location {
+  --plate: -9px -15px;
   left: var(--inset);
   top: var(--edge);
   gap: 17px;
@@ -197,6 +220,7 @@ kbd {
   background: var(--gold);
 }
 .tools {
+  --plate: -8px -10px;
   top: calc(var(--edge) + 5px);
   right: calc(var(--inset) - 6px);
   gap: 10px;
@@ -886,7 +910,7 @@ p i {
 @media (max-width: 530px) {
   .location h1 {
     font-size: clamp(16px, 4.6vw, 22px);
-    max-width: 47vw;
+    text-wrap: balance;
   }
 }
 .choice:last-child {
@@ -998,7 +1022,11 @@ p i {
     font-size: 18px;
     gap: 4px;
   }
+  .location {
+    --plate: -6px -7px;
+  }
   .tools {
+    --plate: -6px -5px;
     top: var(--edge);
   }
   .tools i {
@@ -1052,8 +1080,12 @@ p i {
 }
 @media (max-width: 530px) {
   .location {
-    right: 157px;
+    /* Leave room for the clock, both buttons and the two bevels. */
+    max-width: calc(100% - var(--inset) - 173px);
     overflow-wrap: anywhere;
+  }
+  .level {
+    letter-spacing: 0.115em;
   }
   .tower {
     flex: none;

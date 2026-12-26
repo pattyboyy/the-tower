@@ -144,3 +144,33 @@ test('Movement hints leave the character and action shortcuts clear', async ({ p
     await expect(page.locator('#eye')).toBeInViewport()
   }
 })
+
+test('Room and floor labels stay legible beside the clock and controls', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.goto(process.env.TEST_OFFLINE ? pathToFileURL(resolve('dist/Apartment 4B.html')).href : '/')
+  await page.evaluate(() => document.fonts.ready)
+  const labels = Object.values(locations).flatMap(({ title, navigation, level, exits }) => {
+    const floors = navigation.floors?.map((floor) => floor.label) ?? []
+    return [...new Set([level(exits[0].arrival), ...floors])].map((floor) => [title, floor])
+  })
+  for (const width of [320, 375, 380, 530, 531, 631, 1020]) {
+    await page.setViewportSize({ width, height: 700 })
+    const overlaps = await page.evaluate((labels) => {
+      const plate = document.querySelector('.location').cloneNode(true)
+      const tools = document.querySelector('.tools')
+      const text = plate.querySelector('div')
+      tools.before(plate)
+      const left = tools.getBoundingClientRect().left + parseFloat(getComputedStyle(tools, '::before').left)
+      const inset = parseFloat(getComputedStyle(plate, '::before').right)
+      const issues = labels.filter(([title, floor]) => {
+        plate.querySelector('h1').textContent = title
+        plate.querySelector('.level').textContent = floor
+        const bounds = plate.getBoundingClientRect()
+        return !(bounds.right - inset < left) || text.scrollWidth > text.clientWidth + 1
+      })
+      plate.remove()
+      return issues
+    }, labels)
+    expect(overlaps, String(width)).toEqual([])
+  }
+})
