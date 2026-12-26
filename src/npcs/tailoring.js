@@ -645,9 +645,78 @@ function bowlingShoe(foot, leather, cream) {
   }
 }
 
+// Cut the sole lengthwise so the ball stays flat on the parquet while
+// the arch rises to a separate heel. Each row is [depth, half width,
+// sole height, crown height, opening] from the toe back to the counter.
+function danceShoe(foot, gold) {
+  const plum = 0x461526
+  const last = [
+    [13.3, 0.42, -4.89, -3.72],
+    [12.94, 1.62, -5.12, -2.99],
+    [11.83, 2.92, -5.49, -2.05],
+    [10.3, 3.64, -5.6, -1.32],
+    [8.34, 4.03, -5.6, -0.81],
+    [7.72, 4.04, -5.6, -0.63],
+    [7.45, 4, -5.6, -0.56, 1],
+    [6.35, 3.88, -5.58, -0.11, 1],
+    [4.22, 3.5, -5.09, 1.23, 1],
+    [3.85, 3.46, -4.89, 1.5],
+    [2.78, 3.32, -4.14, 2.68],
+    [2.56, 3.28, -3.97, 3, 1],
+    [1, 3.19, -3.16, 4.14, 1],
+    [-1.1, 3.13, -2.91, 4.51, 1],
+    [-2.42, 3, -2.84, 4.12, 1],
+    [-2.88, 2.88, -2.8, 3.94],
+    [-4.31, 2.35, -2.71, 3.08],
+    [-5.14, 1.3, -2.55, 2.43],
+    [-5.39, 0.44, -2.28, 1.27],
+  ]
+  const sole = [[0.96, 0.91], [0.97, 0.63], [0.86, 0.06], [0.54, 0], [0, 0]]
+  foot.grid(
+    last.length,
+    24,
+    (row, i, a) => {
+      const [z, width, base, top, open] = last[row]
+      const arc = Math.min(i, 24 - i)
+      if (arc >= 8) {
+        const [w, h] = sole[arc - 8]
+        return foot.vertex(arc === 8 ? gold : 0x2d1720, w * width * Math.sign(sin(a)), base + h, z, 0.68)
+      }
+      // Curve the vamp towards the arch and rake the strap forward
+      // at its roots, keeping both flush with the stocking underneath.
+      const side = (1 - cos((PI * arc) / 8)) / 2
+      const sweep = 1.32 * side * (1 - side ** 4) * sin((5 - z) * 0.63) * MathUtils.smoothstep(z, -4.3, -1.1)
+      const x = width * sin(a) * 0.96
+      const y = MathUtils.lerp(top, base + 0.91, side)
+      const tint = open && arc < 5 ? 0x8a272d : open && arc === 5 ? plum : gold
+      return foot.vertex(tint, x, y, z + sweep, 1.12 - arc * 0.055)
+    },
+    true,
+    true,
+  )
+  foot.loft(plum, [
+    [-5.6, 2.05, 1.83, -2.91],
+    [-5.14, 2.09, 1.88, -2.91],
+    [-3.92, 2.12, 1.97, -2.81],
+    [-2.54, 2.54, 2.23, -2.51],
+  ], 16)
+  foot.loft(gold, [
+    [-5.17, 2.14, 1.93, -2.91],
+    [-4.67, 2.17, 2.05, -2.88],
+  ], 16)
+  // The T-bar crosses the wine tights and closes at a pearl rosette.
+  foot.stroke(gold, [[0, -0.84, 8.54], [0, 0.02, 6.31], [0, 1.58, 3.74]], 0.51, [0, 1, 0], 0.53)
+  for (const s of [-1, 1]) {
+    foot.oval(0x992138, s * 1.48, -0.76, 9.59, 1.64, 0.78, 1.03, s * 0.22, 9)
+    foot.oval(0xf34f36, s * 1.7, -0.21, 9.74, 1, 0.28, 0.61, s * 0.22, 8)
+  }
+  foot.oval(0xffedb2, 0, -0.15, 9.76, 0.86, 0.87, 0.86, 0, 9)
+}
+
 export function oxford(foot, shoe, lace) {
   const name = foot.parent.userData.profile,
     style = cuts[name][4]
+  if (name === 'Alba') return danceShoe(foot, shoe)
   if (style === 'bowling') return bowlingShoe(foot, shoe, lace)
   if (name === 'Oona') return studioTrainer(foot, shoe)
   const seaside = name === 'Nini' || name === 'Gus'
@@ -700,24 +769,6 @@ export function oxford(foot, shoe, lace) {
       v[3] *= 0.89 + 0.16 * toe
     },
   )
-  if (name === 'Alba') {
-    // The satin toe is just visible below the hem on a forward step.
-    for (const s of [-1, 1]) {
-      foot.stroke(
-        0x9e4731,
-        [
-          [s * 3.84, -2.13, 6.72],
-          [s * 3.38, -0.34, 8.1],
-          [s * 1.93, 0.03, 9.34],
-          [0, -0.41, 10.38],
-        ],
-        0.52,
-      )
-      foot.oval(0x90213a, s * 1.48, 0.04, 9.63, 1.77, 0.59, 0.84, s * 0.31, 9)
-      foot.oval(0xffbe62, s * 1.72, 0.39, 9.74, 1.11, 0.23, 0.38, s * 0.31, 9)
-    }
-    foot.oval(0xfff2bb, 0, 0.08, 10.14, 0.75, 0.72, 0.79, 0, 9)
-  }
   if (court) {
     // Low instep strap and brass buckle.
     foot.stroke(

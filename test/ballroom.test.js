@@ -155,6 +155,36 @@ test('Alva’s straps and back binding stay on the surface through the turn, dip
   }
 })
 
+test('Alva lands on the ball and heel with daylight under the arch', () => {
+  const { roots, draw } = ballroom()
+  const shoes = roots[1].getObjectsByProperty('name', 'Shoe')
+  assert.equal(shoes.length, 2)
+  const v = new Vector3()
+  for (const shoe of shoes) {
+    const p = shoe.geometry.attributes.position
+    let heel = Infinity, arch = Infinity, ball = Infinity
+    for (let i = 0; i < p.count; i++) {
+      const { y, z } = v.fromBufferAttribute(p, i)
+      if (z < -1) heel = Math.min(y, heel)
+      if (z > 0 && z < 3) arch = Math.min(y, arch)
+      if (z > 7) ball = Math.min(y, ball)
+    }
+    assert.ok(Math.abs(heel + 5.6) < 0.001 && Math.abs(ball - heel) < 0.001)
+    assert.ok(Number.isFinite(arch) && arch > heel + 1)
+  }
+  for (const t of [0.1, 1.3, 2.5, 6.9, 14, 19.5, 20.2, 26.7, 31.4, 39]) {
+    draw(t, t > 33 ? 'cadence' : undefined)
+    const contact = shoes.map((shoe) => {
+      let lowest = Infinity
+      const p = shoe.geometry.attributes.position
+      for (let i = 0; i < p.count; i++)
+        lowest = Math.min(lowest, v.fromBufferAttribute(p, i).applyMatrix4(shoe.matrix).y)
+      return lowest
+    })
+    assert.ok(Math.abs(Math.min(...contact)) < 0.001, 'One foot stays planted without either cutting the floor')
+  }
+})
+
 test('The parquet follows the dancers’ soles and flaring skirt, then holds the final pose', () => {
   const { draw, roots } = ballroom()
   const images = roots[0].parent.getObjectsByProperty('name', 'Waltz reflection')
