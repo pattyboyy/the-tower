@@ -1316,10 +1316,6 @@ p i {
   padding-top: 14px;
   border-top: 1px solid #c6af8630;
 }
-#paper .pips {
-  letter-spacing: 0.2em;
-  color: var(--gold);
-}
 /* Night porter file. Let the available column width decide where the pips go. */
 #panel[data-mode='character'] {
   width: min(450px, 92vw);
@@ -1346,11 +1342,22 @@ p i {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
   margin-inline: calc(-1 * var(--gutter));
   padding: 17px 60px 12px var(--gutter);
   background: linear-gradient(95deg, #2b4041, #1c2b2f);
   border-bottom: 1px solid #d1b07845;
   box-shadow: 0 6px 9px -5px #0d1516;
+}
+#panel[data-mode='character'] .porter-sky {
+  width: 206px;
+  height: 46px;
+  min-width: 0;
+  stroke: none;
+  margin: -16px 4px -13px auto;
 }
 #panel[data-mode='character'] h2 {
   margin: 10px 32px 17px 0;
@@ -1436,7 +1443,8 @@ p i {
 #panel[data-mode='character'] .voices .row {
   font-size: 1.0625rem;
   gap: 7px;
-  padding: 8px 0;
+  justify-content: flex-start;
+  padding: 8px 3px;
   line-height: 1.15;
 }
 #panel[data-mode='character'] .voices svg {
@@ -1445,11 +1453,38 @@ p i {
   stroke-width: 1.5;
   color: #91bdb5;
 }
+#panel[data-mode='character'] .voices .row:not([data-level='0']) {
+  background: linear-gradient(90deg, #d69a4121, #ffd78e08);
+  border-color: #e5b26477;
+  color: #ffe2a5;
+}
+#panel[data-mode='character'] .voices .row:not([data-level='0']) svg {
+  color: #ffd483;
+  filter: drop-shadow(0 1px 2px #130c04);
+}
 #panel[data-mode='character'] .voices .pips {
+  display: flex;
   margin-left: auto;
-  font-size: 1rem;
-  letter-spacing: 0.095em;
-  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 3px 3px 2px;
+  min-height: 14px;
+  flex: none;
+}
+#panel[data-mode='character'] .pips i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: 1px solid #809391;
+  background: #131d20;
+  font-size: 0;
+  box-shadow: 1px 1px 2px #08080a;
+}
+#panel[data-mode='character'] .pips .lit {
+  border-color: #ffe1a2;
+  background: linear-gradient(135deg, #ffeccd 0 42%, #e3a55c 43% 68%, #ad6731 69%);
+  box-shadow: 0 0 6px #faa52e66;
 }
 /* Leave the three destinations in reach while the record scrolls behind them. */
 #panel[data-mode='character'] .porter-actions {
@@ -1484,8 +1519,10 @@ p i {
   width: 24px;
   height: 21px;
   font-size: 15px;
-  border: 1px solid #cfa56596;
-  background: #18191a;
+  color: #ffe5ac;
+  border: 1px solid #c49860;
+  border-radius: 6px 1px;
+  background: linear-gradient(#384d4b, #193132);
   box-shadow: 0 2px #0f1212;
 }
 #panel[data-mode='character'] .choice:is(:hover, :focus-visible) em {
@@ -1507,8 +1544,6 @@ p i {
   }
   #panel[data-mode='character'] .voices .pips {
     margin-left: 0;
-    font-size: 0.875rem;
-    letter-spacing: 0.32em;
   }
 }
 @container (width < 15.375rem) {
@@ -1547,7 +1582,58 @@ p i {
     padding-top: 5px;
   }
   #panel[data-mode='character'] .voices .row {
-    padding: 5px 0;
+    padding-block: 5px;
+  }
+}
+@media (max-width: 530px) and (max-height: 700px) {
+  #panel[data-mode='character'] {
+    --gutter: 14px;
+  }
+  #panel[data-mode='character'] #paper {
+    display: grid;
+    grid-template-columns: min(24%, 76px) 1fr;
+    column-gap: 13px;
+  }
+  #panel[data-mode='character'] #paper > * {
+    grid-column: 1 / -1;
+  }
+  #panel[data-mode='character'] #paper h2 {
+    grid-column: 2;
+    margin: 8px 0 1px;
+    font-size: 1.6rem;
+  }
+  #panel[data-mode='character'] .likeness {
+    display: contents;
+  }
+  #panel[data-mode='character'] .likeness .mount {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    align-self: center;
+  }
+  #panel[data-mode='character'] .likeness p {
+    grid-column: 2;
+    margin-bottom: 8px;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+  #panel[data-mode='character'] .condition .row {
+    gap: 4px;
+    padding-block: 4px;
+  }
+  #panel[data-mode='character'] #paper > p {
+    font-size: .9375rem;
+    line-height: 1.2;
+    margin-block: 4px 8px;
+  }
+  #panel[data-mode='character'] .voices .row {
+    padding-block: 3px;
+  }
+  #panel[data-mode='character'] .porter-actions {
+    padding-block: 6px;
+  }
+  #panel[data-mode='character'] .choice {
+    font-size: 1.0625rem;
+    font-family: var(--small);
   }
 }
 @media (max-height: 450px) {

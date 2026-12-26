@@ -21,6 +21,12 @@ test('The porter can read every voice and return through each action on a narrow
   await expect(rows.locator('svg[aria-hidden=true]')).toHaveCount(voices.length)
   await expect(rows.locator('.pips')).toHaveText(voices.map(() => /^.{3}$/))
   await expect(panel.locator('.condition .row')).toHaveText(['Health 4 / 5', 'Morale 3 / 5'])
+  await expect(panel.locator('.porter-sky')).toHaveAttribute('aria-hidden', 'true')
+  for (const row of await rows.all()) {
+    const level = Number(await row.getAttribute('data-level'))
+    await expect(row.locator('.pips .lit')).toHaveCount(level)
+    await expect(row.getByRole('img')).toHaveAccessibleName(level + ' out of 3')
+  }
   const bars = panel.locator('.condition .bar[aria-hidden=true]')
   await expect(bars).toHaveCount(2)
   for (const [i, stat] of ['health', 'morale'].entries()) {
@@ -58,11 +64,12 @@ test('The porter can read every voice and return through each action on a narrow
           return item.contains(hit) && rect.top >= 0 && rect.bottom <= innerHeight
         }),
         height: el.scrollHeight - el.clientHeight,
-        last: el.querySelector('.voices .row:last-child').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+        last: el.querySelector('.voices .row:last-child').getBoundingClientRect().bottom -
+          el.querySelector('.porter-actions').getBoundingClientRect().top,
       }))
       expect(m.controls, [width, size].join(' / ')).toEqual([true, true, true, true])
       expect(m.excess, [width, size].join(' / ')).toBe(0)
-      if (size === 16 && width >= 390 && height >= 720) expect(m.last).toBeLessThan(0)
+      if (size === 16 && height >= 568) expect(m.last).toBeLessThan(0)
       if (size === 16 && width >= 980) expect(m.height).toBe(0)
     }
   }

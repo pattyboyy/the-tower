@@ -1089,7 +1089,7 @@ export function gameUI(view, walk, callCat) {
     }, { root: panel, rootMargin: '300px 0px' })
     for (const image of faces) journalFaces.observe(image)
   }
-  const pips = (n) => '●'.repeat(n) + '○'.repeat(3 - n)
+  const pips = (n) => '<i class="lit">●</i>'.repeat(n) + '<i>○</i>'.repeat(3 - n)
   const engravings = {
     Observation: 'M1 12Q12 -1 23 12Q12 25 1 12ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M12 2V4M12 20V22',
     Attention: 'M4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12M1 12H8M16 12H23M12 1V8M12 16V23M12 11V13',
@@ -1102,6 +1102,16 @@ export function gameUI(view, walk, callCat) {
   }
   const engraving = (voice) =>
     '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + engravings[voice] + '"/></svg>'
+  // The skyline is confined to the gap between the job title and close button.
+  const nightSky = `<svg class="porter-sky" viewBox="0 0 224 46" fill="none" aria-hidden="true">
+    <circle cx="151" cy="20" r="14" fill="#dcb17a" opacity=".88"/>
+    <path stroke="#b79e74" opacity=".7" d="M55 18h47m-36-3h21m42-3h28m7 3h16M17 25h32m134 0h26"/>
+    <path fill="#486363" d="M1 36v-5h17v-4h7v6h10V22h9v6h3v-4h7v8h20v-8h8v3h19v-6h14v9h16V19h8v11h13v-7h9v4h10v-9h6v12h15v-6h5v5h13v7Z"/>
+    <path fill="#15272b" stroke="#9abbb0" stroke-width=".8" d="M26 37v-6h34v-5h3v-4h8v9h18V20h6v-5h7v13h5V11h4V7h4V4h5v3h4v4h4v16h4v-4h8v8h6v-5h4v-5h8v9h11v-5h6v5h8v-2h13v5h9v4"/>
+    <path stroke="#ffdda1" stroke-width="1.4" d="M117 4V0m-4 12v20m5-23v13m5-10v18M96 20v4m-3 3v5m7-10v5m35 1v4m20-8v4m-4 3v2m22-5v4M67 25v3"/>
+    <path stroke="#d9bc89" d="M3 37h221m-139 3h48m-31 3h17m18-3h43m-41 3h17M57 40h16m101 3h11"/>
+    <path fill="#b8cbbb" d="m46 9 1 2 2 1-2 1-1 2-1-2-2-1 2-1Zm43-4 1 3-1 3-1-3Zm102 5 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/>
+  </svg>`
   function character() {
     panel.classList.toggle('still-portrait', reduced())
     const condition = (id, name, max) =>
@@ -1109,12 +1119,15 @@ export function gameUI(view, walk, callCat) {
       el(id).querySelector('svg').outerHTML +
       name + ' <span>' + progress[id] + ' / ' + max + '</span>' +
       '<span class="bar" aria-hidden="true">' + el(id).querySelector('.bar').innerHTML + '</span></div>'
-    const voiceRow = (voice) =>
-      '<div class="row">' + engraving(voice) + voice + '<span class="pips">' + pips(level(progress, voice)) + '</span></div>'
+    const voiceRow = (voice) => {
+      const score = level(progress, voice)
+      return `<div class="row" data-level="${score}">${engraving(voice)}${voice}<span class="pips" role="img"
+        aria-label="${score} out of 3">${pips(score)}</span></div>`
+    }
     open(
       'character',
       'Elias Vale',
-      'Night porter',
+      'Night porter' + nightSky,
       '<div class="likeness"><span class="mount"><img src="' +
         document.querySelector('.portrait img').src +
         '" alt=""></span><p>Eleven years on the night shift. Tonight your sister’s apartment is lit up like a ship at sea.</p></div>' +
