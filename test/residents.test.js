@@ -1,3 +1,4 @@
+import { atmosphere } from '../src/atmosphere.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3, Line3, Raycaster, Texture } from 'three'
@@ -1749,6 +1750,54 @@ test('Ines keeps a rigid peaked cap while the loose ends of her hair trail the s
   pose(5.1, true)
   assert.equal(weight[sway], 0)
   assert.equal(weight[trail], 0)
+})
+
+test('The wet platform mirrors both soles, knees, coat, case and rolled flag through each signal', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const draw = atmosphere(scene, new Texture(), 'platform', locations.platform)
+  const trace = scene.getObjectByName('Atmosphere • guardTrace')
+  const lamp = scene.getObjectByName('Departure signal')
+  const points = trace.material.uniforms.guard.value
+  const visitor = { x: 345, y: 253, h: 0 }
+  const frame = (t, reduced = false) => {
+    pose(t, reduced, visitor)
+    draw(t, visitor, { illuminate() {} }, 2, reduced, {})
+  }
+  const check = (i, part, y, z) => {
+    const p = part.localToWorld(new Vector3(0, y, z))
+    const mirrored = ground({ x: p.x, y: -p.y, z: p.z })
+    assert.ok(Math.hypot(mirrored.x - points[2 * i], mirrored.y - points[2 * i + 1]) < 0.00005)
+  }
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  const knees = scene.getObjectsByProperty('name', 'Shin')
+  const coat = scene.getObjectByName('Torso')
+  const bag = scene.getObjectByName('Leather inspection case')
+  const flag = scene.getObjectByName('Rolled green flag')
+  assert.equal(trace.material.stencilFuncMask, 1)
+  for (const t of [1, 3.4, 4.3, 5.6, 7.7, 17, 23, 29, 31]) {
+    frame(t)
+    assert.ok(trace.visible)
+    for (let i = 0; i < 2; i++) {
+      check(3 * i, shoes[i], -4, -3)
+      check(3 * i + 1, shoes[i], -4, 9)
+      check(3 * i + 2, knees[i], 0, 0)
+    }
+    check(6, coat, -18, 0)
+    check(7, coat, 22, 0)
+    check(8, bag, 0, -9)
+    check(9, bag, 0, 9)
+    check(10, flag, -27, 0)
+    check(11, flag, 18, 0)
+    check(12, bag, 12, 0)
+    check(13, lamp, 12, 0)
+  }
+  frame(4, true)
+  const still = points.slice()
+  frame(29, true)
+  assert.deepEqual(points, still)
+  lamp.visible = false
+  frame(6)
+  assert.equal(trace.visible, false)
 })
 
 test('Ines keeps the green flag under her case arm through the signal and lamp inspection', () => {

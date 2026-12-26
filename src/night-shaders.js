@@ -1,3 +1,13 @@
+export const guardProjection = `
+  uniform vec2 guard[14];
+  float wetStroke(vec2 at,vec2 start,vec2 finish,float width){
+    vec2 v=finish-start;
+    float along=clamp(dot(at-start,v)/max(dot(v,v),.001),0.,1.);
+    vec2 d=(at-start-v*along)/width;
+    return 1.-smoothstep(.03,1.,dot(d,d));
+  }
+`
+
 // Coordinates follow each surface in the painting. Clock phase is in seconds
 // for timed events, so the mechanical cues and their lighting stay together.
 export const night = {
@@ -184,14 +194,30 @@ export const night = {
     a=fade*(.15*bell(r*1.97)+.35*bell(r*4.1)+.82*core);
   `,
   guardTrace: `
-    vec3 b=paint(q);
-    vec2 d=q-vec2(375.,230.);
-    d.x+=.68*sin(q.y*4.)+1.24*(noiseAt(q*2.)-.5);
-    float boots=bell((d.x+1.)/3.6)*bell((d.y-5.)/8.)+bell((d.x-2.)/3.8)*bell((d.y-9.)/8.);
-    float casework=bell((d.x+5.)/7.)*bell((d.y-17.)/5.4);
-    float tunic=bell(d.x/8.)*bell((d.y-24.)/10.);
-    rgb=mix(tint,vec3(.27,.129,.074),casework);
-    a=fade*(boots*.27+.31*casework+.36*tunic)*(1.-smoothstep(.2,.54,lum(b)));
+    // A thin film of water pools between the scuffs. Scatter the higher
+    // parts of the figure further across it, leaving the bright flecks.
+    float stone=lum(paint(q));
+    float relief=stone-lum(blurPaint(q,3.7));
+    float grain=noiseAt(q*vec2(.91,3.7))-.5;
+    float ripple=.44*sin(q.y*4.6+.27*q.x)+2.43*grain+4.8*relief;
+    float height=smoothstep(230.,264.,q.y);
+    vec2 at=q+vec2(ripple*(.33+1.47*height),.58*grain);
+    float heels=max(wetStroke(at,guard[0],guard[1],2.45),wetStroke(at,guard[3],guard[4],2.53));
+    float legs=max(wetStroke(at,guard[0],guard[2],3.41),wetStroke(at,guard[3],guard[5],3.41));
+    float coat=wetStroke(at,guard[6],guard[7],7.89);
+    float sleeves=max(wetStroke(at,guard[7],guard[12],3.9),wetStroke(at,guard[7],guard[13],3.7));
+    float cuffs=max(wetStroke(at,guard[12],guard[12],2.7),wetStroke(at,guard[13],guard[13],2.94));
+    float bag=wetStroke(at,guard[8],guard[9],4.72);
+    float leather=max(heels,bag);
+    float straps=max(wetStroke(at,guard[8]-vec2(0.,2.),guard[8]+vec2(0.,2.),.96),
+                     wetStroke(at,guard[9]-vec2(0.,2.),guard[9]+vec2(0.,2.),.96));
+    float flag=wetStroke(at,guard[10],guard[11],2.34);
+    rgb=mix(tint,vec3(.21,.083,.052),leather);
+    rgb=mix(rgb,vec3(.78,.51,.21),straps*(.43+.21*grain)+.42*cuffs);
+    rgb=mix(rgb,vec3(.034,.41,.26),flag);
+    float polish=smoothstep(.076,.206,stone)*(1.-smoothstep(.027,.157,relief));
+    float coverage=max(max(.65*legs,max(.54*sleeves,.62*coat)),max(.76*leather,.56*flag));
+    a=fade*polish*coverage*(.91+.51*grain-.45*height);
   `,
   amberTrace: `
     vec3 b=paint(q);
@@ -201,8 +227,9 @@ export const night = {
     float d=c.x+.14*(grain-.5)+.061*sin(4.2*q.y);
     float streak=bell(d*5.3)*bell(c.y*2.48);
     float haze=bell(d*2.6)*bell(c.y*1.9);
-    rgb=mix(tint,vec3(1.,.89,.64),gleam*streak);
-    a=fade*(.24*haze+streak*(.24+.73*gleam+.19*grain));
+    float spark=bell((d+.04*sin(q.y*6.))*13.)*bell(c.y*3.8)*(.4+gleam);
+    rgb=mix(tint,vec3(1.,.94,.72),min(1.,gleam*streak+spark));
+    a=fade*(.23*haze+streak*(.21+.57*gleam+.24*grain)+.79*spark);
   `,
   curtainWall: `
     if(param>.5){
