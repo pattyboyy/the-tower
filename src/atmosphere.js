@@ -21,6 +21,7 @@ import { world, point, clamp } from './navigation.js'
 import { hallSize } from './hallway.js'
 import { vertexShader, fragmentShader } from './weather-shaders.js'
 import { environments, hasWetFloor, wetFloor } from './environments.js'
+import { coolingFan } from './transmission.js'
 import { stageEffects } from './stage-effects.js'
 import { beeLadder } from './bee-ladder.js'
 import { particles } from './particles.js'
@@ -453,6 +454,8 @@ export function atmosphere(scene, map, name, room) {
     const table = patch('tableGlass', rect(471, 445, 51, 38), 0xffffff, 1, 1, 0, 0)
     table.material.uniforms.stage = { value: tableLight }
   }
+  // Add the fan after the fixtures to retain the original lamp phases.
+  const fan = name === 'transmitter' ? coolingFan(fx) : null
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -605,6 +608,7 @@ export function atmosphere(scene, map, name, room) {
     sunset?.update()
     scenic?.update(p)
     updateStage(clock.value, player.footfall, reduced, p)
+    fan?.(clock.value)
     updateShore?.()
     updateDoorGlass?.()
     stairFoot?.set(p.x, p.y, p.h ?? 0)

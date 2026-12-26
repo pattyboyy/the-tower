@@ -2142,3 +2142,35 @@ test('Both fireboxes reflect one draft in the boiler puddle and pause with the s
   frame(2.5, false)
   assert.equal(time.value, 2.5)
 })
+
+test('The lower fan shares the storm and holds its light on the porter with reduced motion', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'transmitter', locations.transmitter)
+  const { sourceCount, sources } = porter.compile()
+  const fan = scene.getObjectByName('Atmosphere • relayFan').material
+  const glass = scene.getObjectByName('Atmosphere • relayGlass').material
+  assert.equal(fan.uniforms.param, glass.uniforms.param)
+  assert.equal(fan.stencilFuncMask, 1)
+  assert.equal(fan.stencilRef, 0)
+  const at = (time, reduced = false, x = 118) => {
+    const p = { x, y: 377, h: 0 }
+    porter.root.position.set(...world(p))
+    draw(time, p, { illuminate() {} }, 1.5, reduced)
+    const data = sources.value
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (data[i + 7] === 1 && data[i] === 92) return data[i + 6]
+    }
+    return 0
+  }
+  const bright = at(0.39)
+  const dim = at(1.34)
+  assert.ok(dim > 0 && bright > dim + 0.1)
+  const t = fan.uniforms.time.value
+  assert.equal(at(7.22, true), dim)
+  assert.equal(fan.uniforms.time.value, t)
+  assert.equal(fan.uniforms.param.value, 0)
+  assert.ok(at(7.22) > dim + 0.08)
+  assert.equal(fan.uniforms.param.value, 1)
+  assert.equal(at(7.22, false, 486), 0)
+})

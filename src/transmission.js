@@ -88,7 +88,62 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   }
 }
 
+// A slow four-blade fan behind the louvres at the Foley Room door.
+// The moving bars, reflection and light on the coat use the same frozen
+// clock in reduced motion. The window already carries the lightning cue.
+export function coolingFan({ patch, rect, windowLight, relayPanes }) {
+  const speed = 0.83
+  const blue = 0x91dfff
+  const fan = patch('relayFan', rect(117, 321, 110, 214), blue, 1, speed, 0, 0)
+  const flash = relayPanes[0].material.uniforms.param
+  fan.material.uniforms.param = flash
+  const beam = windowLight(92, 246, 126, 388, 30, 53, blue, 0)
+  beam.modulated = true
+  return (t) => {
+    beam.power = 0.21 + 0.058 * Math.sin(4 * speed * t + 0.27) + 0.11 * flash.value
+  }
+}
+
 export const transmissionFragments = {
+  relayFan: `
+    // The open louvres slope up towards the equipment gallery.
+    vec2 inlet=q-vec2(92.35,245.9);
+    inlet.y+=.53*inlet.x;
+    vec3 base=paint(q);
+    float flash=param;
+    float turn=t;
+    if(abs(inlet.x)<19.&&abs(inlet.y)<11.){
+      vec2 hub=inlet/vec2(14.6,17.4);
+      float radius=length(hub);
+      float angle=atan(hub.y,hub.x+.0001)+.62*radius-turn;
+      float blade=smoothstep(-.22,.21,cos(4.*angle));
+      blade=max(blade,1.-smoothstep(.16,.26,radius));
+      float opening=(1.-smoothstep(17.,18.4,abs(inlet.x)))*
+        (1.-smoothstep(8.3,9.8,abs(inlet.y)))*smoothstep(.17,.54,lum(base));
+      float rotor=blade*(1.-smoothstep(.84,1.,radius));
+      rgb=mix(expose(base,tint,1.1+flash,.08),base*vec3(.10,.15,.21),rotor);
+      a=opening;
+    }else{
+      // Trace light through the moving blades into the dusty air.
+      float u=clamp((q.y-246.)/142.,0.,1.);
+      float x=(q.x-92.-34.*u)/(16.+13.*u);
+      float shadow=.5+.5*sin(4.*turn+5.2*x+.27);
+      float shade=.37+.63*smoothstep(.07,.94,shadow);
+      float bars=.49+.34*cos(12.3*x-.26*u)+.17*cos(25.1*x+.52);
+      vec2 flow=vec2(q.x-q.y*.24-t*.73,q.y-t*6.1);
+      float air=softNoise(flow*vec2(.081,.027));
+      float w=1.-smoothstep(.68,1.08,abs(x));
+      float light=w*shade*bars*(.56+.93*air)*smoothstep(248.,267.,q.y+.53*inlet.x)*(1.-smoothstep(342.,398.,q.y));
+      vec2 d=q-vec2(121.,385.);
+      vec2 tile=vec2((d.x-.31*d.y)/32.,(d.y+.53*d.x)/19.);
+      float pool=radial(tile);
+      float line=.5+.5*cos(16.*tile.y-1.21*tile.x);
+      float steel=clamp(1.+2.6*(lum(base)-lum(blurPaint(q,2.9))),.21,1.36);
+      float glint=pool*steel*shade*(.18+.82*line);
+      rgb=expose(base,tint,2.27,.24);
+      a=(.405*light+.62*glint)*(1.+.56*flash)*fade;
+    }
+  `,
   bulkhead: `
     // A pressed steel surround, amber ribbed lens and wire guard.
     vec2 d=c*vec2(32.,17.);
