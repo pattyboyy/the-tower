@@ -118,3 +118,37 @@ test("The singer's waves clear both eyes and the beauty mark sits against her ch
     assert.ok(relief > 0 && relief < 0.25)
   }
 })
+
+test('Selma’s emerald drops hang clear of her neck and settle with reduced motion', () => {
+  const { step, fan } = club()
+  const head = fan.parent.getObjectByName('Eyelids').parent
+  const drops = head.userData.drops
+  assert.equal(drops.length, 2)
+  const vertex = new Vector3()
+  const tips = () => drops.map(([start, end]) => {
+    let bottom = Infinity
+    let tip
+    for (let i = start; i < end; i++) {
+      head.getVertexPosition(i, vertex)
+      if (vertex.y < 0) assert.ok(Math.abs(vertex.x) > 5.6)
+      if (vertex.y < bottom) {
+        bottom = vertex.y
+        tip = vertex.clone()
+      }
+    }
+    assert.ok(bottom < -3 && bottom > -3.5)
+    return tip
+  })
+  step(18)
+  const rest = tips()
+  let swing = 0
+  for (let i = 1; i <= 120; i++) {
+    step(18 + i / 24)
+    tips().forEach((tip, j) => { swing = Math.max(swing, tip.distanceTo(rest[j])) })
+  }
+  assert.ok(swing > 0.1)
+  step(23, true)
+  const held = tips()
+  step(27, true)
+  assert.deepEqual(tips(), held)
+})

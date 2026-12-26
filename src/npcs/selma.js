@@ -187,7 +187,45 @@ export function necklace(body, ivory, gold) {
   }
   body.stroke(gold, strand, 0.145)
   const [x, y, z] = strand[10]
-  body.oval(gold, x, y - 1.41, z + 0.42, 1.02, 1.38, 0.64)
-  body.oval(0x084e44, x, y - 1.46, z + 0.91, 0.72, 1, 0.45)
-  body.oval(ivory, x - 0.2, y - 1.15, z + 1.33, 0.17, 0.21, 0.08)
+  body.stroke(gold, [[x, y, z], [x, y - 0.51, z + 0.58]], 0.22)
+  emerald(body, (u, v, d) => [x + 0.96 * u, y - 2.06 + v * 0.9, z + 0.89 + d], gold, ivory)
+}
+
+// Pear-cut stones set in an open gold rim. Separate faces keep the bright
+// facets sharp as the existing earring motion carries them past the light.
+function emerald(mesh, at, gold, ivory) {
+  const cut = [
+    [0, 1.78], [0.57, 0.89], [1.14, -0.25], [1.17, -1.02], [0.76, -1.59],
+    [0, -1.85], [-0.76, -1.59], [-1.17, -1.02], [-1.14, -0.25], [-0.57, 0.89],
+  ]
+  const gem = [0x55c49e, 0x0d705b, 0x083636, 0x138a65, 0x47ac82, 0x9ae6c2, 0x087858, 0x08493c, 0x25926b, 0x096349]
+  const ring = cut.map(([u, v]) => at(u, v, 0))
+  const table = cut.map(([u, v]) => at(0.62 * u, 0.64 * v - 0.13, 0.4))
+  // Close the back of the setting. The far earring turns edge-on when
+  // Selma looks across the table.
+  const back = mesh.vertex(0x086954, ...at(0, -0.36, -0.62))
+  const seat = ring.map((p) => mesh.vertex(0x105144, ...p))
+  const centre = mesh.vertex(0x086450, ...at(0, -0.46, 0.42))
+  const crown = table.map((p) => mesh.vertex(0x086450, ...p))
+  for (let i = 0; i < cut.length; i++) {
+    const next = (i + 1) % cut.length
+    mesh.panel(gem[i], [[ring[i], ring[next]], [table[i], table[next]]])
+    mesh.triangles.push(crown[i], crown[next], centre, seat[next], seat[i], back)
+  }
+  mesh.stroke(gold, [...ring, ring[0]], 0.17, undefined, 1, 5)
+  for (const i of [0, 3, 5, 7]) mesh.oval(ivory, ...ring[i], 0.23, 0.23, 0.23, 0, 6)
+  mesh.oval(ivory, ...at(-0.59, 0.27, 0.39), 0.22, 0.32, 0.22, 0, 6)
+}
+
+export function earDrop(head, side, gold, ivory) {
+  const x = side * 7.48
+  head.oval(gold, x, 2.38, 1.64, 0.87, 0.83, 0.78, 0, 9)
+  head.oval(ivory, x + side * 0.39, 2.46, 1.96, 0.61, 0.62, 0.56, 0, 9)
+  head.stroke(gold, [[x, 2, 1.64], [side * 7.95, 1.34, 1.85], [side * 8.06, 0.63, 2]], 0.17)
+  head.oval(ivory, side * 7.95, 1.35, 1.85, 0.38, 0.38, 0.38, 0, 6)
+  // Cant each setting towards the cheek so the stone reads in profile
+  // and when she turns away from the bandstand.
+  emerald(head, (u, v, d) => [
+    side * (8.06 + 0.78 * u + 0.63 * d), v - 1.13, 2 - 0.63 * u + 0.78 * d,
+  ], gold, ivory)
 }

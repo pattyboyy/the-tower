@@ -1,5 +1,5 @@
 import { pinnedCurls, readingGlasses } from './mira.js'
-import { fingerWaves, necklace } from './selma.js'
+import { earDrop, fingerWaves, necklace } from './selma.js'
 import { Vector3, Quaternion, Euler, Float32BufferAttribute } from 'three'
 import {
   figure,
@@ -896,13 +896,7 @@ export function selma(scene, person, scale) {
   fingerWaves(head, hair)
   head.oval(0x572d21, -3.96, 4.15, 5.96, 0.26, 0.24, 0.19, 0, 8)
   for (const s of sides) {
-    const x = s * 7.08
-    earring(head, x, 2.5, 1.64, () => {
-      head.oval(ivory, x, 2.38, 1.64, 0.65, 0.69, 0.65)
-      head.oval(gold, x, 0.41, 1.64, 0.85, 1.62, 0.88)
-      head.oval(0x167874, x + s * 0.41, 0.22, 1.85, 0.72, 1.16, 0.76, 0, 7)
-      head.oval(ivory, x, -1.52, 1.64, 0.52, 0.6, 0.52)
-    })
+    earring(head, s * 7.48, 2.5, 1.64, () => earDrop(head, s, gold, ivory))
   }
   // A crescent of pearls follows the roll over her left ear.
   for (let i = -2; i <= 2; i++) {
