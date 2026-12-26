@@ -1,3 +1,4 @@
+import { biplane } from './biplane.js'
 import { hireCounter } from './hire-counter.js'
 import { tankSky } from './tank-sky.js'
 import { evidenceWall } from './evidence-wall.js'
@@ -399,6 +400,7 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'gondola') cabinLights(fx)
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
+  const plane = name === 'daycare' ? biplane(scene) : null
   const loft = name === 'organ' ? loftLight(scene, fx) : null
   const hire = name === 'skates' ? hireCounter(scene, patch) : null
   const stacks = name === 'library' ? stackLight(scene, fx) : null
@@ -590,6 +592,7 @@ export function atmosphere(scene, map, name, room) {
       speed.value = reduced ? 0 : 1
     }
     cafe?.update(clock.value, p)
+    plane?.(clock.value)
     loft?.update(clock.value, p)
     if (pool) {
       poolDirection(p, pool.direction.value)

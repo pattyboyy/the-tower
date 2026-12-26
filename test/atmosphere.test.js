@@ -44,15 +44,19 @@ test('All locations have moving scenery and can pause it independently of the pl
     assert.equal(dust.material.stencilWriteMask, 0, name)
     const surface = scene.children.find((m) => m.isMesh && !/• (lamp|halation)$/.test(m.name))
     assert.ok(surface, name)
-    // The articulated knocker shares this scene with the flat atmosphere shaders.
-    const plate = scene.getObjectByName('Apartment 4B door plate')
-    if (name === 'hall') {
-      assert.ok(plate.isGroup)
-      plate.traverse((part) => {
-        if (part.isMesh) assert.ok(part.geometry.attributes.position.array.every(Number.isFinite))
+    // Check the articulated props separately from the flat shader layers.
+    const props = { hall: 'Apartment 4B door plate', daycare: 'Over the slide' }
+    const prop = props[name] && scene.getObjectByName(props[name])
+    if (props[name]) {
+      assert.ok(prop?.isGroup, name)
+      prop.traverse((part) => {
+        if (!part.isMesh) return
+        const { attributes, index } = part.geometry
+        assert.ok(attributes.position.array.every(Number.isFinite), part.name)
+        assert.ok(index.array.every((i) => i < attributes.position.count), part.name)
       })
     }
-    const layers = scene.children.filter((m) => m !== plate)
+    const layers = scene.children.filter((m) => m !== prop)
     for (const m of layers) {
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name)
       if (m.isMesh) {
@@ -1129,6 +1133,42 @@ test('Platform Nine lights each coat from the moving hand lamp independently of 
   frame(360, true)
   assert.equal(lamp(b)[4], 0)
   assert.ok(scene.getObjectByName('Atmosphere • ferryGlass').visible)
+})
+
+test('The Daycare biplane swings between the ladder and mural with its hook fixed', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
+  const toy = scene.getObjectByName('Wooden biplane')
+  const prop = toy.getObjectByName('Maple propeller')
+  const hook = toy.parent.getWorldPosition(new T.Vector3())
+  const p = { x: 368, y: 455, h: 0 }
+  const player = { illuminate() {} }
+  const tip = new T.Vector3()
+  const pose = (time, reduced) => {
+    draw(time, p, player, 2, reduced)
+    scene.updateMatrixWorld(true)
+    return [toy.matrixWorld.toArray(), prop.matrixWorld.toArray()]
+  }
+  const start = pose(0, false)
+  for (let i = 1; i <= 48; i++) {
+    pose(i / 3, false)
+    const pin = tip.copy(toy.position).negate().applyMatrix4(toy.matrixWorld)
+    assert.ok(pin.distanceTo(hook) < .001)
+    for (const mesh of [toy, prop]) {
+      const { position } = mesh.geometry.attributes
+      for (let j = 0; j < position.count; j++) {
+        tip.fromBufferAttribute(position, j).applyMatrix4(mesh.matrixWorld)
+        const x = tip.x + 512, y = tip.z * sin + 700 - tip.y * cos
+        assert.ok(x > 355 && x < 412 && y > 245 && y < 331)
+      }
+    }
+  }
+  const moving = pose(2, false)
+  assert.notDeepEqual(moving[0], start[0])
+  const angle = prop.rotation.z
+  assert.deepEqual(pose(5, true), moving)
+  pose(5, false)
+  assert.notEqual(prop.rotation.z, angle)
 })
 
 test('Daycare windows and hanging label pause with the light on the coat', () => {
