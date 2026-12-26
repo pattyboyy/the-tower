@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { copperUrn, thread, transfer, crema, cocoaSteam } from './cocoa.js'
+import { choux, copperUrn, thread, transfer, crema, cocoaSteam } from './cocoa.js'
 import {
   figure,
   blend,
@@ -472,6 +472,7 @@ export function sora(scene, p, scale) {
   ]
   const route = stations(root, 0.35, marks, [0, 1, 2, 0, 1, 0, 1, 2, 0, 1, 2, 0, 1, 0, 1, 2])
   const dispenser = part(fixture(marks[2], 'Milk station'), 'Copper urn', 16, 64, 41)
+  choux(fixture, part)
   copperUrn(dispenser)
   const refill = part(dispenser, 'Milk tap')
   stripe(refill, ivory, -1, 0.52, 0.52, 1)

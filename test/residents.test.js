@@ -1574,6 +1574,24 @@ test('Sara’s loose curl falls forward over the jug and swings back on the turn
   for (const t of [3, 8, 11, 17]) assert.deepEqual(tip(t, true), rest)
 })
 
+test('The choux swans sit on the painted buns and the pastry set aside has no neck', () => {
+  const { scene, pose } = model(residentsIn('cocoa')[0])
+  const tray = scene.getObjectByName('Choux swans')
+  function pastryAt(x, y) {
+    const origin = new Vector3(...world({ x, y, h: 140 }))
+    return new Raycaster(origin, new Vector3(0, -sin, -cos)).intersectObject(tray).length > 0
+  }
+  for (const [t, still] of [[0, false], [9, false], [17, false], [20, true]]) {
+    pose(t, still)
+    for (const [x, y] of [[478.3, 301.3], [498.2, 310.4], [463.1, 304.8], [482.4, 313.3]]) {
+      assert.ok(pastryAt(x - 1, y)) // Wing
+      assert.ok(pastryAt(x + 2.5, y - 5)) // Head
+    }
+    assert.ok(pastryAt(502.25, 324.15))
+    assert.ok(!pastryAt(505.75, 319.15))
+  }
+})
+
 test('Sara clears both Cocoa Bar counters during every pivot, refill and service pass', () => {
   const { scene, pose } = model(residentsIn('cocoa')[0])
   const parts = scene.children[0].children.filter((m) =>

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sin as tilt, cos as rise } from '../navigation.js'
 
 const { sin, cos, PI } = Math
 const { smoothstep } = T.MathUtils
@@ -129,6 +130,67 @@ export function copperUrn(tank) {
   )
   tank.oval(brass, 0, 2.46, -13, 1.25, 0.49, 1.25)
   tank.fabric = null
+}
+
+// Pipe the wings and necks onto the individual buns in the painting.
+// The foreground cutout puts the tray at 365. Separate the three rows
+// along the sight line so each crust covers the row behind it.
+export function choux(fixture, part) {
+  const base = 367
+  const counter = fixture([480, base, 0], 'Pastry tray')
+  counter.scale.setScalar(1)
+  const tray = part(counter, 'Choux swans', -480, 0, 0)
+  const puffs = [
+    [478.3, 301.3], [484.9, 304.6], [491.4, 307.9], [498.2, 310.4],
+    [470.6, 303.3], [476.8, 306.3], [483.1, 308.9], [490.5, 312.2],
+    [463.1, 304.8], [468, 308.1], [476, 310.7], [482.4, 313.3],
+  ]
+  const icing = 0xfff5e1
+  const profile = [
+    [-3.88, 3.24, 0.03], [-3.12, 1.85, 0.8], [-2, 0.88, 1.19],
+    [-0.77, 0.39, 1.29], [0.34, 0.12, 1.04], [1.54, -0.14, 0.58], [2.19, -0.36, 0.05],
+  ]
+  const edge = [-1, -0.53, 0.04, 0.47, 1]
+  const tones = [0x84401f, 0xe48d39, 0xfbc576, icing, icing]
+  const neck = [
+    [1, -0.35, 1], [1.99, 0.53, 0.98], [2.32, 1.52, 0.77], [2.1, 2.42, 0.61],
+    [1.1, 3.64, 0.58], [0.87, 4.55, 0.59], [1.11, 5.34, 0.62], [1.76, 5.92, 0.74],
+    [2.52, 6, 0.94], [3.25, 5.71, 0.68], [3.66, 5.24, 0.42], [4.13, 4.79, 0.03],
+  ]
+  function pastry(x, y, row, i, broken = false) {
+    const z = 3 * row
+    const h = (base - y + tilt * z) / rise
+    const size = 0.91 + 0.12 * sin(5.1 * i)
+    const reach = 0.11 * sin(i * 2.7)
+    // Leave a thin edge of sugar along the fold of each wing.
+    function wing(lift, depth) {
+      tray.grid(profile.length, tones.length, (j, k) => {
+        const [u, v, w] = profile[j]
+        const fold = edge[k] + (k === 3 ? 0.19 * sin(j * 5 + i) : 0)
+        return tray.vertex(tones[k], x + u * (0.88 + 0.08 * cos(i)), h + lift + v * size + w * fold,
+          z + depth + w * (1 - fold * fold) * 0.51, 1.08 + 0.21 * sin(i + j * 8 + k))
+      }, false)
+    }
+    wing(0.94, -0.84)
+    if (!broken) {
+      tray.grid(neck.length, 6, (j, k, a) => {
+        const [u, v, w] = neck[j]
+        const from = neck[Math.max(0, j - 1)], to = neck[Math.min(j + 1, neck.length - 1)]
+        const angle = Math.atan2(to[1] - from[1], to[0] - from[0])
+        const colour = j > 9 ? 0xbd5421 : k === 1 ? 0xb45623 : k === 5 ? icing : 0xffcf8e
+        return tray.vertex(colour, x + u + reach * v + w * sin(a) * sin(angle),
+          h + size * v - w * sin(a) * cos(angle), z + w * cos(a))
+      })
+      // A dot of chocolate on the head.
+      const eye = x + 2.66 + reach * 6
+      tray.panel(0x492019, [0.21, -0.21].map(dy =>
+        [-0.19, 0.19].map(dx => [eye + dx, h + size * 6 + dy, z + 0.98])))
+    }
+    wing(-0.42, 0.97)
+  }
+  puffs.forEach(([x, y], i) => pastry(x, y, Math.floor(i / 4), i))
+  // The one Sara keeps for herself sits just off the tray.
+  pastry(503.25, 324.15, 3, 12, true)
 }
 
 // A swan on the jug and mug. The decoration follows the
