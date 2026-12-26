@@ -443,6 +443,37 @@ test('Cloth deforms continuously and returns to the same reduced pose', () => {
   }
 })
 
+test('Asta’s plume flexes from the pin and comes to rest after she sits', () => {
+  const { scene, pose } = model(residentsIn('lighting')[0])
+  const position = scene.getObjectByName('Ostrich plume').geometry.attributes.position
+  let pin = 0, tip = 0
+  for (let i = 1; i < position.count; i++) {
+    if (position.getX(i) < position.getX(tip)) tip = i
+    if (position.getX(i) > position.getX(pin)) pin = i
+  }
+  pose(0)
+  const read = (i) => new Vector3().fromBufferAttribute(position, i)
+  const base = read(pin), rest = read(tip)
+  let greatest = 0, rebound = 0, previous = rest
+  for (let frame = 0; frame <= 780; frame++) {
+    if (frame === 447) scene.userData.portraitStart = frame / 60
+    pose(frame / 60)
+    const point = read(tip)
+    assert.ok(read(pin).distanceTo(base) < 0.01)
+    assert.ok(point.distanceTo(previous) < 1.6)
+    if (frame < 447) greatest = Math.max(greatest, point.distanceTo(rest))
+    if (frame > 624) rebound = Math.max(rebound, point.distanceTo(rest))
+    previous = point
+  }
+  assert.ok(greatest > 3 && rebound > 3)
+  assert.ok(previous.distanceTo(rest) < 0.01)
+  scene.userData.portraitStart = -Infinity
+  for (const t of [2.7, 6.3, 12]) {
+    pose(t, true)
+    assert.ok(read(tip).distanceTo(rest) < 0.01)
+  }
+})
+
 test('Asta holds the rolled brim through the second flash and both shutter cues stay dark with motion reduced', () => {
   const [asta, frank] = residentsIn('lighting').map(model)
   const light = frank.scene.getObjectByName('Camera flash')

@@ -32,6 +32,10 @@ import { jacket, pairedWalk, braid, cuff } from './rounds.js'
 function flashReaction(u) {
   return windowed(u, 1.43, 1.51, 1.54, 1.78) + windowed(u, 3.73, 3.81, 3.84, 4.08)
 }
+function plumeSpring(elapsed) {
+  if (elapsed <= 0 || elapsed >= 1.18) return 0
+  return sin(15 * elapsed) * Math.exp(-3.9 * elapsed) * (1 - ease(elapsed, 0.89, 1.18))
+}
 const studio = pairedWalk([486, 399], [435, 378], 0.42, 4.9, 2.5)
 export function arden(scene, p, scale) {
   const cue = studio(scale)
@@ -77,8 +81,8 @@ export function arden(scene, p, scale) {
   )
   box(body, gold, 0, 11.5, 9.63, 4, 3, 0.85)
   curls(head, hair, 17, 6.6, 8, 2.76)
-  brimmedHat(head, 0x601f29, 0x461a2c, gold, 14.43, 9.4, 11.3, 6.46)
-  plume(head)
+  brimmedHat(head, 0x601f29, 0x211823, 0x694947, 14.43, 9.4, 11.3, 6.46)
+  const feather = plume(head, part)
   for (const { lower, s } of limbs) {
     earring(head, s * 7, 2.78, 1, () => hoop(head, gold, 7 * s, 0.04, 1, 1.49, 0.4, 2.77))
     lower.loft(ink, [
@@ -121,6 +125,13 @@ export function arden(scene, p, scale) {
     head.userData.blink = flinch
     if (age == null) body.userData.caseSit = 0
     const motion = age == null ? null : settleSitter(age, body, head, r)
+    // Let the free end trail her hat tip and rebound after the shutter.
+    const nod = plumeSpring(u - 1.47) + plumeSpring(u - 3.77)
+    const sweep = windowed(u, 1.96, 2.32, 2.36, 2.8) - windowed(u, 4.23, 4.59, 4.68, 5.11)
+    const take = (1 - profile) * sweep
+    const hold = 1 - (motion?.release ?? 0)
+    const settle = motion ? 5.62 * plumeSpring(age - 2.95) + 2.51 * plumeSpring(age - 1.86) : 0
+    feather(hold * (4.86 * nod - 3.44 * take) + settle, hold * (2.32 * take + 1.17 * nod))
     settleBody()
     // Follow the rolled edge through the head tilt and the blink. The
     // index and middle fingertips extend about four units past the palm.

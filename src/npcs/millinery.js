@@ -139,10 +139,11 @@ function flower(m, x, y, z, c, size) {
   }
   m.oval(0xe98d33, x, y, z + 0.31, 0.7 * size, 0.7 * size, 0.63 * size)
 }
-export function plume(m) {
+export function plume(head, part) {
+  const m = part(head, 'Ostrich plume')
   // Short barbs fan out from a curved rachis. A notch in the trailing
   // edge breaks up the outline at game scale.
-  const curve = (t) => [-5.32 - 17.88 * t, 14.23 + 6.61 * sin(2.46 * t) + 1.29 * t, 7.58 - 6.77 * t]
+  const curve = (t) => [-5.32 - 20.39 * t, 14.23 + 8.14 * sin(2.46 * t) + 1.29 * t, 7.58 - 6.77 * t]
   const gold = new Color(0xf6a84b),
     cream = new Color(0xffebad)
   for (const side of [-1, 1]) {
@@ -150,9 +151,10 @@ export function plume(m) {
       const t = i / 38,
         p = curve(t),
         e = curve(t + 0.098 * (1 - t))
-      const width = side * (0.18 + 2.87 * sin(PI * t) ** 0.74) * (i === 25 && side < 0 ? 0.46 : 1)
+      const notch = (i === 25 && side < 0) || (i === 29 && side > 0)
+      const width = side * (0.18 + 3.29 * sin(PI * t) ** 0.77) * (notch ? 0.41 : 1 + 0.063 * cos(i * 1.36))
       m.stroke(
-        gold.clone().lerp(cream, 0.48 + 0.25 * sin(i * 13) + side * 0.18),
+        gold.clone().lerp(cream, 0.4 + 0.35 * t + 0.21 * sin(i * 13) + side * 0.19),
         [
           [...p, 0.36],
           [e[0] - 0.56, e[1] + 0.56 * width, e[2], 1],
@@ -161,6 +163,7 @@ export function plume(m) {
         0.51,
         [0, 0, 1],
         0.27,
+        4,
       )
     }
   }
@@ -169,7 +172,39 @@ export function plume(m) {
     Array.from({ length: 8 }, (_, i) => [...curve(i / 7), 1 - i / 9]),
     0.2,
   )
-  flower(m, -6.13, 14.43, 7.26, 0xb82733, 1.41)
+  // Pleat both loops of the black ribbon around the pinned rosette.
+  for (const side of [-1, 1]) {
+    head.grid(9, 14, (j, i) => {
+      const v = j / 4 - 1, u = i / 13
+      const a = -0.668 + side * (0.05 + u * (0.43 + 0.035 * v))
+      const fold = sin(2.7 * PI * v + u + side)
+      const r = 10.16 + 0.91 * sin(u * 2.83) + 0.25 * fold + 0.48 * u
+      const y = 14.25 + v * (0.71 + 1.28 * u) - 0.46 * side * u
+      const colour = j === 8 ? 0x765455 : i === 13 ? 0x191319 : 0x3e2a35
+      return head.vertex(colour, r * sin(a), y, (r + 0.4) * cos(a), 0.91 - 0.42 * fold)
+    }, false)
+  }
+  flower(head, -6.72, 14.43, 8.44, 0xb82733, 1.29)
+  // The barbs bend with the shaft, with no movement at the pin.
+  const rest = Float32Array.from(m.vertices)
+  const weight = new Float32Array(rest.length / 3)
+  for (let i = 0; i < weight.length; i++) {
+    const u = Math.min(1, Math.max(0, (-rest[3 * i] - 5.32) / 21.1))
+    weight[i] = u * u
+  }
+  let lastBend, lastTurn
+  return (bend, turn) => {
+    if (lastBend === bend && lastTurn === turn) return
+    lastBend = bend
+    lastTurn = turn
+    const position = m.geometry.attributes.position
+    for (let i = 0; i < weight.length; i++) {
+      const h = weight[i] * bend
+      position.setXYZ(i, rest[3 * i] - 0.19 * h, rest[3 * i + 1] + h, rest[3 * i + 2] + weight[i] * turn)
+    }
+    position.needsUpdate = true
+    m.geometry.boundingSphere = null
+  }
 }
 export function insignia(head) {
   const name = head.userData.profile
