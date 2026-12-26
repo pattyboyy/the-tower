@@ -166,6 +166,66 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  silverService: `
+    vec3 base=paint(q);
+    float grain=noiseAt(q*3.1)-.5;
+    rgb=base;
+    if(q.y<228.){
+      // A distorted bay window and its red lights cross the two silver domes.
+      for(int i=0;i<2;i++){
+        float k=float(i);
+        vec2 v=(q-mix(vec2(433.8,208.9),vec2(452.4,221.5),k))/vec2(13.6,13.4);
+        float r=length(v);
+        float mask=(1.-smoothstep(.91,1.,r))*(1.-smoothstep(.2,.43,v.y+.3*v.x*v.x));
+        vec2 glass=vec2(v.x+.26,v.y+.54)+.32*v*r;
+        glass.x+=.28*glass.y+.35*glass.y*glass.y;
+        glass.y-=.65*glass.x*glass.x;
+        float panes=(1.-smoothstep(.37,.5,abs(glass.x)))*(1.-smoothstep(.2,.35,abs(glass.y)));
+        float bar=smoothstep(.015,.052,abs(abs(glass.x)-.18));
+        float sky=.65+.26*sin(1.35*t+.22*k+glass.x*4.);
+        float pulse=pow(max(0.,sin(2.*t+124.)),6.);
+        vec3 glint=vec3(.95,.16,.06)*pulse*bell(length(glass-vec2(.34,.04))*17.);
+        rgb+=mask*(panes*sky*(bar*tint*.38-.105)+glint);
+      }
+    }else{
+      // Two settings on the shelf below the covers. Paint the back one first.
+      for(int i=0;i<2;i++){
+        vec2 b=q-vec2(425.95,234.4)-float(i)*vec2(9.1,4.26);
+        vec3 china=vec3(.93,.87,.71);
+        vec3 brass=vec3(.88,.54,.21);
+        vec3 shade=vec3(.16,.105,.096);
+        float rim=length(b*vec2(.194,.42));
+        rgb*=1.-.65*bell(.78*rim);
+        rgb=mix(rgb,china*(.68+.24*bell(7.*(rim-.88))-.044*b.x),1.-smoothstep(.88,1.,rim));
+        vec2 handle=(b-vec2(-3.86,-2.63))*vec2(.77,.79);
+        rgb=mix(rgb,china*.88,1.-smoothstep(.14,.43,abs(length(handle)-.8)));
+        float side=length(vec2(b.x,max(0.,b.y+2.68)));
+        float bowl=max(side-3.32,-b.y-4.35);
+        vec3 glaze=china*(.7-.094*b.x+.23*bell(b.x+1.48))-.15*smoothstep(-2.,.4,b.y);
+        rgb=mix(rgb,glaze,1.-smoothstep(-.22,.22,bowl));
+        float tea=length((b+vec2(0.,4.18))*vec2(.3,.71));
+        rgb=mix(rgb,brass,1.-smoothstep(.92,1.12,tea));
+        rgb=mix(rgb,china,1.-smoothstep(.74,.94,tea));
+        rgb=mix(rgb,shade+vec3(.32,.14,.03)*bell(2.2*(b.y+4.68)),1.-smoothstep(.49,.75,tea));
+        vec2 napkin=b-vec2(-3.56,4.14);
+        napkin=mat2(.91,-.41,.41,.91)*napkin;
+        rgb*=1.-.74*bell(length((napkin-vec2(.29,.85))*vec2(.28,.69)));
+        float fold=max(abs(napkin.x)-2.78,abs(napkin.y)-1.23);
+        rgb=mix(rgb,china*(.67-.25*napkin.y+.15*cos(4.*napkin.y)),1.-smoothstep(-.2,.24,fold));
+        rgb=mix(rgb,brass*(.72+.62*bell(2.*(napkin.y+.56))),1.-smoothstep(-.13,.17,max(abs(napkin.x)-.59,abs(napkin.y)-1.37)));
+        vec2 pot=b+vec2(8.17,-2.4);
+        float jar=length(vec2(pot.x,max(0.,abs(pot.y+1.62)-.97)*1.94));
+        rgb*=1.-.89*bell(length((pot-vec2(.42,0.))*vec2(.38,.84)));
+        vec3 jam=vec3(.38,.056,.063)+.36*bell((pot.x+1.07)*4.)+.043*pot.x;
+        jam+=vec3(.49,.38,.22)*bell((pot.y+1.47)*1.43)*bell(pot.x*.67);
+        rgb=mix(rgb,jam,1.-smoothstep(1.51,1.9,jar));
+        float lid=length((pot+vec2(0.,3.27))*vec2(.53,1.2));
+        rgb=mix(rgb,brass*(.89-.14*pot.x+.28*bell((lid-.74)*9.)),1.-smoothstep(.86,1.13,lid));
+      }
+      rgb=mix(base,rgb*vec3(.81,.84,.93)+grain*.08,.93*smoothstep(.0,.14,length(rgb-base)));
+    }
+    a=fade;
+  `,
   drinkCase: `
     vec3 base=paint(q);
     float x=q.x-622.;

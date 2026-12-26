@@ -290,7 +290,7 @@ export const environments = {
     shaft(114, 240, 247, 354, 49, 84, gold, 0.14)
     glint(407, 362, 240, 87, sun, 0.22, 0.28, -31)
   },
-  suite({ rain, shaft, plume, scatter, lamp }) {
+  suite({ rain, shaft, plume, scatter, lamp, patch, rect }) {
     rain([363, 73, 421, 73, 421, 189, 363, 189], 0.51)
     shaft(391, 160, 451, 418, 74, 181, blue, 0.13, 0.29)
     plume(644, 304, 13, 23, sun, 0.22, 0.64, -0.2)
@@ -301,6 +301,7 @@ export const environments = {
       [408, 161],
     ])
       lamp(x, y, 14, red, 0.47, (t) => 0.2 + 0.8 * Math.max(0, Math.sin(2 * t + y)) ** 6)
+    patch('silverService', rect(441, 217, 66, 66), 0xa1dcff, 1, 1, 0, 0)
   },
   promenade({ shaft, glint, lamp, scatter }) {
     shaft(281, 141, 186, 294, 39, 118, gold, 0.21, 0.46)

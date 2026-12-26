@@ -1746,3 +1746,26 @@ test('The drink case and tile reflection dim with the lamp and leave the coin re
   assert.equal(frame(12, 580, true), dim)
   assert.ok(frame(13, 593) > dim)
 })
+
+test('Both breakfast settings sit behind the porter and the silver holds its light in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'suite', locations.suite)
+  const tray = scene.getObjectByName('Atmosphere • silverService')
+  const { position } = tray.geometry.attributes
+  assert.equal(position.count, 4)
+  assert.equal(tray.material.stencilFuncMask, 1)
+  assert.equal(tray.material.stencilRef, 0)
+  const bounds = new T.Box3().setFromBufferAttribute(position)
+  for (const [x, y] of [[434, 209], [452, 222], [426, 234], [435, 239]]) {
+    assert.ok(bounds.containsPoint(new T.Vector3(x - 512, 0, (y - 700) / sin)))
+  }
+  const { time, phase } = tray.material.uniforms
+  assert.equal(phase.value, 0)
+  const frame = (t, reduced = false) => {
+    draw(t, { x: 440, y: 320, h: 0 }, { illuminate() {} }, 1, reduced)
+    return time.value
+  }
+  assert.equal(frame(1.5), 1.5)
+  assert.equal(frame(4, true), 1.5)
+  assert.equal(frame(6), 6)
+})
