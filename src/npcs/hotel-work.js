@@ -489,7 +489,16 @@ export function kerchief(head, hair, part) {
     border(p, a)
     head.oval(0xffcc98, p[0], p[1], p[2], 0.33, 0.34, 0.32, 0, 6)
   }
-  head.oval(0x88231f, -4.45, 6.51, -9.42, 2.64, 2.21, 2.27, 0.33)
+  // One end wraps across the bunched cotton before passing under it.
+  head.oval(0x76191a, -4.45, 6.51, -9.42, 3.04, 2.31, 2.46, .33)
+  const wrap = (u, t, lift = 0) => {
+    const a = (t - .5) * 3.96
+    const r = 2.48 + .23 * cos(u * 5 + t) + lift
+    return [-4.45 + 1.87 * u + 1.04 * sin(a), 6.51 + r * sin(a) - .62 * u,
+      -9.42 - r * cos(a) + .34 * u * u, .9 + .21 * cos(u * 5 + t)]
+  }
+  head.grid(11, 9, (i, j) => head.vertex(0xb83328, ...wrap(j / 4 - 1, i / 10)), false)
+  head.grid(11, 2, (i, j) => head.vertex(0xf5b079, ...wrap(.67 + j * .13, i / 10, .12)), false)
   head.fabric = null
   // Damp ringlets escape along both cheeks and the nape.
   for (const s of sides) {
@@ -511,24 +520,43 @@ export function kerchief(head, hair, part) {
   ]
   head.stroke(hair, front, 1.16, [0, 0, 1], .95, 9)
   head.stroke(0x80533f, front.map(([x,y,z,w=1]) => [x, y+.29*w, z+.97*w, w]), .144)
-  head.oval(hair, -.54, 3.29, -6.61, 6.11, 4.34, 3.46)
+  // The nape rolls up from the collar and tucks beneath the scarf.
+  head.oval(hair, -.54, 3.29, -6.61, 5.88, 3.88, 3.19)
+  for (let j = -3; j <= 3; j++) {
+    const lock = Array.from({ length: 11 }, (_, i) => {
+      const a = -2.2 + .42 * i
+      const r = 1 - j * j * .044
+      const x = 1.63 * j * (.57 + .43 * cos(a)) + .47 * sin(2.1 * a + j) - .58 - 1.12 * sin(a)
+      return [x, 3.71 + 3.45 * r * sin(a), -6.52 - 2.99 * r * cos(a), .39 + .67 * sin(PI * i / 10)]
+    })
+    head.stroke(j % 2 ? 0x522720 : hair, lock, 1.32, [1, 0, 0], .81, 8)
+    head.stroke(0x743d2a, lock.map(([x, y, z, w], i) =>
+      [x + .53 * w, y + .97 * w * sin(-2.2 + .42 * i), z - .97 * w * cos(-2.2 + .42 * i), w]), .12)
+  }
   const ends = part(head, 'Kerchief tails', -4.45, 6.51, -9.42)
-  ends.fabric = [0.71, 0, 0.86]
+  const short = part(ends, 'Short kerchief end')
   for (const s of sides) {
-    const hem = (u, t) => {
-      const w = .54 + 2.05 * sin(t * PI)
-      return [s * 2.97 * t - 1.93 * t + u * w, -t * (9.38 + s * 1.76) - u * s * .94 * t,
-        -2.69 * t - 1.15 * sin(PI * t) + .38 * sin(u * 4 + t * 2)]
+    const cloth = s < 0 ? short : ends
+    cloth.fabric = [0.71, 0, 0.86]
+    const hem = (u, t, lift = 0) => {
+      const fold = cos(4.3 * u + 2.5 * t)
+      const w = .46 + 2.65 * sin(PI * t)
+      return [(s * 3.79 - 2.23) * t + u * w + .84 * s * sin(PI * t),
+        -t * (10.9 + s * 1.88) - u * s * 1.04 * t,
+        -3.44 * t - 1.28 * sin(PI * t) - .64 * fold - lift, .82 + .31 * fold]
     }
-    ends.panel(0xad3023, Array.from({ length: 10 }, (_, i) =>
-      Array.from({ length: 7 }, (_, j) => [...hem(j / 3 - 1, i / 9), .9 + .29 * cos(1.57 * j + i * .3)])))
+    cloth.grid(13, 9, (i, j) => cloth.vertex(0xad3023, ...hem(j / 4 - 1, i / 12)), false)
+    cloth.grid(13, 2, (i, j) => cloth.vertex(0xf7ae73, ...hem(s * (.68 + .096 * j), i / 12, .13)), false)
     for (let i = 0; i < 5; i++) {
-      const [x, y, z] = hem(i % 2 ? .48 : -.38, .21 + i * .157)
-      ends.oval(0xffc08c, x, y, z, .4, .37, .29, 0, 6)
+      const u = i % 2 ? .32 : -.31
+      const t = .26 + i * .139
+      cloth.grid(2, 8, (k, j, a) => cloth.vertex(0xffdfa7,
+        ...hem(u + .15 * k * cos(a), t + .042 * k * sin(a), .13)))
     }
   }
   return (lag, sweep, turn, tug) => {
-    ends.rotation.set(-.03 + .08 * sweep + .07 * tug, -.1 - .21 * turn, -.04 + .14 * lag - .19 * turn)
+    ends.rotation.set(-.03 + .08 * sweep + .07 * tug, -.1 - .21 * turn, -.04 + .17 * lag - .24 * turn)
+    short.rotation.set(.12 * sweep - .11 * tug, .18 * turn, .19 * turn - .11 * lag)
   }
 }
 
