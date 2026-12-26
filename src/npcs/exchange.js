@@ -1,5 +1,5 @@
 import { clamp, depth } from '../navigation.js'
-import { messengerCap, postalTunic } from './benjamin.js'
+import { dispatchSatchel, messengerCap, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
 import { punchChain } from './punch-chain.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap, travellerDetails } from './railway.js'
@@ -116,6 +116,7 @@ export function benji(scene, p, scale) {
   jacket(body, shirt, -4, 1.05)
   stripe(body, 0x243646, 1, 12.56, 9.12, 3)
   postalTunic(body)
+  const swingBag = dispatchSatchel(body, part)
   curls(head, hair, 14, 6.55, 9.1, 2.04)
   messengerCap(head)
   for (const { foot } of limbs) workBoot(foot)
@@ -276,6 +277,7 @@ export function benji(scene, p, scale) {
       hand.rotateX(-0.21)
       hand.quaternion.slerp(free, Math.max(empty, posting, rest === null ? 0 : ease(rest, 1.5, 1.92)))
     }
+    swingBag(lag, travel, leadTurn, brace)
     const thanks =
       rest === null
         ? windowed(away, 2.94, 3.46, 3.73, 4.79)

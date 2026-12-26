@@ -169,6 +169,8 @@ export function messengerCap(head) {
   }
 }
 
+const strapEnd = (side, u) => [-10.2 + 1.68 * u, 6.4, side * 6.38 - 0.26]
+
 export function postalTunic(body) {
   const at = (x, y, d = 0.28) => [x, y, body.chest(x, y) + d]
   // The overlap runs all the way from the belt to the throat.
@@ -231,8 +233,7 @@ export function postalTunic(body) {
   // The satchel strap rides over one shoulder. Sample the shaped twill
   // at each edge so the leather follows the chest through the turn.
   const path = [
-    [3.39, -10.34],
-    [6, -9.47],
+
     [10, -8.51],
     [14, -7.76],
     [18, -7.04],
@@ -244,6 +245,7 @@ export function postalTunic(body) {
   ]
   const ribbon = (y, x, u, d = 0.56) => at(x + 1.78 * u, y, d - 0.13 * u * u)
   const lines = (u) => [
+    strapEnd(1, u),
     ...path.map(([y, x]) => ribbon(y, x, u)),
     [-7.82 + 1.76 * u, 31.81 + 0.59 * u, 5.89 + 0.72 * u],
     [-8.43 + 1.71 * u, 33.13 + 0.8 * u, 4.22 + 0.41 * u],
@@ -256,7 +258,7 @@ export function postalTunic(body) {
     [-7.68 + 1.66 * u, 26, -7.96 - 0.49 * u],
     [-8.02 + 1.69 * u, 20, -8.13],
     [-8.22 + 1.69 * u, 12, -6.75],
-    [-10.51 + 1.69 * u, 2, -6.33],
+    strapEnd(-1, u),
   ]
   const strips = [-1, -0.54, 0, 0.54, 1].map(lines)
   body.panel(
@@ -273,4 +275,63 @@ export function postalTunic(body) {
   ].map(([s, y]) => at(-6.86 + 1.92 * s, y, 0.92))
   body.stroke(0xbd803f, buckle, 0.31, undefined, 1, 5)
   body.stroke(gold, [at(-6.81, 23.3, 1), at(-6.79, 26.36, 1.07)], 0.18, undefined, 1, 4)
+}
+
+// Both ends of the shoulder strap share a hinge at the belt.
+// The brass loops moves with the bag and the leather stays on the shoulder.
+export function dispatchSatchel(body, part) {
+  const pouch = part(body, 'Dispatch satchel', -16.55, 2.8, -3.86)
+  const edge = 0x321c1b, tan = 0xaa6936
+  for (const side of sides) {
+    // Set the forward loop in from the end, below the bent elbow.
+    const x = side > 0 ? 4.15 : -5.72
+    const seam = (u) => [
+      strapEnd(side, u),
+      [-11.8 + 1.58 * u, 5.72, side * 6.17 - 1.85],
+      [-14.03 + 1.36 * u, 4.32, x * 0.73 + side * 1.64 - 3.12],
+      [pouch.position.x + 1.18 * u, pouch.position.y, x + pouch.position.z],
+    ]
+    body.panel(0x693423, [-1, 0, 1].map(seam))
+    for (const u of sides) body.stroke(u < 0 ? tan : edge, seam(u), 0.13, undefined, 1, 4)
+
+    pouch.stroke(0xc08b46, [
+      [x, -2.13, -1.09], [x, -0.06, -1.38], [x, 0, 0],
+      [x, -0.06, 1.38], [x, -2.13, 1.09], [x, -2.13, -1.09],
+    ], 0.23, undefined, 1, 5)
+    pouch.panel(0x5d2e1e, [-1, 1].map((u) => [
+      [x - 0.62 * side, -3.3, u], [x, -1.6, u], [x + 0.69 * side, -3.64, u],
+    ]))
+  }
+
+  // The gussets soften near the base. Leave a shadow under the rolled flap.
+  pouch.loft(0x55251b, [
+    [-16.6, 6.85, 2.11], [-15.8, 7.4, 2.6], [-12.8, 7.5, 2.91],
+    [-6.8, 7.31, 2.4], [-4, 7.11, 2.3], [-2.8, 6.66, 0.66],
+  ], 24, (v) => {
+    v[0] *= 1 + 0.24 * (1 - (v[0] / 7.5) ** 2)
+    v[2] *= 1 + 0.33 * (1 - (v[2] / 3) ** 2)
+  })
+  const flap = (x) => [
+    [x, -4.8, -2.4], [x * 0.98, -2.62, -1.82], [x * 0.98, -2.16, -0.12],
+    [x, -2.78, 1.97], [x, -4.15, 2.98], [x, -7.8, 3.1],
+    [x * 0.92, -10.73 + 0.024 * x * x, 3.18 - 0.007 * x * x],
+  ]
+  const rows = [-7, -6, -4, -2, 0, 2, 4, 6, 7].map(flap)
+  pouch.panel(0x80422a, rows)
+  for (const s of sides) pouch.stroke(edge, flap(s * 7), 0.21)
+  pouch.stroke(tan, rows.map((r) => r.at(-1)), 0.15)
+  pouch.panel(0x45241b, [-1.3, 0, 1.3].map((x) => [
+    [x, -7.8, 3.34], [x, -11.3, 3.56], [x * 0.68, -14.18, 3.34],
+  ]))
+  pouch.stroke(0xd39a45, [
+    [-1.74, -9.9, 3.63], [1.74, -9.9, 3.63], [1.74, -12.17, 3.63],
+    [-1.74, -12.17, 3.63], [-1.74, -9.9, 3.63],
+  ], 0.29)
+  pouch.oval(gold, 0, -12, 3.9, 0.39, 0.45, 0.17, 0, 8)
+
+  // Swing out on the loaded step and widen the arc on the counter turn.
+  return (lag, travel, leadTurn, brace) => {
+    const swing = 0.107 + 0.083 * (travel - lag) + 0.29 * Math.abs(leadTurn) + 0.035 * brace
+    pouch.rotation.set(-swing, -Math.PI / 2, 0, 'YXZ')
+  }
 }

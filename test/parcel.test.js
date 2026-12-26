@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Matrix4, Scene, Vector3 } from 'three'
 import { conversation } from '../src/dialogue.js'
 import { give, has, outfit } from '../src/items.js'
 import { cast } from '../src/npcs/index.js'
@@ -282,4 +282,38 @@ test('He finishes saying good night before he goes, and is gone at the gate', ()
   })
   assert.equal(room.boy.visible, false)
   assert.ok(mark.distanceTo(room.boy.position) > 60)
+})
+
+test('The dispatch satchel swings on its strap through the counter turn and rests with Benjamin', () => {
+  const room = hall()
+  const bag = room.find('Dispatch satchel')
+  const anchor = bag.position.clone()
+  const relative = new Matrix4(), inverse = new Matrix4(), v = new Vector3()
+  const near = ['Thigh', 'Shoulder', 'Forearm', 'String-tied parcel'].map((name) => room.boy.getObjectByName(name))
+  let last, min = 0, max = -1
+  room.run(14, {}, null, (t) => {
+    const angle = bag.rotation.x
+    min = Math.min(min, angle)
+    max = Math.max(max, angle)
+    assert.deepEqual(bag.position, anchor)
+    if (last !== undefined) assert.ok(Math.abs(angle - last) < 0.04)
+    last = angle
+    // Check the moving leather case in its own frame, below the brass loops.
+    inverse.copy(bag.matrixWorld).invert()
+    for (const mesh of near) {
+      relative.multiplyMatrices(inverse, mesh.matrixWorld)
+      const p = mesh.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(relative)
+        if (Math.abs(v.x) < 7.56 && v.y < -3.3 && v.y > -16.7 && Math.abs(v.z) < 3.12)
+          assert.fail(mesh.name + ' crossed the satchel at ' + t)
+      }
+    }
+  })
+  assert.ok(max - min > 0.16)
+  const letters = { ...parcel, boy: 'round' }
+  room.run(0.2, letters, null, undefined, true)
+  const held = bag.matrixWorld.clone()
+  room.run(1, letters, null, undefined, true)
+  assert.ok(bag.matrixWorld.equals(held))
 })
