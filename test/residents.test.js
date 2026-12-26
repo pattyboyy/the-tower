@@ -1962,6 +1962,39 @@ test('Nora lifts the loose card clear of the tabs and exposes the catalogue file
   assert.deepEqual(drawer.matrixWorld.elements, closed.elements)
 })
 
+test('Both rows of brass clear the rain lapels and frame the tie through the signal', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const body = scene.getObjectByName('Torso')
+  const { color } = body.geometry.attributes
+  const ray = new Raycaster()
+  for (const time of [2, 3.2, 4.9, 7.1, 27.6, 29]) {
+    pose(time, false, { x: 344, y: 233, h: 0 })
+    const front = new Vector3(0, 0, -1).transformDirection(body.matrixWorld)
+    const cloth = (x, y) => {
+      ray.set(body.localToWorld(new Vector3(x, y, 30)), front)
+      const [hit] = ray.intersectObject(body, false)
+      assert.ok(hit)
+      return new Vector3().fromBufferAttribute(color, hit.face.a)
+    }
+    for (const side of [-1, 1]) {
+      for (const [width, height] of [[4.4, 11], [5.2, 15], [6.9, 19], [9.2, 23]]) {
+        // Follow the small vertical displacement from the shoulder morph.
+        const exposed = [0, -0.45, 0.45].some(dy => {
+          const { x: r, y: g, z: b } = cloth(side * width, height + dy)
+          return r > g && g > b * 2 && r > 0.22
+        })
+        assert.ok(exposed, 'Button covered at ' + height)
+      }
+      for (const height of [17, 22, 27, 31]) {
+        const { x: r, y: g } = cloth(side * 0.78, height)
+        assert.ok(r > g * 3, 'Tie covered at ' + height)
+      }
+      const lapel = cloth(side * 3, 19)
+      assert.ok(lapel.z > lapel.x)
+    }
+  }
+})
+
 test('Ines keeps a rigid peaked cap while the loose ends of her hair trail the signal', () => {
   const { scene, pose } = model(residentsIn('platform')[0])
   const head = scene.getObjectByName('Eyelids').parent

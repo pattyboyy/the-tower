@@ -14,7 +14,6 @@ import {
   stripe,
   hoop,
   hairline,
-  lapels,
   box,
   sides,
   ivory,
@@ -868,13 +867,16 @@ export function ines(scene, person, scale) {
     fold,
   )
   stripe(body, ink, 6, 12, 9, 3)
-  lapels(body, 0x467080, ivory)
   rainCollar(body)
   hairline(head, hair, 3)
   ferryCap(head, shirt, hair)
   for (const { s, lower } of limbs) {
     stripe(lower, gold, -12.8, 3.66, 3.86, 0.9)
-    for (let j = 0; j < 4; j++) body.oval(gold, s * 4.4, 11 + 4 * j, 7.93 + j * 0.58, 0.64, 0.72, 0.67)
+    // Splay the rows of buttons around the rolled edges of the coat.
+    for (const [y, width] of [[11, 4.42], [15, 5.24], [19, 6.87], [23, 9.24]]) {
+      const x = s * width
+      body.oval(gold, x, y, body.chest(x, y) + 0.28, 0.74, 0.77, 0.52, 0, 10)
+    }
   }
   // Fit the rain flap and lower buttons to the swinging coat panels.
   const placket = [6, 3, 0, -3, -6, -9, -12, -15, -18.9].map((y) => {

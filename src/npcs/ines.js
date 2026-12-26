@@ -66,27 +66,51 @@ export function rainCollar(body) {
   body.panel(0x173741, [rim(31.27, 8.79, 7.04, 0.57), rim(34.3, 7.74, 6.98, 0.72), top])
   body.stroke(0x3f5e60, top, 0.14, undefined, 1, 5)
   body.loft(0xe7d6b5, [[33.12, 5.72, 5.92, 1], [35.74, 5.47, 5.5, 0.77]])
+  const bib = [[33.4, 4.82], [31, 5.18], [29, 5.01], [26, 4.38], [23, 3.68], [20, 2.95], [16, 1.67], [13, 0.4]]
+  body.panel(0xe3d1a9, bib.map(([y, w]) =>
+    [-1, -0.5, 0, 0.5, 1].map(u => [u * w, y, body.chest(u * w, y) + 0.31]),
+  ))
   // Keep the knot between the two folded points. The blade lies flat
   // against the bib and disappears under the overlapping lapels.
-  const tie = 0x782821
-  const blade = [[30.6, 1.05], [28, 1.19], [24, 1.43], [21, 1.6], [18, 1.74], [14, 1.88], [12, 0.11]]
+  const tie = 0x872e21
+  const blade = [[30.6, 1.31], [28, 1.49], [24, 1.79], [21, 2], [18, 2.18], [14, 2.35], [12, 0.14]]
   body.panel(tie, blade.map(([y, w]) =>
-    [-1, 0, 1].map(u => [u * w, y, body.chest(u * w, y) + 0.91 - 0.23 * Math.abs(u), 1 + 0.16 * u]),
+    [-1, -0.6, -0.18, 0.34, 0.74, 1].map(u => {
+      const x = u * w
+      const fold = cos(5.1 * u + 0.19 * y)
+      return [x, y, body.chest(x, y) + 1.17 - 0.31 * u * u + 0.18 * fold, 0.92 + 0.34 * fold]
+    }),
   ))
   body.loft(tie, [
     [29.43, 0.88, 0.48, body.chest(0, 29.43) + 0.87, 0.71],
-    [30.17, 1.17, 0.83, body.chest(0, 30.17) + 1.02],
-    [31.69, 1.72, 0.98, body.chest(0, 31.69) + 1.27],
-    [32.54, 1.45, 0.57, body.chest(0, 32.54) + 1.05, 0.76],
+    [30.17, 1.32, 0.83, body.chest(0, 30.17) + 1.02],
+    [31.69, 1.93, 0.98, body.chest(0, 31.69) + 1.27],
+    [33.07, 1.45, 0.63, body.chest(0, 33.07) + 1.16, 0.76],
   ], 10)
+  const facing = [
+    [33.75, 3.95, 5.87], [31.79, 4.52, 8.52], [29.4, 4.95, 10.63], [28.15, 4.53, 7.46],
+    [27.67, 4.39, 7.31], [26.95, 4.08, 10.4], [23, 3.11, 7.63],
+    [19, 2.06, 5.33], [16, 1.03, 3.7], [12.8, 0, 1.16],
+  ]
   for (const s of sides) {
-    const at = (x, y, h) => [s * x, y, body.chest(x, y) + h]
+    const at = (x, y, h) => [s * x, y, body.chest(s * x, y) + h]
     body.panel(0xe3d1a9, [
       [[s * 0.18, 35.23, 7.44], [s * 3.15, 35.57, 6.05], [s * 5.08, 35.88, 3.72]],
       [at(0.65, 32.33, 1.48), at(3.55, 32.64, 1.01), at(5.26, 33.19, 0.46)],
       [at(1.44, 30.2, 1.53), at(3.81, 30, 1.51), at(5.06, 30.8, 1.12)],
       [at(3.87, 27.6, 1.32), at(4.04, 27.17, 1.21), at(4.28, 27.71, 1.02)],
     ])
+    // The weather side of each lapel rolls over the shirt. Leave the
+    // two peaks clear of the top buttons.
+    const roll = (y, start, end, u) => {
+      const x = start + u * (end - start)
+      const lift = 1.31 + 0.71 * sin(PI * u) - 0.51 * u
+      return [s * x, y, body.chest(s * x, y) + lift, 1.16 - 0.53 * u]
+    }
+    body.panel(0x25525b, facing.map(row => [0, 0.21, 0.55, 0.83, 1].map(u => roll(...row, u))))
+    body.stroke(0x58747a, facing.map(row => roll(...row, 0.06)), 0.19, undefined, 1, 5)
+    body.stroke(0x172c34, facing.map(row => roll(...row, 1)), 0.18, undefined, 1, 5)
+    body.stroke(0xae9163, [[s * 0.18, 35.23, 7.44], at(0.65, 32.33, 1.58), at(1.44, 30.2, 1.6)], 0.095)
     body.stroke(0xa18252, [at(1.44, 30.2, 1.57), at(4.02, 27.18, 1.28), at(5.06, 30.8, 1.13)], 0.094)
   }
 }
