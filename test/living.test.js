@@ -57,24 +57,49 @@ test('Moving through leaves and paper stirs the floor, never through the ceiling
   assert.equal(checked, 26)
 })
 
+function makeCat(scene, name) {
+  // Only the soft contact shadow needs a canvas during model construction.
+  const previous = globalThis.document
+  try {
+    globalThis.document = {
+      createElement: () => ({
+        getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+      }),
+    }
+    return resident(scene, name, locations[name])
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+}
+
+test('The tabby has dark bars and lighter guard hairs on both flanks of its moving spine', () => {
+  const scene = new Scene()
+  const cat = makeCat(scene, 'library')
+  const { position, color } = scene.getObjectByName('Spine').geometry.attributes
+  const coat = color.array.slice()
+  for (const side of [-1, 1]) {
+    // Sample the upper flank away from the white bib, collar and haunch.
+    // The shaded side receives less light, so compare within each side.
+    const samples = []
+    for (let i = 0; i < position.count; i++) {
+      if (side * position.getX(i) > 2 && position.getY(i) > 1 && Math.abs(position.getZ(i)) < 4)
+        samples.push(color.getX(i))
+    }
+    samples.sort((a, b) => a - b)
+    const low = samples[Math.floor(0.1 * samples.length)]
+    const high = samples[Math.floor(0.9 * samples.length)]
+    assert.ok(low > 0 && high > 2 * low)
+  }
+  for (let i = 0; i < 120; i++) cat.update(1 / 60, point(572, 774), false)
+  assert.deepEqual(color.array, coat)
+})
+
 test('Both cats keep the tail above the floor and groom against the raised paw', () => {
   for (const name of Object.keys(rounds)) {
     const scene = new Scene()
     const { playerScale } = locations[name]
-    // Only the soft contact shadow needs a canvas during model construction.
-    const previous = globalThis.document
-    let cat
-    try {
-      globalThis.document = {
-        createElement: () => ({
-          getContext: () => ({ canvas: {}, createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
-        }),
-      }
-      cat = resident(scene, name, locations[name])
-    } finally {
-      if (previous === undefined) delete globalThis.document
-      else globalThis.document = previous
-    }
+    const cat = makeCat(scene, name)
     const actor = catMotion(name, locations[name], () => {})
     const p = name === 'library' ? point(462, 817) : point(340, 755)
     const paws = scene.getObjectsByProperty('name', 'Sock')

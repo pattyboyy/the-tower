@@ -36,12 +36,31 @@ export function catModel(scene, scale, ginger) {
     4.63,
     [1, 0, 0],
     0.84,
-    16,
+    ginger ? 28 : 16,
+    ginger ? 48 : 12,
   )
   body.oval(coat, 0, 0.25, -7.15, 4.07, 4.38, 3.94, 0, 22)
-  // Break the broad highlight across the dark coat without ridges
-  // in its silhouette. Brush in the direction of the shoulder blades.
-  if (!ginger) {
+  if (ginger) {
+    // Follow the shoulders around the flanks. Dye the stripes into the
+    // same surface so the profile stays smooth when the spine bows.
+    const { smoothstep } = T.MathUtils
+    for (let i = 0; i < body.vertices.length; i += 3) {
+      const x = body.vertices[i], y = body.vertices[i + 1], z = body.vertices[i + 2]
+      const fall = Math.atan2(Math.abs(x), y + 0.14)
+      const rake = z - 0.67 * fall * fall + 0.13 * x + 0.19 * Math.sin(z * 1.6 + 3 * fall)
+      const edge = Math.sin(2.22 * rake) + 0.38 * Math.sin(4.4 * rake - fall)
+      const stripe = smoothstep(edge, -0.33, 0.69)
+      const tips = 1 - smoothstep(fall + 0.22 * Math.cos(2.58 * z + x), 1.08, 2.22)
+      const ridge = 1 - smoothstep(fall, 0, 0.52)
+      const fleck = Math.sin(x * 11.24 + 4.6 * z + y)
+      const gingerLight = 1.23 + 0.15 * fleck + 0.38 * smoothstep(fall, 1.26, 2.86)
+      const glow = gingerLight * (1 - 0.73 * stripe * tips) * (1 - 0.46 * ridge)
+      body.pigment[i] *= glow
+      body.pigment[i + 1] *= glow * (1 + 0.28 * tips)
+      body.pigment[i + 2] *= glow
+    }
+  } else {
+    // Break up the dark coat with strokes along the shoulder blades.
     for (let i = 0; i < body.vertices.length; i += 3) {
       const x = Math.abs(body.vertices[i]), y = body.vertices[i + 1], z = body.vertices[i + 2]
       const sweep = z + 2.4 * x
@@ -115,37 +134,6 @@ export function catModel(scene, scale, ginger) {
   tag.oval(0x703723, 0, -1.38, 0.32, 0.91, 0.95, 0.24, 0, 10)
   tag.oval(0xf3bb51, 0, -1.36, 0.43, 0.80, 0.82, 0.25, 0, 10)
   tag.oval(0xffefab, -0.23, -0.99, 0.64, 0.43, 0.23, 0.08, 0.34, 8)
-  if (ginger) {
-    // Tabby bars lie in the coat. Sample the barrel of the body closely
-    // and sink each bar so only its crest shows, or the ends stand out
-    // of the back like thorns.
-    const spine = [
-      [-9, 0, 0.6],
-      [-6, 0, 1.06],
-      [0, -0.35, 0.92],
-      [5, 0.12, 1],
-      [8, 1.3, 0.71],
-    ]
-    const barrel = (z) => {
-      const k = Math.max(1, spine.findIndex((v) => v[0] >= z))
-      const a = spine[k - 1],
-        b = spine[k],
-        u = clamp((z - a[0]) / (b[0] - a[0]), 0, 1)
-      return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
-    }
-    for (let i = -2; i <= 2; i++)
-      body.stroke(
-        dark,
-        Array.from({ length: 11 }, (_, n) => {
-          const a = (n / 5 - 1) * 1.2,
-            z = i * 2.72 + 0.5 * a * a - 0.2 * a
-          const [y, size] = barrel(z)
-          const r = 4.63 * size - 0.33
-          return [0.84 * r * Math.sin(a), y + r * Math.cos(a), z, Math.min(1, 0.12 + 0.55 * Math.min(n, 10 - n))]
-        }),
-        0.52,
-      )
-  }
 
   const head = joint(body, 'Head', 0, 4.55, 9.86)
   const eyes = joint(head, 'Blink', 0, 0.52, 0)
