@@ -735,7 +735,7 @@ export const environments = {
     const phase = (i) => tubes[i].material.uniforms.phase.value
     patch('consoleGlow', rect(256, 419, 246, 102, -59), 0x60f5e4, 0.82, speed, phase(8), phase(10))
   },
-  stairs({ patch, shaft, plume, lamp, glint }) {
+  stairs({ patch, shaft, plume, lamp, glint, rect, quadBatch }) {
     patch('stairGlass', [420, 102, 493, 143, 492, 398, 420, 295], 0xc2eaff, 0.93)
     patch('stairGlass', [416, 520, 492, 513, 492, 626, 442, 565], 0xc2eaff, 0.82)
     shaft(458, 169, 229, 353, 53, 191, blue, 0.28)
@@ -744,6 +744,12 @@ export const environments = {
     lamp(431, 319, 213, ice, 0.16, 'passing')
     glint(293, 486, 206, 88, blue, 0.17, 0.61, 44)
     plume(483, 699, 146, 181, blue, 0.22, 0.69, -0.25)
+    // Roof access, eighth floor, ground. Follow the rake of each plaster wall.
+    quadBatch('stairSigns', [
+      rect(323, 99, 45, 52, 12),
+      rect(321, 338, 43, 49, 12),
+      rect(318, 563, 42, 48, 11),
+    ], 0xffe6b1, 0.82, 0)
   },
   executive({ shaft, lamp, plume }) {
     shaft(339, 134, 453, 289, 49, 126, sun, 0.26, 0.38)

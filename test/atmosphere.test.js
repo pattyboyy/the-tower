@@ -74,6 +74,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
+        if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
         if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
@@ -2063,6 +2064,33 @@ test('The Glass Car reveals the window behind each swinging grip in a single mas
     assert.ok(position.getX(start + 1) > position.getX(start))
     assert.ok(position.getZ(start + 2) > position.getZ(start))
   }
+})
+
+test('The three floor marks stay on the plaster behind the walker in one draw', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'stairs', locations.stairs)
+  const signs = scene.getObjectsByProperty('name', 'Atmosphere • stairSigns')
+  assert.equal(signs.length, 1)
+  const { geometry, material } = signs[0]
+  assert.equal(material.uniforms.plate.value, map)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(geometry.index.count, 18)
+  const positions = geometry.getAttribute('position')
+  const original = positions.array.slice()
+  for (const [row, height] of [99, 338, 563].entries()) {
+    const start = 4 * row
+    const top = positions.getZ(start) * sin + 700
+    const bottom = positions.getZ(start + 2) * sin + 700
+    assert.ok(Math.abs((top + bottom) / 2 - height) < 0.01)
+    assert.ok(positions.getZ(start + 1) > positions.getZ(start))
+    assert.ok(positions.getX(start) + 512 > 295)
+    assert.ok(positions.getX(start + 1) + 512 < 350)
+  }
+  for (const exit of locations.stairs.exits) draw(3, exit.arrival, { illuminate() {} }, 1, true)
+  assert.deepEqual(positions.array, original)
 })
 
 test('Stair rain pauses on both panes and landings while floor contact follows the climb', () => {

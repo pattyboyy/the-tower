@@ -182,6 +182,36 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  stairSigns: `
+    vec3 wall=paint(q);
+    float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);
+    vec2 d=c*vec2(23.,24.)+vec2(wear-.5,.3-softNoise(.87*q));
+    float feather=clamp(.52*length(fwidth(d)),.42,1.41);
+    float radius=length(d);
+    float ink;
+    if(q.y<200.){
+      // Roof truss with a chimney and a lintel.
+      float roof=max(abs(d.y+10.-.82*abs(d.x))-2.95,abs(d.x)-12.);
+      float stack=max(abs(d.x-6.)-2.15,abs(d.y+7.)-3.55);
+      float lintel=max(abs(d.x)-9.,abs(d.y-5.5)-2.2);
+      ink=min(roof,min(stack,lintel));
+    }else if(q.y<450.){
+      float top=length(vec2(d.x,d.y+5.38));
+      float bottom=length(vec2(.89*d.x,d.y-5.58));
+      ink=min(abs(top-5.08),abs(bottom-5.47))-2.57;
+    }else{
+      float curve=abs(length(d*vec2(1.19,1.))-9.86)-2.63;
+      curve=max(curve,min(d.x-1.,min(d.y+6.,-d.y)));
+      float bar=max(abs(d.x-4.74)-5.22,abs(d.y-1.63)-2.14);
+      ink=min(curve,bar);
+    }
+    float line=min(ink,abs(radius-16.9)-.94);
+    float cream=1.-smoothstep(-feather,feather,line);
+    float paintLight=.18+1.54*lum(wall);
+    vec3 oxide=vec3(.56,.19,.11)*paintLight;
+    rgb=mix(oxide,tint*paintLight,cream);
+    a=(1.-smoothstep(19.-feather,19.+feather,radius))*smoothstep(.18,.43,wear);
+  `,
   passageWicks: `
     vec2 d=c*vec2(22.,26.);
     float wick=q.x-d.x;
