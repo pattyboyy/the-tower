@@ -39,6 +39,19 @@ export function catModel(scene, scale, ginger) {
     16,
   )
   body.oval(coat, 0, 0.25, -7.15, 4.07, 4.38, 3.94, 0, 22)
+  // Break the broad highlight across the dark coat without ridges
+  // in its silhouette. Brush in the direction of the shoulder blades.
+  if (!ginger) {
+    for (let i = 0; i < body.vertices.length; i += 3) {
+      const x = Math.abs(body.vertices[i]), y = body.vertices[i + 1], z = body.vertices[i + 2]
+      const sweep = z + 2.4 * x
+      const streak = Math.max(0, Math.sin(sweep * 1.45 + y * 0.71)) ** 3
+      const sheen = clamp((y + 1.6) / 5, 0, 1) * (0.34 + 0.6 * streak)
+      body.pigment[i] *= 0.88 + sheen
+      body.pigment[i + 1] *= 0.86 + sheen
+      body.pigment[i + 2] *= 0.9 + 1.22 * sheen
+    }
+  }
   body.oval(bib, 0, -1.32, 6.41, 2.86, 3.78, 2.41)
   body.stroke(
     coat,
@@ -56,15 +69,34 @@ export function catModel(scene, scale, ginger) {
     1,
     16,
   )
-  body.stroke(
-    bib,
-    [
-      [0, -1, 8.02],
-      [0, 1.37, 9.84, 0.82],
-      [0, 3.2, 11.45, 0.58],
-    ],
-    1.53,
-  )
+
+  // Overlap the chest with tapered locks that follow the neck into a bow.
+  const guard = ginger ? 0xe5904b : 0x65586b
+  const cream = 0xffe5bb
+  for (const s of [-1, 1]) {
+    body.stroke(bib, [
+      [0.72 * s, 0.76, 10.31, 0.6],
+      [1.03 * s, -1.01, 9.46],
+      [1.19 * s, -2.45, 8.29, 0.85],
+      [s > 0 ? 1.37 : -0.81, -4.94, 7.1, 0.04],
+    ], 1.46, [0, -0.58, 1], 0.58, 8)
+    body.stroke(cream, [
+      [s * 1.52, 0.26, 10.03, 0.22],
+      [s * 2.03, -0.77, 9.28],
+      [s * 2.95, -2.76, 7.42, 0.02],
+    ], 0.73, [0.4 * s, -0.61, 1], 0.46)
+    body.stroke(guard, [
+      [s * 2.36, 1.36, 9.45, 0.08],
+      [s * 2.92, 0.1, 8.24],
+      [s * 3.68, -1.73, 6.8, 0.05],
+    ], 0.64, [s, 0, 0.48], 0.47)
+  }
+  body.stroke(cream, [
+    [0, 0.57, 10.8, 0.55],
+    [0.13, -1.16, 9.9],
+    [-0.24, -3.32, 8.13, 0.8],
+    [-0.54, -5.19, 6.45, 0.03],
+  ], 1.15, [0, -0.62, 1], 0.5, 8)
   // The collar circles the neck at the neck's own slant, joined at the
   // nape, with the tag hanging from its lowest point under the chin.
   body.stroke(
@@ -78,7 +110,11 @@ export function catModel(scene, scale, ginger) {
     1,
     8,
   )
-  body.oval(0xf3bb51, 0, 0.02, 11.22, 0.62, 0.82, 0.38)
+  const tag = joint(body, 'Collar tag', 0, 0.64, 10.93)
+  tag.stroke(0xe8a648, [[0, 0.18, 0], [0, -0.33, 0.28], [0, -1.07, 0.31]], 0.19)
+  tag.oval(0x703723, 0, -1.38, 0.32, 0.91, 0.95, 0.24, 0, 10)
+  tag.oval(0xf3bb51, 0, -1.36, 0.43, 0.80, 0.82, 0.25, 0, 10)
+  tag.oval(0xffefab, -0.23, -0.99, 0.64, 0.43, 0.23, 0.08, 0.34, 8)
   if (ginger) {
     // Tabby bars lie in the coat. Sample the barrel of the body closely
     // and sink each bar so only its crest shows, or the ends stand out
@@ -127,16 +163,29 @@ export function catModel(scene, scale, ginger) {
       ],
       10,
     )
-    ear.panel(0x91514a, [
-      [
-        [-1.2, 0.38, 1.19],
-        [1.2, 0.38, 1.19],
-      ],
-      [
-        [side * 0.8 - 0.06, 3.11, 0.12],
-        [side * 0.8 + 0.06, 3.11, 0.12],
-      ],
+    // The ear lining and guard hairs fold with the ear under a raised paw.
+    ear.panel(ginger ? 0xcd6c59 : 0xbe7367, [
+      [[-1.26, 0.38, 1.06], [0, 0.13, 1.38, 0.45], [1.26, 0.38, 1.06]],
+      [[side * 0.4 - 0.84, 1.82, 0.65], [side * 0.42, 1.73, 0.81, 0.77], [side * 0.4 + 0.84, 1.82, 0.65]],
+      [[side * 0.88 - 0.09, 3.25, 0.02], [side * 0.88, 3.26, 0.06], [side * 0.88 + 0.09, 3.25, 0.02]],
     ])
+    ear.stroke(guard, [
+      [-1.51 * side, 0.17, 0.95, 0.33],
+      [-0.46 * side, 1.68, 0.74],
+      [1.09 * side, 3.91, -0.49, 0.02],
+    ], 0.28)
+    for (const i of [0, 1])
+      ear.stroke(ginger ? cream : 0xbca893, [
+        [side * (0.95 - 0.36 * i), 0.07, 1.11, 0.21],
+        [side * (0.78 - 0.43 * i), 0.64, 1.26],
+        [side * (0.37 - 0.78 * i), 1.83 - 0.58 * i, 1.05, 0.02],
+      ], 0.22)
+    for (const i of [0, 1])
+      head.stroke(i ? coat : guard, [
+        [side * 2.58, 0.3 - i, 2.52, 0.28],
+        [side * 3.43, -0.58 - 0.66 * i, 1.92],
+        [side * (4.61 - 0.25 * i), -0.81 - 1.08 * i, 0.29, 0.035],
+      ], 0.83, [side, 0, 0.7], 0.56)
     ears.push(ear)
     head.oval(coat, side * 2.05, -0.69, 1.67, 1.98, 1.72, 1.72)
     head.oval(bib, side * 0.84, -1.2, 3.45, 1.31, 1.02, 1.19)
@@ -409,6 +458,13 @@ export function catModel(scene, scale, ginger) {
     body.rotation.x = -0.47 * sit + 0.4 * bow + 0.033 * pace * Math.cos(stride)
     body.scale.z = 1 + 0.05 * bow
     body.rotation.y = 0.046 * Math.sin(stride) * pace
+    // Swing behind each stride, hanging farther forward in a stretch.
+    // The washing paw nudges the disc to the opposite side.
+    tag.rotation.set(
+      -0.14 - 0.34 * bow - 0.09 * pace * Math.cos(2 * stride - 0.87),
+      0.18 * gaze - 0.41 * wash * washSide + 0.18 * pace * Math.cos(stride),
+      0.47 * pace * Math.sin(stride - 0.68) - 0.96 * wash * washSide + 0.06 * lick,
+    )
     head.rotation.set(
       -body.rotation.x + (0.077 * Math.sin(t * 2.36) - 0.36 * attention) * (1 - wash) + 0.26 * pace,
       gaze * (1 - wash),

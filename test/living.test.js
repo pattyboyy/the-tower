@@ -80,6 +80,9 @@ test('Both cats keep the tail above the floor and groom against the raised paw',
     const paws = scene.getObjectsByProperty('name', 'Sock')
     const ears = scene.getObjectsByProperty('name', 'Ear')
     const tongue = scene.getObjectByName('Grooming tongue')
+    const tag = scene.getObjectByName('Collar tag')
+    const disc = new Vector3()
+    let left = 0, right = 0
     const tail = scene.getObjectByName('Tail')
     const tip = new Vector3()
     const pad = new Vector3()
@@ -103,6 +106,18 @@ test('Both cats keep the tail above the floor and groom against the raised paw',
       assert.ok(floor(tail) > 0)
       const contact = Math.min(...paws.map(floor))
       assert.ok(contact > -0.01 && contact < 0.05)
+      // Measure the centre of the disc against the raised pad, not the
+      // attachment on the collar. The paw should push the disc aside.
+      if (state.wash > 0.01) {
+        const paw = paws[state.washSide === 1 ? 3 : 2]
+        paw.localToWorld(pad.set(0, 0.92, 0.8))
+        tag.localToWorld(disc.set(0, -1.38, 0.4))
+        assert.ok(disc.distanceTo(pad) / playerScale > 2)
+      }
+      if (state.pace > 0.9) {
+        left = Math.min(left, tag.rotation.z)
+        right = Math.max(right, tag.rotation.z)
+      }
       if (tongue.visible) {
         assert.ok(state.wash > 0.85 && state.washTime < 2.3)
         const paw = paws[state.washSide === 1 ? 3 : 2]
@@ -115,10 +130,13 @@ test('Both cats keep the tail above the floor and groom against the raised paw',
       if (state.pace > 0.95 && paws.some((paw) => paw.rotation.x > 0.1)) strides++
     }
     assert.ok(contacts > 8 && folds > 4 && strides > 20)
+    assert.ok(left < -0.35 && right > 0.35)
     // Reduced motion pauses the skinned tail and joints.
+    const tagPose = tag.rotation.toArray()
     const tailPose = tail.geometry.attributes.position.array.slice()
     const look = ears.map((ear) => ear.rotation.toArray())
     cat.update(2, p, true)
+    assert.deepEqual(tag.rotation.toArray(), tagPose)
     assert.deepEqual(tail.geometry.attributes.position.array, tailPose)
     assert.deepEqual(
       ears.map((ear) => ear.rotation.toArray()),
