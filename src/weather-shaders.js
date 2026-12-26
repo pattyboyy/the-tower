@@ -1,3 +1,4 @@
+import { vaultWax } from './lantern.js'
 import { evidence } from './evidence-wall.js'
 import { galleryRunner, galleryDust } from './gallery-runner.js'
 import { stairGlass, stairPool, stairWeather } from './stair-rain.js'
@@ -164,6 +165,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  vaultWax,
   evidence,
   newsprint,
   alarmGlass,

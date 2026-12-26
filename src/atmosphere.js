@@ -31,7 +31,7 @@ import { bindShore } from './shore.js'
 import { beacon, bindProjector } from './cinema.js'
 import { boardwalkLights } from './boardwalk.js'
 import { studioFlash } from './flash.js'
-import { inspectionLight, vaultLights } from './lantern.js'
+import { inspectionLight } from './lantern.js'
 import { cabinLights, departureLights, cabinFixture, motorLights } from './crosswind-shaders.js'
 import { bindDoorGlass, lightCandles } from './votive.js'
 import { bindPinsetter } from './pinsetter.js'
@@ -471,7 +471,7 @@ export function atmosphere(scene, map, name, room) {
   const skyCue = sweep && tankSky(patch, sky, lamp, scene.getObjectByName('Atmosphere \u2022 islandGlass'))
   const filigree = name === 'cloakroom' ? cloakLamp(patch) : null
   const illuminate = characterLighting(scene, map, dimensions, room.playerScale, {
-    lights: lantern ? vaultLights(lights) : lights,
+    lights,
     beams,
     spots,
     projections,

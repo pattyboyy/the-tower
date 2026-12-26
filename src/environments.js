@@ -1,3 +1,4 @@
+import { vaultBooth } from './lantern.js'
 import { firelight } from './penthouse.js'
 import { bedsideLamp } from './bedside.js'
 import { dinnerTable } from './paperkey.js'
@@ -72,9 +73,9 @@ export const environments = {
     plume(418, 210, 16, 39, sun, 0.23, 0.86, 0.1)
   },
   cider: ciderPress,
-  barrels({ fire, lamp, glint }) {
-    for (const x of [244, 248, 252]) fire(x, 249, 3, 7)
-    lamp(250, 252, 83, gold, 0.27, 'fire')
+  barrels(fx) {
+    const { lamp, glint } = fx
+    vaultBooth(fx)
     glint(326, 324, 179, 39, sun, 0.28, 0.39, -45)
     lamp(692, 85, 115, ice, 0.18, 'tube')
   },

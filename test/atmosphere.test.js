@@ -1437,3 +1437,27 @@ test('Stair rain pauses on both panes and landings while floor contact follows t
   assert.equal(time.value, 6)
   assert.deepEqual(foot.toArray(), [262, 710, 0])
 })
+
+test('Vault candles share their light with the pear and freeze behind the visitor', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'barrels', locations.barrels)
+  const { material } = scene.getObjectByName('Atmosphere • vaultWax')
+  const { param, time, plate } = material.uniforms
+  assert.equal(plate.value, map)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+  assert.ok(lamps.some((m) => m.material.uniforms.amount === param && m.material.uniforms.time === time))
+  const frame = (t, reduced = false) => {
+    draw(t, { x: 262, y: 316, h: 0 }, { illuminate() {} }, 2, reduced)
+    return [time.value, param.value]
+  }
+  const values = Array.from({ length: 60 }, (_, i) => frame(i / 15)[1])
+  assert.ok(Math.min(...values) > 0.35)
+  assert.ok(Math.max(...values) - Math.min(...values) > 0.16)
+  const last = frame(4)
+  assert.deepEqual(frame(7, true), last)
+  assert.notEqual(frame(8)[1], last[1])
+})
