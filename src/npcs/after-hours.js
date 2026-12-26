@@ -518,7 +518,18 @@ export function oona(scene, person, scale) {
     const raised = lerp(contact, 1, direct)
     const rest = 1 - ease(raised, 0, 0.65)
     const elbow = blend([-0.68, -0.7, -0.05], [-0.49, -0.83, -0.34], rest)
-    pose(-1, [-8, 5.6, 27, -0.17], blend(palm, directing, direct), elbow)
+    // Four small heel lifts while she listens. The sole turns about its
+    // front edge, so the toe stays on the same spot on the studio rug.
+    const beatTime = t % 9 - 1.53
+    const beatIndex = Math.floor(beatTime / 0.62)
+    const pulse = beatIndex >= 0 && beatIndex < 4 ? windowed(beatTime % 0.62, 0, 0.27, 0.32, 0.54) : 0
+    const accent = beatIndex % 2 ? 0.58 : 1
+    const angle = 0.24 * cue * (1 - monitor) * pulse * accent
+    const turn = -0.17
+    const toe = 13.18
+    const lift = 5.6 * cos(angle) + toe * sin(angle)
+    const shift = toe * (1 - cos(angle)) + 5.6 * sin(angle)
+    pose(-1, [-8 + shift * sin(turn), lift, 27 + shift * cos(turn), turn, angle], blend(palm, directing, direct), elbow)
     headset.wrist(raised, signal, aim)
     const adjust = channel(pose, t, ride, trim, there, since, free, air)
     r.face = {

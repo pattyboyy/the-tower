@@ -56,6 +56,36 @@ function studio(start = 3) {
   }
 }
 
+test('Oona marks four beats on one heel without sliding the toe or tapping through a cue', () => {
+  const desk = studio(1)
+  const [left, right] = desk.root.getObjectsByProperty('name', 'Shoe')
+  const at = (shoe, z) => new Vector3(0, -5.6, z).applyMatrix4(shoe.matrix)
+  desk.run(1 / 60)
+  const toe = at(left, 13.18)
+  const other = right.matrix.clone()
+  let previous = 0, taps = 0
+  for (let i = 0; i < 210; i++) {
+    desk.run(1 / 60)
+    const heel = at(left, -5.88).y
+    assert.ok(heel > -0.001 && Math.abs(heel - previous) < 0.6)
+    assert.ok(at(left, 13.18).distanceTo(toe) < 0.001)
+    assert.ok(right.matrix.equals(other))
+    if (previous < 1 && heel >= 1) taps++
+    previous = heel
+  }
+  assert.equal(taps, 4)
+  assert.ok(previous < 0.001)
+  for (const [facts, options] of [[{ air: 'mark' }, {}], [{}, { active: true }], [{}, { reduced: true }]]) {
+    const cut = studio(1.5)
+    const shoe = cut.root.getObjectByName('Shoe')
+    cut.run(0.33)
+    assert.ok(at(shoe, -5.88).y > 2)
+    cut.resetTravel()
+    cut.run(1.42, facts, options)
+    assert.ok(Math.abs(at(shoe, -5.88).y) < 0.001)
+  }
+})
+
 test('Oona holds him at the second microphone with a hand up, and then drops it', () => {
   const desk = studio()
   const { oona } = desk

@@ -178,7 +178,7 @@ export function studioWaves(head, part, hair) {
 // The brass strap, slotted fasteners and leather cushion move with
 // the monitor set. Keep the back flush with the old palm contact.
 export function monitorDetails(phones, limbs) {
-  for (const { s, foot } of limbs) {
+  for (const { s } of limbs) {
     phones.oval(0x18141a, s * 10.62, 5, 0.14, 0.67, 3.95, 3.72)
     phones.oval(0xb18a53, s * 10.87, 5, 0.14, 0.56, 3.61, 3.52)
     phones.oval(0x332321, s * 11.04, 5, 0.14, 0.48, 3.14, 3.04)
@@ -192,35 +192,6 @@ export function monitorDetails(phones, limbs) {
         [s * 11.78, y + 0.38 * r, 0.14 + 0.33 * r]], 0.073)
     }
     for (const sign of sides) phones.oval(gold, s * 10.79, 5.2, 0.2 + sign * 3.74, 0.47, 0.47, 0.47)
-    for (const sign of sides)
-      for (const shift of [-1.4, 1.4]) {
-        foot.stroke(
-          shift > 0 ? 0xc66026 : 0x304968,
-          [
-            [sign * 4.47, -3.87, 0.62 + shift],
-            [sign * 4.52, -2.1, 2.11 + shift],
-            [sign * 4.21, -0.64, 3.52 + shift],
-            [sign * 3.46, 0.72, 4.6 + shift, 0.67],
-          ],
-          0.76,
-          [0, 0, 1],
-          0.37,
-          7,
-        )
-      }
-    foot.loft(0x34435b, [
-      [-4.36, 4.85, 10.05, 3.74],
-      [-3.99, 4.84, 10.04, 3.74],
-    ])
-    foot.stroke(
-      0xb8512b,
-      [
-        [0, -3.86, -6.21],
-        [0, -1.24, -5.86],
-        [0, 1, -5.26],
-      ],
-      0.85,
-    )
   }
 }
 

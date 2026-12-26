@@ -492,9 +492,67 @@ export function fingers(hand, skin, s) {
     0.97,
   )
 }
+
+// The two colours of the club jacket on canvas trainers. Cut the suede
+// and stripe panels on the same last as the upper.
+function studioTrainer(foot, canvas) {
+  const navy = 0x273c58, brick = 0xb84523, suede = 0xc29970
+  foot.loft(0x854728, [
+    [-5.6, 4.46, 9.53, 3.65],
+    [-5.1, 4.84, 9.91, 3.71],
+  ], 24)
+  foot.loft(0xefe1c5, [[-5.1, 4.87, 9.96, 3.71], [-4.32, 4.88, 10.08, 3.74]], 24)
+  foot.loft(navy, [[-4.33, 4.89, 10.08, 3.74], [-3.96, 4.85, 10.06, 3.74]], 24)
+  const rows = [
+    [-4, 4.66, 9.96, 3.72],
+    [-3.36, 4.73, 9.91, 3.78],
+    [-2.2, 4.61, 9.67, 3.62],
+    [-1.39, 4.44, 9.13, 3.34],
+    [-0.48, 4.23, 8.38, 2.78],
+    [0.72, 4.03, 7.04, 1.86],
+    [2.05, 3.91, 5.65, 1.28],
+    [3.46, 3.82, 4.57, 0.28],
+  ]
+  foot.loft(canvas, rows, 24)
+  const surface = ([y, w, d, z], a, h) => [(w + h) * sin(a), y, z + (d + h) * cos(a)]
+  const panel = (color, cut, span, count, h) =>
+    foot.panel(color, cut.map((row, j) =>
+      Array.from({ length: count }, (_, i) => surface(row, span(j, i / (count - 1)), h))))
+  panel(suede, rows.slice(0, 5), (j, t) => (2 * t - 1) * (1 - 0.15 * j), 12, 0.14)
+  panel(brick, rows, (j, t) => PI + (2 * t - 1) * (0.74 - 0.04 * j), 9, 0.14)
+  panel(navy, rows.slice(3), (j, t) => (2 * t - 1) * 0.83, 9, 0.16)
+  for (const side of [-1, 1]) {
+    for (const stripe of [0, 1]) {
+      panel(stripe ? brick : navy, rows.slice(0, 7),
+        (j, t) => side * (1.94 - 0.142 * j - 0.34 * stripe + 0.228 * t), 4, 0.21)
+    }
+    panel(suede, rows.slice(3), (j, t) => side * (0.45 + 0.35 * t), 4, 0.27)
+    for (let j = 3; j < 7; j++) {
+      const eye = surface(rows[j], side * 0.56, 0.39)
+      const far = surface(rows[j + 1], -side * 0.56, 0.39)
+      const z = surface(rows[j], 0, 0.37)[2]
+      foot.stroke(0xffebc7, [eye, [0, eye[1] + 0.56, z - 0.18], far], 0.235, undefined, 1, 5)
+    }
+  }
+  // Scoop out the back of the collar around the gather of the track
+  // pants. Keep the lining visible when the heel comes up.
+  foot.loft(navy, [
+    [2.57, 4.01, 5.37, 1.02], [3.56, 4.22, 5.14, 0.38],
+    [4.74, 4.17, 4.94], [4.98, 3.92, 4.66], [4.89, 3.66, 4.37],
+    [3.51, 3.49, 4.15, 0, 0.36],
+  ])
+  const band = [[3.75, 4.27, 5.16, 0.33], [4.24, 4.26, 5.06, 0.19]]
+  foot.grid(2, 22, (j, i, a) => foot.vertex(0xe28a40, ...surface(band[j], a, 0)))
+  foot.loft(navy, [
+    [3.31, 2.16, 0.37, 4.93], [5.79, 2.02, 0.51, 4.28],
+    [6.35, 1.74, 0.43, 4.08], [6.62, 1.38, 0.22, 4.03],
+  ], 12)
+}
+
 export function oxford(foot, shoe, lace) {
   const name = foot.parent.userData.profile,
     style = cuts[name][4]
+  if (name === 'Oona') return studioTrainer(foot, shoe)
   const seaside = name === 'Nini' || name === 'Gus'
   const sole = style === 'rubber' ? 0xebe1cf : 0x211923
   const boot = style === 'boot' && cuts[name][3] === 'boot',
