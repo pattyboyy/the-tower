@@ -293,6 +293,27 @@ test('Malte unlocks the case once for the delivery answer and keeps the carbon i
   assert.ok(Math.abs(flap.rotation.z) < 0.001)
 })
 
+test('Malte’s three silk peaks clear the lapel and tuck behind the pocket as he turns', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[0])
+  const coat = scene.getObjectByName('Torso')
+  const ray = new Raycaster()
+  const layers = (x, y) => {
+    ray.set(coat.localToWorld(new Vector3(x, y, 17)), new Vector3(0, 0, -1).transformDirection(coat.matrixWorld))
+    return ray.intersectObject(coat, false)
+  }
+  const silk = ({ face }) => {
+    const color = coat.geometry.attributes.color
+    return color.getY(face.a) > 2 * color.getX(face.a)
+  }
+  for (const t of [2, 8.4, 10.13, 13.5, 22.2]) {
+    pose(t, t === 10.13, { x: 347, y: 281, h: 0 })
+    for (const [x, y] of [[-9.14, 21.75], [-7.7, 22.61], [-6.32, 21.65]])
+      assert.ok(silk(layers(x, y)[0]), 'hidden fold at ' + t)
+    const [welt, ...under] = layers(-7.64, 20.45)
+    assert.ok(!silk(welt) && under.some(silk), 'loose edge at ' + t)
+  }
+})
+
 test('Malte watches the ticket through both lenses and only the loose curls trail his turn', () => {
   const { scene, pose } = model(residentsIn('rotunda')[0])
   const eyes = scene.getObjectByName('Eyelids')

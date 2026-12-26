@@ -291,8 +291,42 @@ export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
       break
     case 'Milo':
       collar(0xc9a77f, 0xdfc39e)
-      pin(0.15, 7, 0x482819)
-      pin(0.15, 1, 0x482819)
+      // Fold the silk back into the welt. The narrow top rows form the three peaks.
+      for (const [x, y, left, right, c, lift] of [
+        [-9.48, 22.8, -9.24, -6.54, 0x20564e, 0.39],
+        [-7.85, 23.67, -9.03, -5.01, 0x317362, 0.62],
+        [-6.42, 22.53, -8.02, -4.44, 0x174839, 0.95],
+      ]) {
+        const fold = (u, v) => {
+          const across = left + u * (right - left)
+          const base = 19.13 - 0.16 * across
+          const depth = 0.31 + v * (lift - 0.31) + 0.37 * sin(PI * u) * sin(PI * v)
+          return at(across + (x + 0.23 * (u - 0.5) - across) * v, base + (y - base) * v, depth)
+        }
+        const rows = [1, 0.7, 0.42, 0].map(v => [0, 0.5, 1].map(u => fold(u, v)))
+        body.panel(c, rows)
+        body.stroke(0xe4bd69, rows.map(row => row[0]), 0.103)
+      }
+      for (const side of [-1, 1]) {
+        seam(
+          0xc69761,
+          [[9.5 * side, 26.7], [7.61 * side, 24], [5.49 * side, 21], [2.61 * side, 16], [0.21 * side, 12.2]],
+          0.11,
+          0.55,
+        )
+        // Slanted coat pockets follow the waist dart down to the skirt.
+        const lip = (offset, depth) => [0, 0.25, 0.5, 0.75, 1].map(t =>
+          at(side * (10.28 - 4.36 * t + offset), 4.12 - 6.21 * t - 0.53 * offset, depth))
+        body.stroke(0x38241b, lip(-0.64, 0.14), 0.39)
+        body.panel(0x885737, [lip(-0.53, 0.52), lip(0.16, 0.73), lip(1.1, 0.25)])
+        body.stroke(0xc48f5d, lip(-0.39, 0.63), 0.12)
+        body.stroke(0x4c3020, lip(1.05, 0.2), 0.19)
+      }
+      for (const y of [7, 1]) {
+        pin(0.15, y, 0x351e16, 0.94)
+        body.oval(0x996336, ...at(0.15, y, 1), 0.65, 0.65, 0.17)
+        body.stroke(cream, [at(-0.06, y - 0.15, 1.18), at(0.34, y + 0.15, 1.18)], 0.11)
+      }
       welt(-1, 20)
       break
     case 'Sylvie':

@@ -669,16 +669,6 @@ export function milo(scene, p, scale) {
   })
   jacket(body, shirt, -14, 1.06)
   lapels(body, 0xae7944, 0xe0ceb2)
-  for (const s of sides) {
-    body.stroke(
-      0x594237,
-      [
-        [s * 10, 4, 6],
-        [s * 6, -2, 8],
-      ],
-      1,
-    )
-  }
   travellerDetails(head, body, hair)
   const bag = part(root, 'Railway sample case')
   box(bag, 0x71341e, 0, -14, 0, 10, 21, 32)
