@@ -15,7 +15,7 @@ const profiles = {
   Maris: [4.83, 6.58, 1.04, 0.52, 0.23, -0.05, 1, 0x527372],
   Fern: [4.84, 6.81, 0.86, 0.72, 0.51, 0.57, 0, 0x7e5428],
   Olaf: [6.3, 7, 1.34, 0.53, -0.15, 0.24, 2, 0x507486],
-  Raoul: [5.74, 6.66, 1.04, 0.56, 0.5, 0.15, 1, 0x5a321e],
+  Raoul: [5.88, 6.84, 1.09, 0.54, 0.26, -0.06, 1.36, 0x613924],
   Sora: [4.24, 6.63, 0.89, 0.54, 0.24, 0.5, 0, 0x684123],
   Arden: [4.26, 6.42, 1.17, 0.7, 0.69, 0.25, 1, 0x638677],
   Frank: [5.1, 6.41, 1.52, 0.51, 0.5, -0.22, 2, 0x6d593b],
@@ -57,7 +57,7 @@ const features = {
   Maris: [1.07, 1.04, 1.04, 0.07, 0.13, 1.04, 1.06, 0.17],
   Fern: [1.12, 1.04, 1.28, 0.25, 0.07, 1.09, 1.11, 0.21],
   Olaf: [1.08, 1.07, 1.26, -0.18, -0.13, 0.88, 1.02, -0.2],
-  Raoul: [1.02, 1.11, 1.33, 0.04, 0.16, 1.28, 1.01, 0.18],
+  Raoul: [1.08, 1.09, 1.23, 0.03, 0.07, 1.06, 1.04, -0.09],
   Sora: [1.09, 1.01, 1.03, 0.23, 0.26, 1.08, 0.93, 0.11],
   Arden: [1.01, 1.13, 0.86, 0.14, 0.29, 1.39, 1.03, 0.23],
   Frank: [0.99, 1.14, 0.93, -0.26, -0.17, 0.88, 0.9, -0.04],
@@ -527,6 +527,29 @@ export function portrait(h, eyes, o) {
           y = 4.65 + 0.66 * Math.cos(i * 7.89 + s)
         h.oval(shadow, x, y, front(x, y) + 0.031, 0.083, 0.072, 0.052, 0, 6)
       }
+  }
+  if (name === 'Raoul') {
+    for (const y of [9.45, 10.18]) {
+      stroke(h, mix(shadow, skin, 0.46), [[-3.8, y + 0.24, 0.06], [-1.2, y], [1.3, y + 0.09],
+        [3.87, y + 0.25, 0.06]], 0.068)
+    }
+    // Fit the two halves to the cheek relief before building the smile
+    // and jaw shapes, keeping the centre split and upper lip visible.
+    h.fabric = [0.57, 0, 0.53]
+    for (const s of [-1, 1]) {
+      const line = [[0.06, 2.67, 0.54], [0.87, 2.61, 1], [1.94, 2.36, 0.97],
+        [2.71, 1.91, 0.74], [3.53, 1.32, 0.13]]
+      const tuft = (v, lift) => line.map(([u, y, w]) => {
+        const x = s * (u - v * 0.16 * w)
+        const level = y + 0.46 * v * w
+        return [x, level, front(x, level) + 0.18 + lift * w, w]
+      })
+      h.stroke(hair, tuft(0, 0), 0.58, [0, 0, 1], 0.77, 9)
+      for (const v of [-0.72, -0.31, 0.12, 0.71])
+        h.stroke(v > 0 ? 0x563628 : 0x201719, tuft(v, 0.46 - 0.16 * v * v), 0.078)
+    }
+    h.fabric = null
+    h.oval(0x773b25, 3.54, 4.07, front(3.54, 4.07), 0.17, 0.17, 0.12, 0, 6)
   }
   if (o.hair !== undefined && o.nape !== false) nape(h, o.hair, o.nape ?? {})
   h.userData.lobe = cheek - 0.29

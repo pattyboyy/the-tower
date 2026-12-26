@@ -419,7 +419,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
   const wave =
     {
       Lucian: 0.18,
-      Raoul: -0.21,
+      Raoul: -0.07,
       Marcel: 0.03,
       Nadia: -0.16,
       Petra: 0.15,
@@ -440,7 +440,8 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       length * back * back +
       0.86 * part * side +
       wave * 8 * side +
-      0.51 * sin(5 * a)
+      0.51 * sin(5 * a) +
+      (name === 'Raoul' ? 1.62 * Math.max(0, d) : 0)
     const sweep = part * (0.43 + wave) * (1 - t) * (1 - t) * Math.max(0, d)
     const theta = t * (1.17 + 1.13 * (1 - d) + 0.61 * side * side)
     const r =
@@ -534,7 +535,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       // straight up it stood off the head like a fin from the side.
       if (name === 'Raoul')
         row.forEach((p, k) => {
-          p[1] -= 0.6 * u
+          p[1] += [0, 1.53, 1.85, 1.78, 0.61, 0][k] * (1 - u) - 0.6 * u
           p[2] -= [0, 1.9, 3.2, 3.2, 1.9, 0][k] * u * u
         })
       m.stroke(c, row, 1.05, [0, 0, 1], 0.69, 9)
@@ -545,17 +546,20 @@ export function hairline(m, c, length, part = 1, temple = 1) {
           0.092,
         )
     }
-    if (name === 'Raoul')
-      m.stroke(
-        c,
-        [
-          [2, 10, 7.06],
-          [3.23, 9.02, 6.7],
-          [2.64, 8.69, 6.97, 0.55],
-          [2.36, 9.16, 7.27, 0.11],
-        ],
-        0.58,
-      )
+    if (name === 'Raoul') {
+      // Silver at the temples, combed behind each ear.
+      for (const s of sides) {
+        for (let j = 0; j < 7; j++) {
+          const u = j / 6
+          m.stroke(j % 2 ? 0x77685d : 0x554639, [
+            [s * 6.11, 11.74 + 0.84 * u, 3.63, 0.03],
+            [s * 6.96, 9.52 + 1.84 * u, 3.27],
+            [s * 7.33, 7.09 + 2.36 * u, 1.49],
+            [s * 7.18, 6.83 + 1.22 * u, -1.68, 0.04],
+          ], 0.14, [s, 0, 0.31], 0.76)
+        }
+      }
+    }
     return
   }
   // The Collector wears a square cut. Oona has her own swept wave.

@@ -29,7 +29,8 @@ function restaurant() {
     update(t, 1 / 30, { x: 345, y: 270, h: 0 }, false, {}, quiet)
     scene.updateMatrixWorld(true)
   }
-  return { sample, tray, linen, palm, free, cuff }
+  const head = root.getObjectByName('Eyelids').parent
+  return { sample, tray, linen, palm, free, cuff, head }
 }
 
 test('The tray stays on the supporting hand through service and both sleeves clear the china', () => {
@@ -69,4 +70,37 @@ test('Reducing motion settles the arm, napkin and tray into one repeatable pose'
   assert.deepEqual(pose(), rest)
   sample(24)
   assert.notDeepEqual(pose(), rest)
+})
+
+test('The waiter’s moustache follows both corners of his smile and the bow stays below his chin', () => {
+  const { sample, head } = restaurant()
+  const { position, finishKind } = head.geometry.attributes
+  const smile = head.geometry.morphAttributes.position[head.morphTargetDictionary.smile]
+  const lift = [0, 0]
+  // Find the moustache hairs over the upper lip, excluding skin and the nose.
+  for (let i = 0; i < head.userData.faceCount; i++) {
+    const x = position.getX(i), y = position.getY(i)
+    if (position.getZ(i) < 5 || y < 1.2 || y > 3 || Math.abs(x) < 1.8) continue
+    if (Math.abs(finishKind.getX(i) - 0.57) > 0.001) continue
+    const side = Number(x > 0)
+    lift[side] = Math.max(lift[side], smile.getY(i))
+  }
+  assert.ok(lift.every((value) => value > 0.31))
+  const { position: p, finishKind: cloth } = head.parent.geometry.attributes
+  const bow = []
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(cloth.getX(i) - 0.39) < 0.001 && Math.abs(cloth.getY(i) - 0.09) < 0.001) bow.push(i)
+  }
+  assert.ok(bow.some((i) => p.getX(i) < -5) && bow.some((i) => p.getX(i) > 5))
+  const local = new Matrix4(), v = new Vector3()
+  for (let frame = 0; frame <= 180; frame++) {
+    sample(frame / 5)
+    local.copy(head.matrixWorld).invert().multiply(head.parent.matrixWorld)
+    // The tips may rise beside the jaw when he looks left. Compare
+    // in skull space, outside an envelope enclosing the chin and lips.
+    for (const i of bow) {
+      head.parent.getVertexPosition(i, v).applyMatrix4(local)
+      assert.ok(v.y < -2.1 || Math.abs(v.x) > 6.4 || v.z > 7.8, 'chin contact at frame ' + frame)
+    }
+  }
 })

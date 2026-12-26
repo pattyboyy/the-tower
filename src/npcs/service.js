@@ -19,7 +19,7 @@ import {
   windowed,
 } from './workshop.js'
 import { saraApron } from './sara-apron.js'
-import { jacket, stations, cuff, tie, moustache } from './rounds.js'
+import { jacket, stations, cuff } from './rounds.js'
 
 // The cloth rests across the forearm, clear of the tray. The top
 // follows the sleeve. Two unequal tails hang on either side of it.
@@ -68,6 +68,40 @@ function balanceTray(arm, tray) {
   }
 }
 
+// A folded silk bow. Cut each wing from the knot out to the rolled
+// hem so the two pleats fan apart over the starched shirt.
+function dinnerBow(body) {
+  const neck = body.chest(0, 30)
+  body.fabric = [0.39, 0.09, 0.31]
+  for (const s of sides) {
+    const wing = (u, v) => {
+      const hem = 2.72 + s * v * 0.15
+      const rise = 0.98 + (hem - 0.98) * u
+      const rib = cos(2.72 * PI * v + 0.38 * s)
+      return [s * (0.72 + u * (5.5 - 0.44 * v * v)), 30.89 + 0.34 * u + v * rise,
+        neck + 2.24 - u * 0.52 + (0.21 + u * 0.25) * rib + s * u * 0.11,
+        0.84 + 0.22 * rib + 0.15 * v]
+    }
+    body.oval(0x5b121b, s * 3.59, 31.05, neck + 0.98, 2.83, 2.58, 0.69, s * 0.09, 16)
+    body.grid(17, 7, (j, i) => body.vertex(0x9c2125, ...wing(i / 6, j / 8 - 1)), false)
+    body.stroke(0x70131d, Array.from({ length: 13 }, (_, i) => wing(1, i / 6 - 1)), 0.21)
+    for (const v of [-0.93, 0.98]) {
+      body.stroke(v > 0 ? 0xc44330 : 0x5c1219, [0, 0.32, 0.71, 1].map((u) => wing(u, v)), 0.12)
+    }
+  }
+  body.loft(0x7e131e, [[29.37, 1.52, 0.94, neck + 2.21], [30.64, 1.32, 1.24, neck + 2.36],
+    [32.17, 1.55, 1.1, neck + 2.28], [32.5, 1.31, 0.73, neck + 2.11]], 16)
+  body.stroke(0xb03529, [[-0.48, 29.46, neck + 3.04], [-0.61, 30.83, neck + 3.44],
+    [-0.51, 32.34, neck + 3.09]], 0.14)
+  body.fabric = [0.26, 0.76, 0.16]
+  for (const y of [19.5, 23.38, 27.36]) {
+    const z = body.chest(0, y)
+    body.oval(0x452a24, 0, y - 0.08, z + 0.31, 0.66, 0.72, 0.3)
+    body.oval(0xe6a549, 0, y, z + 0.55, 0.54, 0.57, 0.44)
+  }
+  body.fabric = null
+}
+
 export function raoul(scene, p, scale) {
   const shirt = 0xeee1c4,
     hair = 0x302524
@@ -75,16 +109,16 @@ export function raoul(scene, p, scale) {
     yaw: 0,
     shirt,
     hair,
-    skin: 0xe1ae92,
+    skin: 0xd69870,
     pants: 0x282332,
     shoe: ink,
     trim: 0xa22431,
-    jaw: 5.21,
+    browSize: 0.73,
     rest: 3,
   })
   jacket(body, shirt, -6)
-  lapels(body, 0x452934, ivory)
-  tie(body, 0x9e2023, true)
+  lapels(body, 0x1b1c28, ivory)
+  dinnerBow(body)
   stripe(body, 0x862130, 1, 12.25, 8.95, 4)
   for (const s of sides)
     for (let k = 0; k < 3; k++) body.oval(ink, s * 4.2, 8 + k * 4, 8.1 + 0.36 * k, 0.66, 0.76, 0.61)
@@ -96,13 +130,17 @@ export function raoul(scene, p, scale) {
     body.stroke(brass, facing.map(([y, x]) => [s * x, y, body.chest(s * x, y) + 0.85]), 0.19, [0, 0, 1], 1, 5)
   }
   for (const y of [1.12, 2.32, 3.53, 4.6]) stripe(body, y === 4.6 ? brass : 0xae3440, y, 12.2, 9.1, 0.24)
-  body.loft(wine, [[31.9, 6.7, 6.46], [34.5, 5.97, 5.82, 0.43], [35.4, 5.78, 5.65, 0.5]], 22)
-  body.loft(brass, [[34.97, 5.95, 5.84, 0.49], [35.34, 5.88, 5.79, 0.49]], 22)
+  body.loft(ivory, [[31.9, 6.7, 6.46], [34.5, 5.97, 5.82, 0.43], [35.4, 5.78, 5.65, 0.5]], 22)
+  // Shape the band over the collar and drop its centre behind the knot.
+  body.grid(3, 44, (i, j, a) => {
+    const front = Math.max(0, cos(a))
+    return body.vertex(wine, (7.07 - i * 0.24) * sin(a), 32.8 + i * 0.68 - 1.18 * front ** 3,
+      0.5 + (6.46 - i * 0.16) * cos(a) + 1.78 * front ** 4, i === 0 ? 0.58 : 1)
+  })
   const folds = [[6, 19], [6.8, 21.8], [7.97, 20], [9.25, 22.19], [10.1, 19.6]]
   body.panel(wine, [0, 1].map((top) => folds.map(([x, y]) => [x, top ? y : 18.8, body.chest(x, top ? y : 18.8) + 0.82])))
   body.stroke(brass, [5.7, 7.5, 9.4, 10.7].map((x) => [x, 18.82, body.chest(x, 18.82) + 0.97]), 0.21)
   hairline(head, hair, 4)
-  moustache(head, hair)
   for (const { lower } of limbs) cuff(lower, 0xa59769)
   const tray = part(root, 'Silver tray')
   // The rolled silver edge picks up the blue of the floor and a warm
@@ -185,7 +223,7 @@ export function raoul(scene, p, scale) {
     body.position.set(shift - 0.96 * serve, 51 + bob - 1.04 * bow, 2.7 * serve)
     body.rotation.set(0.055 + 0.295 * bow, 0.14 * serve, -0.038 * steady)
     head.rotation.set(
-      0.08 + 0.29 * bow - 0.13 * steady + 0.34 * reset + 0.135 * glance,
+      -0.077 + 0.34 * bow - 0.09 * steady + 0.38 * reset + 0.19 * glance,
       -0.204 * serve + 0.53 * scan - 0.35 * reset - 0.41 * glance,
       -0.073 * steady,
     )
@@ -229,7 +267,8 @@ export function raoul(scene, p, scale) {
     pose(1, foot(1), free, [1, -1, -0.8], -0.31 * bow)
     r.face = {
       smile: 0.69 * serve + 0.31 * bow,
-      brow: 0.61 * scan,
+      brow: 0.32 * scan + 0.28 * greet,
+      tilt: 0.24 * scan - 0.44 * glance,
       y: -0.68 * reset + 0.29 * bow - 0.53 * glance,
       x: -0.45 * scan - 0.32 * glance,
     }
