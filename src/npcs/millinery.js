@@ -257,29 +257,38 @@ export function insignia(head) {
           )
       break
     case 'Noor': {
-      // The front edge rises from the ear, leaving her part and the two
-      // temple curls exposed. Most of the fabric falls behind the crown.
-      const olive = 0x414627
+      // Bias folds from the temples gather into the tucked corner at
+      // the nape. Keep the front shallow to leave the part in the light.
+      const olive = 0x3a4025
       const wrap = [
         [-5.6, 5.39, 3.56, -4.56],
         [-2.6, 7.82, 5.12, -5.04],
-        [2.2, 8.7, 6.17, -4.36],
-        [7.8, 9.1, 8.02, -3.2],
-        [12.4, 8.84, 8.36, -2.41],
-        [14.76, 7.91, 7.87, -2.04],
+        [0.8, 8.58, 6.46, -4.76],
+        [3.2, 9.12, 7.54, -4.49],
+        [6.4, 9.28, 8.67, -4.23],
+        [9.6, 9.39, 9.18, -3.75],
+        [12.4, 8.86, 8.84, -3.02],
+        [14.76, 7.91, 8.31, -2.32],
         [16.12, 5.28, 6.43, -1.54],
         [16.67, 2.97, 4.12, -1.48],
         [16.96, 0.3, 0.36, -1.6],
       ]
-      head.loft(olive, wrap, 44, (v, a, i) => {
-        const pleat = cos(8 * a + 0.37 * i)
-        v[1] += (0.76 * sin(a) + 0.14 * pleat) * (1 - i / 8)
-        v[3] *= 0.96 + 0.18 * pleat
+      head.fabric = [0.63, 0, 0.81]
+      head.loft(olive, wrap, 64, (v, a, i) => {
+        const gather = sin(PI * i / (wrap.length - 1))
+        const back = (1 - cos(a)) / 2
+        const seam = 3 * a + 0.42 * i
+        const ridge = cos(5 * a - 0.84 * i + sin(seam)) + 0.37 * cos(9 * a + 0.64 * i)
+        const pinch = gather * (0.28 + 0.59 * back) * ridge
+        v[0] += pinch * sin(a) - 0.38 * gather + 1.32 * gather * sin(a) ** 3 * back
+        v[1] += (1.07 * sin(a) + 0.46 * ridge) * gather
+        v[2] += pinch * cos(a)
+        v[3] *= 0.94 + 0.32 * gather * ridge
       })
       for (const s of [-1, 1]) {
         const edge = [
           [0, 15.64, 5.14, 0.69],
-          [4.98 * s, 14.41 + s * 0.66, 4.39],
+          [4.98 * s, 14.51 + s * 0.66, 4.39],
           [7.68 * s, 11.63, 3.72],
           [8.4 * s, 7.16, 2.9, 1.24],
           [7.45 * s, 2.19, 2.7, 1.13],
@@ -287,22 +296,29 @@ export function insignia(head) {
           [2.86 * s, -3.54, 5.54],
           [0.58 * s, -4.55, 6.27, 0.83],
         ]
-        head.stroke(olive, edge, 1.47)
-        head.stroke(0x919055, edge.map(([x, y, z, w = 1]) => [x, y, z + 1.37 * w, w]), 0.22)
-        for (let i = 0; i < 3; i++) {
-          const a = Math.PI + s * (0.21 + i * 0.53)
-          head.stroke(
-            i === 1 ? 0x383d22 : 0x676835,
-            wrap.slice(1, 8).map(([y, w, d, z], j) => {
-              const b = a + s * 0.08 * sin(j)
-              return [w * sin(b), y, z + d * cos(b), j === 6 || j === 0 ? 0.12 : 1]
-            }),
-            0.56,
-          )
+        // A turned hem above the brow. The second fold is tucked
+        // farther back on the cheek so the spectacles stay clear.
+        head.stroke(0x282f1a, edge, 1.47)
+        const fold = edge.slice(0, 7).map(([x, y, z, w = 1], i) =>
+          [x + s * 0.92 * sin(PI * i / 6), y + 1.31 - 0.31 * i, z - 1.46, w * (i === 6 ? 0.17 : 1)])
+        head.stroke(0x51582e, fold, 1.32)
+        head.stroke(0x777843, edge.map(([x, y, z, w = 1]) => [x, y, z + 1.33 * w, w]), 0.29)
+        // Two diagonal tucks turn the lower edge around her hair.
+        for (let i = 0; i < 2; i++) {
+          const h = i * 2.38
+          head.stroke(i ? 0x545631 : 0x646238, [
+            [s * 8.46, 10 + h, 1.4, 0.08],
+            [s * 9.12, 7.8 + h, -4.4, 0.7],
+            [s * 8.34, 5.36 + h, -8.1, 1.12],
+            [s * 6.26, 2.91 + h, -10.4],
+            [s * 2.98, 0.91 + h, -11.54, 0.62],
+            [-s * 1.27, -0.65 + h, -11.31, 0.12],
+          ], 0.79)
         }
         head.stroke(olive, [[0, -4.3, 6.1], [s * 1.8, -6.2, 7.35, 1.21], [s * 3.2, -8.93 + s, 7.24, 0.63], [s * 3.56, -10.6 + s, 7, 0.05]], 1.32)
       }
       head.oval(0x383e21, 0, -4.58, 6.64, 1.96, 1.61, 1.44)
+      head.fabric = null
       medallion(0.36, -4.74, 7.91)
       break
     }

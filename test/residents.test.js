@@ -1869,6 +1869,33 @@ test('Reduced motion holds the balance wheel, vise, case and loupe through a con
   }
 })
 
+test('Nora’s kerchief covers the ears but leaves the wire rims clear through the turn', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const { finishKind } = head.geometry.attributes
+  const ray = new Raycaster()
+  const clothAt = (from, direction) => {
+    ray.set(head.localToWorld(from), direction.transformDirection(head.matrixWorld))
+    const hit = ray.intersectObject(head, false)[0]
+    assert.ok(hit)
+    return Math.abs(finishKind.getX(hit.face.a) - 0.63) < 0.001
+  }
+  for (const time of [1, 9.6, 17.2]) {
+    pose(time)
+    for (const s of [-1, 1]) {
+      for (const y of [3, 4, 5, 6]) {
+        for (const z of [-1, -0.5, 0, 0.5, 1]) {
+          assert.ok(clothAt(new Vector3(s * 20, y, z), new Vector3(-s, 0, 0)))
+        }
+      }
+      for (const x of [0.6, 3.07, 5.54]) {
+        const y = x === 3.07 ? 6.91 : 5.19
+        assert.ok(!clothAt(new Vector3(s * x, y, 20), new Vector3(0, 0, -1)))
+      }
+    }
+  }
+})
+
 test('Nora looks over the rims at her visitor, then resumes reading without moving the card', () => {
   const visitor = { x: 327, y: 381, h: 0 }
   const take = (speaking) => {

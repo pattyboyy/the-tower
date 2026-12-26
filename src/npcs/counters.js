@@ -888,10 +888,27 @@ export function noor(scene, person, scale) {
     ]
     head.stroke(0x49261c, curl, 1.32)
     head.stroke(0x99532b, curl.map(([x, y, z, w = 1]) => [x, y, z + 1.28 * w, w]), 0.14)
-    // The short hair at the nape is outside the knot at the back.
+    // A turned-under wave at the nape, with loose ends below the scarf.
+    head.fabric = [0.57, 0, 0.53]
     for (let i = 0; i < 3; i++) {
-      head.oval(i === 1 ? 0x512b21 : hair, s * (6.59 - i * 2.36), -3.3 - i * 0.54, -7.57 - i, 3.14, 4.45, 3.4, -s * 0.31)
+      const x = 6.56 - i * 2.36
+      const z = -7.57 - i
+      const y = -3.3 - i * 0.43 + s * 0.24
+      head.oval(hair, x * s, y, z, 3.05, 4.19, 3.35, -s * 0.31)
+      const lock = [
+        [s * (x + 0.7), y + 4.46, z - 1.61, 0.35],
+        [s * (x + 1.3), y + 2.23, z - 2.7, 1.04],
+        [s * (x + 0.48), y - 0.25, z - 3.31, 1.17],
+        [s * (x - 0.39), y - 2.28, z - 2.62, 0.92],
+        [s * (x + 0.05), y - 3.71, z - 1.28, 0.64],
+        [s * (x + 1.51), y - 3.47, z - 0.81, 0.06],
+      ]
+      head.stroke(i === 1 ? 0x48241c : 0x512f24, lock, 1.55, [0, 0, 1], 0.72, 8)
+      head.stroke(0x865036, lock.map(([a, b, c, w]) => [a + 0.37 * s, b, c - 1.07 * w, w]), 0.16)
     }
+    head.stroke(0x48241c, [[7.1 * s, 0.5, -7.7, 0.64], [9.04 * s, -2.51, -8.57],
+      [9.4 * s, -4.39, -7.24], [8.24 * s, -6.39, -6.36, 0.62], [6.87 * s, -6.4, -6.13, 0.07]], 1.12)
+    head.fabric = null
     // Halfway down the bridge so she can look over the wire.
     hoop(head, ink, 3.07 * s, 5.19, 8.06, 2.47, 0.185, 1.72)
     head.stroke(ink, [[5.46 * s, 5.71, 8.06], [6.94 * s, 6.28, 4.8], [7.26 * s, 6.83, 0.3]], 0.16)
