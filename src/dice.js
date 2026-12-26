@@ -26,3 +26,22 @@ export function dicePair(a, b) {
   if (!Number.isInteger(a) || !Number.isInteger(b) || !pips[a] || !pips[b]) return ''
   return '<span class="pair" aria-hidden="true">' + die(a) + die(b) + '</span>'
 }
+
+// A column for each sum, from two to twelve. There are only 36 equally
+// likely throws, so the displayed whole percent identifies the exact count.
+// Start at double six so the end columns also honour critical rolls.
+export function oddsChart(chance) {
+  let wins = Math.round((chance * 36) / 100)
+  const paths = ['', '']
+  for (let sum = 12; sum >= 2; sum--) {
+    const height = 6 - Math.abs(7 - sum)
+    for (let i = 0; i < height; i++) {
+      paths[Number(wins > 0)] += `M${2 + 12 * (sum - 2)} ${27 - 5 * i}h9`
+      wins--
+    }
+  }
+  return (
+    '<svg class="throws" viewBox="0 0 133 30" aria-hidden="true" focusable="false">' +
+    `<path d="${paths[0]}" stroke="#617074"/><path d="${paths[1]}" stroke="currentColor"/></svg>`
+  )
+}

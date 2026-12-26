@@ -216,9 +216,10 @@
   --size: 31px;
   display: block;
   margin-top: 9px;
-  padding: 8px 0;
+  padding: 8px 0 8px 5px;
   border-block: 1px solid #c9ae743b;
-  background: linear-gradient(90deg, #08131677, transparent);
+  background: linear-gradient(90deg, #081316aa, transparent);
+  box-shadow: inset 3px 0 var(--ink);
   font: 500 18px/1.3 var(--small);
   color: #dfd6c1;
   font-variant-numeric: tabular-nums;
@@ -242,7 +243,9 @@
 .mods .factors {
   display: grid;
   gap: 2px;
+  margin: 4px 0 0 5px;
   padding-top: 5px;
+  border-top: 1px dotted #c9ae7455;
   font-size: 14px;
   color: #c2b699;
 }
@@ -318,6 +321,7 @@
 .mods .p9 { grid-area: 3 / 3; }
 .conversation .past .said small.mods {
   --size: 19px;
+  box-shadow: none;
   border: 0;
   padding: 0;
   background: none;
@@ -326,7 +330,7 @@
 @media (max-width: 390px), (max-height: 530px) {
   .conversation .said small.mods {
     --size: 21px;
-    padding: 5px 0;
+    padding: 5px 0 5px 3px;
     font-size: 14px;
   }
   .mods .equation { gap: 6px; }
@@ -451,37 +455,41 @@
 #odds {
   position: fixed;
   z-index: 6;
-  width: 256px;
-  padding: 12px 15px 13px;
-  background: #10191cf7;
-  border: 1px solid #8e856d;
-  border-top: 3px solid #cba15e;
-  box-shadow: 0 8px 30px #000a;
+  width: 266px;
+  padding: 14px 16px 13px;
+  background: linear-gradient(117deg, #223438, #0e191ded 76%), #121b1f;
+  border: 1px solid #99825c;
+  border-top: 3px solid #e0b979;
+  box-shadow: inset 0 0 0 4px #111b1d, inset 0 0 0 5px #b59b602b, 0 8px 28px #000b;
   font: 500 15px/1.4 var(--small);
-  color: #d8cfba;
+  color: #e2dac8;
   pointer-events: none;
 }
 #odds b {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  font: 600 28px/1 var(--small);
-  color: #f7ebce;
+  font: 600 36px/1 var(--small);
+  font-variant-numeric: tabular-nums;
+  color: #ffe8b5;
 }
-#odds b::after {
-  content: '';
-  flex: 1;
-  height: 5px;
-  border-block: 1px solid #dfbc7855;
-  padding-block: 2px;
-  background: linear-gradient(90deg, #dfbc78, #f4db9f var(--chance), #dfbc781a var(--chance)) content-box;
+svg.throws {
+  stroke-width: 3;
+  stroke-linecap: butt;
+}
+#odds .throws {
+  width: 133px;
+  color: #f2ca84;
 }
 #odds span {
   display: block;
-  margin: 3px 0 9px;
-  font-size: 12px;
+  margin: 6px 0 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #eed6a533;
+  font-size: 13px;
   text-transform: uppercase;
-  letter-spacing: 0.13em;
+  letter-spacing: .12em;
   color: #e6b56a;
 }
 #odds i,
@@ -502,26 +510,41 @@
 #odds u,
 .conversation .odds u {
   display: block;
-  margin-top: 8px;
+  margin-top: 6px;
   text-decoration: none;
   font-style: italic;
-  color: #a29781;
+  color: #c6b89f;
 }
 .conversation .choice .odds {
   display: none;
 }
-/* With nothing to point with, the card is written out under the reply. */
+/* On touch screens keep the meter beside the percentage, inside the reply. */
 @media (hover: none) {
   .conversation .choice .odds {
     display: block;
     margin-top: 4px;
+    margin-left: -7px;
+    padding-left: 5px;
+    border-left: 2px solid #daaf66aa;
+    background: linear-gradient(90deg, #111d21dc, transparent);
     font: 500 14px/1.35 var(--small);
-    color: #d8cfba;
+    color: #e1d7bf;
   }
-  .conversation .odds b,
+  .conversation .odds b {
+    color: #ffe4a8;
+    font-size: 16px;
+  }
+  .conversation .odds .throws {
+    display: inline-block;
+    width: min(20vw, 74px);
+    margin-inline: 6px;
+    vertical-align: -2px;
+  }
   .conversation .odds span {
-    margin-right: 8px;
     color: #e6b56a;
+  }
+  .conversation .odds u {
+    margin-top: 2px;
   }
   #odds {
     display: none;
