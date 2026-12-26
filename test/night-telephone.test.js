@@ -228,3 +228,38 @@ test('The gold edge clears the raised telephone sleeve as Magnus offers and taps
   }
   assert.ok(gap > 0 && gap < 2)
 })
+
+test('The desk shadows follow the actual nib, pencil and slip through an interrupted offer', () => {
+  const { part, pen, note, tick } = desk()
+  const mesh = part('Telephone desk shadows')
+  const pencil = part('Yellow pencil')
+  const { nib, cap, lead, rubber, paper, palm } = mesh.material.uniforms
+  const check = (sample, obj, x, y, z) => {
+    const world = obj.localToWorld(new Vector3(x, y, z))
+    assert.ok(world.distanceTo(mesh.localToWorld(sample.value.clone())) < 0.02)
+  }
+  let time = 3
+  const pose = (cue, delay, reduced = false) => {
+    time += delay
+    tick(time, cue, reduced)
+    check(nib, pen, 0, -5, 1)
+    check(cap, pen, 0, 8.9, -1.68)
+    check(lead, pencil, 0, 2.24, 7)
+    check(rubber, pencil, 0, -4.1, -12.8)
+    if (note.visible) check(paper, note, 0, 0, 0)
+    else assert.equal(paper.value.y, 0)
+    return [nib, cap, lead, rubber, paper, palm].map((u) => u.value.clone())
+  }
+  pose(null, 0)
+  assert.ok(lead.value.y > 80)
+  pose('wait', 0.1)
+  pose('wait', 2)
+  pose('slip', 0.1)
+  pose('slip', 0.93)
+  assert.ok(paper.value.y > 45)
+  pose('desk', 0.01)
+  pose('desk', 0.24)
+  const held = pose('recording', 1, true)
+  assert.ok(Math.abs(lead.value.y - 43.94) < 0.01)
+  assert.deepEqual(pose('recording', 19, true), held)
+})

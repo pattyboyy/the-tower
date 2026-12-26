@@ -2,7 +2,7 @@ import { whiskers, temples, workCoat } from './watchmaker.js'
 import { callSlip, livery, deskPencil } from './dictation.js'
 import { waxedLace, polishingCloth, hireLoop, skateLeather, hireApron, coil } from './rental.js'
 import { Color, Vector3, Quaternion, Euler } from 'three'
-import { makeShadow } from '../porter.js'
+import { deskLight } from './desk-light.js'
 import { stations } from './rounds.js'
 import {
   figure,
@@ -528,12 +528,6 @@ export function marcel(scene, person, scale) {
   box(pad, 0xb23a3a, 7.6, 0.25, -0.4, 0.16, 0.09, 11)
   box(pad, gold, 0, 0.5, 6.5, 7, 0.5, 1.5)
   box(pad, 0xa98344, 0, 0.86, 6.8, 3, 0.4, 0.8)
-  const [baseShade, wristShade] = makeShadow(root)
-  baseShade.position.set(17.4, 42.84, 30.1)
-  baseShade.scale.set(0.37, 0.31, 1)
-  baseShade.material.opacity = 0.66
-  wristShade.rotation.z = 0.55
-  wristShade.scale.set(0.28, 0.14, 1)
   // The wrist and the ink take the same path, with a gap when he looks
   // up. Bake both gestures once so skipped frames never skip a stroke.
   const nib = (u) => {
@@ -602,6 +596,7 @@ export function marcel(scene, person, scale) {
   )
   const page = callSlip(root, part)
   const pencil = deskPencil(root, part, body, head)
+  const shadeDesk = deskLight(root, pen, root.getObjectByName('Yellow pencil'), root.getObjectByName('Telephone slip'))
   let cue,
     since = 0,
     offerStart = 0,
@@ -701,8 +696,6 @@ export function marcel(scene, person, scale) {
     pen.position.set(0, 0, 0)
     const tip = grip(pen, 0, -5, 1)
     pen.position.set(tipX - tip[0], 43.04 + raise - tip[1], tipZ - tip[2])
-    wristShade.position.set(tipX + 1.9, 43.09, tipZ - 0.8)
-    wristShade.material.opacity = 0.39 * Math.max(0, 1 - raise / 6)
     settleBody()
     let wrist = pen.position.toArray()
     if (active) {
@@ -725,8 +718,6 @@ export function marcel(scene, person, scale) {
           ),
         )
       wrist[1] += 2.97 * sin(PI * pickup)
-      wristShade.position.set(wrist[0], 43.9, wrist[2])
-      wristShade.material.opacity = 0.31 * (1 - ease(wrist[1], 47, 57))
       pad.geometry.setDrawRange(0, start)
     }
     const transition = taking ? giving : dt
@@ -737,6 +728,7 @@ export function marcel(scene, person, scale) {
       wrist = wrist.map((v, i) => lerp(v, firstWrist.getComponent(i), weight))
     }
     wrist = pencil(pencilTime, wrist)
+    shadeDesk(wrist)
     pose(-1, [-7, 5.6, 0], wrist)
     let bearing
     if (turn > 0.81) {
