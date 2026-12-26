@@ -124,6 +124,70 @@ export function iceHair(head, hair) {
   ], 0.32)
 }
 
+// Tie the narrow ivory band behind the bun. Both loops and both ends
+// share a single mesh so the turn costs one draw at any distance.
+export function iceRibbon(silk) {
+  const ivory = 0xffedc9, blue = 0x70aabe
+  silk.oval(0xdba568, 0, 0, 0, 1.56, 1.21, .94, 0, 8)
+  silk.oval(ivory, 0, 0, -.37, 1.31, 1.4, 1.08, -.31, 9)
+  const ends = []
+  const rows = 13, cols = 7
+  for (const s of [-1, 1]) {
+    silk.grid(15, cols, (j, i) => {
+      const t = j * PI / 14, u = i / 3 - 1
+      const puff = sin(t)
+      return silk.vertex(i === 1 ? blue : ivory,
+        s * (.37 + 5.73 * puff + .47 * u),
+        puff * (1.31 + 1.77 * cos(t) + 1.25 * u) + .41 * u,
+        -.4 - 1.38 * sin(2 * t) - .92 * puff + .42 * u * u,
+        .88 - .18 * cos(t) - .17 * u * u)
+    }, false)
+    const start = silk.vertices.length / 3
+    silk.grid(rows, cols, (j, i) => silk.vertex(
+      i === 1 || j === rows - 2 ? blue : ivory,
+      s * .52 + .52 * (i / 3 - 1), -.21 - j, -.36 - .12 * j, .93 + .12 * cos(i * 1.2),
+    ), false)
+    ends.push({ start, s })
+  }
+
+  // Integrate a fixed length of cloth out from each side of the knot.
+  // A late change of direction travels down the folds to the forked tips.
+  return (now, lag, phase) => {
+    const { position } = silk.geometry.attributes
+    for (const { start, s } of ends) {
+      let x = s * .52, y = -.21, z = -.36
+      const step = (14.6 + s * 1.32) / (rows - 1)
+      for (let j = 1; j < rows; j++) {
+        const u = j / (rows - 1)
+        const gust = sin(phase + s * .52 - 5.8 * u)
+        const flare = lerp(now.spin, lag.spin, u)
+        const speed = lerp(now.speed, lag.speed, u) / 137
+        const lift = .27 + .49 * speed + 1.07 * flare + .1 * gust
+        const yaw = s * (.56 - .28 * u) + .36 * lerp(now.bank, lag.bank, u) + .49 * flare + .14 * gust
+        const dx = sin(yaw), dz = cos(yaw), up = sin(lift), down = cos(lift)
+        x += step * up * dx
+        y -= step * down
+        z -= step * up * dz
+        const roll = .19 * s + u * (.85 * gust + .18 * s)
+        const width = .56 + 1.21 * sin(u * 1.9)
+        const acrossWidth = width * cos(roll), acrossDepth = width * sin(roll)
+        for (let i = 0; i < cols; i++) {
+          const v = i / 3 - 1
+          const across = v * acrossWidth
+          const fold = v * acrossDepth + .5 * v * v
+          const cut = j === rows - 1 ? .68 * (1 - Math.abs(v)) : 0
+          const reach = fold * down - cut * up
+          position.setXYZ(start + j * cols + i,
+            x + across * dz + reach * dx, y + fold * up + cut * down, z + across * dx - reach * dz)
+        }
+      }
+    }
+    position.needsUpdate = true
+    silk.geometry.computeVertexNormals()
+    silk.geometry.boundingSphere = null
+  }
+}
+
 // The turned collar is part of the bodice mesh, so its edge and the
 // graduated pearls share the same shoulder and breathing deformation.
 export function iceCollar(body) {

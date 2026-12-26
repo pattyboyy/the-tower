@@ -18,6 +18,7 @@ function skater() {
   try {
     const update = liv.model(scene, liv, locations.rink.playerScale)
     return {
+      ribbon: scene.getObjectByName('Ivory ribbon'),
       sprays: scene.getObjectsByProperty('name', 'Shoulder pearls'),
       boots: scene.getObjectsByProperty('name', 'Shoe'),
       knees: scene.getObjectsByProperty('name', 'Shin'),
@@ -81,6 +82,39 @@ test('Boot fit returns to the same pose after a spin and stays still in reduced 
   const quiet = state()
   pose(16.25, true)
   assert.deepEqual(state(), quiet)
+})
+
+test('The nape knot holds as the ribbon streams out, settles and pauses with the skater', () => {
+  const { ribbon, pose } = skater()
+  const { position } = ribbon.geometry.attributes
+  const sample = () => position.array.slice()
+  const height = () => {
+    ribbon.geometry.computeBoundingBox()
+    return ribbon.geometry.boundingBox.min.y
+  }
+  pose(7.42)
+  const start = sample()
+  const resting = height()
+  assert.ok(resting < -9)
+  pose(9.12)
+  assert.ok(height() > resting + 4)
+  const spin = sample()
+  // Above the tie the two loops are fixed to the band. Below it,
+  // even the longest end must stay within its cut length.
+  const point = new Vector3()
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i)
+    if (start[3 * i + 1] > 0) assert.ok(point.equals(new Vector3().fromArray(start, 3 * i)))
+    assert.ok(point.length() < 17)
+  }
+  pose(7.42)
+  assert.deepEqual(sample(), start)
+  pose(9.12 + 18)
+  assert.deepEqual(sample(), spin)
+  pose(8.3, true)
+  const quiet = sample()
+  pose(11.21, true)
+  assert.deepEqual(sample(), quiet)
 })
 
 function tailoring() {

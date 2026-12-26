@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { hushed } from '../cues.js'
 import { ground } from '../navigation.js'
+import { iceRibbon } from './ice-costume.js'
 import { iceReflection } from './ice-reflection.js'
 import { ease, windowed, lerp, sides, sin, cos, PI } from './workshop.js'
 
@@ -565,7 +566,8 @@ function scored(root) {
   }
 }
 
-export function skateProgram({ root, body, head, limbs, pose, finish, settleBody }, scale) {
+export function skateProgram({ root, body, head, limbs, pose, finish, settleBody, part }, scale) {
+  const ribbon = iceRibbon(part(head, 'Ivory ribbon', 0, 8.05, -9.93))
   const center = root.position.clone()
   const shoulder = new Vector3()
   const forward = new Vector3(0, 0, 1),
@@ -670,6 +672,8 @@ export function skateProgram({ root, body, head, limbs, pose, finish, settleBody
       hand.rotateY(twist)
     }
     const lag = moment(clock - 0.145, finished)
+    // The extra figure adds exactly 20 ripples, so both loops close cleanly.
+    ribbon(m, lag, 2 * PI * 32 * clock / period)
     body.userData.skirt = {
       flare: 0.51 * lag.spin + 0.49 * lag.tight,
       pull: lag.weight - weight,
