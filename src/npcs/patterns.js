@@ -58,6 +58,8 @@ export function fitCoat(m, name) {
   }
 }
 
+export const edithYoke = (a) => 22.7 - 3.3 * cos(a) ** 2
+
 // Design in cloth coordinates, before folds or animation. Repeat counts
 // are integral around the circumference, so both ends meet at the seam.
 function textile(name, base, hem) {
@@ -151,8 +153,7 @@ function textile(name, base, hem) {
     const rose = tint(0xf5a177, 0.42)
     const pearl = tint(0xffdeb1, 0.69)
     return (a, y) => {
-      const h = y + 3.3 * cos(a) ** 2
-      const band = abs(h - 22.7)
+      const band = abs(y - edithYoke(a))
       const stitch = abs(sin(6 * a))
       const diamond = band / 3.6 + stitch
       if (abs(band - 4.2) < 0.48 || abs(y - 0.8) < 0.44) return rose

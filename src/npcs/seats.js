@@ -1,4 +1,5 @@
 import { watchUniform, earPlates, radioLead, inspectionTorch } from './night-watch.js'
+import { edithYoke } from './patterns.js'
 import { silkMoth } from './silk-moth.js'
 import { Quaternion, Vector3 } from 'three'
 import { point, world } from '../navigation.js'
@@ -172,6 +173,48 @@ function seatedJacket(body, shirt) {
   }
 }
 
+// Trace the back of the folded knit before the final shoulder fitting.
+// Column zero is the centre back, with eight columns per knitted diamond.
+function embroideredYoke(body) {
+  const { start, cols, grid } = body.bandSurface
+  const angle = (column) => PI + 2 * PI * column / cols
+  function stitch(column, height, loft) {
+    const row = grid.findIndex(([h]) => h >= height)
+    const low = grid[row - 1][0]
+    const f = (height - low) / (grid[row][0] - low)
+    const k = start + 3 * (row * cols + cols / 2 + column)
+    const at = (i) => lerp(body.vertices[k + i - 3 * cols], body.vertices[k + i], f)
+    const a = angle(column)
+    return [at(0) + loft * sin(a), at(1), at(2) + loft * cos(a)]
+  }
+
+  // Run a gold cord up from the clasp, around each shoulder and
+  // under the ivory frill. Leave a lip of velvet below the cord.
+  const wrap = [[16, 32.8], [13, 33.26], [10, 33.68], [7, 34], [4, 34], [0, 34]]
+  for (const side of sides) {
+    const band = Array.from({ length: 18 }, (_, i) => stitch(i * side, 24.47 + .47 * i, .26))
+    for (const [i, y] of wrap) band.push(stitch(i * side, y, .26))
+    body.stroke(0x552135, band, .89, [0, 1, 0], .78, 5, 27)
+    const cord = band.map(([x, y, z]) => [x, y + .47, z - .75])
+    body.stroke(0xc18858, cord, .39, [0, 1, 0], .98, 5, 27)
+    for (let i = 3; i <= 15; i += 3) {
+      body.oval(0xe5b374, ...stitch(i * side, 24.38 + .47 * i, .79), .24, .26, .26, 0, 6)
+    }
+  }
+
+  const thread = (i, dy) => stitch(i, edithYoke(angle(i)) + dy, .17)
+  for (const dy of [-4.28, 4.28]) {
+    const path = Array.from({ length: 41 }, (_, j) => thread(j - 20, dy))
+    body.stroke(0xc68866, path, .24, [0, 1, 0], .88, 4, 35)
+  }
+  const corners = [[0, -3], [-3, 0], [0, 3], [3, 0], [0, -3]]
+  for (let i = -16; i <= 16; i += 8) {
+    const diamond = corners.map(([dx, dy]) => thread(i + dx, dy))
+    body.stroke(0xc48766, diamond, .24, [0, 0, 1], .82, 4, 13)
+    body.oval(0xf7c497, ...thread(i, 0), .46, .75, .32, 0, 7)
+  }
+}
+
 function pinnedBun(head) {
   // The plait is wound round a high knot, with an inclined axis so its
   // crossings remain visible when Edith looks down at the manuals.
@@ -297,18 +340,8 @@ export function edith(scene, p, scale) {
       head.oval(0x771d32, s * 7.57, .79, .77, .72, 1.12, .84, 0, 9)
       head.oval(0xffbaa0, s * 8.14, 1.19, .57, .17, .24, .19, 0, 6)
     })
-    body.stroke(
-      0xad714f,
-      [
-        [s * 7, 25, 9],
-        [s * 8, 31, 5],
-        [s * 7, 31, -5],
-        [0, 25, -9],
-        [0, 18, -9],
-      ],
-      0.75,
-    )
   }
+  embroideredYoke(body)
   // A garnet clasp where the two braid ends meet.
   body.oval(0x412133, 0, 24.6, -9.52, 1.54, 1.9, 0.69)
   body.oval(0xd79c57, 0, 24.6, -9.94, 1.24, 1.57, 0.59)

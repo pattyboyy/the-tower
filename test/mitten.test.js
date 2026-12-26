@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { Color, Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
 import { conversation, stateOf } from '../src/dialogue.js'
 import { give, has, outfit } from '../src/items.js'
 import { hushed, playCues } from '../src/cues.js'
@@ -330,6 +330,41 @@ test('Edith’s pin holds while the garnets swing with her turn to the mittens',
   room.run(1, facts, () => {
     for (const i of stones) assert.equal(travel(i), 0)
   }, { reduced: true })
+})
+
+test('Edith’s gold cord follows both shoulders from the garnet to the frill', () => {
+  const room = studio('organ', 'edith')
+  const { position, color } = room.find('Torso').geometry.attributes
+  // The baked shadow changes the value but preserves the pigment ratios.
+  const tinted = (hex) => {
+    const { r, g, b } = new Color(hex)
+    return (i) => Math.abs(color.getY(i) / color.getX(i) - g / r) < .001 &&
+      Math.abs(color.getZ(i) / color.getX(i) - b / r) < .001
+  }
+  const back = Array.from({ length: position.count }, (_, i) => i)
+    .filter((i) => position.getZ(i) < 0 && position.getY(i) > 22)
+  const cloth = back.filter(tinted(0x502436))
+  const cord = back.filter(tinted(0xc18858))
+  const at = (i) => new Vector3().fromBufferAttribute(position, i)
+  const stitches = []
+  for (const side of [-1, 1]) {
+    const half = cord.filter((i) => position.getX(i) * side > 0)
+    assert.ok(half.some((i) => position.getY(i) < 25.5 && Math.abs(position.getX(i)) < 1.5))
+    assert.ok(half.some((i) => position.getY(i) > 34 && Math.abs(position.getX(i)) < 1.5))
+    const tip = half.reduce((a, b) => side * (position.getX(a) - position.getX(b)) > 0 ? a : b)
+    const p = at(tip)
+    assert.ok(side * p.x > 8)
+    const base = cloth.reduce((a, b) => at(a).distanceTo(p) < at(b).distanceTo(p) ? a : b)
+    stitches.push({ tip, base, p })
+  }
+  let travel = 0
+  room.run(4, {}, () => {
+    for (const { tip, base, p } of stitches) {
+      travel = Math.max(travel, at(tip).distanceTo(p))
+      assert.ok(at(tip).distanceTo(at(base)) < 1.6)
+    }
+  })
+  assert.ok(travel > .5)
 })
 
 test('Edith lands on both painted manuals without playing through the red mitten', () => {
