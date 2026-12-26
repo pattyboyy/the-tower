@@ -1,4 +1,5 @@
-import { box, cap, ease, grip, lerp, stripe, gold, ink, ivory, PI, sin, cos, sides, windowed } from './workshop.js'
+import { brimmedHat } from './millinery.js'
+import { box, cap, hoop, ease, grip, lerp, stripe, gold, ink, ivory, PI, sin, cos, sides, windowed } from './workshop.js'
 
 // Both actors sample the same insertion, squeeze and withdrawal. The open
 // throat slides over the ticket before the spring-loaded arm moves.
@@ -421,5 +422,95 @@ export function timetable(schedule, part) {
     leaves[0].rotation.y = 2.95 - 2.52 * read
     leaves[1].rotation.y = 2.87 - 2.58 * read
     return leaves[1]
+  }
+}
+
+// A few waves escape the hat over the arms of the glasses. The temple
+// sweeps stay combed, the ends over the collar trail the turn.
+function travellerHair(head, hair) {
+  const ash = 0x65402c, honey = 0xb37841
+  const curl = (path, radius, colour, axis) => {
+    head.stroke(colour, path, radius, axis, 0.77, 9)
+    const edge = path.map(([x, y, z, w], i) => {
+      const offset = radius * w * 0.74
+      return [x + axis[0] * offset, y + 0.1, z + axis[2] * offset, i === 0 ? 0.05 : w]
+    })
+    head.stroke(honey, edge, radius * 0.12, axis, 1, 5)
+  }
+  head.oval(ash, 0, 6.04, -4.82, 6.58, 5.14, 3.26)
+  head.userData.tendrils = []
+  for (const s of sides) {
+    const lock = (path, size, colour) =>
+      curl(path.map(([x, y, z, w]) => [s * x, y, z, w]), size, colour, [s, 0, 0])
+    head.oval(ash, s * 6, 7, -2, 2.28, 4.37, 4.11)
+    lock([[4.35, 10.43, 5.98, 0.55], [6.36, 9.71, 4.68, 1.06], [7.23, 8.68, 2.25, 1],
+      [7.45, 8.4, -0.41, 1.08], [7.15, 8.73, -2.84, 0.8], [7.28, 9.68, -4.97, 0.08]], 1.46, hair)
+    lock([[5.16, 10.51, 5.46, 0.25], [6.68, 10.67, 4.12, 0.92], [7.87, 9.51, 2.53, 1.1],
+      [8.31, 9.46, 0.42, 0.83], [8.11, 10.13, -1.18, 0.07]], 0.82, 0xaa7345)
+    const start = head.vertices.length / 3
+    lock([[7.21, 10.38, -1.71, 0.55], [7.33, 8.46, -3.37, 1.16], [7.19, 5.72, -3.67, 1.14],
+      [6.73, 3.81, -4.45, 0.96], [7.12, 2.13, -4.37, 0.51], [8.08, 1.87, -3.96, 0.06]], 1.36, hair)
+    lock([[7.69, 9.41, -1.28, 0.41], [8.03, 7.64, -1.73, 0.75], [7.84, 5.66, -2.48, 1.12],
+      [8.35, 4.05, -3.11, 0.56], [8.62, 4.31, -3.39, 0.06]], 0.86, 0x875639)
+    for (let i = 0; i < 4; i++) {
+      const x = s * (0.72 + i * 1.56), z = -7.18 + 0.114 * i * i
+      const h = 0.34 * i + 0.71 * sin(2.43 * x + 1.64)
+      const bend = sin(1.54 * i + 0.94 * s)
+      curl([[x, 10.28, z + 0.75, 0.7], [x + 0.72 * bend, 7.61, z, 1.15], [x - 0.87 * bend, 4.5 + h, z - 0.42 - 0.38 * bend, 1],
+        [x - 0.32 * bend, 2.13 + h, z - 0.21, 0.76], [x + 1.18 * bend, 0.52 + h, z - 0.29, 0.43],
+        [x + 1.96 * bend, 0.98 + h, z - 0.41, 0.05]], 1.44 + 0.2 * bend, i % 2 ? hair : 0x86502c, [0, 0, -1])
+    }
+    head.userData.tendrils.push([start, head.vertices.length / 3])
+  }
+  curl([[3.61, 10.41, 6.08, 0.38], [1.47, 10.35, 7.1, 0.81], [-1.65, 9.7, 7.22, 0.94],
+    [-4.87, 9.1, 6.52, 1.04], [-6.83, 9.21, 5.59, 0.62], [-7.81, 9.96, 4.36, 0.08]], 0.97, hair, [0, 0, 1])
+}
+
+// The narrow brass rims sit close to his cheeks. Keep the reflection
+// at the outside corner of each lens so the eyes read during the punch.
+export function travellerDetails(head, body, hair) {
+  travellingTie(body)
+  travellerHair(head, hair)
+  const first = head.vertices.length / 3
+  brimmedHat(head, 0x21373a, 0x78442e, 0xb77546, 11.81, 8.68, 11.06, 7.85)
+  head.userData.hat = [first, head.vertices.length / 3]
+  const brass = 0xbf8a42
+  for (const s of sides) {
+    hoop(head, brass, 3.12 * s, 6.37, 7.42, 2.72, 0.168, 2.51)
+    head.stroke(brass, [[s * 5.78, 6.73, 7.42], [s * 6.34, 6.73, 7.35],
+      [s * 7.31, 6.43, 2.46], [s * 7.42, 6.1, -0.38]], 0.16)
+    box(head, brass, s * 6.01, 6.72, 7.41, 0.73, 0.51, 0.42)
+    head.oval(ivory, s * 6.1, 6.79, 7.66, 0.12, 0.12, 0.07, 0, 6)
+    head.stroke(0xffe3a4, [[s * 5.68, 5.5, 7.52, 0.08], [s * 5.04, 4.59, 7.55],
+      [s * 4.19, 4.03, 7.56, 0.12]], 0.105)
+  }
+  head.stroke(brass, [[-0.53, 7, 7.42], [-0.34, 7.29, 8.45], [0, 7.32, 8.63],
+    [0.34, 7.29, 8.45], [0.53, 7, 7.42]], 0.17)
+}
+
+// The pointed collar sits over a four-in-hand. Fit the blade to the
+// shirtfront and tuck its narrow end inside the buttoned waist.
+function travellingTie(body) {
+  const silk = 0x15453d
+  const blade = (x, y) => [x, y, body.chest(x, y) + 1.03 - 0.18 * Math.abs(x)]
+  body.panel(silk, [[31, 1.28], [28, 1.31], [24, 1.47], [21, 1.61], [18, 1.52],
+    [15, 0.96], [12.9, 0.13]].map(([y, w]) => [-1, 0, 1].map((u) => blade(w * u, y))))
+  for (let i = 0; i < 3; i++) {
+    const y = 18 + 3.71 * i
+    body.stroke(0x6f885a, [blade(-1.28, y), blade(0, y + 0.94), blade(1.23, y + 1.81)], 0.14)
+  }
+  body.loft(silk, [
+    [28.74, 1.07, 0.73, 9.72, 0.72], [29.6, 1.5, 1.06, 9.61],
+    [31.46, 1.92, 1.27, 9.05], [32.7, 1.82, 0.91, 8.02], [33.62, 1.39, 0.77, 7.11],
+  ], 14)
+  body.stroke(0x0e302b, [[-1.32, 29.75, 10], [0, 30.49, 10.65], [1.38, 31.69, 9.77]], 0.16)
+  for (const s of sides) {
+    const folds = [[35.38, 0.36, 4.67, 6.78], [33.62, 1.46, 5.8, 8.17],
+      [31.94, 2.28, 5.61, 9.47], [29.62, 3.25, 4.75, 10.07], [28.34, 4.07, 4.23, 10.15]]
+    const edge = (u) => folds.map(([y, a, b, z]) => [s * lerp(a, b, u), y, z - u * (b - a) * 0.51])
+    const inner = edge(0), outer = edge(1)
+    body.panel(0xe0c299, inner.map((v, i) => [v, outer[i]]))
+    for (const u of [0.19, 0.44, 0.69]) body.stroke(0xbd9364, edge(u), 0.071)
+    body.stroke(0xf2d3a7, inner, 0.12)
   }
 }

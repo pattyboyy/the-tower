@@ -74,7 +74,9 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
   const shape = (v, a, i) => {
     const brim = i < 6
     const curl = straw ? 0.79 * sin(2 * a - 0.42) : 1.29 * sin(a) ** 2 - 0.61 * cos(a)
-    const bend = brim ? curl * (i === 0 || i === 5 ? 0.28 : 1) : 0
+    // Turn up the leading edge where Malte looks down at the ticket.
+    const lift = m.userData.profile === 'Milo' ? 1.69 * Math.max(0, cos(a)) ** 2 : 0
+    const bend = brim ? (curl + lift) * (i === 0 || i === 5 ? 0.28 : 1) : 0
     v[1] += bend + base
     if (i >= 10 && !straw) v[1] -= 0.97 * cos(a) ** 2
     if (straw) v[3] *= 0.95 + 0.105 * cos(18 * a + i * 0.51)

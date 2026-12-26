@@ -290,7 +290,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       for (const s of [-1, 1]) welt(s, 6, 0x64272b)
       break
     case 'Milo':
-        collar(0x53352b, 0xa17243)
+      collar(0xc9a77f, 0xdfc39e)
       pin(0.15, 7, 0x482819)
       pin(0.15, 1, 0x482819)
       welt(-1, 20)

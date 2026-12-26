@@ -293,6 +293,51 @@ test('Malte unlocks the case once for the delivery answer and keeps the carbon i
   assert.ok(Math.abs(flap.rotation.z) < 0.001)
 })
 
+test('Malte watches the ticket through both lenses and only the loose curls trail his turn', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[0])
+  const eyes = scene.getObjectByName('Eyelids')
+  const head = eyes.parent
+  const towardCamera = new Vector3(0, sin, cos)
+  const ray = new Raycaster(new Vector3(), towardCamera.clone().negate(), 0, 23.99)
+  const visitor = { x: 347, y: 281, h: 0 }
+  // Aim through the centres of the two moving corneas from the game camera.
+  for (const t of [2, 4, 7.85, 8.5, 9.38, 10.13, 10.5, 11.7]) {
+    pose(t, false, visitor)
+    for (const [a, b] of eyes.userData.patches) {
+      const target = eyes.getVertexPosition(Math.floor((a + b) / 2), new Vector3())
+      ray.ray.origin.copy(eyes.localToWorld(target)).addScaledVector(towardCamera, 24)
+      assert.equal(ray.intersectObject(head, false).length, 0, 'blocked at ' + t)
+    }
+  }
+  const { hat: [first, last], tendrils } = head.userData
+  const shapes = head.geometry.morphAttributes.position
+  const { sway, trail } = head.morphTargetDictionary
+  const point = new Vector3()
+  for (const shape of shapes) {
+    for (let i = first; i < last; i++) assert.equal(point.fromBufferAttribute(shape, i).lengthSq(), 0)
+  }
+  assert.equal(tendrils.length, 2)
+  for (const [start, end] of tendrils) {
+    let tip = 0
+    for (let i = start; i < end; i++) {
+      const motion = Math.hypot(shapes[sway].getX(i), shapes[trail].getZ(i))
+      if (head.geometry.attributes.position.getY(i) > 10) assert.ok(motion < 0.04)
+      tip = Math.max(tip, motion)
+    }
+    assert.ok(tip > 0.4 && tip < 1)
+  }
+  const weight = head.morphTargetInfluences
+  let swing = 0
+  for (let i = 0; i <= 60; i++) {
+    pose(12 + i / 30, false, visitor)
+    swing = Math.max(swing, Math.abs(weight[sway]))
+  }
+  assert.ok(swing > 0.25)
+  pose(13, true)
+  assert.equal(weight[sway], 0)
+  assert.equal(weight[trail], 0)
+})
+
 test('Malte can break off mid-draw and still meet the punch in motion and at rest', () => {
   const [traveller, inspector] = residentsIn('rotunda').map((p) => model({ ...p }))
   const sheet = traveller.scene.getObjectByName('Settlement carbon')

@@ -2,9 +2,8 @@ import { clamp, depth } from '../navigation.js'
 import { messengerCap, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
 import { punchChain } from './punch-chain.js'
-import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap } from './railway.js'
+import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap, travellerDetails } from './railway.js'
 import { dispatchPocket } from './carbon.js'
-import { brimmedHat } from './millinery.js'
 import { postalBraid, feltBeret, stampTrim, wrapping, impression, envelopes, fittings, ledger } from './postal.js'
 import {
   figure,
@@ -19,7 +18,6 @@ import {
   lapels,
   box,
   stripe,
-  spectacles,
   sides,
   PI,
   cos,
@@ -654,7 +652,7 @@ function counter(desk, part) {
 const ticketLine = pairedWalk([208, 208], [374, 277], 0.43, 4.5, 3.5)
 const extend = (u) => windowed(u, 0.1, 0.96, 3.26, 4.02)
 export function milo(scene, p, scale) {
-  const hair = 0xa2754f,
+  const hair = 0x965f36,
     shirt = 0x77533c
   const { head, body, root, part, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
@@ -669,7 +667,6 @@ export function milo(scene, p, scale) {
   })
   jacket(body, shirt, -14, 1.06)
   lapels(body, 0xae7944, 0xe0ceb2)
-  tie(body, 0x1a504c)
   for (const s of sides) {
     body.stroke(
       0x594237,
@@ -679,10 +676,8 @@ export function milo(scene, p, scale) {
       ],
       1,
     )
-    head.oval(hair, s * 6, 7, -2, 2.34, 5, 4)
   }
-  brimmedHat(head, 0x2c393e, 0x98633b, 0xc59869, 12.36, 8.36, 9.87, 7.85)
-  spectacles(head, gold)
+  travellerDetails(head, body, hair)
   const bag = part(root, 'Railway sample case')
   box(bag, 0x71341e, 0, -14, 0, 10, 21, 32)
   // The lid seam, brass corner caps and four studs to stand on.
