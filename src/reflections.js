@@ -1,4 +1,5 @@
 import { receiver, surfaces } from './receivers.js'
+import { outline } from './floors.js'
 import * as T from 'three'
 import { sin, cos, world } from './navigation.js'
 
@@ -54,9 +55,40 @@ const finishes = {
   archive: 0.46,
   postal: 0.25,
   sorting: 0.22,
-  dispatch: 0.32,
+  dispatch: 0.62,
   transmitter: 0.24,
   foley: 0.19,
+}
+
+// The grates span most of the walkable area. Only the strips of glazed
+// tile reflect a figure, including the apron beyond the last walkable row.
+// Trace their edges independently of the route and the shadow receiver.
+function dispatchTiles(scale) {
+  const strips = [
+    '68,316 105,334 142,354 150,360 133,353 113,344 105,337 79,327 68,325',
+    '134,302 147,302 169,310 183,315 192,314 220,326 199,336',
+    '210,342 226,332 261,350 281,355 283,361 306,376 284,379',
+    '291,384 311,380 313,376 330,382 330,387 352,397 333,406 293,425 270,410 301,389',
+    // Stop at the black cable, leaving its posts and the boxes dry.
+    '404,483 460,456 478,465 498,456 498,441 582,400 590,404 596,403 628,418 647,414 662,406 662,397 704,377 720,392 550,472 568,481 564,481 564,477 563,477 563,481.9 505.3,481.9 505.3,477 503.8,477 503.8,481.9 501.5,481.9 501.5,463 492,462.5 492,471 489,471 487.5,478 474,476 461,478 444,487 429,493',
+    '505.3,482.8 563,482.8 563,486 552,486 548,490 540,491 537,486 521,489 521,491 512,491 505.3,489',
+  ].map((line) => outline(line).map(({ x, y }) => new T.Vector2(x, y)))
+  const geometry = new T.ShapeGeometry(strips.map((ring) => new T.Shape(ring)))
+  const vertices = geometry.getAttribute('position')
+  for (let i = 0; i < vertices.count; i++)
+    vertices.setXYZ(i, ...world({ x: vertices.getX(i), y: vertices.getY(i), h: 0 }))
+
+  // Skip the mirror camera when even the longest reflected stride falls
+  // on dry metal. Pad by the shader's sampling window in floor coordinates.
+  const bounds = strips.map((ring) => {
+    const box = new T.Box2().setFromPoints(ring)
+    box.min.x -= 42 * scale
+    box.max.x += 42 * scale
+    box.min.y -= 124 * scale
+    box.max.y += 22 * scale
+    return box
+  })
+  return { geometry, visible: (p) => bounds.some((box) => box.containsPoint(p)) }
 }
 
 // A single small camera follows the feet from *below* the floor. Rendering
@@ -77,11 +109,15 @@ export function floorReflections(renderer) {
     // The basin is outside the walkable receiver. A small quad follows
     // the boots and the existing water stencil cuts out the coping and
     // ladders. The mirror image starts below the lip of the pool.
+    const tiles = name === 'dispatch' && dispatchTiles(scale)
     const shape = pool
       ? new T.PlaneGeometry(96 * scale, 160 * scale / sin).rotateX(-Math.PI / 2)
-      : receiver(surfaces(name, room)[0])
+      : tiles
+        ? tiles.geometry
+        : receiver(surfaces(name, room)[0])
     const feet = new T.Vector2()
     const material = new T.ShaderMaterial({
+      defines: tiles ? { DISPATCH_TILES: 1 } : {},
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
@@ -119,12 +155,26 @@ export function floorReflections(renderer) {
           float reach=max(0.,d.y);
           vec2 uv=(d+vec2(48.+ripple*(.24+.028*reach),24.))/vec2(96.,160.);
           float blur=.46+3.2*smoothstep(-6.,102.,reach);
+          #ifdef DISPATCH_TILES
+            // Scuffed glaze scatters the hem more than the soles. Keep
+            // the flecks fixed to the painted floor as the porter turns.
+            vec2 p=floorPoint;
+            float grain=sin(4.6*p.y+.54*p.x+sin(p.x*1.6))*.52
+                       +sin(2.7*p.y-.61*p.x)*.28+sin(8.1*p.y-.75*p.x)*.20;
+            float spread=smoothstep(0.,75.,reach);
+            uv+=vec2(grain*.018,sin(p.x*1.4+p.y*.82)*.008)*(.15+spread);
+            blur=.52+(2.42+grain*.55)*spread;
+          #endif
           vec2 dx=vec2(.0042*exp2(blur),0.);
           vec4 sample0=textureLod(reflection,uv,blur)*.42
             +.22*(textureLod(reflection,uv+dx,blur)+textureLod(reflection,uv-dx,blur))
             +.07*(textureLod(reflection,uv+2.*dx,blur)+textureLod(reflection,uv-2.*dx,blur));
           vec3 rgb=sRGBTransferOETF(vec4(sample0.rgb/max(.01,sample0.a),1.)).rgb;
           float fade=1.-smoothstep(0.,112.,d.y);
+          #ifdef DISPATCH_TILES
+            fade=(1.-smoothstep(20.,104.,reach))*(.85+.15*grain);
+            rgb*=vec3(.86,1.,1.06);
+          #endif
           if(water>1.5){
             rgb*=vec3(.74,1.,1.12);
             fade=(1.-smoothstep(48.,122.,d.y))*(.86+.14*cos(y*.58-time*1.6));
@@ -138,7 +188,8 @@ export function floorReflections(renderer) {
     scene.add(plane)
     let sampledAt = -Infinity
     return (p, time, reduced) => {
-      plane.visible = p.h === 0 && (!pool || (p.x > 235 && p.x < 848 && p.y < 779))
+      plane.visible =
+        p.h === 0 && (!tiles || tiles.visible(p)) && (!pool || (p.x > 235 && p.x < 848 && p.y < 779))
       if (!plane.visible) {
         sampledAt = -Infinity
         return
