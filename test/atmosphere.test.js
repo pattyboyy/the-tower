@@ -79,6 +79,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'rink' && m.name === 'Atmosphere • swanGold') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
+        if (name === 'bathhouse' && m.name === 'Atmosphere • bathReturn') polygons = 4
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
         if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
           polygons = 15 * 4
@@ -2542,6 +2543,32 @@ test('The archive sheet and shadow share the roller, rustle cue, clock and landi
   assert.equal(clock.value, 3.52)
   draw(6.3, at, { illuminate() {} }, 2, false)
   assert.equal(clock.value, 6.3)
+})
+
+test('The Bathhouse arch and column catch only the shallow pool light and pause with it', () => {
+  const scene = new T.Scene()
+  shadowPass({})(scene, locations.bathhouse, 'bathhouse')
+  assert.equal(scene.getObjectByName('Floor coverage').material.depthTest, true)
+  assert.equal(scene.getObjectByName('Light-space shadow').material.depthTest, true)
+  const draw = atmosphere(scene, new T.Texture(), 'bathhouse', locations.bathhouse)
+  const tiles = scene.getObjectByName('Atmosphere • bathReturn')
+  const [arch, ...basins] = scene.getObjectsByProperty('name', 'Atmosphere • water')
+  assert.equal(arch.material.defines.BEACH_ARCH, 1)
+  for (const basin of basins) assert.equal(basin.material.defines.BEACH_ARCH, undefined)
+  assert.equal(tiles.geometry.index.count, 24)
+  assert.equal(tiles.material.stencilFuncMask, 1)
+  assert.equal(tiles.material.stencilRef, 0)
+  assert.equal(tiles.material.stencilWriteMask, 0)
+  const { time, phase, speed } = tiles.material.uniforms
+  assert.equal(time, arch.material.uniforms.time)
+  assert.equal(phase.value, arch.material.uniforms.phase.value)
+  assert.equal(speed.value, arch.material.uniforms.speed.value)
+  const at = (t, reduced) => draw(t, point(127, 183), { illuminate() {} }, 1.6, reduced)
+  at(2.5, false)
+  at(4, true)
+  assert.equal(time.value, 2.5)
+  at(6, false)
+  assert.equal(time.value, 6)
 })
 
 test('Bathhouse grate clears between releases and stays quiet in reduced motion', () => {

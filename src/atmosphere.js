@@ -464,6 +464,17 @@ export function atmosphere(scene, map, name, room) {
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
   const vent = name === 'bathhouse' && patch('ventSteam', rect(704, 303, 65, 71), 0xffcd97, 1, 1, 0, 0)
+  if (vent) {
+    // The arch and two sides of the column catch different colours from
+    // the same water. Each lower edge follows the tiles at its own angle.
+    const tiles = quadBatch('bathReturn', [
+      [43.5, 118.5, 64, 110.5, 64, 168.5, 43.5, 176.5],
+      [94.8, 88, 111.5, 94.3, 111.5, 152.3, 94.8, 146],
+      [146.5, 157.8, 159.4, 162.5, 159.4, 220.5, 146.5, 215.8],
+      [159.4, 162.5, 173, 156.3, 173, 214.3, 159.4, 220.5],
+    ], 0xffdc94, 1, 0.88)
+    tiles.renderOrder = -101
+  }
   // The stationary tripod lamp is already painted into the tabletop.
   const movingLamps = name === 'jazz' && beams.filter((beam) => beam.moving)
   const tableLight = movingLamps && new T.Vector3()

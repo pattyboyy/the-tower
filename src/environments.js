@@ -342,8 +342,11 @@ export const environments = {
     shaft(152, 231, 375, 441, 38, 150, sun, 0.14, 0.34)
     glint(396, 415, 210, 64, sun, 0.21, 0.42, 18)
   },
-  bathhouse({ water, patch, rect, strip, lamp, plume }) {
-    for (const basin of floods.bathhouse) water(basin, 0.33)
+  bathhouse({ water, patch, rect, strip, lamp, plume, windowLight }) {
+    const [shallows, ...basins] = floods.bathhouse
+    water(shallows, 0.33).material.defines.BEACH_ARCH = 1
+    for (const basin of basins) water(basin, 0.33)
+    windowLight(84, 123, 137, 181, 27, 68, 0xffcf80, 0.21)
     // The broader, slower return over the open water follows the first trap.
     const [x, , hit, period] = drops[0]
     patch('ring', rect(x, hit, 68, 68 * 0.425), 0xbff4ff, 0.36, 1 / period, 0, 0)

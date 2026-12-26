@@ -1416,6 +1416,21 @@ const fragments = {
     rgb=mix(tint,vec3(1.,.91,.59),smoothstep(.21,.89,wall));
     rgb=mix(rgb,vec3(1.,.976,.85),heart);
   `,
+  bathReturn: `
+    // Unfold each vertical face onto the waterline. The shallows at the
+    // beach entrance have shorter ripples than the main swimming pool.
+    float rise=58.*(1.-p.y);
+    vec2 at=q+vec2(0.,rise);
+    float wave=reflectedWave(at*2.62,1.72*rise,t);
+    vec3 tile=paint(q);
+    float enamel=smoothstep(.055,.25,lum(tile));
+    float column=step(140.,q.x);
+    float reach=1.-smoothstep(4.,mix(35.,54.-8.*column,step(80.,q.x)),rise);
+    float glaze=clamp(.78+3.6*(lum(tile)-lum(blurPaint(q,1.9))),.17,1.);
+    vec3 sun=mix(tint,vec3(.82,1.,.84),column);
+    rgb=mix(vec3(.47,.91,.95),sun,step(80.,q.x)*(1.-step(159.4,q.x)));
+    a=wave*reach*enamel*glaze*mix(.57,.86,step(80.,q.x));
+  `,
   // Local animated refraction. Coordinates outside the traced basin never move.
   water: `
     // Gravity waves have independent directions, wavelengths and phase
@@ -1437,6 +1452,13 @@ const fragments = {
     float caustic=bell(7.1*(.54*sin(phi.x)+.41*sin(phi.y)+.25*sin(phi.z)+.15*sin(phi.w)-.81));
     float glint=smoothstep(.4,.76,n.y+.26*grainWave)*smoothstep(.24,.82,edgeLight);
     rgb=surface*(1.+n.y*.085)+tint*(.068*caustic+.29*glint)*min(param,1.);
+    #ifdef BEACH_ARCH
+      vec2 bed=2.62*q*vec2(.053,.125)+.84*disp;
+      float arc=basinFocus(bed,t,.14);
+      float reach=1.-smoothstep(11.,34.,length((q-vec2(119.,176.))*vec2(1.,1.69)));
+      float depth=.29+.71*smoothstep(.08,.43,edgeLight);
+      rgb=expose(rgb,vec3(1.,.85,.54),1.84*arc*reach*depth,.25);
+    #endif
     ${tankReflection}
     #ifdef FLOOD_EDGE
       ${alarmReflection}
@@ -1878,7 +1900,7 @@ export function fragmentShader(kind) {
   const brass = kind === 'coatCheck' ? checkTools : kind === 'laceLight' ? 'uniform vec2 visitor;\n' + lacePattern : ''
   const basin = kind === 'poolPrint' ? printUniforms
     : kind === 'poolCandle' ? 'uniform float candle, draft;\n'
-    : kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
+    : kind === 'poolReturn' || kind === 'bathReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
   const loft = loftUniforms(kind)
   const cafe = kind === 'cafeGlass' || kind === 'cafeUrns' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''

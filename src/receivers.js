@@ -71,6 +71,9 @@ export function shadowPass(renderer) {
   })
   return (scene, room, name) => {
     const strength = { value: 0 }
+    // The Bathhouse floor continues behind the tiled column and benches.
+    // Let their painted depth stop both the shadow and its floor stencil.
+    const depthTest = !!classic[name] || name === 'bathhouse'
     const projection = name === 'gallery' ? '#define GALLERY_SHADOW\n'
       : name === 'transmitter' ? '#define RELAY_SHADOW\n'
       : name === 'promenade' ? '#define PALM_SHADOW\n' + tileEdge : ''
@@ -78,7 +81,7 @@ export function shadowPass(renderer) {
       uniforms: { origin, scale, strength, mask: { value: target.texture } },
       transparent: true,
       depthWrite: false,
-      depthTest: !!classic[name],
+      depthTest,
       side: T.DoubleSide,
       forceSinglePass: true,
       stencilWrite: true,
@@ -167,7 +170,7 @@ export function shadowPass(renderer) {
     const floorMask = new T.MeshBasicMaterial({
       colorWrite: false,
       depthWrite: false,
-      depthTest: !!classic[name],
+      depthTest,
       side: T.DoubleSide,
       transparent: true,
       forceSinglePass: true,
