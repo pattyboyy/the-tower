@@ -572,7 +572,7 @@ export function portrait(h, eyes, o) {
           hairAt(0.28, -0.19, 1.32, 1),
           hairAt(0.51 + 0.24 * u, -0.71, 1.31, 0.87),
           hairAt(0.63 + 0.46 * u, -1.23 + 0.13 * Math.sin(i * 2 + s), 0.83, 0.05),
-        ], 0.205, undefined, 1, 4)
+        ], 0.205, undefined, 1, 3, 4)
       }
     }
     h.fabric = null

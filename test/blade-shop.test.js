@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Scene, Texture, Vector3 } from 'three'
+import { Section } from '../src/porter-mesh.js'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
 import { atmosphere } from '../src/atmosphere.js'
@@ -60,6 +61,25 @@ test('The bristles of Otto’s moustache lift with both cheeks, clear of the len
     }
   }
   assert.ok(lift.every((value) => value > 0.3))
+})
+
+test('A single straight span keeps both end rings and the full height of a file tooth', () => {
+  const path = [[-0.98, -0.43, 5.9], [0.98, -0.43, 7]]
+  function tooth(steps) {
+    const part = new Section(new Scene(), undefined, 'Tooth')
+    part.stroke(0x6f797a, path, 0.075, undefined, 1, 6, steps)
+    part.finish()
+    return part.geometry
+  }
+  const full = tooth(), straight = tooth(1)
+  const points = full.attributes.position.array
+  const ends = straight.attributes.position.array
+  assert.ok(straight.index.count < full.index.count)
+  assert.deepEqual(ends.slice(0, 18), points.slice(0, 18))
+  assert.deepEqual(ends.slice(18), points.slice(-18))
+  full.computeBoundingBox()
+  straight.computeBoundingBox()
+  assert.ok(straight.boundingBox.equals(full.boundingBox))
 })
 
 test('Otto works on the teeth, lifts on the return and clears the runner for both checks', () => {

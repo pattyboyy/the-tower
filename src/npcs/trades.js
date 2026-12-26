@@ -487,6 +487,8 @@ export function otto(scene, p, scale) {
   box(file, 0xb4bdbd, 0, 0, 13.3, 2, 0.84, 15)
   box(file, 0xb4bdbd, 0, 0, 22, 1.7, 0.8, 2.6)
   box(file, 0xb4bdbd, 0, 0, 24, 1.3, 0.74, 1.6)
+  // A straight tooth needs only its two end rings. Keep the hexagonal
+  // section that sets the contact height against the skate.
   for (const y of [-0.43, 0.43])
     for (let i = 0; i < 20; i++) {
       const z = 5.9 + 0.72 * i
@@ -496,7 +498,7 @@ export function otto(scene, p, scale) {
           [-0.98, y, z],
           [0.98, y, z + 1.1],
         ],
-        0.075,
+        0.075, undefined, 1, 6, 1,
       )
       if (i % 2)
         file.stroke(
@@ -505,7 +507,7 @@ export function otto(scene, p, scale) {
             [0.98, y, z - 0.2],
             [-0.98, y, z + 0.6],
           ],
-          0.06,
+          0.06, undefined, 1, 6, 1,
         )
     }
   // He holds the skate's runner edge up: a flat steel strip whose toe

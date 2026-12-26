@@ -110,9 +110,10 @@ export class Section extends T.Mesh {
   }
   // Tapered brush stroke following a spline. The optional axis gives a
   // flattened strand its orientation (used for the combed locks of hair).
-  stroke(c, path, radius, axis, thickness = 1, sides = 6) {
+  // Short bristles and straight engravings need fewer rings along the
+  // spline than the larger forms that carry them.
+  stroke(c, path, radius, axis, thickness = 1, sides = 6, steps = (path.length - 1) * 3) {
     const curve = new T.CatmullRomCurve3(path.map((p) => new T.Vector3(...p)))
-    const steps = (path.length - 1) * 3
     const frame = curve.computeFrenetFrames(steps, false)
     let width, normal, center, size
     this.grid(

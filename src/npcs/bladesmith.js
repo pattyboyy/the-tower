@@ -147,9 +147,9 @@ export function silverLocks(head) {
         const d = drift * (1 + 0.53 * sin(j + bend))
         return [s * (a + nx * w * rise - ny * d), b + ny * w * rise + nx * d, z, w]
       })
-      head.stroke([0x63584f, 0xafa292, 0x75675f][i % 3], ridge(0, 0), 1.41, [s * nx, ny, 0], 0.91, 6)
-      head.stroke(i % 2 ? 0xe6d9c3 : 0xb0a292, ridge(1.4, 0.24 * bend), 0.17, undefined, 1, 4)
-      if (i % 2) head.stroke(0x564a44, ridge(1.32, -0.56), 0.16, undefined, 1, 4)
+      head.stroke([0x63584f, 0xafa292, 0x75675f][i % 3], ridge(0, 0), 1.41, [s * nx, ny, 0], 0.91, 6, 14)
+      head.stroke(i % 2 ? 0xe6d9c3 : 0xb0a292, ridge(1.46, 0.24 * bend), 0.17, undefined, 1, 4, 12)
+      if (i % 2) head.stroke(0x564a44, ridge(1.32, -0.56), 0.16, undefined, 1, 3, 10)
     }
     head.stroke(0x74655a, [
       [s * 6.49, 8.5, 2.26], [s * 6.51, 5.74, 1.93, 0.87], [s * 6.21, 2.28, 1.61, 0.12],
