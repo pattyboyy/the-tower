@@ -165,6 +165,28 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  standLamp: `
+    // The tripod lamp just left of the piano. Its lens is an oblique
+    // ellipse. Pull the scattered light down through the drifting haze.
+    vec2 d=q-vec2(530.,325.);
+    vec2 lens=vec2(.89*d.x-.46*d.y,.46*d.x+.89*d.y);
+    float halo=bell(length(lens/vec2(13.,8.)))+.28*bell(length(d)/22.);
+    float height=clamp(d.y/65.,0.,1.);
+    float crossRay=(d.x+.24*d.y)/(7.+height*19.);
+    float haze=.62+.38*softNoise(.091*d-vec2(.15,.08)*t);
+    float beam=bell(crossRay)*haze*smoothstep(-1.,6.,d.y)*(1.-smoothstep(47.,78.,d.y));
+    // A small pool follows the slant of the stage edge. Keep the spill
+    // above the velvet booth. Elias breaks the reflection at his boots.
+    vec2 boards=q-vec2(518.,390.);
+    boards.y-=.47*boards.x;
+    float spot=bell(length(boards/vec2(24.,8.5)))*(1.-smoothstep(2.,5.,boards.y));
+    vec2 foot=(q-contactPoint)*vec2(.8,1.5);
+    float shadow=bell(length(foot+vec2(3.,-4.))/10.);
+    vec3 base=paint(q);
+    float shine=spot*(.23+.77*lum(base))*(1.-shadow);
+    rgb=expose(base,tint,.64*halo+.41*beam+.79*shine,.49);
+    a=fade*min(1.,5.*(halo+beam+spot));
+  `,
   skateSpill: `
     // A stripe through the gap and two smaller reflections from the
     // inspection windows. Keep the ridge of light parallel to the bench.
@@ -923,7 +945,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['standLamp', 'skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''

@@ -1482,3 +1482,33 @@ test('The Blade Shop doorway lights the floor behind the porter and tracks him i
   step(410, 381, 5.2, false)
   assert.equal(time.value, 5.2)
 })
+
+test('The bandstand lamp stays aimed at the boards when the overhead spots move', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'jazz', locations.jazz)
+  const { sourceCount, sources } = porter.compile()
+  const { material } = scene.getObjectByName('Atmosphere • standLamp')
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const { time, contactPoint } = material.uniforms
+  const step = (x, y, t, quiet) => {
+    const p = { x, y, h: 62 }
+    porter.root.position.set(...world(p))
+    draw(t, p, { illuminate() {} }, 1.5, quiet)
+    assert.deepEqual(contactPoint.value.toArray(), [x, y])
+    const data = sources.value
+    for (let i = 0; i < 12 * sourceCount.value; i += 12) {
+      if (data[i] !== 530 || data[i + 7] !== 1) continue
+      assert.deepEqual(Array.from(data.slice(i, i + 4)), [530, 325, -16, 65])
+      assert.equal(data[i + 11], 0)
+      return
+    }
+    assert.fail('No light on the coat')
+  }
+  step(491, 377, 2.1, false)
+  step(512, 389, 3.7, true)
+  assert.equal(time.value, 2.1)
+  step(525, 398, 5.4, false)
+  assert.equal(time.value, 5.4)
+})

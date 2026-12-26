@@ -754,7 +754,7 @@ export const environments = {
     plume(355, 229, 192, 113, 0x7ebbc5, 0.2, 0.47, -0.38)
     glint(698, 283, 111, 86, sun, 0.22, 0.96, 21)
   },
-  jazz({ shaft, plume, glint, lamp, strip }) {
+  jazz({ shaft, plume, glint, lamp, strip, patch, windowLight }) {
     shaft(563, 211, 501, 401, 14, 125, rose, 0.43, 1.18)
     shaft(360, 201, 450, 457, 12, 154, blue, 0.26, 1.09)
     shaft(457, 198, 584, 441, 11, 119, gold, 0.34, 0.89)
@@ -764,6 +764,8 @@ export const environments = {
     plume(259, 355, 90, 165, blue, 0.34, 0.79, -0.29)
     glint(437, 501, 237, 145, rose, 0.28, 0.99, 43)
     strip(147, 314, 266, 257, 13, rose, 0.62, 2.61)
+    patch('standLamp', [503, 302, 556, 302, 558, 413, 477, 406], 0xffddac, 0.96)
+    windowLight(530, 325, 514, 390, 16, 54, 0xffd99f, 0.49)
   },
   cinema({ patch, rect, shaft, lamp, plume }) {
     // Center on the axle between the two flanges. One turn per 48 frames of the 18 fps film.
