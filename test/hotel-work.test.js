@@ -29,6 +29,31 @@ function shift(room, visitor) {
   }
 }
 
+test('The raised bow clears Nadia’s chin at the bell, the ledger and the key handoff', () => {
+  const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
+  const torso = scene.getObjectByName('Torso')
+  const head = torso.getObjectByName('Nadia Berg')
+  const { position, color } = torso.geometry.attributes
+  const bow = []
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) < 28 || position.getZ(i) < 7 || Math.abs(position.getX(i)) > 6) continue
+    if (color.getX(i) > 1.5 * color.getY(i) && color.getY(i) > 3 * color.getZ(i)) bow.push(i)
+  }
+  for (const s of [-1, 1]) assert.ok(bow.some((i) => position.getX(i) * s > 5))
+  const v = new Vector3()
+  for (let i = 0; i <= 240; i++) {
+    frame(i / 10, false, i >= 177 && i <= 193)
+    const local = head.matrix.clone().invert()
+    for (const j of bow) {
+      torso.getVertexPosition(j, v).applyMatrix4(local)
+      // In head space the jaw tapers below the mouth. The high wing
+      // passes beside the chin as she looks across the page.
+      const halfWidth = v.y < -1 ? 4.5 : v.y < 0.55 ? 5.35 : 6.8
+      assert.ok(v.y < -2.64 || v.z > 7.65 || Math.abs(v.x) > halfWidth, 'Bow touches chin at frame ' + i)
+    }
+  }
+})
+
 test('Nadia lifts the nib, holds the same line for a guest and resumes before returning the pen', () => {
   const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
   const pen = scene.getObjectByName('Fountain pen')

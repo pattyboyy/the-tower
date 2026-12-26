@@ -37,6 +37,78 @@ import { apron, jacket, snaps, tie, stations, pivotFoot, moustache, workBoot } f
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
+// The wide Marcel wave doubles back at the temple and rolls into a low knot.
+function fingerWaves(head, hair) {
+  const curl = (path, side, r) => {
+    const axis = [side, 0, 0.65]
+    head.stroke(hair, path, r, axis, 0.78, 10)
+    for (const sign of sides) {
+      const line = path.map(([x, y, z, w = 1]) => [
+        x + side * 0.58 * r * w, y + sign * w * r * 0.31, z + w * r * 0.56, w,
+      ])
+      head.stroke(sign > 0 ? 0x664037 : 0x402831, line, 0.14, axis, 0.75, 5)
+    }
+  }
+  curl([
+    [0.63, 11.48, 6.4, 0.12], [-0.17, 10.47, 7.28, 0.76], [-2.23, 9.91, 7.29],
+    [-4.63, 10.09, 5.92], [-6.42, 8.71, 4.28], [-6.17, 7.27, 4.02, 0.91],
+    [-7.32, 5.97, 2.42], [-7.55, 5.09, 0.11], [-6.56, 3.58, -2.12, 0.18],
+  ], -0.65, 1.37)
+  for (const s of sides) {
+    curl([
+      [s * 4.98, 10.64, 4.31, 0.11], [s * 6.61, 8.94, 3.27, 0.85],
+      [s * 7.47, 7.44, 1.13], [s * 7.63, 6.83, -1.15],
+      [s * 7.26, 5.35, -2.48], [s * 7.38, 3.08, -2.07],
+      [s * 6.48, 1.41, -3.67], [s * 3.11, 0.68, -6.53, 0.15],
+    ], s, 1.32)
+  }
+  head.oval(hair, 0, 1.66, -6.24, 5.78, 3.91, 3.57)
+  for (let i = 0; i < 6; i++) {
+    const path = Array.from({ length: 9 }, (_, j) => {
+      const a = PI * j / 8
+      return [5.22 * cos(a) + 0.19 * i, 1.6 + sin(a) * (i * 1.27 - 3.17),
+        -6.48 - sin(a) * (3.42 - 0.27 * (i - 2.5) ** 2), 0.39 + 0.61 * sin(a)]
+    })
+    head.stroke(hair, path, 0.94, [0, 0, 1], 0.7, 7)
+  }
+}
+
+// The ivory collar folds back under both wings of the bow.
+function receptionCollar(body) {
+  body.loft(0xe9d6ba, [[31.6, 5.89, 6.35], [34, 5.38, 5.74, 0.24], [35.18, 4.88, 5.22, 0.51]], 28)
+  for (const side of sides) {
+    body.panel(ivory, [
+      [[0.16, 32.4, 8.27], [2.11, 33.6, 7.56], [4.16, 35.28, 4.29]],
+      [[1.76, 30.53, 8.77], [4.41, 31.62, 8.06], [5.16, 33.34, 4.71]],
+      [[4.31, 28.98, 8.74], [4.78, 30.09, 7.86], [5.28, 31.39, 6.1]],
+    ].map(row => row.map(([x, y, z]) => [side * x, y, z])))
+  }
+  const first = body.vertices.length
+  tie(body, 0xdf972a, true)
+  const z = body.chest(0, 30) + 2.24
+  for (const side of sides) {
+    for (const seam of sides) {
+      body.stroke(seam > 0 ? 0xffce64 : 0x884016, [
+        [side * 1.1, 29.86 + seam * 0.36, z - 0.05, 0.19],
+        [side * 2.99, 30 + seam * 0.86, z - 0.37],
+        [side * 5.39, 30 + seam * 1.89, z - 0.73, 0.05],
+      ], 0.34)
+    }
+  }
+  for (let k = first; k < body.vertices.length; k += 3) {
+    body.vertices[k + 1] += 1.32 + 0.07 * body.vertices[k]
+    // Curl the upper folds forward to leave room for her chin at the ledger.
+    body.vertices[k + 2] += 1.09 * ease(body.vertices[k + 1], 31, 34) - 0.38
+  }
+  // Curve the pin with the lapel instead of letting one corner stand out.
+  const edge = (x, y, lift) => [x, y, body.chest(x, y) + lift]
+  const plate = (c, w, h, lift) => body.panel(c,
+    [-h, h].map(v => [-w, -w / 2, 0, w / 2, w].map(u => edge(u - 7.3, 21.8 + v, lift))))
+  plate(gold, 2.69, 1.02, 1.06)
+  plate(0x773931, 2.31, 0.63, 1.17)
+  body.stroke(ivory, [-8.89, -7.3, -5.71].map(x => edge(x, 21.85, 1.28)), 0.17)
+}
+
 export function nadia(scene, p, scale) {
   const hair = 0x302129,
     shirt = 0x4c2732
@@ -44,7 +116,9 @@ export function nadia(scene, p, scale) {
     yaw: -0.51,
     shirt,
     hair,
-    skin: 0xae654a,
+    skin: 0xb36d4f,
+    mouth: 0x843635,
+    browSize: 0.64,
     pants: ink,
     shoe: ink,
     build: 0.92,
@@ -52,13 +126,17 @@ export function nadia(scene, p, scale) {
   })
   jacket(body, shirt)
   lapels(body, 0x7b3b41, ivory)
-  tie(body, gold, true)
+  receptionCollar(body)
   snaps(body, gold)
-  box(body, gold, -7, 22, 9, 6.1, 2, 0.81)
-  hairline(head, hair, 10)
+  hairline(head, hair, 5.2)
+  fingerWaves(head, hair)
   pillbox(head)
   for (const s of sides)
-    earring(head, s * 7.18, 1.7, 1, () => head.oval(ivory, s * 7.18, 1, 1, 0.99, 1, 0.95))
+    earring(head, s * 7.22, 1.67, 1.28, () => {
+      head.oval(gold, s * 7.22, 1.64, 1.28, 0.53, 0.62, 0.48, 0, 8)
+      head.oval(ivory, s * 7.22, 0.63, 1.28, 0.83, 1.21, 0.82, 0, 9)
+      head.oval(0xfffbea, s * 7.46, 0.86, 2.03, 0.24, 0.31, 0.18, 0, 6)
+    })
   const keys = part(root, 'Room keys')
   const swing = roomKeys(part, keys)
   const marks = [

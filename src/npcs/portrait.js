@@ -5,7 +5,7 @@ import { Color, MathUtils } from 'three'
 
 // Jaw, cheek, nose projection, eye opening, brow lift, smile, age lines, iris.
 const profiles = {
-  Nadia: [4.6, 6.55, 1, 0.69, 0.44, 0.32, 0, 0x48827e],
+  Nadia: [4.85, 6.73, 1.04, 0.58, 0.52, 0.24, 0, 0x684032],
   Pearl: [5, 6.85, 1.2, 0.52, 0.2, 0.47, 2, 0x715432],
   Otto: [6, 6.64, 1.5, 0.5, -0.14, 0.06, 2, 0x486369],
   Ada: [4.4, 6.25, 0.93, 0.78, 0.18, 0.44, 0, 0x66462b],
@@ -47,7 +47,7 @@ const profiles = {
 // Silhouette in three-quarter view, nose width and tip, canthal tilt,
 // lip fullness, mouth width and the set of the brows at rest.
 const features = {
-  Nadia: [1.03, 1.09, 1.19, 0.08, 0.21, 1.27, 1.02, 0.19],
+  Nadia: [1.04, 1.07, 1.19, 0.08, 0.21, 1.34, 1.08, 0.21],
   Pearl: [1.12, 1.01, 1.29, -0.11, -0.02, 1.15, 1.09, -0.13],
   Otto: [1.02, 1.13, 0.97, -0.23, -0.08, 0.86, 0.93, -0.21],
   Ada: [1.08, 1.02, 1.09, 0.21, 0.07, 1.13, 1, 0.13],
@@ -195,6 +195,12 @@ export function portrait(h, eyes, o) {
         y = 4.3 + 0.45 * Math.sin(j * 2)
       h.oval(0x9b503f, x, y, front(x, y), 0.18, 0.18, 0.12, 0, 6)
     }
+  }
+  if (name === 'Nadia') {
+    h.oval(0x50251f, 3.32, 3.4, front(3.32, 3.4) + 0.04, 0.23, 0.22, 0.16, 0, 7)
+    for (const [x, y, r] of [
+      [-3.86, 4.45, 0.13], [-4.3, 4.87, 0.1], [-2.86, 4.12, 0.09], [3.91, 4.49, 0.11], [4.44, 4.33, 0.08],
+    ]) h.oval(0x793b29, x, y, front(x, y), r, r, 0.1, 0, 5)
   }
   if (name === 'Mira') h.oval(0x56281e, 4.17, 2.33, front(4.17, 2.33), 0.24, 0.25, 0.14, 0, 7)
   if (name === 'Sylvie') h.oval(0x4e2823, 4.07, 2.44, front(4.07, 2.44), 0.26, 0.23, 0.14, 0, 7)
