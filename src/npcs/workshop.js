@@ -772,8 +772,9 @@ export function figure(scene, person, scale, o) {
     const bendLeg = slacks(thigh, calf, pants, w, s)
     const bendArm = sleeve(upper, lower, s, o)
     oxford(foot, shoe, o.lace)
-    fingers(hand, skin, s)
-    limbs.push({ s, thigh, calf, foot, upper, lower, hand, bendLeg, bendArm })
+    const articulate = o.carryingHand?.(hand, skin, s, lower)
+    if (!articulate) fingers(hand, skin, s)
+    limbs.push({ s, thigh, calf, foot, upper, lower, hand, bendLeg, bendArm, articulate })
   }
   const [pad, cast] = makeShadow(root)
   pad.scale.set(0.85, 0.76, 1)
@@ -870,7 +871,7 @@ export function figure(scene, person, scale, o) {
         if (m instanceof Section) m.finish()
       })
     for (const limb of limbs) {
-      limb.articulate = handMotion(limb.hand, limb.s)
+      limb.articulate ??= handMotion(limb.hand, limb.s)
       const shadow = pad.clone()
       shadow.material = pad.material.clone()
       if (beach) shadow.name = 'Shore contact'

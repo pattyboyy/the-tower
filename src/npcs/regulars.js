@@ -1,5 +1,5 @@
 import { cinemaPortrait } from './vera.js'
-import { ferryCap, rainCollar } from './ines.js'
+import { ferryCap, rainCollar, carryingHand } from './ines.js'
 import { graderCap, whiskers } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
@@ -856,6 +856,7 @@ export function ines(scene, person, scale) {
     hair = 0x302428,
     skin = 0xeab5a0
   const { body, root, head, pose, part, limbs, finish } = figure(scene, person, scale, {
+    carryingHand,
     yaw: 0.9,
     skin,
     hair,
@@ -997,19 +998,16 @@ export function ines(scene, person, scale) {
     )
     lantern.oval(gold, s * 4.9, 3.6, 0, 0.62, 0.62, 0.62)
   }
-  lantern.stroke(
-    gold,
-    [
-      [-4.95, 3.6, 0],
-      [-5.2, 7, 0],
-      [-3.5, 10.4, 0],
-      [0, 11.7, 0],
-      [3.5, 10.4, 0],
-      [5.2, 7, 0],
-      [4.95, 3.6, 0],
-    ],
-    0.4,
-  )
+  // The wire turns at the two side pivots. A straight leather sleeve
+  // between the shoulders of the bail carries the weight across the palm.
+  lantern.stroke(gold, [
+    [-4.95, 3.6, 0], [-5.24, 8.3, 0], [-4.78, 11.56, 0],
+    [-3.4, 12, 0], [3.4, 12, 0], [4.78, 11.56, 0],
+    [5.24, 8.3, 0], [4.95, 3.6, 0],
+  ], 0.39)
+  lantern.stroke(0x422519, [[-3.63, 12, 0], [3.63, 12, 0]], 0.81, undefined, 1, 12)
+  for (const s of sides)
+    lantern.stroke(gold, [[3.34 * s, 12, 0], [3.72 * s, 12, 0]], 0.93, undefined, 1, 12)
   const casework = part(root, 'Leather inspection case', -18, 31, 1)
   box(casework, 0x673420, 0, 0, 0, 9, 17, 25)
   // The lid seam, dark leather corner patches with a brass rivet each on
@@ -1036,23 +1034,32 @@ export function ines(scene, person, scale) {
   box(casework, ivory, -4.58, -3.6, 0, 0.3, 3, 6.4)
   box(casework, 0x862c2a, -4.62, -2.7, 0, 0.3, 0.5, 5.4)
   for (const y of [-3.7, -4.5]) box(casework, ink, -4.62, y, 0, 0.3, 0.22, 4.2)
-  // A padded grip on two brass loops.
-  casework.stroke(
-    0x2a1a15,
-    [
-      [0, 8.4, -5.2, 0.7],
-      [0, 11.2, -4.6, 0.85],
-      [0, 12, -2.2, 1.15],
-      [0, 12, 2.2, 1.15],
-      [0, 11.2, 4.6, 0.85],
-      [0, 8.4, 5.2, 0.7],
-    ],
-    1.15,
-    undefined,
-    1,
-    8,
-  )
-  for (const s of sides) casework.oval(gold, 0, 8.7, s * 5.2, 1.6, 0.5, 1.25)
+  // Darken the leather below the raised grip. The mounting plates sit
+  // on separate pads that also catch the two outer ends of the shadow.
+  casework.oval(0x532818, 0.24, 8.47, 0, 2.03, 0.08, 6.41)
+  casework.oval(0x391d16, 0.22, 8.51, 0, 1.24, 0.07, 5.13)
+  for (const s of sides) {
+    box(casework, 0x341c16, 0, 8.53, 5.23 * s, 3.56, 0.16, 2.78)
+    for (const edge of sides) {
+      const z = s * 8 + edge * 0.73
+      box(casework, 0xcd8c4c, -4.78, 5.46, z, 0.08, 6.1, 0.1)
+      box(casework, 0xd9964f, 0, 8.82, z, 9.49, 0.06, 0.1)
+    }
+    for (let j = 0; j < 3; j++)
+      casework.oval(0x482217, -4.8, 3.23 + 1.5 * j, s * 8, 0.09, 0.21, 0.17, 0, 6)
+  }
+  // The loops hinge above the lid, clear of the knuckles and straps.
+  casework.stroke(0x3a2018, [[0, 12, -4.22], [0, 12, 4.22]], 1, undefined, 1, 12)
+  for (const s of sides) {
+    box(casework, gold, 0, 8.62, s * 5.23, 2.96, 0.45, 2.32)
+    casework.stroke(gold, [
+      [-1.1, 8.67, s * 5.36], [-1.08, 10.98, s * 5.17],
+      [-0.71, 12, s * 4.96], [0, 12.28, s * 4.78],
+      [0.71, 12, s * 4.96], [1.08, 10.98, s * 5.17], [1.1, 8.67, s * 5.36],
+    ], 0.29)
+    casework.stroke(0x7d422a, [[0, 12, s * 3.43], [0, 12, s * 4.81]], 0.83, undefined, 1, 10)
+    casework.stroke(gold, [[0, 12, s * 3.38], [0, 12, s * 3.68]], 1.07, undefined, 1, 12)
+  }
   const light = new T.PointLight(0xff962c, 170, 48, 1.6)
   lantern.add(light)
   light.position.set(0, -2, 8)
@@ -1093,8 +1100,8 @@ export function ines(scene, person, scale) {
       y: 0.28 * answer,
     }
     r.hands = [
-      { curl: 0.82, roll: 0.09 * answer },
-      { curl: 0.71 + 0.17 * signal, bend: 0.16 * (signal - swing), roll: 0.12 * flag },
+      { handle: casework, load: 0.32 + 0.64 * answer },
+      { handle: lantern, load: 0.18 + 0.32 * answer + 0.45 * signal + 0.54 * flag },
     ]
   })
 }

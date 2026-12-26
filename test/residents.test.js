@@ -1859,3 +1859,35 @@ test('The combed hair clears the face of the watch while Tom counts', () => {
   }
   assert.ok(nearest > 1.55 && nearest < 4, 'hair to case plane ' + nearest)
 })
+
+test('The platform grips clear the lid and cowl and stay wrapped around their handles', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  const props = ['Leather inspection case', 'Departure signal'].map((name) => scene.getObjectByName(name))
+  const vertex = new Vector3()
+  for (let i = 0; i <= 360; i++) {
+    pose(i / 10, false, { x: 344, y: 233, h: 0 })
+    for (const [index, hand] of hands.entries()) {
+      const local = props[index].matrixWorld.clone().invert().multiply(hand.matrixWorld)
+      const points = hand.geometry.attributes.position
+      const radius = index ? 0.81 : 1
+      let nearest = Infinity
+      for (let j = 0; j < points.count; j++) {
+        vertex.fromBufferAttribute(points, j).applyMatrix4(local)
+        const { x, y, z } = vertex
+        const radial = Math.hypot(index ? z : x, y - 12)
+        nearest = Math.min(nearest, radial)
+        // The cowl tapers to a small knob above the metal drum.
+        if (index) assert.ok(y > 8.3 || Math.hypot(x, z) > 3.6)
+        else assert.ok(y > 8.8)
+      }
+      assert.ok(nearest >= radius - 0.01 && nearest < radius + 0.06)
+      // Each finger returns around the far side of the padding.
+      for (const tip of hand.userData.tips) {
+        vertex.fromBufferAttribute(points, tip)
+        assert.ok(vertex.y < -0.25)
+        assert.ok((index ? -1 : 1) * vertex.x > 0.48)
+      }
+    }
+  }
+})

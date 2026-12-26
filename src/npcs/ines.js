@@ -1,3 +1,4 @@
+import { Color, Matrix4, Vector3 } from 'three'
 import { capVisor, cos, gold, ink, PI, sides, sin, stripe } from './workshop.js'
 
 // Pin the hair low at the nape and let the ends at the temples trail
@@ -87,5 +88,80 @@ export function rainCollar(body) {
       [at(3.87, 27.6, 1.32), at(4.04, 27.17, 1.21), at(4.28, 27.71, 1.02)],
     ])
     body.stroke(0xa18252, [at(1.44, 30.2, 1.57), at(4.02, 27.18, 1.28), at(5.06, 30.8, 1.13)], 0.094)
+  }
+}
+
+// Both grips are centred on the padded part of the handle. In this
+// frame +Z runs along the grip, towards the index finger. The palm
+// turns about that axis when the signal swings above the elbow.
+export function carryingHand(hand, skin, side, forearm) {
+  const lamp = side > 0
+  const radius = lamp ? 0.82 : 1.02
+  const starts = (hand.userData.digits = [])
+  const tips = (hand.userData.tips = [])
+  const crease = new Color(skin).multiplyScalar(0.54)
+  const nail = new Color(skin).lerp(new Color(0xffdac4), 0.38)
+  hand.loft(skin, [
+    [radius, 0.68, 1.96],
+    [radius + 0.27, 1.53, 2.48],
+    [1.94, 1.89, 2.64],
+    [2.57, 1.8, 2.51],
+    [3.34, 1.47, 2.11],
+    [4.27, 1.28, 1.78],
+  ], 18)
+  for (let i = 0; i < 4; i++) {
+    starts.push(hand.vertices.length / 3)
+    const z = [-1.88, -0.69, 0.64, 1.98][i]
+    const size = [0.565, 0.648, 0.689, 0.655][i]
+    const arc = radius + size
+    const finger = []
+    const end = [2.28, 2.63, 2.8, 2.64][i]
+    for (let j = 0; j <= 9; j++) {
+      const a = -1.14 + j * (end + 1.14) / 9
+      const r = arc + (j < 3 ? 0.52 * (1 - j / 3) : 0) + (j === 3 ? 0.064 : 0)
+      const fan = z * (1 + 0.051 * sin(a)) - 0.1 * sin(a)
+      finger.push([side * r * cos(a), -r * sin(a), fan, j === 9 ? 0.36 : j === 8 ? 0.87 : 1])
+    }
+    // A narrow crescent at the nail and a crease between the joints.
+    const a = end - 0.38
+    hand.oval(nail, side * (arc + size * 0.86) * cos(a), -(arc + size * 0.86) * sin(a), z, 0.11, 0.38, 0.33, -side * a, 8)
+    hand.oval(crease, side * (arc + size * 0.95), -0.28, z, 0.048, 0.057, 0.39, 0, 7)
+    hand.stroke(skin, finger, size, [0, 0, 1], 0.94, 9)
+    tips.push(hand.vertices.length / 3 - 9)
+  }
+  starts.push(hand.vertices.length / 3)
+  hand.stroke(skin, [
+    [-side * 0.65, 2.54, 0.83, 1.17],
+    [-side * 1.36, 1.73, 1.65, 1.15],
+    [-side * 1.86, 0.67, 2.16],
+    [-side * 1.87, -0.43, 2.04, 0.87],
+    [-side * 1.41, -1.21, 1.64, 0.71],
+    [-side * 1.16, -1.48, 1.32, 0.27],
+  ], 0.86)
+  hand.oval(nail, -side * 2.24, -0.9, 1.94, 0.14, 0.47, 0.36, -side * 0.53, 9)
+
+  const along = new Vector3(), up = new Vector3(), across = new Vector3()
+  const basis = new Matrix4()
+  let rest, normals
+  return (phase, { handle, load }) => {
+    along.set(lamp ? 1 : 0, 0, lamp ? 0 : 1).applyQuaternion(handle.quaternion)
+    across.subVectors(forearm.position, hand.position).cross(along).normalize()
+    up.crossVectors(along, across)
+    hand.quaternion.setFromRotationMatrix(basis.makeBasis(across, up, along))
+    // Let the pads tighten around the leather. The centreline and the
+    // wrist don't move, even on the quick return of the second signal.
+    const { position, normal } = hand.geometry.attributes
+    rest ??= position.array.slice()
+    normals ??= normal.array.slice()
+    for (let i = 0; i < 4; i++) {
+      const angle = side * (0.076 * (1 - load) + 0.022 * sin(phase - 0.6 * i) + 0.048 * (1.5 - i))
+      const c = cos(angle), s = sin(angle)
+      for (let j = starts[i]; j < starts[i + 1]; j++) {
+        const k = 3 * j
+        position.setXY(j, c * rest[k] - s * rest[k + 1], s * rest[k] + c * rest[k + 1])
+        normal.setXY(j, c * normals[k] - s * normals[k + 1], s * normals[k] + c * normals[k + 1])
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true
   }
 }
