@@ -249,3 +249,27 @@ test('Frank carries both ends of the strap behind the plate as he raises and win
   pose(62, true)
   assert.deepEqual(pos.array, held)
 })
+
+test('The two action pleats and half belt stay just above the checks when Frank raises and lowers the camera', () => {
+  const { pose, parts } = performer(1)
+  const [coat] = parts('Torso')
+  const ray = new Raycaster()
+  const relief = (x, y) => {
+    ray.ray.origin.set(x, y, -20).applyMatrix4(coat.matrixWorld)
+    ray.ray.direction.set(0, 0, 1).transformDirection(coat.matrixWorld)
+    const back = ray.intersectObject(coat, false)
+      .map(({ point }) => coat.worldToLocal(point).z)
+      .filter((z) => z < 0)
+    return Math.max(...back) - Math.min(...back)
+  }
+  for (const time of [3.91, 6.22, 10, 17]) {
+    pose(time)
+    const belt = relief(0, 6.2)
+    assert.ok(belt > 0.8 && belt < 1.45)
+    for (const side of [-1, 1]) {
+      const fold = relief(8 * side, 20)
+      assert.ok(fold > 0.35 && fold < 1.2)
+      assert.ok(relief(7 * side, 6.2) > belt, 'The button sits proud of the belt')
+    }
+  }
+})

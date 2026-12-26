@@ -394,20 +394,20 @@ export function garment(m, c, rows, detail, sculpt) {
 // Sample the actual folded surface for raised thread. Coordinates are
 // fractional back width and height above the waist, before fitting.
 function embroidery(m, name, grid, cols, start, uniform) {
+  const onBack = ([x, y, size = 1], lift = 0) => {
+    const v = cols * (0.5 - Math.asin(x) / (2 * Math.PI))
+    const j = Math.floor(v)
+    const r = grid.findIndex((row) => row[0] >= y)
+    const t = (y - grid[r - 1][0]) / (grid[r][0] - grid[r - 1][0])
+    const at = (i, axis) => {
+      const k = start + 3 * (i * cols + j) + axis
+      return lerp(m.vertices[k], m.vertices[k + 3], v - j)
+    }
+    const coord = (axis) => lerp(at(r - 1, axis), at(r, axis), t)
+    return [coord(0), coord(1), coord(2) - 0.1 - lift, size]
+  }
   const stitch = (color, path, radius = 0.19) => {
-    const points = path.map(([x, y, size = 1]) => {
-      const v = cols * (0.5 - Math.asin(x) / (2 * Math.PI))
-      const j = Math.floor(v)
-      const r = grid.findIndex((row) => row[0] >= y)
-      const t = (y - grid[r - 1][0]) / (grid[r][0] - grid[r - 1][0])
-      const at = (i, axis) => {
-        const k = start + 3 * (i * cols + j) + axis
-        return lerp(m.vertices[k], m.vertices[k + 3], v - j)
-      }
-      const coord = (axis) => lerp(at(r - 1, axis), at(r, axis), t)
-      return [coord(0), coord(1), coord(2) - 0.1, size]
-    })
-    m.stroke(color, points, radius, [0, 0, 1], 0.72)
+    m.stroke(color, path.map((p) => onBack(p)), radius, [0, 0, 1], 0.72)
   }
   const gold = 0xe5b068,
     cream = 0xfbe9c2,
@@ -419,6 +419,28 @@ function embroidery(m, name, grid, cols, start, uniform) {
       p.map(([x, y, size]) => [-x, y, size]),
       w,
     )
+  }
+  if (name === 'Frank') {
+    // A pair of deep pleats under the shoulder yoke, caught into a
+    // buttoned half belt so he can bring both arms up to the finder.
+    const seam = [[0, 24.3], [0.27, 24.9], [0.56, 26], [0.81, 27, 0.83], [0.96, 27.9, 0.1]]
+    mirror(0x373c31, seam, 0.34)
+    mirror(0x9c936d, seam.map(([x, y, size]) => [x, y + 0.43, size]), 0.18)
+    const folds = [[5.6, 0.47, 0.3], [9, 0.49, 0.67], [14, 0.52, 0.94], [20, 0.56, 1], [23, 0.59, 0.94], [26, 0.61, 0.58]]
+    for (const side of [-1, 1]) {
+      m.panel(0x5a644c, folds.map(([y, x, depth]) =>
+        [[-0.19, 0.02, 0.84], [-0.054, 0.78, 1.19], [0, 1.05, 1.34], [0.037, 0.28, 0.37], [0.104, 0.19, 0.69], [0.16, 0.01, 1]]
+          .map(([u, z, light]) => onBack([side * (x + u), y, light], z * depth))))
+    }
+    const across = Array.from({ length: 17 }, (_, i) => (i - 8) * 0.113)
+    m.panel(0x656346, [[4, 0.08, 0.32], [4.36, 0.9, 0.65], [4.76, 0.93, 1.56], [5.07, 0.98, 0.77], [6.94, 1.05, 1.04], [7.31, 0.81, 1.95], [7.38, 0.1, 0.8]]
+      .map(([y, z, light]) => across.map((x) => onBack([x, y + 1.24 * x * x, light], z))))
+    for (const side of [-1, 1]) {
+      const [x, y, z] = onBack([side * 0.61, 6.2], 1.08)
+      m.oval(0x281c1a, x, y, z, 1.23, 1.28, 0.51, 0, 9)
+      m.oval(0xbf9859, x, y, z - 0.44, 0.94, 0.93, 0.32, 0, 9)
+      m.oval(0x423125, x, y, z - 0.68, 0.52, 0.48, 0.14, 0, 7)
+    }
   }
   if (name === 'Len') {
     // A second line of silk just inside each broad insert.
