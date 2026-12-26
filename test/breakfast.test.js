@@ -520,6 +520,35 @@ test('Both pours use all seven openings and spread inside the pot rim', () => {
   }
 })
 
+test('Frida keeps the end of her plait above the sleeve as she waters the far pot', () => {
+  const room = studio('greenhouse', 'frida')
+  const body = room.find('Torso')
+  const { position, finishKind } = body.geometry.attributes
+  // Hair shares the shoulder mesh and has a filament finish. Track the loose
+  // ends below the red tie in the same frame as the moving cuff.
+  const tips = []
+  for (let i = 0; i < position.count; i++) {
+    if (finishKind.getY(i) < 0 && position.getY(i) < 26 && position.getZ(i) > 10) tips.push(i)
+  }
+  assert.ok(tips.length > 0)
+  const sleeve = room.root.getObjectsByProperty('name', 'Forearm')[0]
+  const arm = sleeve.geometry.attributes.position
+  const transform = body.matrixWorld.clone()
+  const p = new Vector3(), end = new Vector3()
+  let nearest = Infinity
+  room.run(27)
+  room.run(6, {}, (t) => {
+    if (Math.round(t * 60) % 6) return
+    transform.copy(body.matrixWorld).invert().multiply(sleeve.matrixWorld)
+    for (let j = 0; j < arm.count; j++) {
+      p.fromBufferAttribute(arm, j).applyMatrix4(transform)
+      if (p.y < 20 || p.z > 19) continue
+      for (const i of tips) nearest = Math.min(nearest, p.distanceTo(end.fromBufferAttribute(position, i)))
+    }
+  })
+  assert.ok(nearest > 0.35 && nearest < 3, 'sleeve gap ' + nearest)
+})
+
 test('Frida keeps the tipped straw hat clear of her hair and takes it by the brim', () => {
   const room = studio('greenhouse', 'frida')
   const hat = room.find('Straw hat')

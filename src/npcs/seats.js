@@ -31,7 +31,7 @@ import {
   ease,
   once,
 } from './workshop.js'
-import { stations, apron, jacket, tie, cuff, braid } from './rounds.js'
+import { stations, apron, jacket, tie, cuff } from './rounds.js'
 
 const wool = 0x8d1f2a
 // A child's, flat on its back: the fingers along z, the cuff behind them.
@@ -1200,13 +1200,62 @@ export function ostman(scene, p, scale, o) {
   const { root, head, body, part } = made
   jacket(body, shirt, -8)
   apron(body, 0x854129, 0xd49c67, 24, -10, 8)
+  const crown = head.vertices.length
   hairline(head, hair, 7)
-  braid(head, hair, 0, 6, -7, 7, 0.41)
+  // Sweep the lower locks into the braid without moving the crown under the brim.
+  for (let i = crown; i < head.vertices.length; i += 3) {
+    const gather = ease(-head.vertices[i + 2], 0, 5) * ease(-head.vertices[i + 1], -6, 3)
+    head.vertices[i] = lerp(head.vertices[i], -3.7, 0.55 * gather)
+    head.vertices[i + 1] += 1.5 * gather
+  }
+  for (let i = 0; i < 3; i++) {
+    head.stroke(hair, [
+      [5.8 - i, 7.1 + i, -5.1, 0.3], [4.4 - i, 4.5 + i, -7.8],
+      [1 - i, 1.4 + i, -8.5], [-3, -0.2 + i, -8.1], [-5, -1, -5.9, 0.4],
+    ], 0.84, [0, 0, 1], 0.72, 6, 12)
+  }
+  shoulderPlait(body, hair)
   const hat = o.loose ? part(root, 'Straw hat') : head
   hat.userData.profile = p.profile
   brimmedHat(hat, 0xe6b464, 0x824134, 0xd59254, 14.21, 8.64, 10.78, 7.06)
   return { ...made, hat, moth: silkMoth(part, hat) }
 }
+
+// Gather the hair at the nape and carry it over the right strap. It rests on
+// the shirt and moves with the shoulder, leaving the hat hand free to rise.
+function shoulderPlait(body, hair) {
+  const line = [
+    [-2, 40.5, -5.7], [-5, 38, -4.6], [-6.8, 36.6, -0.5], [-7.3, 36.1, 3.7],
+    [-6.15, 34.8, 6.65], [-4.9, 32, 8.9], [-4.23, 30, 10.1], [-3.81, 28.4, 10.92],
+    [-3.27, 26.69, 11.26],
+  ]
+  const colours = [hair, 0x572d23, 0x392221]
+  body.fabric = [0.57, -0.46, 0.51]
+  for (const [strand, colour] of colours.entries()) {
+    const glints = []
+    const plait = Array.from({ length: 33 }, (_, i) => {
+      const j = Math.min(line.length - 2, Math.floor(i / 4))
+      const [x, y, z] = blend(line[j], line[j + 1], i / 4 - j)
+      const w = 1 - 0.37 * i / 32
+      const a = PI * (i / 4.8 + 2 * strand / 3)
+      // The outward face turns from the top of the shoulder to the bib.
+      const turn = ease(i, 11, 22)
+      const depth = 0.91 * w * sin(2 * a)
+      const u = x + 1.21 * w * sin(a), v = y + depth * (1 - turn), r = z + depth * turn
+      glints.push([u + 0.28, v + 0.98 * w * (1 - turn), r + 1.07 * w * turn, w])
+      return [u, v, r, w]
+    })
+    body.stroke(colour, plait, 1.29, [0, 1, 1], 0.95, 8, 68)
+    body.stroke(0x885038, glints, 0.145, undefined, 1, 5, 57)
+  }
+  const tie = line.at(-1)
+  body.stroke(hair, [tie, [-2.75, 25.2, 11.57], [-1.35, 24.1, 11.74, 0.15]], 1.17)
+  body.stroke(0x79402c, [tie, [-3.6, 25.1, 12.1], [-2.71, 23.95, 12, 0.08]], 0.42)
+  body.stroke(hair, [[-5.9, 37.7, -3], [-9, 36, 2], [-7.74, 33.6, 7], [-5.5, 32, 9, 0.1]], 0.29)
+  body.fabric = null
+  body.oval(0xac4232, ...tie, 1.73, 0.84, 1.57)
+}
+
 export function fern(scene, p, scale) {
   const { root, head, body, hat, moth, part, fixture, pose, settleBody, finish } = ostman(scene, p, scale, {
     yaw: 0.22,
