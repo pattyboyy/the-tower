@@ -184,22 +184,38 @@ export function serviceCap(head, hair, hat = head) {
     0.32,
   )
   head.oval(0xd75b38, 3.85, 7.79, -12.75, 0.98, 0.97, 0.8, 0, 7)
-  hat.loft(
-    0x23465d,
-    [
-      [10.98, 8.03, 8.59],
-      [12.26, 9.04, 9.02, 0.51, 0.77],
-      [14.46, 9.94, 10.07, 1, 1.09],
-      [15.16, 9.63, 9.91, 1],
-      [16.71, 6.61, 6.88, 0.72],
-      [17.37, 0.75, 0.89],
-    ],
-    32,
-    (p, a, j) => {
-      p[1] += 0.63 * cos(a) * Math.min(j / 2, 1)
-      p[3] *= 1 + 0.053 * sin(5 * a)
-    },
-  )
+  // Cut the top in six panels. The front stands high over the badge,
+  // while the piping at the back rolls down towards the chignon.
+  const crown = [
+    [10.98, 8.03, 8.59, 0, 0.66],
+    [12.26, 9.04, 9.02, 0.51, 0.73],
+    [14.46, 9.94, 10.07, 1, 0.86],
+    [15.32, 10.04, 10.18, 1, 0.68],
+    [15.68, 9.78, 9.96, 1, 1.29],
+    [15.93, 9.19, 9.38, 1, 0.8],
+    [16.88, 6.61, 6.88, 0.72, 1.12],
+    [17.39, 3.94, 4.16, 0.46, 0.92],
+    [17.62, 0.69, 0.74, 0.08, 0.78],
+  ]
+  const cut = (a, j) => {
+    const rise = 0.63 * cos(a) * Math.min(j / 2, 1, (crown.length - j) / 3)
+    return j < 5 ? rise : rise + (0.076 + 0.04 * sin(a)) * cos(6 * a)
+  }
+  hat.fabric = [0.74, 0, 0.75]
+  hat.loft(0x162848, crown, 48, (v, a, j) => {
+    v[1] += cut(a, j)
+    v[3] *= 1 + 0.08 * sin(5 * a) + (j < 5 ? 0 : 0.1 * cos(6 * a))
+  })
+  for (let i = 0; i < 6; i++) {
+    const a = (i + 0.5) * PI / 3
+    const seam = crown.slice(4).map(([y, w, d, z], k) => [
+      w * sin(a), y + cut(a, k + 4) + 0.04, z + d * cos(a), k ? 1 : 0.24,
+    ])
+    hat.stroke(0x121d35, seam, 0.11, [cos(a), 0, -sin(a)], 1, 5)
+  }
+  hat.oval(0x0e192d, 0, 17.69, 0, 1.17, 0.37, 1.17, 0, 12)
+  hat.oval(0x314568, 0, 17.93, 0, 0.86, 0.31, 0.86, 0, 12)
+  hat.fabric = null
   hat.loft(
     0x9c3423,
     [

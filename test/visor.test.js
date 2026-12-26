@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
 function model(person) {
@@ -47,6 +47,30 @@ test('The conductor holds the rim through the lift and lowers the cap clear of h
   }
   assert.ok(crown().y < -20)
 })
+test('The covered button sits above all six panels as Sylvia lifts the cap', () => {
+  const { update, hat } = conductor()
+  const height = (radius, a) => {
+    const from = hat.localToWorld(new Vector3(radius * Math.sin(a), 24, radius * Math.cos(a)))
+    const down = new Vector3(0, -1, 0).transformDirection(hat.matrixWorld)
+    const [hit] = new Raycaster(from, down).intersectObject(hat, false)
+    assert.ok(hit, 'open panel in the crown')
+    return hat.worldToLocal(hit.point).y
+  }
+  update(1)
+  for (const t of [2, 2.93, 4.2]) {
+    update(t, 'struck')
+    const button = height(0.2, 0)
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3
+      const panel = height(2, a)
+      assert.ok(panel > 17 && panel < button - 0.25)
+      assert.ok(height(6, a + Math.PI / 6) > 16)
+    }
+    // The front stands higher than the back, even with the cap in her hand.
+    assert.ok(height(6, 0) > height(6, Math.PI) + 1)
+  }
+})
+
 test('A running order tucks into the band and the cap stays on. A held car has no paper', () => {
   const { update, crown, paper } = conductor()
   update(1)
