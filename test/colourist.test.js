@@ -159,3 +159,34 @@ test('Klara swings one foot clear of the floor on the rinse and comparison, with
     assert.ok(planted.matrix.equals(anchor))
   }
 })
+
+test('The blue and cream swirl follows the wet point, settles on lift and freezes in reduced motion', () => {
+  const { pose, named, tip } = painter()
+  const dish = named('Porcelain mixing dish')
+  const swirl = named('Pigment swirl')
+  const positions = swirl.geometry.getAttribute('position')
+  const v = new Vector3()
+  for (const t of [0, 0.3, 0.7, 1.5, 3.7, 8.9, 17.3, 26.1]) {
+    pose(t)
+    assert.ok(swirl.visible)
+    const lead = swirl.localToWorld(new Vector3(0, 0.69, 2.31))
+    const point = dish.worldToLocal(tip())
+    dish.worldToLocal(lead)
+    assert.ok(Math.hypot(lead.x - point.x, lead.z - point.z) < 0.01)
+    assert.ok(lead.y > point.y && lead.y - point.y < 0.2)
+    for (let i = 0; i < positions.count; i++) {
+      v.fromBufferAttribute(positions, i).applyMatrix4(swirl.matrix)
+      assert.ok(Math.hypot(v.x / 3.6, v.z / 2.6) < 1, 'inside paint well at ' + t)
+    }
+  }
+  for (let frame = 0; frame <= 32 * 30; frame++) {
+    pose(frame / 30)
+    const { x, y, z } = dish.worldToLocal(tip())
+    if (y > 3.21 || Math.hypot(x, z) > 3.5) assert.ok(!swirl.visible)
+    if (y < 0.6 && Math.hypot(x, z) < 2.4) assert.ok(swirl.visible)
+  }
+  pose(3, true)
+  const rest = swirl.matrix.clone()
+  pose(11, true)
+  assert.ok(swirl.visible && swirl.matrix.equals(rest))
+})

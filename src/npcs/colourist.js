@@ -281,21 +281,38 @@ export function paintingTools(part, root) {
     ],
     32,
   )
+  // A cobalt rim and a broken ochre stripe on the outside of the porcelain.
+  dish.grid(2, 48, (i, j, a) => {
+    const width = i ? 0.4 : -0.28 + 0.13 * cos(18 * a)
+    return dish.vertex(0x1d496b, (10.1 + width) * sin(a), 1.34 - 0.06 * i, (7.51 + width) * cos(a))
+  })
   dish.grid(2, 32, (i, j, a) =>
-    dish.vertex(0x2f7089, (10.18 + 0.4 * i) * sin(a), 0.39 + 0.29 * i, (7.56 + 0.39 * i) * cos(a)),
+    dish.vertex(j % 4 ? gold : 0x2f7089, (10.29 + 0.39 * i) * sin(a), 0.49 + 0.31 * i, (7.69 + 0.39 * i) * cos(a)),
   )
-  for (let i = 0; i < 6; i++)
-    dish.oval(
-      [0x1b4a5a, 0xfea532, 0x6b1e31, 0xca4327, 0x708b30, 0xf7e199][i],
-      6.96 * cos((i * PI) / 3),
-      0.61,
-      4.96 * sin((i * PI) / 3),
-      1.96,
-      0.54,
-      1.52,
-      0.06,
-      9,
-    )
+  const paints = [0x164358, 0xffaa26, 0x761733, 0xd84724, 0x6a932e, 0xf7e199]
+  dish.fabric = [0.23, 0.02, 0.17]
+  for (const [i, paint] of paints.entries()) {
+    const angle = i * PI / 3 + 0.09 * sin(i * 5)
+    const x = 6.97 * cos(angle)
+    const z = 4.98 * sin(angle)
+    const pull = angle + 0.64 + 0.57 * sin(i * 2.4)
+    // A palette knife leaves a scalloped foot and a hooked peak.
+    dish.loft(paint, [
+      [0.37, 2.23, 1.72], [0.78, 2.1, 1.64], [1.19, 1.68, 1.08],
+      [1.57, 0.86, 0.53], [1.9 + 0.23 * cos(4 * i), 0.13, 0.1],
+    ], 13, (v, a, row) => {
+      const ridge = 1 + 0.13 * sin(3 * a + i) + 0.07 * cos(5 * a + row)
+      v[0] = x + v[0] * ridge - 0.058 * row * row * cos(pull)
+      v[1] += 0.13 * sin(2 * a + i)
+      v[2] = z + v[2] * ridge - 0.048 * row * row * sin(pull)
+      v[3] *= 0.82 + 0.19 * sin(4 * a - row) + 0.08 * row
+    })
+    dish.stroke(cream, [
+      [x - 1, 1.22, z - 0.62, 0.06], [x - 0.64, 1.46, z - 0.48],
+      [x - 0.41 * cos(pull), 1.74, z - 0.37 * sin(pull), 0.11],
+    ], 0.19, [0, 1, 0], 0.68, 5)
+    dish.oval(paint, 8.71 * cos(angle - 0.18), 0.98, 6.35 * sin(angle - 0.18), 0.42, 0.17, 0.35, 0, 5)
+  }
   dish.loft(
     teal,
     [
@@ -310,12 +327,30 @@ export function paintingTools(part, root) {
   dish.stroke(
     0x98cfc1,
     [
-      [-2, 0.59, -1, 0.1],
-      [-0.7, 0.62, 1.26],
-      [2, 0.6, 0.3, 0.2],
+      [-3, 0.59, -0.85, 0.1],
+      [-2.46, 0.61, -1.51],
+      [-0.57, 0.61, -2.16],
+      [1.9, 0.6, -1.83, 0.1],
     ],
     0.17,
   )
+  // A crescent of unmixed cream follows the brush around the blue well.
+  const swirl = part(dish, 'Pigment swirl')
+  swirl.fabric = dish.fabric
+  swirl.matrixAutoUpdate = false
+  for (const [c, start, width, radius] of [
+    [0x226878, 0, 0.48, 2.47],
+    [0xe8f9cc, -0.25, 0.38, 2.21],
+    [0x9de1cb, -1.7, 0.41, 1.74],
+  ]) {
+    const trail = Array.from({ length: 9 }, (_, i) => {
+      const f = i / 8, a = start - 3.72 * f
+      const r = radius - 0.98 * f
+      return [r * sin(a), 0.69 + 0.09 * (1 - f), r * cos(a), 0.09 + sin(PI * f)]
+    })
+    swirl.stroke(c, trail, width, [0, 1, 0], 0.52, 5, 15)
+  }
+  swirl.oval(0x75c6bd, 0, 0.69, 2.31, 0.76, 0.23, 0.68, 0, 8)
   const brush = part(root, 'Sable brush')
   brush.loft(
     0x9e301e,
@@ -402,6 +437,15 @@ export function paintingTools(part, root) {
     contact.y += 10 * windowed(cycle, 23.56, 23.97, 24.04, 24.47)
     contact.z += 6.2 * windowed(cycle, 23.6, 23.92, 24.02, 24.41)
     contact.y += 3.56 * r.hello * stir
+    // Flatten after rotation so the leading edge follows the same oval as the tip.
+    const pressing = 1 - ease(contact.y, 53.57, 56.2)
+    // Wiping the smock also takes the tip below the lip, well outside the dish.
+    swirl.visible = pressing > 0 && Math.hypot(contact.x - dish.position.x, contact.z - dish.position.z) < 3.5
+    if (swirl.visible) {
+      const c = cos(angle), s = sin(angle), k = 1.64 / 2.31
+      swirl.matrix.set(c, 0, s, 0, 0, 1, 0, 0.53 * (pressing - 1), -k * s, 0, k * c, 0, 0, 0, 0, 1)
+      swirl.matrixWorldNeedsUpdate = true
+    }
     const turn = 1.08 - 0.29 * sight + 0.34 * lift
     const pitch = lerp(-0.84, 0.85, sight) + 0.038 * sin(t * 5)
     axis.set(-sin(turn) * cos(pitch), sin(pitch), cos(turn) * cos(pitch))
