@@ -365,3 +365,12 @@ test('The sorting carts hide the coat behind parcels and wire but leave the hand
     assert.equal(mask(x, y, 60), 0, 'on the near side at ' + [x, y])
   }
 })
+
+test('The sheet in the archive roller hides the legs and leaves the space above it clear', () => {
+  const mask = probe('archive')
+  assert.equal(mask(361, 303, 26), 1)
+  assert.equal(mask(368, 300, 26), 1)
+  assert.equal(mask(368, 300, 72), 0)
+  assert.equal(mask(361, 300, 26), 0)
+  assert.equal(mask(368, 297, 26), 0)
+})

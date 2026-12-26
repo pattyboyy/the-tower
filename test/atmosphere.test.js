@@ -1512,3 +1512,31 @@ test('The bandstand lamp stays aimed at the boards when the overhead spots move'
   step(525, 398, 5.4, false)
   assert.equal(time.value, 5.4)
 })
+
+test('The archive sheet and shadow share the roller, rustle cue, clock and landing', () => {
+  const scene = new T.Scene()
+  const room = locations.archive
+  const draw = atmosphere(scene, new T.Texture(), 'archive', room)
+  const pair = scene.children.filter((m) => m.name === 'Atmosphere • letter')
+  assert.equal(pair.length, 2)
+  const clock = pair[0].material.uniforms.time
+  for (const { geometry, material } of pair) {
+    const { origin, landing, speed, phase, time } = material.uniforms
+    assert.equal(material.defines.TYPEWRITER, 1)
+    assert.equal(geometry.parameters.heightSegments, 12)
+    assert.equal(time, clock)
+    const roller = { x: origin.value.x + 512, y: origin.value.z * sin + 700 - origin.value.y * cos }
+    assert.ok(Math.abs(roller.x - 366.4) < 0.01)
+    assert.ok(Math.abs(roller.y - 306.85) < 0.1)
+    assert.equal(speed.value, 1 / 14)
+    assert.ok(Math.abs(-phase.value / speed.value - 4.2) < 0.001)
+    assert.equal(landing.value.x + 512, 403)
+    assert.equal(landing.value.z * sin + 700, 426)
+  }
+  const at = room.doors[0].arrival
+  draw(3.52, at, { illuminate() {} }, 2, false)
+  draw(5.8, at, { illuminate() {} }, 2, true)
+  assert.equal(clock.value, 3.52)
+  draw(6.3, at, { illuminate() {} }, 2, false)
+  assert.equal(clock.value, 6.3)
+})

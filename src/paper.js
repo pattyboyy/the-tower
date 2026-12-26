@@ -9,6 +9,39 @@ const vertex = `
   uniform float time, speed, phase, param, width;
   void main(){
     p=uv;
+    #ifdef TYPEWRITER
+      // The lower edge stays in the carriage until the paper cue. The
+      // roller advances in two steps, then the free edge catches the air.
+      float elapsed=fract(time*speed+phase)/speed;
+      float clock=elapsed>10.8 ? elapsed-1./speed : elapsed;
+      float release=max(0.,clock);
+      float feed=smoothstep(-.95,-.83,clock)*.58+smoothstep(-.72,-.61,clock)*.42;
+      float turn=smoothstep(0.,.72,release);
+      float s=min(1.,release/2.78);
+      float draft=sin(3.14159*s);
+      float wave=release*5.8;
+      float stride=s+.052*draft*sin(wave);
+      vec3 center=mix(origin,landing,stride);
+      center.x+=draft*(9.+10.*sin(wave));
+      center.z+=draft*11.*cos(.77*wave);
+      center.y+=draft*(7.4+2.1*cos(1.8*wave));
+      // Lift the trailing edge clear of the keys before tipping forward.
+      center.y+=11.6*smoothstep(0.,.33,release)*(1.-smoothstep(.38,1.07,release));
+      float yaw=.81+2.1*s+.55*draft*sin(wave*.61);
+      float pitch=mix(1.82,.77*cos(.83*wave)*draft,turn);
+      float bank=.72*sin(wave)*draft;
+      float v=position.y+.5;
+      float flex=.26*(1.-turn)+.54*draft*sin(wave+.9);
+      float lean=pitch+flex*v;
+      float lengthwise=width*(.45+.23*feed)*v;
+      float up=lengthwise*sin(lean)-turn*width*.34*sin(pitch);
+      float back=lengthwise*cos(lean)-turn*width*.34*cos(pitch);
+      float across=position.x*width;
+      float side=across*cos(bank)-up*sin(bank);
+      float rise=across*sin(bank)+up*cos(bank)+width*.042*position.x*position.x;
+      vec3 pos=center+vec3(side*cos(yaw)+back*sin(yaw),rise,back*cos(yaw)-side*sin(yaw));
+      float bankLight=abs(cos(lean)*cos(bank));
+    #else
     float age=fract(time*speed+phase);
     float seconds=age/speed;
     float duration=clamp(1.1+.188*sqrt(origin.y),1.75,4.4);
@@ -41,6 +74,8 @@ const vertex = `
       vec3 tip=vec3(-8.7,-2.1-4.3*reach,8.7)*reach;
       pos=mix(lip+tip,pos,smoothstep(.25,.64,seconds));
     #endif
+    float bankLight=cos(bank)*cos(pitch);
+    #endif
     pos.y=max(pos.y,.19);
     height=pos.y;
     if(param>0.) {
@@ -48,18 +83,21 @@ const vertex = `
       pos.y=.05;
     }
     q=vec2(pos.x+512.,pos.z*.425+700.-.905*pos.y);
-    facing=cos(bank)*cos(pitch);
+    facing=bankLight;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
   }
 `
-export function flyingLetter(patch, from, to, height, width, period, phase, fromSlot = false) {
+export function flyingLetter(patch, from, to, height, width, period, phase, feed = null) {
   const ground = ([x, y], h) => new T.Vector3(x - 512, h, (y - 700) / 0.425)
   for (const shadow of [1, 0]) {
     const mesh = patch('letter', [0, 0, 1, 0, 1, 1, 0, 1], 0xffedc9, 1, 1 / period, shadow, phase)
     mesh.geometry.dispose()
-    mesh.geometry = new T.PlaneGeometry(1, 1, 12, 1)
+    mesh.geometry = feed === 'roller'
+      ? new T.PlaneGeometry(1, 1, 4, 12)
+      : new T.PlaneGeometry(1, 1, 12, 1)
     mesh.frustumCulled = false
-    mesh.material.vertexShader = fromSlot ? '#define MAIL_SLOT\n' + vertex : vertex
+    if (feed === 'roller') mesh.material.defines.TYPEWRITER = 1
+    mesh.material.vertexShader = feed === 'slot' ? '#define MAIL_SLOT\n' + vertex : vertex
     Object.assign(mesh.material.uniforms, {
       origin: { value: ground(from, height) },
       landing: { value: ground(to, 0.2) },

@@ -264,6 +264,19 @@ export const scenery = {
   letter: `
     float seconds=fract(t)/speed;
     float seed=noiseAt(floor(p*vec2(104.,76.)));
+    #ifdef TYPEWRITER
+      // Type and a narrow rule on unsealed stock. A little ink shows
+      // through the reverse as the page rolls over in the draft.
+      float clock=seconds>10.8 ? seconds-1./speed : seconds;
+      float row=floor(10.*p.y);
+      float ribbon=bell((fract(p.y*10.)-.5)*4.1)*smoothstep(.16,.64,seed);
+      float end=.66+.23*hash(row);
+      float copy=ribbon*step(.11,p.x)*step(p.x,end)*step(.15,p.y)*step(p.y,.78);
+      float rule=bell((p.y-.798)*95.)*step(abs(c.x),.81);
+      float heading=step(.84,p.y)*step(p.y,.891)*step(.11,p.x)*step(p.x,.47);
+      vec3 stock=tint*(1.-(.68*copy+.61*heading)*(gl_FrontFacing?1.:.62));
+      stock*=1.-rule*vec3(.21,.57,.58);
+    #else
     float row=floor(12.*p.y);
     float ink=bell((fract(p.y*12.)-.5)*5.)*step(.36,p.y)*step(p.y,.69)
       *step(-.53,c.x)*step(c.x,.18+.26*hash(row))*smoothstep(.16,.7,seed);
@@ -273,9 +286,14 @@ export const scenery = {
     float seam=bell(39.*(c.y+.78*abs(c.x)-.19));
     vec3 stock=mix(tint,vec3(.48,.17,.094),stamp*(.57+.42*seed));
     stock=gl_FrontFacing? stock*(1.-.51*ink-.49*mark):tint*(1.-.29*seam);
+    #endif
     vec3 bounce=blurPaint(q,4.7);
     rgb=stock*(.46+.33*facing+.11*seed)*(.67+.62*bounce);
+    #ifdef TYPEWRITER
+    a=smoothstep(-1.34,-1.,clock)*(1.-smoothstep(4.7,6.4,clock));
+    #else
     a=smoothstep(0.,.17,seconds)*(1.-smoothstep(4.7,6.4,seconds));
+    #endif
     if(param>0.){
       rgb=vec3(.04,.02,.014);
       a*=.69*exp(-height*.11)*smoothstep(0.,.1+.028*height,min(edge(p.x),edge(p.y)));

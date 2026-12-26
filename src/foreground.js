@@ -471,6 +471,8 @@ export function foreground(name) {
       cut('332,321 383,297 413,309 360,336', 35)
       cut('332,321 360,336 413,309 412,344 360,367 334,355', vertical(529, -0.45))
       // Typewriter, paper stack and pen pot stand above the writing surface.
+      // The sheet in the roller rises above the keys and the rear of the desk.
+      cut('358.5,303.2 369.8,297.9 372.3,303.5 360.7,309.5', vertical(357))
       cut('355,310 360,306 367,306 375,301 378,307 390,317 380,326 363,326 359,320', vertical(357))
       cut('339,312 349,312 351,321 339,323', vertical(352))
       cut('395,294 400,291 404,294 402,307 396,307', vertical(339))
