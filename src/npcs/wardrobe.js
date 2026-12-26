@@ -227,7 +227,15 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       pin(0.39, 29.3, cream, 0.49)
       break
     case 'Leon':
-      collar(shirt, 0xe9b87c)
+      collar(0x471624, 0x35141c)
+      for (let i = 0; i < 42; i++) {
+        const a = i * PI / 21
+        body.stroke(i % 3 ? shirt : 0x682438, [
+          [7.42 * sin(a), 31.74, 0.34 + 6.84 * cos(a), 0.32],
+          [6.58 * sin(a), 33.62, 0.51 + 6.46 * cos(a)],
+          [5.64 * sin(a), 35.42, 0.73 + 5.88 * cos(a), 0.73],
+        ], 0.31, [sin(a), 0, cos(a)], 0.72, 5)
+      }
       break
     case 'Edith':
       collar(0x532032, brass)

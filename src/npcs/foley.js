@@ -10,7 +10,6 @@ import {
   ink,
   sides,
   stripe,
-  curls,
   windowed,
   ease,
   lerp,
@@ -221,26 +220,25 @@ export function ada(scene, p, scale) {
   }
 }
 export function leon(scene, p, scale) {
-  const hair = 0x211c28,
-    shirt = 0x682c33
+  const hair = 0x1b1519,
+    shirt = 0x581c2a
   const { root, body, head, limbs, part, pose, settleBody, finish } = figure(scene, p, scale, {
     yaw: -2,
     shirt,
     hair,
     skin: 0x6e3522,
+    browSize: 0.89,
     pants: 0x363047,
     shoe: 0x6c3b28,
     build: 1.06,
   })
   jacket(body, shirt, -5, 1.07)
-  stripe(body, 0xf5cfa3, 22, 13.78, 10.13, 2)
   // The chest band carries on round both sleeves, knitted into the wool.
   for (const { upper } of limbs) {
-    stripe(upper, 0xf5cfa3, -9.6, 4.9, 5.4, 1.5)
+    stripe(upper, 0xf5cfa3, -9.9, 4.9, 5.4, 2.56)
     stripe(upper, 0xe9b87c, -11.6, 4.9, 5.4, 0.55)
   }
-  curls(head, hair, 16, 6.5, 10, 2.73)
-  head.oval(hair, 0, 13, 0, 8, 4, 8)
+  studioCrop(head, hair)
   // Studio headphones: a flat sprung band with a padded crown, wire yokes
   // and hard cups on thick felt cushions. They come off for one thing.
   const cans = part(root, 'Headphones'),
@@ -265,7 +263,7 @@ export function leon(scene, p, scale) {
     cans.quaternion.slerp(collar, k)
   }
   cans.stroke(
-    0x24262b,
+    0xb49260,
     [
       [-9.9, 9.6, 0],
       [-9.6, 14.6, 0],
@@ -277,11 +275,11 @@ export function leon(scene, p, scale) {
     ],
     0.5,
     [0, 0, 1],
-    2.7,
+    1.09,
     8,
   )
   cans.stroke(
-    0x3b5153,
+    0x3f2926,
     [
       [-5.2, 17.9, 0, 0.7],
       [-2.7, 18.6, 0],
@@ -289,14 +287,14 @@ export function leon(scene, p, scale) {
       [2.7, 18.6, 0],
       [5.2, 17.9, 0, 0.7],
     ],
-    0.85,
+    1.08,
     [0, 0, 1],
-    1.9,
+    1.88,
     8,
   )
   for (const s of sides) {
-    cans.oval(0x34595a, s * 8.9, 6, 0, 1.7, 5, 4.8)
-    cans.oval(0x2a2d33, s * 10.2, 6, 0, 1.9, 4.2, 4)
+    cans.oval(0x663c2c, s * 8.72, 6, 0, 1.94, 5, 4.8)
+    cans.oval(0x211e24, s * 10.2, 6, 0, 1.9, 4.2, 4)
     cans.oval(0xb9a06a, s * 11.95, 6, 0, 0.35, 1.5, 1.5)
     // Champagne trim and radiating slots in a dark bakelite grille.
     cans.fabric = [0.32, 0.61, 0.11]
@@ -315,7 +313,7 @@ export function leon(scene, p, scale) {
     hoop(11.28, 3.49, 0xa27749, 0.19)
     hoop(11.41, 3.1, 0x101822, 0.23)
     hoop(11.95, 1.68, 0x64422c, 0.14)
-    cans.oval(0x294853, s * 12.27, 6, 0, 0.14, 1.18, 1.18)
+    cans.oval(0x382724, s * 12.27, 6, 0, 0.14, 1.18, 1.18)
     cans.stroke(
       0xe1bd80,
       [
@@ -341,7 +339,7 @@ export function leon(scene, p, scale) {
     }
     for (const f of [-1, 1])
       cans.stroke(
-        0x878d92,
+        0xcba474,
         [
           [s * 9.9, 10.4, 0],
           [s * 10.9, 9.6, f * 2.6],
@@ -350,7 +348,7 @@ export function leon(scene, p, scale) {
         ],
         0.34,
       )
-    cans.oval(0x878d92, s * 9.9, 10.2, 0, 0.75, 0.95, 0.95)
+    cans.oval(0xcba474, s * 9.9, 10.2, 0, 0.75, 0.95, 0.95)
   }
   // The lead drops from one cup and goes down inside the collar beside the
   // neck. It crosses the collar close in, so it stays inside as he nods.
@@ -612,4 +610,47 @@ export function leon(scene, p, scale) {
     p.facing = want ? door : null
     return update(time, dt, player, active, facts, reduced)
   }
+}
+
+// Short coils grow out of a close crop. Lower the centre row under
+// the padded band, leaving fuller curls along the brow and at the back.
+function studioCrop(head, hair) {
+  const start = head.vertices.length
+  head.fabric = [0.55, 0, 0.64]
+  head.oval(hair, 0, 11.48, -0.51, 7.03, 5.29, 7.13, 0, 24)
+  for (let i = 0; i < 92; i++) {
+    const a = 2.4 * i
+    const v = (i + 0.5) / 92
+    const y = v - (1 - v) * (0.47 - 0.56 * cos(a))
+    const r = Math.sqrt(1 - y * y)
+    const x = sin(a) * r, z = cos(a) * r
+    const press = 1 - ease(Math.abs(z), 0.08, 0.39)
+    const size = (1.3 + 0.19 * sin(i * 6.91)) * (1 - 0.29 * press)
+    const cx = 6.76 * x, cy = 11.48 + 5.12 * y, cz = 7.03 * z - 0.5
+    const tone = [hair, 0x271c1c, 0x191419, 0x241b1e][i % 4]
+    head.oval(tone, cx, cy, cz, size, 1.09 * size, size, a, 8)
+    // A broken crescent catches light on the outside turn of each lock.
+    const lock = Array.from({ length: 6 }, (_, j) => {
+      const t = i * 9.18 + j * 0.96, arc = sin(j * PI / 5)
+      const u = cos(t) * 0.61, w = sin(t) * 0.61, d = 0.68 + 0.18 * arc
+      return [
+        cx + size * (d * x + u * cos(a) - w * sin(a) * y),
+        cy + size * (d * y + w * r),
+        cz + size * (d * z - u * sin(a) - w * cos(a) * y),
+        0.13 + arc,
+      ]
+    })
+    head.stroke(i % 3 ? tone : 0x392627, lock, size * 0.26, [x, y, z], 0.74, 5)
+  }
+  // Fit the crown in the same units as the headband. The portrait has
+  // a taller forehead than the base mesh, but the headset is unscaled.
+  const v = head.vertices
+  for (let i = start; i < v.length; i += 3) {
+    const x = v[i] * head.scale.x
+    const roof = 18.16 - 0.034 * x * x
+    const rise = v[i + 1] * head.scale.y - roof
+    const pressure = 1 - ease(Math.abs(v[i + 2]), 1.55, 3.58)
+    if (rise > 0) v[i + 1] -= pressure * rise * 0.86 / head.scale.y
+  }
+  head.fabric = null
 }

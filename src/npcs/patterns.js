@@ -99,7 +99,7 @@ function textile(name, base, hem) {
       return diamond > 1.79 ? cream : fabric
     }
   }
-  const motley = ['Vera', 'Ada', 'Oona', 'Leon', 'Petra', 'Lune', 'Selma']
+  const motley = ['Vera', 'Ada', 'Oona', 'Petra', 'Lune', 'Selma']
   const plaid = ['Milo', 'Basil', 'Tom', 'Frank', 'Otto']
   const stripe = [
     'Lucian',
@@ -164,13 +164,22 @@ function textile(name, base, hem) {
       return base
     }
   }
+  if (name === 'Leon') {
+    // The cream yoke dips towards the centre of the chest.
+    const wool = tint(0xffe4b6, 0.83)
+    return (a, y) => {
+      const d = abs(y + 2.7 * cos(a) ** 2 - 26.1)
+      const rib = 0.93 + 0.07 * cos(38 * a)
+      return blend(fabric, wool, 1 - fade(d, 1.45, 2.21)).multiplyScalar(rib)
+    }
+  }
   if (motley.includes(name))
     return (a, y) => {
       const phase = a
       const h = y + 3.3 * cos(a) ** 2
       const diamond = abs(cos(6 * a)) + abs(sin((h - 16) * 0.41))
       const trim = ['Petra', 'Lune', 'Oona'].includes(name) ? snow : gold
-      if (name === 'Leon' || name === 'Petra') {
+      if (name === 'Petra') {
         if (h > 13 && h < 28) {
           if (diamond < 0.56) return light
           if (diamond < 1.05) return dark

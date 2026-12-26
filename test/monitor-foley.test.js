@@ -25,6 +25,8 @@ function recordist() {
   const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
   const cans = scene.getObjectByName('Headphones')
   return {
+    head: scene.getObjectByName('Torso').children.find((m) => m.userData.profile === 'Leon'),
+    cans,
     pose(t, beat = null, reduced = false, facts = {}) {
       update(t, 1 / 60, p.spot, !!beat, facts, reduced, beat ? { beat } : null)
       scene.updateMatrixWorld(true)
@@ -70,4 +72,22 @@ test('A reduced-motion visit holds still, and a stopped performance leaves the p
   const done = pose(7, null, true, { occupancy: 'struck' })
   assert.deepEqual(pose(8, 'hello', true, { occupancy: 'struck' }), done)
   assert.ok(done.y < 60)
+})
+
+test('The padded headband sits on the curls through the nod and the listening pose', () => {
+  const { pose, head, cans } = recordist()
+  const p = head.geometry.attributes.position
+  const v = new Vector3()
+  for (const t of [7.68, 7.95, 8.28, 14, 14.5, 15]) {
+    pose(t)
+    let highest = 0
+    for (let i = head.userData.faceCount; i < p.count; i++) {
+      cans.worldToLocal(head.localToWorld(v.fromBufferAttribute(p, i)))
+      if (Math.abs(v.z) > 1.5 || Math.abs(v.x) > 5) continue
+      highest = Math.max(highest, v.y)
+      // The top of the pad slopes down from the crown to the wire yokes.
+      assert.ok(v.y < 19.67 - 0.033 * v.x ** 2, 'curl breaks through the pad')
+    }
+    assert.ok(highest > 17.8, 'gap beneath the pad')
+  }
 })

@@ -9,7 +9,7 @@ const profiles = {
   Pearl: [5.26, 6.91, 1.2, 0.57, 0.29, 0.09, 1, 0x665438],
   Otto: [6, 6.64, 1.5, 0.5, -0.14, 0.06, 2, 0x486369],
   Ada: [4.4, 6.25, 0.93, 0.78, 0.18, 0.44, 0, 0x66462b],
-  Leon: [5.48, 6.55, 1.11, 0.6, 0.12, 0.15, 1, 0x394737],
+  Leon: [5.48, 6.55, 1.11, 0.56, 0.11, -0.12, 1, 0x512e20],
   Edith: [4.55, 6.45, 1.21, 0.49, 0.64, 0.4, 2, 0x5f8065],
   Dell: [5.94, 6.72, 1.2, 0.55, -0.12, -0.08, 1, 0x5b392d],
   Maris: [4.83, 6.58, 1.04, 0.52, 0.23, -0.05, 1, 0x527372],
@@ -249,7 +249,7 @@ export function portrait(h, eyes, o) {
         f = Math.max(v, 0)
       const warm = f * (0.39 * cheekPad(x, y) + 0.16 * bell((y - 3.95) / 0.87) * bell(x / 1.58))
       const c = mix(skin, 0xb43827, warm)
-      if (name === 'Basil' || name === 'Len') {
+      if (name === 'Basil' || name === 'Len' || name === 'Leon') {
         // Close stubble follows the moving jaw. Leave a clean strip
         // along the upper lip and a little light on the point of the chin.
         const edge = 0.75 + 0.091 * x * x + 0.12 * Math.sin(13 * x)
@@ -538,6 +538,19 @@ export function portrait(h, eyes, o) {
           y = 4.65 + 0.66 * Math.cos(i * 7.89 + s)
         h.oval(shadow, x, y, front(x, y) + 0.031, 0.083, 0.072, 0.052, 0, 6)
       }
+  }
+  if (name === 'Leon') {
+    // Follow the cheek surface down either side of the mouth. Keep
+    // the lip boundary free through the speaking and listening poses.
+    h.fabric = [0.64, 0, 0.54]
+    for (const s of [-1, 1]) {
+      const tuft = (points, size) => h.stroke(hair, points.map(([x, y, w]) =>
+        [s * x, y, front(x, y) + 0.16, w]), size, [0, 0, 1], 0.84, 8)
+      tuft([[0.03, 2.69, 0.67], [0.76, 2.62, 1], [1.91, 2.22, 0.96], [2.81, 1.64, 0.75], [3.08, 0.67, 0.12]], 0.52)
+      tuft([[0, -1.69, 1], [1.24, -1.63, 0.96], [2.44, -1.18, 0.73], [3.02, 0.48, 0.11]], 0.77)
+      tuft([[0, 0.29, 1], [0.61, 0.14, 0.71], [1.01, -0.16, 0.09]], 0.32)
+    }
+    h.fabric = null
   }
   if (name === 'Raoul' || name === 'Lucian') {
     for (const y of [9.45, 10.18]) {
