@@ -300,6 +300,11 @@ export async function createView(canvas) {
         scale = Math.min(close, twoShotScale(player, labelAt, room.playerScale, w, h))
       }
       // The marker is out in the aisle. Frame the actual head of the table.
+      // Keep the gantry, island and cloth together while signing Order 1001.
+      if (speaker.id === 'tank') {
+        scale = Math.min(w / 382, h / 333)
+        at = { x: 872 - player.x, y: 362 + 104 * room.playerScale - player.y }
+      }
       if (speaker.id === 'chair') at = room.scene.userData.chairFocus ?? at
       // What he has just done may happen on the other side of the room. The shot
       // goes across to it, and he looks round once it has gone quiet.

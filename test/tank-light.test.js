@@ -94,3 +94,54 @@ test('Reduced motion holds the sweep and can switch the lantern on without a del
   assert.equal(glass.material.uniforms.param.value, 1)
   assert.notDeepEqual(state(), held)
 })
+
+function stage() {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'horizon', locations.horizon)
+  const cloth = scene.getObjectByName('Atmosphere \u2022 tankSky')
+  const water = scene.getObjectByName('Atmosphere \u2022 water')
+  const sky = water.material.uniforms.tankSky.value
+  const frame = (time, sunrise, reduced = false, fifth = false) =>
+    draw(time, point(470, 320), { illuminate() {} }, 1, reduced, { sunrise, fifth })
+  return { cloth, sky, frame, uniforms: cloth.material.uniforms }
+}
+
+test('Order 1001 leaves the original cloth in place until the notice or the strike', () => {
+  const { cloth, sky, frame, uniforms } = stage()
+  frame(1)
+  assert.equal(cloth.visible, false)
+  frame(2, 'kept')
+  assert.equal(cloth.visible, false)
+  assert.deepEqual(sky.toArray(), [0, 0])
+  frame(3, 'notice', false, true)
+  assert.equal(uniforms.param.value, 0)
+  frame(5, 'notice', false, true)
+  assert.ok(cloth.visible && uniforms.param.value > 0 && uniforms.param.value < 1)
+  assert.equal(uniforms.speed.value, 1)
+  assert.ok(sky.x > 0 && sky.x < 1 && sky.y === 0)
+  frame(7, 'notice')
+  assert.deepEqual(sky.toArray(), [1, 0])
+  frame(8)
+  assert.equal(cloth.visible, false)
+  frame(9, 'struck')
+  frame(10, 'struck')
+  assert.ok(sky.x === 0 && sky.y > 0 && sky.y < 1)
+  frame(12, 'struck')
+  assert.deepEqual(sky.toArray(), [0, 1])
+})
+
+test('A saved sky and reduced motion go directly to the final exposure without replay', () => {
+  for (const order of ['notice', 'struck']) {
+    const { frame, uniforms, sky } = stage()
+    frame(1, order)
+    assert.equal(uniforms.param.value, 1)
+    const final = sky.clone()
+    frame(2)
+    frame(3, order)
+    frame(3.2, order, true)
+    assert.equal(uniforms.param.value, 1)
+    assert.deepEqual(sky, final)
+    frame(3.3, order)
+    assert.deepEqual(sky, final)
+  }
+})

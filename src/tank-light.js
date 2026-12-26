@@ -1,3 +1,4 @@
+import { skyCurtain } from './tank-sky.js'
 import { Color, MathUtils } from 'three'
 import { sin as pitch, world, point } from './navigation.js'
 
@@ -8,9 +9,10 @@ const [originX, , originZ] = world(point(x, y))
 
 // Only the model tank receives the sweep. Use its actual wave normals, so
 // the streaks break up on the same crests that distort the orange sky.
-export function tankWater(mesh, sweep) {
+export function tankWater(mesh, sweep, sky) {
+  mesh.material.uniforms.tankSky = sky
   mesh.material.uniforms.islandLight = sweep
-  mesh.material.fragmentShader = 'uniform vec3 islandLight;\n#define ISLAND_LIGHT\n' + mesh.material.fragmentShader
+  mesh.material.fragmentShader = 'uniform vec3 islandLight; uniform vec2 tankSky;\n#define ISLAND_LIGHT\n' + mesh.material.fragmentShader
 }
 
 export function tankLamp({ patch, rect, lamp }, beams, sweep) {
@@ -78,11 +80,16 @@ export const tankReflection = `
       float rail=167.+.319*(q.x-162.)-q.y;
       float shore=q.y-166.-.31*(q.x-231.)+2.8*n.x;
       float openWater=smoothstep(0.,6.,rail)*mix(1.,smoothstep(0.,8.,shore),smoothstep(207.,249.,q.x)*(1.-smoothstep(324.,366.,q.x)));
+      float sheen=bell((q.x-455.+n.x*15.)/40.);
+      float clearWater=openWater*smoothstep(.035,.115,lum(still))*(1.-smoothstep(467.,502.,q.x));
+      rgb*=mix(vec3(1.),vec3(.22,.57,.91),tankSky.y*openWater);
+      rgb+=vec3(1.,.61,.22)*tankSky.x*clearWater*(.14+.86*sheen)*(.18+.69*crest+.21*edgeLight);
       rgb=expose(rgb,vec3(1.,.82,.56),openWater*gain*trail*1.57,.32);
     #endif
 `
 
 export const tankFragments = {
+  tankSky: skyCurtain,
   islandGlass: `
     vec2 d=q-vec2(359.7,126.95);
     vec3 stock=paint(q);

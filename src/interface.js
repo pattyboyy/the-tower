@@ -425,6 +425,8 @@ export function gameUI(view, walk, callCat) {
       panorama: progress.facts.view,
       steam: progress.facts.steam,
       quayMinute: 17 + progress.minutes,
+      sunrise: progress.facts.sunrise,
+      fifth: !!progress.knows?.fifth,
       islandLamp: !!progress.knows?.lamp,
       greenLamp: !!progress.knows?.greenLamp,
       pledgeReturned: progress.facts.pledge === 'returned',

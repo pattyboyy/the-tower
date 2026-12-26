@@ -1,3 +1,4 @@
+import { tankSky } from './tank-sky.js'
 import { evidenceWall } from './evidence-wall.js'
 import { hallSun } from './sunset.js'
 import { loftLight } from './organ-light.js'
@@ -337,7 +338,8 @@ export function atmosphere(scene, map, name, room) {
       if (w > 10) scatter(x, y - h * 0.85, w * 1.5, h * 1.7, 21, 0xffb54c, 'ember')
     },
   }
-  if (sweep) fx.tankWater = (outline, power) => tankWater(fx.water(outline, power), sweep)
+  const sky = sweep && { value: new T.Vector2() }
+  if (sweep) fx.tankWater = (outline, power) => tankWater(fx.water(outline, power), sweep, sky)
   environments[name](fx)
   const island = sweep && tankLamp(fx, beams, sweep)
   const sunset = name === 'executive' ? hallSun(scene, fx, room.playerScale) : null
@@ -466,6 +468,7 @@ export function atmosphere(scene, map, name, room) {
     wake.start = clock.value
     next = (next + 1) % wakes.length
   }
+  const skyCue = sweep && tankSky(patch, sky, lamp, scene.getObjectByName('Atmosphere \u2022 islandGlass'))
   const illuminate = characterLighting(scene, map, dimensions, room.playerScale, {
     lights: lantern ? vaultLights(lights) : lights,
     beams,
@@ -514,6 +517,7 @@ export function atmosphere(scene, map, name, room) {
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)
     fx.boilerWorks?.(dressed.steam, clock.value, reduced)
+    skyCue?.(dressed.sunrise, dressed.fifth, t, reduced)
     island?.(clock.value, !!dressed.islandLamp, reduced)
     if (signals) signals.update(dressed.greenLamp, reduced)
     flash?.update(reduced)
