@@ -58,11 +58,12 @@ const gold = 0xffc572,
   red = 0xff4429,
   rose = 0xff4980
 export const environments = {
-  harvest({ lamp, glint, shaft }) {
+  harvest({ lamp, glint, shaft, rect, quadBatch }) {
     lamp(148, 311, 42, gold, 0.36)
     shaft(430, 163, 413, 228, 12, 78, sun, 0.19)
     shaft(571, 108, 553, 177, 12, 74, sun, 0.19)
     glint(323, 310, 118, 40, gold, 0.21, 0.44, -19)
+    quadBatch('pearShade', [rect(433.5, 200.5, 118, 106), rect(571.4, 149.5, 118, 106)], 0xffd589, 1)
   },
   pears: pearGallery,
   beekeeper({ scatter, lamp, shaft, plume }) {

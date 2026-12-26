@@ -886,6 +886,43 @@ const fragments = {
     rgb*=1.-.31*bounce;
     a=fade*max(body,bounce);
   `,
+  pearShade: `
+    // Green enamel shades over the sorting bins. The far lip catches
+    // light from below. Pick out the fruit without filling the partitions.
+    vec2 d=(p-.5)*vec2(118.,106.)+vec2(0.,36.);
+    float y=d.y+.029*d.x+.028*d.x*d.x;
+    float rim=bell(y/.72)*(1.-smoothstep(7.8,9.8,abs(d.x)));
+    float halo=bell(d.x/8.4)*bell((d.y-1.)/4.);
+    float h=max(0.,d.y);
+    float cone=bell((d.x+.15*h)/(7.+.42*h))*smoothstep(-1.,2.,d.y)*(1.-smoothstep(29.,52.,h));
+    vec3 base=paint(q);
+    float ridge=max(0.,lum(base)-lum(blurPaint(q,3.6)));
+    float bins=bell((d.x+4.)/32.)*bell((d.y+.39*d.x-47.)/20.);
+    float grain=noiseAt(.06*q+vec2(.12*t,.08*t));
+    float energy=1.59*rim+.71*halo+.44*cone*(.72+.55*grain)+bins*(.13+2.13*ridge);
+    rgb=expose(base,tint*vec3(1.,.91,.72),energy,.09+.52*rim+.29*halo);
+    a=fade*clamp(energy*13.,0.,1.);
+    // One orchard moth circles the nearer bulb. Its wings interrupt
+    // the light behind it on the plaster as it banks toward the shade.
+    if(q.x<500.){
+      float arc=t*2.62+.45*sin(t*3.1);
+      float bank=.68*sin(arc)+.32*sin(t*6.);
+      vec2 flight=vec2(-8.+15.*sin(arc),9.5+5.*cos(arc)+1.8*sin(3.*arc));
+      float flap=.56+.44*sin(t*41.+2.3*sin(arc));
+      vec2 v=d-flight;
+      vec2 uv=mat2(cos(bank),sin(bank),-sin(bank),cos(bank))*v;
+      float side=abs(uv.x)/(.6+1.99*flap);
+      float wing=bell((side-.64)*2.83)*bell((uv.y+1.21*side-.49)*1.26);
+      float body=bell(uv.x*2.94)*bell(uv.y*.71);
+      float moth=clamp(1.9*wing+body,0.,1.);
+      vec2 onWall=d-flight*1.38-vec2(-3.,1.);
+      float interruption=bell(length(onWall*vec2(.31,.49)))*(.21+.13*flap);
+      interruption*=1.-smoothstep(17.,19.,d.y+.38*d.x);
+      vec3 silk=mix(vec3(.25,.13,.08),vec3(1.,.92,.69),smoothstep(.14,.64,side));
+      rgb=mix(rgb*(1.-interruption),silk,moth);
+      a=max(a,max(moth,smoothstep(.001,.085,interruption)));
+    }
+  `,
   // A fluorescent tube can lose light as well as throw a halo.
   lamp: `
     // Evaluate both the luminous core and the surrounding bounce in the

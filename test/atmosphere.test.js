@@ -64,6 +64,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         // The sockets, lane monitors and windows behind the hand straps
         // each batch a set of independent quads into one draw.
         let polygons = 1
+        if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
@@ -107,6 +108,33 @@ test('All locations have moving scenery and can pause it independently of the pl
     draw(4, p, player, 2, true)
     assert.deepEqual(state(), paused, name)
   }
+})
+
+test('Harvest Exchange keeps both lamp rims aligned and stops the moth under reduced motion', () => {
+  const scene = new T.Scene()
+  const room = locations.harvest
+  const draw = atmosphere(scene, new T.Texture(), 'harvest', room)
+  const shades = scene.children.filter((m) => m.name === 'Atmosphere • pearShade')
+  assert.equal(shades.length, 1)
+  const { geometry, material } = shades[0]
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 8)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  for (let i = 0; i < position.count; i++) {
+    const [x, y] = i < 4 ? [433.5, 164.5] : [571.4, 113.5]
+    assert.ok(Math.abs(position.getX(i) + 512 - x - (uv.getX(i) - 0.5) * 118) < 0.001)
+    assert.ok(Math.abs(position.getZ(i) * sin + 700 - y - (uv.getY(i) * 106 - 17)) < 0.001)
+  }
+  const sample = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    return material.uniforms.time.value
+  }
+  assert.equal(sample(2, false), 2)
+  assert.equal(sample(4, true), 2)
+  assert.equal(sample(5, false), 5)
 })
 
 test('The restaurant aquarium folds at the painted corner and holds both panes together', () => {
