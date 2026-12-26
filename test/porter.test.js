@@ -526,6 +526,37 @@ test('The three night keys swing independently from a fixed ring and settle with
   assert.equal(keys.visible, false)
 })
 
+test('The scarf knots stay attached and the cut ends clear the rear belt slider through a sprint', (t) => {
+  const { scene, player } = model(t, 1, 'hall')
+  const mesh = scene.getObjectByName('Scarf')
+  const p = point(420, 414), goal = point(512, 357)
+  const { position } = mesh.geometry.attributes
+  const hem = 14 * 11, tuft = (position.count - hem) / 11
+  const root = new T.Vector3(), tip = new T.Vector3(), v = new T.Vector3()
+  const lengths = []
+  const slider = new T.Box3(new T.Vector3(-3.12, 1.5, -9.95), new T.Vector3(3.12, 6.57, -8.5))
+  let gap = Infinity
+  for (let frame = 0; frame < 300; frame++) {
+    const run = frame >= 60 && frame < 180
+    player.update(p, run ? goal : null, run ? 3.6 : 0, run, frame / 60, 1 / 60)
+    mesh.updateMatrix()
+    for (let i = 0; i < 11; i++) {
+      const knot = hem + i * tuft
+      root.fromBufferAttribute(position, i)
+      tip.fromBufferAttribute(position, knot + tuft - 1)
+      assert.ok(v.fromBufferAttribute(position, knot).distanceTo(root) < .2)
+      if (frame === 0) lengths.push(tip.distanceTo(root))
+      assert.ok(Math.abs(tip.distanceTo(root) - lengths[i]) < 1e-4)
+      for (let j = 0; j < tuft; j++) {
+        v.fromBufferAttribute(position, knot + j).applyMatrix4(mesh.matrix)
+        gap = Math.min(gap, slider.distanceToPoint(v))
+      }
+    }
+  }
+  assert.ok(gap > .25, 'clearance ' + gap)
+  assert.ok(lengths[0] < lengths[10])
+})
+
 test('The scarf streams behind Elias and folds back without stretching its long edges', (t) => {
   const { scene, player } = model(t, 1, 'hall')
   const mesh = scene.getObjectByName('Scarf')

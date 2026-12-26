@@ -228,7 +228,12 @@ function scarfMotion(silk, { count, stride, at }) {
           weave(mid - j, mid - j + 1)
         }
       }
-      for (let i = 0; i < stride; i++) rotateRow(at + i * tufts, at + (i + 1) * tufts, i, 1, phase)
+      // The fringe trails the hem, with a small travelling wave along the
+      // diagonal edge. A tuft rotates as a unit, preserving its full length.
+      for (let i = 0; i < stride; i++) {
+        const delay = .32 + .14 * Math.sin(i * .62)
+        rotateRow(at + i * tufts, at + (i + 1) * tufts, i, 1, phase - delay)
+      }
     }
     fringe.needsUpdate = true
     silk.geometry.computeVertexNormals()

@@ -33,21 +33,33 @@ export function scarfEnd(silk) {
   const thread = (r, i) => {
     const [x, y, z, b] = point(r, i)
     const outer = i === 0 || i === stride - 1
-    const shade = r === 2 ? 0xffc568 : r === 3 ? 0x811b1b : r === 4 ? 0xff9345 : outer ? 0xff7034 : 0xe93117
+    const shade = r === 2 ? 0xffc568 : r === 3 ? 0x811b1b : r === 4 ? 0xff9345 : outer ? 0xff9b54 : i === 1 || i === stride - 2 ? 0xb41a0d : 0xe93117
     return silk.vertex(shade, x, y, z, b)
   }
   silk.grid(folds.length, stride, thread, false)
   const at = silk.vertices.length / 3
+  // Cut shorter by the brass slider at the centre of his back.
+  // The cream binding catches the light just below the hem. Each bundle
+  // has the same number of rings so the solver can turn it about its knot.
+  const rows = [
+    [0, .17, 0x6b1a1b], [.09, .29, 0xff8541], [.19, .27, 0xffc36c],
+    [.27, .14, 0x9e211b], [.53, .24], [.88, .14], [1, .055],
+  ]
   for (let i = 0; i < stride; i++) {
     const [x, y, z] = point(0, i)
-    silk.stroke(
-      0xb52514,
-      [
-        [x, y + 0.14, z],
-        [x - 0.26, y - 1.27 - 0.67 * Math.sin(i * 7), z - 0.13, 0.44],
-      ],
-      0.19,
-    )
+    const drop = 2.64 + .085 * i + .4 * Math.sin(i * 7) + .2 * Math.cos(i * 3)
+    const yarn = i % 3 === 1 ? 0xff5623 : 0xc11b0f
+    silk.grid(rows.length, 4, (j, k, a) => {
+      const [u, radius, dye = yarn] = rows[j]
+      const curl = Math.sin(3.8 * u + i * .68)
+      return silk.vertex(
+        dye,
+        x + u * (.19 * curl - .28) + radius * Math.sin(a),
+        y + .05 - u * drop,
+        z - u * (.42 + .26 * curl) + radius * Math.cos(a),
+        .87 + .2 * Math.cos(a - j * 1.6),
+      )
+    }, true, true)
   }
   return { count: 8, stride, at }
 }
