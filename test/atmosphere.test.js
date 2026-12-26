@@ -1476,11 +1476,11 @@ test('Both tunnel lamps cast the moving coat and each boot onto the floor only',
   }
 })
 
-test('Winding House oil, brass and grate follow one pausable roller stroke', () => {
+test('Winding House gauges, oil, brass and grate follow one pausable roller stroke', () => {
   const scene = new T.Scene()
   const room = locations.winding
   const draw = atmosphere(scene, new T.Texture(), 'winding', room)
-  const layers = ['sightGlass', 'feedPipe', 'oilSpill'].map((kind) => {
+  const layers = ['relay', 'sightGlass', 'feedPipe', 'oilSpill'].map((kind) => {
     const { material } = scene.getObjectByName('Atmosphere • ' + kind)
     assert.equal(material.stencilFunc, T.EqualStencilFunc)
     assert.equal(material.stencilFuncMask, 1)

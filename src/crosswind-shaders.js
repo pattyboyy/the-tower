@@ -62,14 +62,14 @@ export function motorLights({ patch, rect, lamp }) {
   // Pipe above the stove, lit ropes, enamel and the two floor reflections.
   patch('exhaust', rect(554, 205, 132, 130), 0xaedbe0, 0.79)
   patch('ropeLight', [385, 190, 481, 187, 424, 324, 379, 317], 0x92dbe4, 0.92)
-  patch('relay', rect(318.2, 338.8, 9, 10, 1), 0xff642c, 0.85)
+  const panel = patch('relay', rect(314, 348, 43, 39, 8), 0xff642c, 1, 0)
   patch('stove', rect(551, 368, 78, 72, 8), 0xff9d40, 0.82)
   patch('ironLight', rect(477, 310, 172, 178), 0xff9953, 0.84)
   lamp(511, 355, 138, 0xff924c, 0.51, (t) => 0.17 + 0.65 * Math.exp(-((((t % 12.8) - 4.44) / 0.32) ** 2)))
 
-  // Feed the knock up the brass before it breaks the surface. All three
-  // receivers sample the same stroke, even when the room clock is parked.
+  // The gauges, pipe and oil share the stroke even when the clock is parked.
   const oil = [
+    panel,
     patch('sightGlass', rect(217.5, 294, 41, 53), 0xffad47, 0.88, 0),
     patch('feedPipe', rect(203, 342, 50, 60), 0xffbd66, 0.82, 0),
     patch('oilSpill', rect(240, 418, 104, 52, 25), 0xffae55, 0.75, 0),
@@ -185,10 +185,42 @@ export const crosswind = {
     a=fade*strand;
   `,
   relay: `
-    float stroke=mod(time+.28,3.2);
+    // The round faces are seen obliquely on the sloping panel.
+    vec2 d=q-vec2(318.2,338.8);
+    vec3 b=paint(q);
+    float stroke=mod(phase+.12,3.2);
     float hot=smoothstep(.04,.25,stroke)*(1.-smoothstep(.33,.66,stroke));
-    rgb=mix(tint,vec3(1.,.73,.39),bell(length(c)*4.));
-    a=fade*hot*bell(length(c)*1.59);
+    float lens=length(vec2(d.x*1.19,d.y-.42*d.x));
+    vec3 brass=vec3(.92,.58,.23);
+    vec3 glass=vec3(.31,.042,.016)+vec3(.98,.18,.04)*hot;
+    glass+=vec3(.97,.73,.21)*hot*bell(lens*.63);
+    glass+=vec3(.55,.36,.23)*bell(length(d+vec2(.64,1.38))*1.74);
+    rgb=mix(b,glass,1.-smoothstep(2.03,2.76,lens));
+    rgb+=brass*bell((lens-2.68)*3.1)*(.24+.31*hot);
+    rgb+=tint*hot*(.314*bell(lens*.18)+.112*bell(lens*.077));
+    for(int i=0;i<3;i++){
+      vec2 center=i==0?vec2(302.84,343.8):vec2(323.04,i==1?351.94:360.37);
+      vec2 v=q-center;
+      v=vec2(1.24*v.x,v.y-.43*v.x);
+      float r=length(v);
+      // A little drag in the two lower movements as the pressure rises.
+      float lag=.069*float(i);
+      float fall=param*(.98-.083*float(i))*smoothstep(lag,lag+.148,phase);
+      float angle=-1.07+.18*float(i)+2.17*fall+.145*sin(24.*(phase-lag))*fall;
+      vec2 dial=vec2(dot(v,vec2(cos(angle),sin(angle))),dot(v,vec2(sin(angle),-cos(angle))));
+      float pin=bell(dial.x*4.5)*smoothstep(-.7,.15,dial.y)*(1.-smoothstep(1.35,1.84,dial.y));
+      float marks=bell((r-1.79)*3.9)*smoothstep(-.6,.3,-v.y)*(.6+.4*cos(18.*atan(v.y,v.x)));
+      vec3 paper=mix(vec3(.92,.71,.39),vec3(.98,.49,.15),smoothstep(1.,2.13,r));
+      if(i==0) paper=mix(paper,vec3(.58,.81,.75),.59);
+      paper*=.65+.23*fall;
+      paper*=1.-.89*max(marks,max(pin,bell(r*2.37)));
+      paper+=vec3(.23,.27,.28)*bell((v.x+.68+.34*v.y)*2.14);
+      rgb=mix(rgb,paper,1.-smoothstep(1.95,2.31,r));
+      rgb+=brass*(.33-.085*v.y)*bell((r-2.66)*3.8)+brass*(.09+.064*fall)*bell(r*.19);
+    }
+    float trim=bell((d.x+8.1)*1.63)*bell((d.y-3.1)*.23);
+    rgb+=brass*(.12+.38*hot)*trim;
+    a=fade;
   `,
   stove: `
     vec3 b=paint(q);
