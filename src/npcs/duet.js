@@ -22,7 +22,7 @@ import {
   sides,
   curtain,
 } from './workshop.js'
-import { jacket, tie, cuff, moustache } from './rounds.js'
+import { jacket, tie, cuff } from './rounds.js'
 
 // A shared pivot, not two independent idle loops. The joined hand is
 // expressed in the same frame on both sides of the couple.
@@ -223,28 +223,62 @@ function waltz(rig, partner) {
     return greeting
   }
 }
+
+function eveningShirt(body) {
+  body.loft(0xefe1c6, [[31.6, 6.87, 6.6], [34, 6.08, 5.94, 0.32], [35.46, 5.83, 5.63, 0.51]], 28)
+  // The burgundy band falls towards the knot at the front.
+  body.grid(3, 44, (i, j, a) => {
+    const front = Math.max(0, cos(a))
+    return body.vertex(0x651622, (7.34 - 0.26 * i) * sin(a), 32.94 + 0.72 * i - 1.37 * front ** 3,
+      0.59 + (6.85 - 0.21 * i) * cos(a) + 1.75 * front ** 2, i ? 1 : 0.64)
+  })
+  for (const y of [17.8, 21.4, 25]) {
+    body.oval(0x51352a, 0, y, body.chest(0, y) + 0.37, 0.71, 0.68, 0.33)
+    body.oval(gold, 0, y + 0.14, body.chest(0, y) + 0.6, 0.49, 0.51, 0.36)
+  }
+}
+
+// A crushed crimson carnation and folded linen on the left lapel.
+function buttonhole(body) {
+  body.panel(ivory, [
+    [[6.4, 18, 9.5], [8.32, 18.2, 8.45], [10.17, 18.6, 6.91]],
+    [[7.21, 19.6, 9.72], [9, 20.45, 8.78], [10.42, 21.5, 6.78]],
+  ])
+  body.stroke(0x141b26, [[6.26, 17.99, 9.64], [8.4, 18.23, 8.67], [10.54, 18.75, 7.03]], 0.34)
+  body.stroke(0x526038, [[6.6, 20.7, 9.57, 0.11], [7.34, 23, 9.63], [7.92, 25.1, 9.48]], 0.33)
+  body.stroke(0x6b733a, [[7.72, 23.21, 9.69, 0.1], [7.12, 24.34, 9.76], [5.71, 25.91, 9.92, 0.13]], 0.56)
+  body.oval(0x6b1819, 7.87, 25.46, 9.61, 2.44, 2.08, 1.31)
+  for (let i = 0; i < 19; i++) {
+    const a = i * 2.4, r = Math.sqrt(i) * 0.48
+    const x = 7.96 + cos(a) * r, y = 25.81 + sin(a) * r
+    const z = 11.37 - 0.49 * r - 0.28 * cos(a)
+    body.oval(i % 2 ? 0xc1261c : 0x96171c, x, y, z, 0.66, 0.94, 0.47, a + 1.13, 7)
+    body.stroke(0xe74b2d, [[x - 0.48, y, z + 0.32, 0.04], [x, y + 0.39, z + 0.45], [x + 0.46, y, z + 0.29, 0.07]], 0.13)
+  }
+}
+
 export function lucian(scene, p, scale) {
-  const shirt = 0x24364b,
-    hair = 0x33242a
+  const shirt = 0x19293e,
+    hair = 0x2b1a15
   const rig = figure(scene, p, scale, {
     yaw: 0,
-    skin: 0xe6b096,
+    skin: 0xd59672,
     hair,
     shirt,
     pants: 0x1c2634,
     shoe: ink,
     trim: ivory,
-    jaw: 6,
+    browSize: 0.69,
     shoulder: 14,
   })
   const { head, body, limbs } = rig
   body.userData.tails = new Set()
   jacket(body, shirt, -9, 1.09)
   lapels(body, 0x161e28, ivory)
-  tie(body, 0x8f2424, true)
+  tie(body, 0x741a22, true)
+  eveningShirt(body)
+  buttonhole(body)
   hairline(head, hair, 4, 1, 1.05)
-  head.oval(hair, 0, 10.73, -0.63, 7.27, 4.84, 7.32, 0, 19)
-  moustache(head, hair)
   for (const s of sides) {
     // Two folded panels over the back vent, cut away at the sides.
     const first = body.vertices.length / 3
@@ -278,9 +312,6 @@ export function lucian(scene, p, scale) {
     for (let i = first; i < body.vertices.length / 3; i++) body.userData.tails.add(i)
     body.oval(0x111b2a, s * 5.87, 2.54, -8.35, 1.23, 1.17, 0.65)
     body.oval(0xcb9052, s * 5.87, 2.54, -8.86, 0.82, 0.82, 0.34)
-    if (s < 0)
-      for (let k = 0; k < 4; k++)
-        body.oval(k === 1 ? gold : 0xe3b298, -7 + cos(k * 1.57), 24 + sin(k * 1.57), 8.8, 1.1, 1.15, 0.73)
   }
   for (const { lower, calf, s } of limbs) {
     cuff(lower, gold)

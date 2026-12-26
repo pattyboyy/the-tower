@@ -173,3 +173,41 @@ test('The parquet follows the dancers’ soles and flaring skirt, then holds the
   verify()
   assert.deepEqual(still, poses())
 })
+
+test('Ludvig smiles through his moustache and clears his neckband through the turn and bow', () => {
+  const { roots, draw } = ballroom()
+  const body = roots[0].getObjectByName('Torso')
+  const head = body.getObjectByName(roots[0].name)
+  const { position, finishKind } = head.geometry.attributes
+  const smile = head.morphTargetDictionary.smile
+  const tips = [0, 0]
+  for (let i = 0; i < head.userData.faceCount; i++) {
+    const x = position.getX(i)
+    if (Math.abs(x) < 2 || position.getY(i) > 3 || position.getZ(i) < 5) continue
+    if (Math.abs(finishKind.getX(i) - 0.57) > 0.001) continue
+    const side = Number(x > 0)
+    tips[side] = Math.max(tips[side], head.geometry.morphAttributes.position[smile].getY(i))
+  }
+  assert.ok(tips.every((lift) => lift > 0.25))
+
+  // The burgundy silk in front of the collar must pass below the chin
+  // even when the head turns towards the joined hands.
+  const { position: p, color } = body.geometry.attributes
+  const band = []
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > 30 && p.getZ(i) > 5.4 && color.getX(i) > 5 * color.getY(i)) band.push(i)
+  }
+  assert.ok(band.length)
+  const v = new Vector3()
+  let peak = 0
+  for (let i = 0; i < 222; i++) {
+    draw(i / 5, i > 168 ? 'cadence' : undefined)
+    peak = Math.max(peak, head.morphTargetInfluences[smile])
+    const local = head.matrix.clone().invert()
+    for (const j of band) {
+      body.getVertexPosition(j, v).applyMatrix4(local)
+      assert.ok(v.y < -2.64 || Math.abs(v.x) > 6.3 || v.z > 7.65, 'Chin meets silk at frame ' + i)
+    }
+  }
+  assert.ok(peak > 0.5)
+})

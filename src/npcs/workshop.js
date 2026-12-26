@@ -418,7 +418,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
   const name = m.userData.profile
   const wave =
     {
-      Lucian: 0.18,
+      Lucian: 0.02,
       Raoul: -0.07,
       Marcel: 0.03,
       Nadia: -0.16,
@@ -441,7 +441,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       0.86 * part * side +
       wave * 8 * side +
       0.51 * sin(5 * a) +
-      (name === 'Raoul' ? 1.62 * Math.max(0, d) : 0)
+      (name === 'Raoul' ? 1.62 : name === 'Lucian' ? 1.92 : 0) * Math.max(0, d)
     const sweep = part * (0.43 + wave) * (1 - t) * (1 - t) * Math.max(0, d)
     const theta = t * (1.17 + 1.13 * (1 - d) + 0.61 * side * side)
     const r =
@@ -515,8 +515,44 @@ export function hairline(m, c, length, part = 1, temple = 1) {
     }
     return
   }
-  // A waved forelock for the waiter, a lifted part for the dancer.
-  if (name === 'Raoul' || name === 'Lucian' || name === 'Marcel') {
+  // His side part is dressed while wet. The broad wave sweeps off the
+  // forehead and doubles back at his right temple.
+  if (name === 'Lucian') {
+    for (let j = 0; j < 6; j++) {
+      const u = j / 5
+      const lock = [
+        [4.25, 12.54 + 1.7 * u, 5.15 - 2 * u, 0.14],
+        [2.35, 12.82 + 2.63 * u + 0.36 * sin(PI * u), 6.32 - 3.63 * u],
+        [-0.72, 13.44 + 2.36 * u + 0.45 * sin(PI * u), 6.89 - 3.33 * u],
+        [-3.45 - u, 12.01 + 2.98 * u, 6.83 - 3.62 * u],
+        [-4.82 - u, 10.27 + 2.67 * u, 6.42 - 2.93 * u],
+        [-6.36 - u, 10.61 + 1.32 * u, 4.87 - 2.74 * u, 0.89],
+        [-7.16, 11.11, 2.83 - 2.33 * u, 0.14],
+      ]
+      m.stroke(c, lock, 1.25, [0, 0.73, 0.72], 0.84, 10)
+      if (j % 2 === 0) {
+        m.stroke(shine, lock.map(([x, y, z, w = 1]) =>
+          [x - 0.24 * w, y + 0.88 * w, z + 0.64 * w, w]), 0.087)
+      }
+    }
+    for (const s of sides) {
+      for (let i = 0; i < 4; i++) {
+        const u = i / 3
+        const roll = [
+          [s * 5.04, 12.52 + u, 5.13 - 1.4 * u, 0.12],
+          [s * 6.66, 10.1 + u, 3.69 - u],
+          [s * 7.58, 8.94 + 1.46 * u, 1.08 - u],
+          [s * 7.96, 9.5 + 1.58 * u, -1.02 - u],
+          [s * 7.15, 8.78 + 1.85 * u, -3.42 - u],
+          [s * 5.22, 6.21 + 2.7 * u, -5.3 - u, 0.17],
+        ]
+        m.stroke(c, roll, 0.94, [s, 0.2, 0], 0.78, 9)
+        m.stroke(shine, roll.map(([x, y, z, w = 1]) => [x + s * w * 0.71, y + 0.29, z, w]), 0.085)
+      }
+    }
+    return
+  }
+  if (name === 'Raoul' || name === 'Marcel') {
     const q = name === 'Raoul' ? -1 : 1
     for (let i = 0; i < 8; i++) {
       const u = i / 7
@@ -529,8 +565,6 @@ export function hairline(m, c, length, part = 1, temple = 1) {
         [-6.81 * q, 6.41 + 1.55 * u, 2.4, 0.06],
       ]
       if (name === 'Marcel') for (const p of row) p[1] -= 0.98 * u
-      // Keep the dancer's quiff below the crown so it is not a horn from behind.
-      if (name === 'Lucian') for (const p of row) p[1] -= 2 * u
       // The waiter's wave leans back onto the crown as it rises. Stacked
       // straight up it stood off the head like a fin from the side.
       if (name === 'Raoul')
