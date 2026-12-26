@@ -1154,7 +1154,7 @@ const fragments = {
           float edge=distanceToLeg-2.61+.18*sin(1.46*q.x+t)+.17*cos(2.3*q.y-2.*t);
           float arc=.63+.37*sin(q.x*1.16-q.y*1.45+t);
           float foam=bell(1.78*edge)*(.59+.32*arc)+.24*bell(1.4*(edge-1.82-.43*sin(t)));
-          float glimmer=foam*(.88+.28*gap.y/max(1.,distanceToLeg))*ankles[i].z;
+          float glimmer=foam*(1.21+.41*gap.y/max(1.,distanceToLeg))*ankles[i].z;
           rgb*=1.-.33*bell(1.9*(edge-.82))*ankles[i].z;
           rgb+=vec3(.27,.36,.39)*glimmer*arc;
         }
@@ -1204,12 +1204,39 @@ const fragments = {
     float trough=bell(25.*(d-.066))+.48*bell(37.*(d+.125));
     float broken=.69+.31*sin(q.x*1.39-q.y*.69+arc*9.);
     float lip=bell(20.*(d+.042))*smoothstep(.3,.68,broken)*(1.-smoothstep(.06,.33,age));
-    if(param>.5){
-      // Flecks at impact disperse before the first ripple flattens.
-      float burst=1.-smoothstep(.025,.25,age);
-      float spray=bell((r-.15-age*.52)*13.)*smoothstep(.68,.92,broken);
-      lip+=burst*(1.5*spray+.48*bell(11.*(r-.17-age*.68)));
-    }
+    #ifdef STORAGE_WAKE
+      // The toe drives two short shoulders of water to either side.
+      // Each wake keeps the heading at contact as the porter turns.
+      vec2 along=floodKick.xy;
+      float front=dot(dir,along);
+      float wings=bell((front-.45)*2.38);
+      float fan=.19+.81*wings;
+      float push=(1.-smoothstep(.05,.34,age))*floodKick.z;
+      float surge=r-(.14+age*.83+.046*front+.04*wings)+wobble;
+      lip+=push*fan*(.84*bell(surge*29.)+.4*bell((surge+.092)*33.))*(.54+.68*broken);
+      trough+=push*fan*.69*bell((surge-.052)*28.);
+      // Beads leave the lip in short parabolic arcs, each sending out
+      // a second fine ring where it comes back down.
+      if(age<.46 && r<.99){
+        vec2 side=vec2(along.y,-along.x);
+        for(int i=0;i<6;i++){
+          float seed=hash(floodKick.w+float(i)*.93);
+          float spread=hash(floodKick.w*2.4+float(i)*4.3);
+          float end=.184+seed*.129;
+          float u=clamp((age-.024)/end,0.,1.);
+          float lateral=mod(float(i),2.)*2.-1.;
+          vec2 ray=side*lateral*(.69+.29*seed)+along*(.56-.81*spread);
+          vec2 gap=c-ray*(.17+(.33+.24*spread)*u);
+          float air=4.*u*(1.-u);
+          gap.y+=air*(.18+.26*seed)*floodKick.z;
+          float dotSize=length(gap*vec2(1.,.57+.21*air));
+          float after=age-.024-end;
+          float drop=bell((31.+14.*spread)*dotSize)*(1.-smoothstep(-.01,.02,after));
+          float hit=bell((length(gap)-after*1.17)*52.)*smoothstep(0.,.023,after)*(1.-smoothstep(.022,.117,after));
+          lip+=floodKick.z*((1.48+1.19*seed)*drop+.93*hit);
+        }
+      }
+    #endif
     float ink=crest+trough+lip;
     vec3 b=paint(q+dir*vec2(2.8,1.2)*(crest-trough));
     vec3 foam=expose(b,tint,2.7,.42);

@@ -998,6 +998,33 @@ test('The pool, junction and baths keep their own water lighting', () => {
   }
 })
 
+test('Storage keeps the direction and depth of each splash after a turn', () => {
+  const scene = new T.Scene()
+  testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const wakes = scene.children.filter((m) => m.name.endsWith('• shoeWake'))
+  const player = { illuminate() {} }
+  function land(t, x, y, yaw, quiet = false, h = 0) {
+    player.footfall = { x, y, h, yaw }
+    draw(t, player.footfall, player, 2, quiet)
+  }
+  land(1, 484, 574, Math.PI / 2)
+  const first = wakes[0].material.uniforms.floodKick.value
+  assert.ok(Math.abs(first.x - 1) < 1e-6 && Math.abs(first.y) < 1e-6)
+  assert.equal(first.z, 1)
+  const held = first.clone()
+  land(1.23, 522, 610, Math.PI)
+  const second = wakes[1].material.uniforms.floodKick.value
+  assert.ok(second.z > 0 && second.z < first.z)
+  assert.ok(Math.abs(second.x) < 1e-6 && Math.abs(second.y + 1) < 1e-6)
+  assert.deepEqual(first, held)
+  assert.equal(wakes.filter((m) => m.visible).length, 2)
+  land(1.45, 485, 570, 0, true)
+  assert.ok(wakes.every((m) => !m.visible))
+  land(3, 603, 276, 0, false, 147)
+  assert.ok(wakes.every((m) => !m.visible))
+})
+
 test('Storage uses one water level for the shin, the reflection and the leading edge of a step', async () => {
   const { floorReflections } = await import('../src/reflections.js')
   const scene = new T.Scene()

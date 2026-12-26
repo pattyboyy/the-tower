@@ -467,6 +467,10 @@ export function atmosphere(scene, map, name, room) {
         name === 'bathhouse' || flooded ? 'shoeWake' : 'ring',
         rect(512, 700, 52, 22), 0xccfaff, flooded ? 0.48 : 0.64, 0, flood ? 1 : 0, 0,
       )
+      if (flood) {
+        mesh.material.fragmentShader = '#define STORAGE_WAKE\nuniform vec4 floodKick;\n' + mesh.material.fragmentShader
+        mesh.material.uniforms.floodKick = { value: new T.Vector4() }
+      }
       mesh.material.stencilFuncMask = 3
       mesh.material.stencilRef = 2
       mesh.visible = false
@@ -482,7 +486,14 @@ export function atmosphere(scene, map, name, room) {
     const wake = wakes[next]
     wake.mesh.position.set(...world(contact))
     // Lift the centre from the tread to the flood surface.
-    if (flood) wake.mesh.position.y += flood.depth(contact)
+    if (flood) {
+      const depth = flood.depth(contact)
+      wake.mesh.position.y += depth
+      const yaw = contact.yaw ?? 0
+      wake.mesh.material.uniforms.floodKick.value.set(
+        Math.sin(yaw), Math.cos(yaw), T.MathUtils.smoothstep(depth, 0, 7), contact.x * 0.13 + contact.y * 0.27,
+      )
+    }
     wake.start = clock.value
     next = (next + 1) % wakes.length
   }
