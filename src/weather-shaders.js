@@ -165,6 +165,51 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  claimSlip: `
+    // The draft lifts the right edge of the slip and pulls the steam towards the grille.
+    float h=mod(t+.5*param,param)-.5*param;
+    if(q.y<195.) {
+      float u=clamp((194.5-q.y)/38.,0.,1.);
+      float rise=12.*u-2.6*t;
+      float draft=bell((h-.42*u-.12)*2.85);
+      float x=q.x-412.45+u*(4.4+2.9*sin(rise)+1.9*cos(.68*rise+.51*t)+8.5*draft);
+      float w=1.+3.5*u;
+      float billow=cloud(vec2(.45*x,8.*u-1.9*t));
+      float strand=bell((x+(billow-.5)*w*1.6)/w);
+      float thread=bell((x-1.7*sin(rise*.88)-.8)/(.42*w));
+      float mist=(.68*strand+.32*thread)*(.28+.87*billow);
+      float fall=smoothstep(0.,.065,u)*(1.-smoothstep(.29,.97,u));
+      rgb=mix(vec3(1.,.95,.81),vec3(.56,.47,.41),smoothstep(.65,.94,paint(q).g));
+      a=fade*mist*fall*.67;
+    } else {
+      if(h<-.23 || h>1.)discard;
+      float gust=smoothstep(-.23,.04,h)*(1.-smoothstep(.04,.51,h))+.36*bell((h-.61)*9.);
+      // Resolve the painted slip in its two oblique edge directions.
+      // The near corner stays pinned while the free end bends up.
+      vec2 d=q-vec2(418.35,204.);
+      float curl=pow(clamp((d.x-4.1)/10.6,0.,1.),2.);
+      float lift=gust*curl*4.7;
+      vec2 raised=vec2(d.x+lift*.23,d.y+lift);
+      mat2 basis=inverse(mat2(11.68,-2.14,2.92,2.73));
+      vec2 uv=basis*raised;
+      vec2 rest=basis*d;
+      vec2 dist=min(uv,1.-uv);
+      float cover=smoothstep(-.08,.06,min(dist.x*3.4,dist.y));
+      vec2 edge0=min(rest,1.-rest);
+      float shade=smoothstep(-.22,.08,min(edge0.x*3.4,edge0.y));
+      vec3 yellow=paint(raised+vec2(418.35,204.));
+      yellow*=1.+gust*curl*.15;
+      yellow-=vec3(.12,.16,.17)*bell(22.*dist.x)*gust;
+      float moving=smoothstep(0.,.38,lift);
+      // The raised end admits a pale band of light at the very tip.
+      vec3 stone=paint(vec2(q.x,207.2+.19*(q.x-427.)));
+      float penumbra=1.-smoothstep(.79,1.03,rest.x);
+      float weight=(.23+.17*penumbra)*smoothstep(.15,.57,rest.x);
+      vec3 bed=mix(stone,vec3(.51,.33,.19),weight*1.5);
+      rgb=mix(bed,yellow,cover);
+      a=fade*moving*max(cover,shade);
+    }
+  `,
   standLamp: `
     // The tripod lamp just left of the piano. Its lens is an oblique
     // ellipse. Pull the scattered light down through the drifting haze.

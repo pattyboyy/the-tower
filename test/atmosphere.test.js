@@ -1276,6 +1276,30 @@ test('The library window projects the climber onto the books even when ambient m
   assert.deepEqual(frame(climb, 4), reach)
 })
 
+test('The Claims Hall draft follows the paper cue and pauses with the clock', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'claims', locations.claims)
+  const { material } = scene.getObjectByName('Atmosphere • claimSlip')
+  const { time, speed, param, phase } = material.uniforms
+  assert.equal(material.uniforms.plate.value, plate)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask & 1, 1)
+  assert.equal(material.stencilRef & 1, 0)
+  const frame = (t, still) => draw(t, { x: 391, y: 298, h: 0 }, { illuminate() {} }, 1, still)
+  for (const at of [6, 22, 38]) {
+    const sounds = []
+    playCues('claims', at - 0.01, at + 0.01, (x, kind) => sounds.push(kind))
+    assert.ok(sounds.includes('paper'))
+    frame(at, false)
+    assert.equal((time.value * speed.value + phase.value) % param.value, 0)
+    frame(at + 0.4, true)
+    assert.equal(time.value, at)
+    frame(at + 1, false)
+    assert.equal(time.value, at + 1)
+  }
+})
+
 test('The magnifier and five watch spindles fit the painted bench and stop together', () => {
   const scene = new T.Scene()
   const plate = new T.Texture()

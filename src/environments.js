@@ -125,9 +125,10 @@ export const environments = {
       plume(x, y, 24, 49, sun, 0.42, 0.8, 0.21)
     lamp(213, 65, 63, sun, 0.24)
   },
-  claims({ glint, patch, rect, plume, shaft }) {
+  claims({ glint, patch, rect, shaft }) {
     shaft(426, 112, 374, 302, 16, 89, sun, 0.15)
-    plume(413, 197, 16, 42, sun, 0.36, 0.77, -0.21)
+    const [period, at] = score.claims[1]
+    patch('claimSlip', rect(416.5, 180.5, 45, 63), sun, 1, 1, period, -at)
     glint(662, 331, 117, 14, gold, 0.44, 0.48, -34)
     glint(439, 316, 175, 54, ice, 0.22, 0.39, 24)
     patch('clock', rect(364, 182, 6, 7, 1), 0x39201b, 0.9, 1, 0, 0)
