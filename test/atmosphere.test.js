@@ -1546,6 +1546,36 @@ test('The west window shadow follows the head and each boot independently across
   for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
 })
 
+test('The Glass Car bench and aisle share the rail clock behind passengers and below the departing tower', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)
+  const patch = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const rail = patch('railLight')
+  const spill = patch('lineSpill')
+  const { time } = rail.material.uniforms
+  for (const surface of [patch('upholstery'), patch('saloon')]) {
+    assert.equal(surface.material.uniforms.time, time)
+    assert.equal(surface.material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(surface.material.stencilFuncMask, 1)
+    assert.equal(surface.material.stencilRef, 0)
+    assert.equal(surface.material.stencilWriteMask, 0)
+    assert.ok(surface.renderOrder > rail.renderOrder && surface.renderOrder < spill.renderOrder)
+  }
+  const frame = (t, reduced, age) =>
+    draw(t, { x: 319, y: 382, h: 0 }, { illuminate() {} }, 1, reduced, {}, undefined, age)
+  frame(2.8, false, 0)
+  assert.equal(time.value, 2.8)
+  assert.equal(spill.visible, false)
+  frame(4.2, false, 3)
+  assert.equal(spill.visible, true)
+  frame(8, true, 4)
+  assert.equal(time.value, 4.2)
+  assert.equal(spill.visible, false)
+  frame(9.1, false, 7)
+  assert.equal(time.value, 9.1)
+  assert.equal(spill.visible, false)
+})
+
 test('The Glass Car reveals the window behind each swinging grip in a single masked pass', () => {
   const scene = new T.Scene()
   atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)

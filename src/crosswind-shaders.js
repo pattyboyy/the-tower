@@ -9,6 +9,8 @@ export function cabinLights({ patch, quadBatch, rect }) {
   patch('railLight', rect(374, 152, 284, 54, -72), 0xffde96, 0.82, 1, 0, 0)
   patch('railLight', rect(548, 181, 32, 42), 0xffda88, 0.78, 1, 1, 0)
   quadBatch('behindStrap', strapWindows(rect), 0xffffff, 1)
+  patch('upholstery', [217, 298, 391, 212, 423, 285, 232, 381], 0xff9354, 0.88, 1, 0, 0)
+  patch('saloon', [207, 409, 404, 312, 415, 433, 221, 529], 0xff854a, 0.81, 1, 0, 0)
   patch('plinth', rect(684, 299, 98, 45, -4.4), 0x120b11, 0.88)
 }
 
@@ -81,6 +83,13 @@ export function motorLights({ patch, rect, lamp }) {
     }
   }
 }
+
+// In rail UVs the glint travels a little beyond both ends. Map it back
+// onto the painted seat and aisle, easing in its penumbra at the loop.
+const railSweep = '(1.68*mod(time,9.)/9.-.2)/1.15'
+const headlights = `
+    float travel=232.+284.*${railSweep};
+    float entering=smoothstep(0.,.8,mod(time,9.));`
 
 export const crosswind = {
   sightGlass: `
@@ -241,6 +250,49 @@ export const crosswind = {
     rgb=expose(base,tint,light,.11);
     a=fade*mask*(1.-smoothstep(67.,123.,abs(x)));
   `,
+  upholstery: `
+    // Headlights cross the welts on the seat. The divisions in the panes
+    // stay put while a pair of highlights travels behind them.
+    float y=q.y+.49*q.x;
+    float h=smoothstep(411.,417.,y)*(1.-smoothstep(477.,486.,y));
+    float seat=smoothstep(450.,458.,y);
+    float across=q.x-.68*max(0.,y-454.);
+    float window=smoothstep(221.,239.,across)*(1.-smoothstep(377.,392.,across));
+    ${headlights}
+    float gap=abs(fract((across-244.)/47.)-.5);
+    float pane=1.-smoothstep(.28,.51,gap);
+    float r=across-travel;
+    float source=entering*(.63*bell(r*.021)+.37*bell((r+12.)*.066)+.7*bell((r-12.)*.073));
+    vec3 base=paint(q);
+    float worn=softNoise(q*vec2(.45,1.35));
+    float gloss=smoothstep(.052,.25,lum(base));
+    float roll=bell(.138*(y-471.+(worn-.5)*4.));
+    float seam=bell(.36*(y-416.))+.43*bell(.42*(y-479.));
+    float energy=(.44+.55*seat+.81*roll+seam)*(.41+gloss)*(.58+.64*worn);
+    float fill=source*(.34+.66*pane)+.08;
+    vec3 copper=mix(tint,vec3(.63,.87,1.),smoothstep(309.,364.,across));
+    rgb=expose(base,copper,energy*(.82+fill*.28),.12);
+    a=h*window*fade*smoothstep(.034,.102,lum(base))*min(1.,1.3*fill);
+  `,
+  saloon: `
+    float y=q.y+.49*q.x;
+    vec2 noise=q*vec2(.29,.94);
+    float graininess=.68*softNoise(noise)+.32*softNoise(.34*noise);
+    float along=q.x+(graininess-.5)*11.;
+    float bar=abs(fract((along-244.)/47.)-.5);
+    float light=1.-smoothstep(.23,.49,bar);
+    ${headlights}
+    float r=along-travel;
+    float source=entering*(.48*bell(r*.023)+.62*bell((r+12.)*.078)+.84*bell((r-12.)*.12));
+    float band=bell(.033*(y-576.))+bell(.044*(y-539.))*.46;
+    vec3 base=paint(q);
+    float shiny=smoothstep(.046,.27,lum(base));
+    float wet=.35+.84*shiny+.8*graininess;
+    float glass=light*band*(.1+source)*wet;
+    vec3 copper=mix(tint,vec3(.53,.82,1.),smoothstep(309.,364.,along));
+    rgb=expose(base,copper,1.4,.1);
+    a=min(1.,glass*.89)*fade*smoothstep(.025,.1,lum(base))*smoothstep(222.,257.,q.x)*(1.-smoothstep(372.,396.,q.x));
+  `,
   plinth: `
     float edgeDistance=length(max(abs(c)-vec2(.41,.17),0.));
     a=fade*(.68*bell(edgeDistance*3.7)+.34*bell(length(c)*1.35));
@@ -273,8 +325,7 @@ export const crosswind = {
     vec3 b=paint(q);
     float seconds=mod(time,18.);
     float ring=bell((seconds-3.07)*6.)+.82*bell((seconds-3.67)*6.);
-    float pass=mod(time,9.)/9.;
-    float sun=bell((p.x*1.15+.2-1.68*pass)*6.);
+    float sun=bell((p.x-${railSweep})*1.15*6.);
     float shine=mix(.32+sun+bell((seconds-7.18)*3.)*.52,ring+.11,param);
     float gold=smoothstep(.012,.08,b.r-b.b)*smoothstep(.12,.46,lum(b));
     rgb=expose(b,tint,3.2*shine,.12);
