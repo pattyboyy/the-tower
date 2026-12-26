@@ -6,12 +6,29 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1160, height: 810 })
   if (process.env.TEST_OFFLINE) await page.context().setOffline(true)
+  let release
+  if (!process.env.TEST_OFFLINE) {
+    const pending = new Promise((resolve) => { release = resolve })
+    await page.route('**/signe.png', async (route) => {
+      await pending
+      await route.continue()
+    })
+  }
   await page.goto(process.env.TEST_OFFLINE ? pathToFileURL('dist/Apartment 4B.html').href : '/')
   await page.locator('#passage').dblclick({ timeout: 45000 })
   await page.getByRole('button', { name: 'Talk to Signe Lindholm' }).click({ timeout: 45000 })
   const panel = page.locator('#panel')
   const portrait = panel.locator('header img')
   await expect(portrait).toBeVisible({ timeout: 45000 })
+  if (release) {
+    // A slow connection should leave a complete frontispiece in place.
+    await expect(portrait).toHaveClass(/unpainted/)
+    expect(await portrait.evaluate((img) => getComputedStyle(img).content)).toMatch(/^url\(/)
+    const plate = await portrait.boundingBox()
+    release()
+    await expect(portrait).not.toHaveClass(/unpainted/)
+    expect(await portrait.boundingBox()).toEqual(plate)
+  }
   await portrait.evaluate(async (img) => {
     await document.fonts.ready
     await img.decode()

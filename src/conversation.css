@@ -527,6 +527,12 @@
     display: none;
   }
 }
+/* The same crop and mask apply to the plate while a portrait loads.
+   A failed request keeps the plate and the speaker's printed name. */
+.conversation header > img.unpainted {
+  content: url('./portrait-plate.svg');
+}
+
 /* A painted portrait fills only the space left by the text. As the
    transcript grows the header returns to its compact, sticky form. */
 @media (min-width: 761px), (min-width: 581px) and (max-height: 530px) {

@@ -114,7 +114,14 @@ export function turn({ open, heading, illustration = '', past, passages, notices
         image = new Image()
         image.alt = ''
         image.style.aspectRatio = '1'
+        // A progressive image can expose half a face. Keep the decorative
+        // plate in the same slot until the entire painting is ready. Each
+        // callback owns its image, even after a change of speaker.
         image.src = window.roomArt ? window.roomArt(portrait) : portrait
+        if (!image.complete || !image.naturalWidth) {
+          image.classList.add('unpainted')
+          image.addEventListener('load', (e) => e.currentTarget.classList.remove('unpainted'), { once: true })
+        }
         previous = portrait
       }
       header.prepend(image)
