@@ -1,6 +1,6 @@
 import { parquetReflection } from './parquet.js'
 import { danceBodice, danceSleeve } from './alva-gown.js'
-import { iceHair, iceCollar, iceYoke, skateBoot, bootFlex } from './ice-costume.js'
+import { pearlSpray, iceHair, iceCollar, iceYoke, skateBoot, bootFlex } from './ice-costume.js'
 import { skateProgram, rocker } from './skating.js'
 import {
   figure,
@@ -468,7 +468,8 @@ export function lune(scene, p, scale) {
   stripe(body, ivory, 6, 11.43, 8.22, 2)
   iceCollar(body)
   iceHair(head, hair)
-  for (const { foot, s } of limbs) {
+  for (const { foot, upper, s } of limbs) {
+    pearlSpray(rig.part(upper, 'Shoulder pearls'), s)
     skateBoot(foot, s, ivory)
     // A flat running edge with a curved rocker and a lifted toe pick.
     // Both the contact calculation and the visible blade use this profile.

@@ -1,7 +1,46 @@
+import { shoulderPoint } from './tailoring.js'
 import { MathUtils, Vector3, Quaternion } from 'three'
 
 const { lerp } = MathUtils
 const { sin, cos, PI } = Math
+
+// Pearl sprays from the portrait, sewn above the elbow on the rigid
+// part of each sleeve. Keep the bead normals out of the bending cloth.
+export function pearlSpray(trim, side) {
+  function vine(points, radius) {
+    const path = points.map(([drop, a]) => {
+      const angle = side * (PI / 2 - a)
+      const [x, y, z] = shoulderPoint(trim.parent, drop, angle)
+      return [x + 0.1 * sin(angle), y, z + 0.1 * cos(angle)]
+    })
+    trim.stroke(0xcc9b69, path, 0.135, undefined, 1, 3)
+    for (const [i, point] of path.entries()) {
+      const r = radius * (points[i][2] ?? 1)
+      // Only the crown projects out of the velvet. Roll its base
+      // slightly into the seam to hide the open back on grazing views.
+      const angle = side * (PI / 2 - points[i][1])
+      const nx = sin(angle), nz = cos(angle)
+      trim.grid(3, 6, (row, j, a) => {
+        const radius = row === 0 ? r : row === 1 ? r * 0.82 : 0.02
+        const h = row === 0 ? -0.19 : row === 1 ? r * 0.51 : r
+        const u = radius * cos(a)
+        return trim.vertex(0xffedce, point[0] + nx * h + nz * u, point[1] + radius * sin(a),
+          point[2] + nz * h - nx * u, 0.77 + 0.2 * row)
+      })
+    }
+  }
+  for (const s of [-1, 1]) {
+    vine([
+      [1.4, s * 1.42], [1.8, s * 1.15], [2.1, s * 0.91], [2.5, s * 0.69],
+      [3.1, s * 0.51], [4, s * 0.4], [5, s * 0.39], [5.9, s * 0.5], [6.3, s * 0.7, 1.6],
+    ], 0.34)
+    vine([
+      [4.6, s * 1.28, 1.8], [4.5, s * 1.02], [4.8, s * 0.81],
+      [5.6, s * 0.66], [6.8, s * 0.54], [7.9, s * 0.42], [8.8, s * 0.23],
+    ], 0.26)
+  }
+  vine([[2.8, 0, 1.5], [3.8, 0], [5.1, 0], [6.5, 0], [8, 0], [9.5, 0, 1.6], [10.8, 0]], 0.39)
+}
 
 // The combed strands run from the temples and the narrow nape up into
 // the knot. The ivory band sits on a smooth section between the turns.

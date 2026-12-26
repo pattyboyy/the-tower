@@ -4,6 +4,7 @@ import { Color, Vector3, Quaternion, MathUtils } from 'three'
 
 const { sin, cos, PI } = Math
 const down = new Vector3(0, -1, 0)
+const tubeColumns = 28
 const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62, Signe: 0xf4c573 }
 
 // One continuous piece of cloth over two bones. Rows near the hinge
@@ -73,7 +74,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     track: -0.19,
   }[style]
   const slim = style === 'tights'
-  const cols = 28,
+  const cols = tubeColumns,
     start = upper.vertices.length / 3
   const rest = []
   upper.grid(
@@ -222,6 +223,24 @@ export function slacks(thigh, calf, c, width, side) {
     side,
   )
 }
+// Sample the unbent shoulder before the sleeve is sealed. Its first grid
+// runs from cuff to cap. Follow both the woven ripples and the inward taper.
+export function shoulderPoint(upper, drop, angle) {
+  const v = upper.vertices
+  const stride = tubeColumns * 3
+  let row = 0
+  while (v[row + stride + 1] < -drop) row += stride
+  const f = MathUtils.inverseLerp(v[row + 1], v[row + stride + 1], -drop)
+  const u = MathUtils.euclideanModulo(angle / (2 * PI), 1) * tubeColumns
+  const j = Math.floor(u)
+  const column = (index, axis) => {
+    const k = row + index * 3 + axis
+    return MathUtils.lerp(v[k], v[k + stride], f)
+  }
+  const sample = axis => MathUtils.lerp(column(j, axis), column((j + 1) % tubeColumns, axis), u - j)
+  return [sample(0), -drop, sample(2)]
+}
+
 export function sleeve(upper, lower, s, o, relative = false) {
   const { short, build: b = 1, skin, shirt, trim = shirt } = o
   const name = (relative ? upper.parent.parent : upper.parent).userData.profile

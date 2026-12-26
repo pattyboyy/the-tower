@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Scene, Ray, Triangle, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
 import { Section } from '../src/porter-mesh.js'
@@ -18,6 +18,7 @@ function skater() {
   try {
     const update = liv.model(scene, liv, locations.rink.playerScale)
     return {
+      sprays: scene.getObjectsByProperty('name', 'Shoulder pearls'),
       boots: scene.getObjectsByProperty('name', 'Shoe'),
       knees: scene.getObjectsByProperty('name', 'Shin'),
       pose: (t, quiet = false) => update(t, 1 / 60, liv.look, false, {}, quiet),
@@ -121,4 +122,50 @@ test('Every collar pearl meets the gold piping and the turned edge clears the sh
     assert.ok(pearl.some(p => trim.some(v => v.distanceTo(p) < 0.3)))
   }
   assert.equal(part.fabric, null)
+})
+
+test('Both pearl sprays touch the sleeve through the spin, landing and held pose', () => {
+  const { sprays, pose } = skater()
+  assert.equal(sprays.length, 2)
+  const sleeves = sprays.map(spray => {
+    assert.equal(spray.parent.name, 'Shoulder')
+    const { color, position } = spray.geometry.attributes
+    const beads = []
+    // Only the ivory beads have a blue channel above 0.4. Average
+    // opposite vertices on the base and crown of each six-sided cap.
+    const centre = i => new Vector3().fromBufferAttribute(position, i)
+      .lerp(new Vector3().fromBufferAttribute(position, i + 3), 0.5)
+    for (let i = 0; i < position.count;) {
+      if (color.getZ(i) < 0.4) {
+        i++
+        continue
+      }
+      beads.push([centre(i), centre(i + 12)])
+      i += 18
+    }
+    assert.equal(beads.length, 39)
+    return { geometry: spray.parent.geometry, beads }
+  })
+  const triangle = new Triangle(), ray = new Ray(), hit = new Vector3()
+  for (const time of [0, 4.71, 7.42, 8.8, 10.3, 14]) {
+    pose(time, time === 14)
+    for (const { geometry, beads } of sleeves) {
+      const { position } = geometry.attributes
+      const indices = geometry.index.array
+      for (const [base, crown] of beads) {
+        ray.origin.copy(crown)
+        ray.direction.subVectors(base, crown).normalize()
+        let sewn = false
+        for (let i = 0; i < indices.length; i += 3) {
+          if (Math.abs(position.getY(indices[i]) - base.y) > 5) continue
+          triangle.setFromAttributeAndIndices(position, indices[i], indices[i + 1], indices[i + 2])
+          if (ray.intersectTriangle(triangle.a, triangle.b, triangle.c, false, hit) && hit.distanceTo(crown) < base.distanceTo(crown)) {
+            sewn = true
+            break
+          }
+        }
+        assert.ok(sewn, `A pearl at ${base.toArray()} cleared the cloth at ${time}s`)
+      }
+    }
+  }
 })
