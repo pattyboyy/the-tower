@@ -1452,6 +1452,13 @@ const fragments = {
   gardenFountain: `
     float shine=0., dark=0., wash=0.;
     vec2 drift=vec2(0.);
+    // Keep the spreading wake inside the stone rim and clear of the plinth.
+    vec2 pool=(q-vec2(402.,549.2))/vec2(35.,19.5);
+    vec2 foot=(q-vec2(401.7,544.))/vec2(17.4,10.6);
+    float water=(1.-smoothstep(.84,1.,length(pool)))*smoothstep(.95,1.12,length(foot));
+    // The foreground moss hangs over the water on both sides.
+    water*=1.-smoothstep(566.,569.,q.y+.29*abs(q.x-400.));
+    vec2 slope=vec2(0.);
     for (int i=0;i<6;i++) {
       vec4 ends=i==0?vec4(400.7,524.2,397.6,533.25):
                 i==1?vec4(404.93,526.08,406.6,532.59):
@@ -1460,8 +1467,19 @@ const fragments = {
                 i==4?vec4(389.12,549.33,386.7,557.6):
                      vec4(409.4,551.28,410.95,560.25);
       vec2 d=q-ends.zw;
-      if(abs(d.x)>8.5||d.y>4.||d.y< -11.) continue;
+      vec2 plane=d*vec2(1.,2.14);
       float seed=1.77*float(i);
+      float wave=fract(.91*t+seed);
+      if(i>=4 && water>0.){
+        // Continue the impact ring past its first cycle. Break the
+        // caustic into short glints where the two wave trains meet.
+        float dist=length(plane);
+        float phase=6.283*((dist-.58)/5.82-wave);
+        float swell=smoothstep(1.9,5.,dist)*(1.-smoothstep(9.,23.,dist));
+        float tilt=sin(phase+1.57+.34*sin(plane.x*.74+plane.y*.26+t*1.8));
+        slope+=plane/(dist+.01)*tilt*swell;
+      }
+      if(abs(d.x)>8.5||d.y>4.||d.y< -11.) continue;
       float age=clamp((q.y-ends.y)/(ends.w-ends.y),0.,1.);
       float v=sqrt(age+.025)-.158;
       float pulse=t*(11.7+.31*float(i))+seed;
@@ -1478,9 +1496,7 @@ const fragments = {
       dark+=bank*.29*bell((x-.22)*3.);
       drift+=body*vec2(.62*sin(current),-.74);
       // Ground each fall with a flicker at the impact and a shallow ring.
-      vec2 plane=d*vec2(1.,2.14);
       float radius=length(plane);
-      float wave=fract(.91*t+seed);
       float r=radius-mix(.58,i<2?2.43:i<4?3.75:6.4,wave);
       float gain=(1.-wave)*smoothstep(0.,.11,wave);
       float foam=bell(radius*.65)*(.56+.27*sin(4.*d.x-pulse)+.16*cos(pulse*1.74+d.y*6.));
@@ -1491,6 +1507,15 @@ const fragments = {
       dark+=.38*gain*bell(3.9*(r+.41));
       wash+=body*.31+foam*.52;
       drift+=gain*bell(2.*r)*plane/(radius+.12);
+    }
+    if(water>0.){
+      float grainLight=softNoise(q*vec2(.74,1.4)+slope*.4);
+      float gain=water*(.22+.78*grainLight);
+      float glint=abs(dot(slope,vec2(.53,.85)));
+      drift+=slope*vec2(1.25,.58)*gain;
+      shine+=smoothstep(.58,1.21,glint)*.48*gain;
+      dark+=max(0.,-slope.y)*gain*.32;
+      wash+=.21*gain;
     }
     vec3 base=paint(q+drift);
     rgb=mix(base,vec3(.43,.62,.52),min(.54,wash));

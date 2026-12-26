@@ -1001,6 +1001,17 @@ test('The greenhouse cascade uses the scenery clock and respects the player sten
   const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)
   const falls = scene.getObjectByName('Atmosphere • gardenFountain')
   assert.ok(falls)
+  // Allow room for the patch's 12% edge fade on all four sides.
+  // Include the finial and both wakes in the existing cascade draw.
+  const { position } = falls.geometry.attributes
+  assert.equal(position.count, 4)
+  const width = position.getX(1) - position.getX(0)
+  const height = (position.getZ(3) - position.getZ(0)) * sin
+  for (const [x, y] of [[400.7, 524.2], [370, 554], [434, 554], [401, 568]]) {
+    const u = (x - 512 - position.getX(0)) / width
+    const v = (y - 700 - position.getZ(0) * sin) / height
+    assert.ok(Math.min(u, 1 - u, v, 1 - v) >= 0.12)
+  }
   assert.equal(falls.material.stencilFunc, T.EqualStencilFunc)
   assert.equal(falls.material.stencilFuncMask, 1)
   assert.equal(falls.material.stencilRef, 0)
