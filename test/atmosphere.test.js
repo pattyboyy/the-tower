@@ -355,6 +355,26 @@ test('Penthouse windows share both lightning pulses and the hearth lights only t
   assert.equal(at(4.275, false, { x: 362, y: 562, h: 0 })[591] ?? 0, 0)
 })
 
+test('The dining fire, its marble reflection and its halo pause together below the upper grate', () => {
+  const scene = new T.Scene()
+  const p = { x: 329, y: 523, h: 0 }
+  const draw = atmosphere(scene, new T.Texture(), 'penthouse', locations.penthouse)
+  const lower = scene.getObjectByName('Atmosphere • diningHearth').material
+  const upper = scene.getObjectByName('Atmosphere • marbleHearth').material
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+  const at = (time, reduced = false) => {
+    draw(time, p, { illuminate() {} }, 1.5, reduced)
+    const heat = lower.uniforms.param.value
+    assert.ok(heat > 0 && lamps.some((m) => m.material.uniforms.amount.value === 0.24 * heat))
+    return [heat, lower.uniforms.time.value]
+  }
+  assert.equal(lower.stencilFuncMask, 1)
+  const start = at(1.2)
+  assert.notEqual(start[0], upper.uniforms.param.value)
+  assert.deepEqual(at(2.7, true), start)
+  assert.notEqual(at(2.7)[0], start[0])
+})
+
 test('The equipment gallery carries the identification signal and the storm across glass, metal and coat', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

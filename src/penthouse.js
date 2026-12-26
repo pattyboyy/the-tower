@@ -6,6 +6,10 @@ export function firelight(t) {
   return 0.83 + 0.23 * Math.sin(5.8 * t) + 0.15 * Math.sin(12.7 * t + 0.8 * Math.sin(1.6 * t))
 }
 
+export function diningFire(time) {
+  return firelight(time + 4.9)
+}
+
 export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   const cool = 0x9edaff, warm = 0xff903e
   let flash = 0
@@ -17,6 +21,7 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   const boards = patch('harbourParquet', rect(387, 357, 240, 128, -40), cool, 0.9)
   const grate = patch('marbleHearth', rect(591, 319, 57, 44, 11), warm, 0.96)
   const pool = patch('fireReturn', rect(575, 361, 97, 75, 19), warm, 0.96)
+  const dining = patch('diningHearth', rect(317, 491, 42, 41, 0), warm, 0.96)
   const foot = new Vector2()
   Object.assign(boards.material, { stencilFuncMask: 5, stencilRef: 4 })
   for (const mesh of [glass, pool, boards]) mesh.material.uniforms.contactPoint = { value: foot }
@@ -30,6 +35,7 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
     flash = reduced ? 0 : lightning(time)
     storm.value = flash
     panes.visible = piano.visible = flash > 0.0001
+    dining.material.uniforms.param.value = diningFire(time)
     const heat = firelight(time)
     grate.material.uniforms.param.value = heat
     foot.set(player.x, player.y)
@@ -94,6 +100,29 @@ export const penthouseFragments = {
     float lane=max(seat,482.-q.y-.423*q.x);
     float soft=smoothstep(0.,12.,min(sill,lane))*smoothstep(10.,25.,span);
     a=fade*soft*bell((span-43.)/51.)*(1.-shade);
+  `,
+  diningHearth: `
+    // Follow the lower edge of the marble opening. The two decanters
+    // stand a little in front of the lip, clear of the burner.
+    float x=q.x-300.;
+    float h=483.95+.487*x-q.y;
+    float slot=smoothstep(3.,6.,x)*(1.-smoothstep(29.,32.,x));
+    float bend=noiseAt(vec2(.31*x,.48*h-5.6*time))-.5;
+    float jet=x+.35*h*bend+.3*sin(.34*h+2.8*time);
+    float core=noiseAt(vec2(1.45*jet,.2*h-3.9*time));
+    float gust=noiseAt(vec2(.34*jet,2.1*time));
+    float tip=1.4+param*(4.9*gust+2.4*core)+1.4*bend;
+    float bead=.5+.5*cos(5.3*x);
+    float flame=slot*smoothstep(-.63,.96,h)*(.71+.29*core)*(1.-smoothstep(tip-1.5,tip+.4,h));
+    float ember=slot*bell((h-.1)/.78)*(.32+.7*bead)*(.51+.49*core);
+    vec3 b=paint(q);
+    float bounce=bell((h+6.)/3.6)*smoothstep(.3,.61,lum(b));
+    vec3 coal=vec3(1.,.32,.055)+vec3(0.,.61,.63)*bell((h-.84)/1.8);
+    rgb=expose(b,tint,param*(.96+2.6*bounce),.21);
+    rgb=mix(rgb,coal,clamp(flame+ember,0.,1.));
+    float reflection=bell((h+5.7)/1.38)*bounce;
+    rgb+=tint*(.18+.41*core)*reflection*param;
+    a=fade*max(flame+ember,slot*max(.84*bounce,.91*bell((h-.2)/8.8)));
   `,
   marbleHearth: `
     vec3 b=paint(q);
