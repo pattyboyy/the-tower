@@ -16,6 +16,15 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
   await expect(panel.locator('dt')).toHaveCount(15)
   await expect(panel.locator('time')).toHaveText(await page.locator('#clock').innerText())
   await page.evaluate(() => document.fonts.ready)
+  const thumb = (index) => options.nth(index).evaluate((btn) => {
+    const style = getComputedStyle(btn, '::after')
+    return [style.getPropertyValue('--pin').trim(), style.backgroundImage !== 'none']
+  })
+  const initial = await thumb(2)
+  await page.keyboard.press('3')
+  expect(await thumb(2)).toEqual([initial[0] === '30px' ? '10px' : '30px', true])
+  await page.keyboard.press('3')
+  expect(await thumb(2)).toEqual(initial)
 
   for (const [width, height] of [[1366, 820], [960, 640], [780, 390], [390, 844], [320, 568], [280, 520], [568, 320]]) {
     await page.setViewportSize({ width, height })
@@ -56,8 +65,10 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
   await page.keyboard.press('Escape')
   await page.keyboard.press('5')
   await expect(options.nth(4)).toContainText('Lock the tower again')
+  expect(await thumb(4)).toEqual(['30px', true])
   await options.nth(4).click()
   await expect(options.nth(4)).toContainText('Unlock every door')
+  expect(await thumb(4)).toEqual(['10px', true])
   await page.keyboard.press('4')
   await expect(panel).toBeHidden()
   await page.keyboard.press('Escape')

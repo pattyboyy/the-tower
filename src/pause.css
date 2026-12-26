@@ -63,8 +63,12 @@
   text-transform: none;
 }
 #panel[data-mode='settings'] time {
-  border-left: 1px solid #be9a6b77;
-  padding-left: 12px;
+  border: 1px solid #ab895a9c;
+  padding: 3px 9px 4px;
+  background: #141d1c;
+  box-shadow: inset 0 1px 3px #060d0c;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
   font-size: 17px;
   letter-spacing: .08em;
 }
@@ -84,13 +88,21 @@
   border: 1px solid #d7b07361;
   line-height: 23px;
 }
+.pause-actions .choice:not(.resume) em {
+  color: #f6ce8d;
+  border-color: #b29058a8;
+  background: linear-gradient(135deg, #3e4940, #132222);
+  box-shadow: inset 0 0 0 2px #1b2223, 0 1px 2px #0007;
+}
 .pause-actions .resume {
   margin-bottom: 12px;
   font-size: 1.4rem;
   font-weight: 500;
   color: #201d1a;
   border: 1px solid #f0ca8d;
-  background: linear-gradient(105deg, #f1d199, #c49659);
+  background:
+    linear-gradient(116deg, transparent 16%, #fff8cf3d 30%, transparent 42%),
+    linear-gradient(0deg, #bd8f55, #f7dca2 72%, #edc784);
   box-shadow: inset 0 0 0 3px #d5ac6d, inset 0 0 0 4px #6747239c, 0 3px 10px #06090763;
 }
 .pause-actions .resume em {
@@ -111,18 +123,29 @@
 .pause-actions .choice:not(.resume):is(:focus-visible, :hover) {
   background-color: #88d3c011;
 }
+/* The thumb stays brass. Position and the uncovered I/O marks also
+   carry the switch state when the two track colours look alike. */
 .pause-actions .switch::after {
   content: '';
-  flex: 0 0 30px;
-  height: 16px;
-  border: 1px solid #ad9877;
+  --pin: 10px;
+  --mark: radial-gradient(circle at 29px, #1b2020 2px, #d7bd96 2.5px 3px, transparent 3.5px);
+  --track: linear-gradient(#111818, #343531);
+  flex: 0 0 40px;
+  height: 20px;
   margin-left: auto;
-  background: radial-gradient(circle at 8px, #d2b993 5px, transparent 6px), #11191a;
+  border: 1px solid #bb925d;
   border-radius: 12px;
+  box-shadow: inset 0 1px 3px #030605dc, 0 1px #f9dea340;
+  background:
+    repeating-linear-gradient(90deg, #633b1c9e 0 1px, #ffeda096 1px 2px) calc(var(--pin) - 2.5px) 50% / 5px 8px no-repeat,
+    radial-gradient(circle at var(--pin), #c0884d 0 5px, #ffdb95 6px, #80522b 7px, #140f0c 8px, transparent 8.5px),
+    var(--mark), var(--track);
 }
 .pause-actions .switch.on::after {
-  border-color: #83bdb1;
-  background: radial-gradient(circle at 22px, #aee4d5 5px, transparent 6px), #24534f;
+  --pin: 30px;
+  --mark: linear-gradient(#cbf8df, #cbf8df) 10px 50% / 2px 8px no-repeat;
+  --track: linear-gradient(#13443f, #307968);
+  border-color: #92d1c0;
 }
 .pause-actions.still .choice {
   transition: none;
@@ -171,7 +194,13 @@
   white-space: nowrap;
   min-width: 24px;
   text-align: center;
-  border: 1px solid #dfbd806e;
+  border: 1px solid;
+  color: #ffe6b6;
+  background: linear-gradient(#504538, #292828);
+  border-color: #ae8c5c #7b6041 #70512f #90704c;
+  border-radius: 3px;
+  box-shadow: inset 0 1px #ffdfa829, 0 1px 1px #070708de;
+  text-shadow: 0 1px 1px #100f0e;
   border-bottom-width: 2px;
   letter-spacing: .06em;
   line-height: 18px;
