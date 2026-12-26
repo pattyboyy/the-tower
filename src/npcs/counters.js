@@ -1,4 +1,4 @@
-import { whiskers, temples } from './watchmaker.js'
+import { whiskers, temples, workCoat } from './watchmaker.js'
 import { callSlip, livery, deskPencil } from './dictation.js'
 import { waxedLace, hireLoop, skateLeather, hireApron, coil } from './rental.js'
 import { Color, Vector3, Quaternion, Euler } from 'three'
@@ -1119,7 +1119,7 @@ export function tom(scene, person, scale) {
     nose: 1.62,
   })
   body.loft(
-    0x624132,
+    0x245550,
     [
       [-2, 13, 9.28],
       [6, 13.64, 10.7, 1],
@@ -1131,16 +1131,7 @@ export function tom(scene, person, scale) {
     24,
     fold,
   )
-  lapels(body, 0x764a32, shirt)
-  body.stroke(
-    gold,
-    [
-      [-9, 12, 9.3],
-      [-6, 8, 11.54],
-      [0, 14, 12.32],
-    ],
-    0.25,
-  )
+  workCoat(body)
   whiskers(head, hair)
   temples(head, hair)
   for (const { upper, s } of limbs) {

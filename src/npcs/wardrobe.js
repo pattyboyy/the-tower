@@ -343,25 +343,9 @@ export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
       for (const s of [-1, 1]) welt(s, 4, 0x65402e)
       pin(-6.3, 23.18, 0x336859, 1.14)
       break
-    case 'Tom': {
-      placket(brass, 1, 13)
+    case 'Tom':
       watch(-1, 0x422520, brass)
-      // The shirt opening runs up under the two points of the collar.
-      seam(0x234a49, [[0, 14], [0, 19], [0, 23], [0, 27], [0, 31]], 0.44, 0.61)
-      for (const y of [17.1, 21.5, 25.9, 30.2]) pin(0.22, y, 0xf1ddaf, 0.44)
-      for (const s of [-1, 1]) {
-        seam(0xe4ce99, [[s * 0.65, 31.58], [s * 1.47, 30.55], [s * 2.65, 29.67], [s * 3.98, 28.48]], 0.16, 1.35)
-      }
-      // Two fine screwdrivers at different heights in the breast pocket.
-      for (const [x, y, finish] of [[7.44, 25.87, brass], [8.83, 24.55, 0xabc2c2]]) {
-        seam(ink, [[x - 0.51, 19.44], [x - 0.13, 22.45], [x, y]], 0.46, 0.53)
-        seam(finish, [[x - 0.39, 20.23], [x - 0.19, 22.38], [x, y - 0.54]], 0.15, 0.87)
-        pin(x, y, finish, 0.55)
-      }
-      seam(0x3d2019, [[4.48, 18.76], [8, 19.24], [11.2, 19.85]], 0.81, 0.55)
-      seam(0xa56640, [[4.48, 18.98], [8, 19.45], [11.2, 20.06]], 0.44, 1.11)
       break
-    }
     case 'Len':
       watch(1, ink, 0xe7ae51)
       welt(1, 20, 0xe9b04b)

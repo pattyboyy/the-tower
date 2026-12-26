@@ -2038,6 +2038,27 @@ test('Tom’s beard follows his jaw while the loupe hinge stays on the temple', 
   assert.ok(high - low > 0.09)
 })
 
+test('The probe and both screwdriver caps stay visible above Tom’s pocket through the shoulder lift', () => {
+  const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
+  const body = scene.getObjectByName('Torso')
+  const ray = new Raycaster()
+  const { color } = body.geometry.attributes
+  for (const time of [0, 3, 5.9, 11, 12, 14, 20]) {
+    pose(time)
+    const front = new Vector3(0, 0, -1).transformDirection(body.matrixWorld)
+    // The fitted cloth shifts with the shoulder. Probe a small area around
+    // each cap for exposed metal, ignoring bright surfaces under the lapel.
+    for (const [x, y] of [[5.96, 22.8], [8.28, 24.79], [10.12, 25.47]]) {
+      const visible = [0, 0.25, -0.25, 0.5, -0.5].some((dy) => {
+        ray.set(body.localToWorld(new Vector3(x, y + dy, 30)), front)
+        const [hit] = ray.intersectObject(body, false)
+        return hit && color.getX(hit.face.a) > 0.3
+      })
+      assert.ok(visible, 'Pocket tool at ' + x + ' hidden at ' + time)
+    }
+  }
+})
+
 test('The combed hair clears the face of the watch while Tom counts', () => {
   const person = residentsIn('watch').find((p) => p.profile === 'Tom')
   const { scene, pose } = model(person)

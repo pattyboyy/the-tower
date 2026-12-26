@@ -93,3 +93,75 @@ export function temples(head, silver) {
     }
   }
 }
+
+// Cream piping follows the notched collar in Tom's portrait. Sew the
+// pocket and chain into the same surface so they move with his shoulders.
+export function workCoat(body) {
+  const brass = 0xf4bd62
+  const edge = 0xeac894
+  const shadow = 0x112725
+  const at = (x, y, lift = 0.4) => [x, y, body.chest(x, y) + lift]
+  const stitch = (c, path, radius, lift) => body.stroke(c, path.map(([x, y]) => at(x, y, lift)), radius)
+  const panel = (c, rows, lift) => body.panel(c, rows.map(([y, a, b]) =>
+    [0, 0.25, 0.5, 0.75, 1].map((u) => [...at(a + u * (b - a), y, lift + 0.28 * sin(Math.PI * u)), 0.84 + 0.16 * u]),
+  ))
+
+  panel(0x173a38, [[32, -4.2, 4.2], [28, -3.1, 3.1], [22, -0.5, 0.5]], 0.2)
+  panel(0xb9a180, [[32.6, -3.5, 3.5], [30.8, -2.05, 2.05], [29.42, 0, 0.28]], 0.42)
+  stitch(edge, [[-3.2, 31.6], [0, 29.7], [3.2, 31.6]], 0.28, 0.8)
+  for (const s of [-1, 1]) {
+    const lapel = [
+      [32.6, 3.8, 5.6], [31, 3.1, 8], [29.4, 2.7, 10.4],
+      [28.2, 2.4, 7.1], [27.2, 2.1, 8.36], [25.8, 1.6, 6.7],
+      [23, 0.54, 3], [21.3, 0, 0.23],
+    ]
+    panel(0x39756e, lapel.map(([y, a, b]) => [y, s * a, s * b]), 0.76)
+    const rim = lapel.map(([y, , b]) => [s * b, y])
+    stitch(shadow, rim, 0.48, 0.42)
+    stitch(edge, rim, 0.29, 0.96)
+    stitch(0x609186, lapel.map(([y, a]) => [s * a, y]), 0.19, 0.89)
+  }
+  const opening = [[-0.7, 0], [-0.7, 6], [-0.7, 11], [-0.7, 16], [-0.6, 20], [0, 21.3]]
+  stitch(shadow, opening, 0.47, 0.23)
+  stitch(edge, opening, 0.19, 0.71)
+  for (const y of [3, 8, 13, 18.4]) {
+    body.oval(0x472e1c, ...at(0.6, y, 0.43), 0.93, 0.97, 0.46)
+    body.oval(brass, ...at(0.6, y, 0.85), 0.67, 0.68, 0.23)
+    body.oval(0x70502e, ...at(0.6, y, 1.04), 0.36, 0.36, 0.14)
+  }
+
+  // A slender probe and two screwdrivers with different swivel caps.
+  const tools = [
+    [5.96, 22.8, 0xc1c5bc, 0.22],
+    [8.28, 24.79, brass, 0.5],
+    [10.12, 25.47, 0xbd8d49, 0.4],
+  ]
+  for (const [x, y, c, radius] of tools) {
+    const shaft = [[x - 0.62, 18.8], [x - 0.38, 21.2], [x, y]]
+    stitch(0x251f1b, shaft, radius + 0.17, 0.63)
+    stitch(c, shaft, radius * 0.55, 1.09)
+    if (x > 9) {
+      for (let j = 0; j < 4; j++)
+        body.oval(brass, ...at(x - 0.36 + j * 0.05, 21.44 + 0.62 * j, 0.91), 0.54, 0.21, 0.46)
+    }
+    body.oval(c, ...at(x, y, 0.86), radius * 1.56, 0.39, radius)
+  }
+  panel(0x255954, [[19.5, 4.37, 11.53], [16, 4.31, 11.12], [13.2, 4.61, 10.54], [12.57, 7, 8]], 0.56)
+  stitch(0x386d62, [[4.39, 19], [4.5, 13.5], [7.33, 12.56], [10.43, 13.3], [11.45, 19.6]], 0.18, 0.62)
+  stitch(0x122d2c, [[4.4, 19.15], [7.8, 19.44], [11.4, 19.99]], 0.93, 0.84)
+  stitch(edge, [[4.4, 19.2], [7.8, 19.51], [11.4, 20.08]], 0.53, 1.39)
+
+  // The fob chain hangs from the third button into the opposite welt.
+  stitch(shadow, [[-11, 11.9], [-8, 11.5], [-5, 11.25]], 0.68, 0.37)
+  stitch(0x56857a, [[-11, 11.48], [-8, 11.1], [-5, 10.82]], 0.43, 0.82)
+  const chain = Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16
+    const sag = t * (1 - t)
+    return at(-9.24 + 9.84 * t, 11.82 + 1.18 * t - 15 * sag, 0.89 + 2.8 * sag)
+  })
+  body.stroke(0x825430, chain, 0.32)
+  for (let i = 1; i < chain.length; i += 2) {
+    const [x, y, z] = chain[i]
+    body.oval(brass, x, y, z + 0.18, 0.49, 0.29, 0.26, Math.atan2(chain[i + 1][1] - chain[i - 1][1], 1.23))
+  }
+}
