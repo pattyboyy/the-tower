@@ -1385,6 +1385,7 @@ export function fern(scene, p, scale) {
     }
   }
   const onHead = new Quaternion(),
+    tippedBack = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.33),
     inHand = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.95),
     seat = new Vector3()
   const update = finish((t, g, r) => {
@@ -1450,9 +1451,10 @@ export function fern(scene, p, scale) {
     // The hat, on her head or in her hand.
     onHead.copy(body.quaternion).multiply(head.quaternion)
     seat.copy(head.position).multiply(body.scale).applyQuaternion(body.quaternion).add(body.position)
-    hat.quaternion.copy(onHead).slerp(inHand, off)
+    // Tip the brim about its seat, keeping the crown and moth together.
+    hat.quaternion.copy(onHead).multiply(tippedBack).slerp(inHand, off)
     const brim = new Vector3(0, 10.8, 0)
-    const worn = brim.clone().applyQuaternion(onHead).add(seat).toArray()
+    const worn = new Vector3(0, 11.92, 0).applyQuaternion(onHead).add(seat).toArray()
     const centre = blend(worn, [5, 60, 24], off)
     centre[2] += 10 * sin(PI * off)
     hat.position.set(...centre).sub(brim.applyQuaternion(hat.quaternion))

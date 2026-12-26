@@ -443,6 +443,28 @@ test('The spray reaches both plants and the surface stays level through the pour
   }, { reduced: true })
 })
 
+test('Frida keeps the tipped straw hat clear of her hair and takes it by the brim', () => {
+  const room = studio('greenhouse', 'frida')
+  const hat = room.find('Straw hat')
+  const head = room.find('Torso').getObjectByName(room.person.name)
+  const point = new Vector3()
+  const hair = head.geometry.attributes.position
+  room.run(3)
+  const intoHat = hat.matrixWorld.clone().invert().multiply(head.matrixWorld)
+  let highest = -Infinity
+  for (let i = 0; i < hair.count; i++) {
+    point.fromBufferAttribute(hair, i).applyMatrix4(intoHat)
+    highest = Math.max(highest, point.y)
+  }
+  assert.ok(highest < 17.3, 'hair reaches ' + highest)
+  let held = 0
+  room.run(13, { frida: 'down' }, () => {
+    const hand = hat.worldToLocal(room.where(room.hands[1]))
+    if (hand.distanceTo(point.set(9.6, 10.4, 9)) < 3.5) held++
+  })
+  assert.ok(held > 60, 'held for ' + held + ' frames')
+})
+
 test('She finishes the pot, puts the can down, and goes', () => {
   // From wherever on her round she is told.
   for (const start of [3, 9, 14, 22, 31, 44]) {

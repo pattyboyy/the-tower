@@ -35,6 +35,38 @@ function plait(m, width, radius, base, height) {
   })
 }
 
+// Frida ties the grosgrain on her right. Turn the loops back on
+// themselves and carry the two cut ends over the rolled straw edge.
+function gardenBow(m, base, width, radius) {
+  const knot = 0x96351c
+  const x = -width - 1.06
+  const y = base + 2.74
+  for (const side of [-1, 1]) {
+    m.grid(15, 7, (row, col) => {
+      const t = row / 14, k = (col - 3) / 3
+      const flare = sin(PI * t)
+      const lip = sin(2 * PI * t)
+      const fold = 0.21 * cos(k * 5.2) * flare
+      return m.vertex(col === 0 || col === 6 ? 0xdd7940 : 0xb94523,
+        x - 2.17 * flare - 1.16 * lip - fold,
+        y + (0.57 + 1.31 * flare) * k + 1.37 * flare - 0.6 * lip,
+        0.45 + side * (0.53 + 3.61 * flare), 0.76 + 0.33 * lip + fold)
+    }, false)
+    m.grid(14, 7, (row, col) => {
+      const t = row / 13, k = (col - 3) / 3
+      const edge = Math.min(1, t * 2.4)
+      const fall = Math.max(0, t - 0.41) / 0.59
+      const fray = row === 13 ? 1.28 * (1 - Math.abs(k)) : 0
+      return m.vertex(col === 0 || col === 6 ? 0xdc7043 : knot,
+        x - edge * (radius + 1.4 + x) - fall * (2.53 + 1.2 * side) - 0.4 * cos(k * 3.7),
+        y - 0.83 * edge + 0.31 * sin(12 * t) - (8.6 - 1.49 * side) * fall + fray,
+        0.46 + side * (0.68 + 2.25 * t) + (0.77 + 0.68 * edge) * k + 0.68 * sin(8 * t),
+        0.89 + 0.24 * cos(4.1 * k + 7 * t))
+    }, false)
+  }
+  m.oval(0xc24c28, x - 0.5, y, 0.45, 1.5, 1.55, 1.22, -0.28, 12)
+}
+
 // The brim and top crease are one continuous piece, with a rolled
 // edge and a separate grosgrain ribbon. +Z is the front of the hat.
 export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
@@ -87,6 +119,7 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
   )
   if (straw) {
     plait(m, width, radius, base, height)
+    gardenBow(m, base, width, radius)
     // Pin the small spray to the outside of the ribbon.
     for (let j = 0; j < 4; j++) {
       const angle = -0.99 + (j - 1.5) * 0.146
