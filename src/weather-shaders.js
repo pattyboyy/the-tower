@@ -166,6 +166,53 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  drinkCase: `
+    vec3 base=paint(q);
+    float x=q.x-622.;
+    float grain=noiseAt(q*1.8)-.5;
+    float h=q.y-534.-.635*x;
+    if(h<0.){
+      // Three shelves behind slightly clouded safety glass. Use the label
+      // pigment and edges from the print to reveal the stock.
+      float y=q.y-406.7-.635*x;
+      float side=min(x,49.2-x);
+      float edgeLight=bell((side-1.3)*1.2);
+      float strip=bell((y-1.4)*.98)+.64*bell((y-10.8)*1.68)
+                 +.58*bell((y-36.5)*1.74)+.44*bell((y-58.7)*1.83);
+      float wash=.66*bell((y-7.)*.083)+.85*bell((y-26.)*.074)+.58*bell((y-53.)*.065);
+      vec3 pigment=max(vec3(0.),base+.62*(base-blurPaint(q,2.)));
+      float speck=clamp(1.+2.7*(lum(base)-lum(blurPaint(q,1.4)))+.34*grain,.23,1.5);
+      float energy=param*(.26+wash+.64*edgeLight)*speck;
+      // Keep warm wrappers saturated through the cold, smoked glass.
+      pigment=max(vec3(0.),mix(vec3(lum(pigment)),pigment,1.32));
+      rgb=expose(pigment,tint,energy,.041);
+      rgb+=param*tint*(.23*edgeLight+.28*strip)*speck;
+
+      // A dull reflection of the passing coat interrupts the window streak.
+      float offset=contactPoint.y-534.-.635*(contactPoint.x-622.);
+      vec2 d=q-vec2(contactPoint.x+.87*offset,contactPoint.y-.37*offset);
+      d.x+=.45*grain;
+      float head=bell(length((d+vec2(0.,103.))*vec2(.107,.087)));
+      float coat=bell(length((d+vec2(0.,55.))*vec2(.061,.026)));
+      float body=clamp(1.55*(coat+head),0.,1.)*bell(offset*.011);
+      float glare=.107*bell((x+.2*y-22.)*.19)+.094*bell((x+.2*y-12.)*.83);
+      rgb=mix(rgb,vec3(.16,.095,.075),body*.54)+tint*glare*(1.-body);
+      // Leave the hand-written slip and its shadow intact.
+      float note=bell(length((q-vec2(629.,430.))*vec2(.19,.116)));
+      a=fade*(1.-smoothstep(.16,.47,note));
+    } else {
+      // Vertical light breaks up across damp tiles below the case.
+      float n=softNoise(q*vec2(.38,1.29));
+      float oil=softNoise(q*vec2(.1,.36));
+      vec2 pick=vec2(q.x+3.*(n-.5)+5.*(oil-.5),q.y-1.93*h-21.);
+      vec3 stock=blurPaint(clamp(pick,vec2(623.,408.+.635*x),vec2(670.,491.+.635*x)),2.72);
+      float broken=clamp(.4+.54*n+.42*oil+4.*(lum(base)-lum(blurPaint(q,2.6))),.1,1.43);
+      float light=bell((h-30.)*.029)*bell((x-21.)*.044);
+      float shade=bell(length((q-contactPoint)*vec2(.038,.056)));
+      rgb=base+param*(tint*.046+stock*.57)*light*broken*(1.-.92*shade);
+      a=fade*smoothstep(.075,.22,lum(base));
+    }
+  `,
   claimSlip: `
     // The draft lifts the right edge of the slip and pulls the steam towards the grille.
     float h=mod(t+.5*param,param)-.5*param;
@@ -1153,7 +1200,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['standLamp', 'skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['standLamp', 'skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''

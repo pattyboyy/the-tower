@@ -97,8 +97,23 @@ export function stageEffects(name, fx) {
       }
       break
     }
-    case 'laundry':
-      return foldingTable(fx)
+    case 'laundry': {
+      const papers = foldingTable(fx)
+      const glass = fx.quadBatch('drinkCase', [
+        [622, 406.7, 671.2, 437.9, 671.2, 525, 622, 493.7],
+        [614, 531, 673, 568.5, 651, 628, 592, 590.5],
+      ], 0xbef8f0, 1)
+      const visitor = new Vector2()
+      const u = glass.material.uniforms
+      u.contactPoint = { value: visitor }
+      const tube = (t) => 0.91 + 0.05 * Math.sin(1.8 * t) - 0.47 * Math.max(0, Math.cos(t * 0.87 - 2)) ** 38
+      fx.lamp(631, 467, 131, 0xbef8f0, 0.24, tube)
+      return (time, contact, reduced, player) => {
+        papers(time, contact, reduced, player)
+        visitor.set(player.x, player.y)
+        u.param.value = tube(time)
+      }
+    }
     case 'linen':
       return dryingLine(fx)
     case 'postal': {

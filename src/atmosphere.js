@@ -510,8 +510,8 @@ export function atmosphere(scene, map, name, room) {
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
-    trimLamps: !!boothFoot || !!pool || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
-    basicLights: ['radio', 'postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
+    trimLamps: !!boothFoot || !!pool || name === 'laundry' || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
+    basicLights: ['laundry', 'radio', 'postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
     trimPerActor: !!east || name === 'library' || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
       ['greenhouse', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,

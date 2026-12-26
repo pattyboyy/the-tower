@@ -62,6 +62,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         let polygons = 1
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
+        if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
@@ -1716,4 +1717,32 @@ test('Bathhouse grate clears between releases and stays quiet in reduced motion'
   assert.equal(at(4.9), null)
   assert.equal(at(9.35), null)
   assert.ok(Math.abs(at(10.8) - 1.4) < 1e-6)
+})
+
+test('The drink case and tile reflection dim with the lamp and leave the coin return clear', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'laundry', locations.laundry)
+  const glass = scene.getObjectByName('Atmosphere • drinkCase')
+  const { position } = glass.geometry.attributes
+  assert.equal(position.count, 8)
+  assert.equal(glass.material.stencilFuncMask, 1)
+  assert.equal(glass.material.stencilRef, 0)
+  for (let i = 0; i < 4; i++) assert.ok(position.getX(i) + 512 < 675)
+  const lamp = scene.children.find(m => {
+    if (m.name !== 'Atmosphere • lamp') return false
+    const center = new T.Box3().setFromBufferAttribute(m.geometry.attributes.position).getCenter(new T.Vector3())
+    return Math.abs(center.x + 512 - 631) < 0.01 && Math.abs(center.z * sin + 700 - 467) < 0.01
+  })
+  const { contactPoint, param } = glass.material.uniforms
+  const frame = (t, x, reduced = false) => {
+    draw(t, { x, y: 540, h: 0 }, { illuminate() {} }, 1, reduced)
+    assert.deepEqual(contactPoint.value.toArray(), [x, 540])
+    assert.ok(Math.abs(lamp.material.uniforms.amount.value - 0.24 * param.value) < 1e-5)
+    return param.value
+  }
+  const full = frame(0, 550)
+  const dim = frame(2 / 0.87, 601)
+  assert.ok(dim < full * 0.6 && dim > 0)
+  assert.equal(frame(12, 580, true), dim)
+  assert.ok(frame(13, 593) > dim)
 })
