@@ -585,7 +585,7 @@ export const environments = {
     lamp(294, 244, 115, gold, 0.37, 'tube')
   },
   residential({ lamp, eastDoors, glint, shaft, rain }) {
-    rain([700, 42, 747, 62, 746, 123, 700, 99])
+    const pane = rain([685, 21, 749, 47, 749, 128, 685, 102], 0.87)
     for (const [x, y] of [
       [186, 234],
       [301, 191],
@@ -594,7 +594,7 @@ export const environments = {
     ]) {
       shaft(x, y, x + 25, y + 112, 8, 82, gold, 0.23)
     }
-    eastDoors()
+    eastDoors(pane)
     glint(289, 278, 191, 66, red, 0.25, 0.53, -36)
     lamp(420, 143, 119, sun, 0.27, 'tube')
     lamp(241, 263, 101, gold, 0.28, 'passing')

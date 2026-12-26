@@ -4,7 +4,7 @@ import { sin } from './navigation.js'
 
 // The playable floor starts several boards out from the wall. Clip the
 // spill against each painted threshold instead, keeping the actor stencil.
-export function eastLights(scene, { patch, windowLight }) {
+export function eastLights(scene, { patch, windowLight }, pane) {
   const feet = [new Vector2(), new Vector2()]
   const boots = scene.getObjectsByProperty('name', 'Boot')
   const sample = new Vector3()
@@ -28,11 +28,19 @@ export function eastLights(scene, { patch, windowLight }) {
   // The open nursery and the wet window bracket the warm pools.
   windowLight(243, 260, 309, 331, 31, 86, amber, 0.32)
   const blue = 0x90dbff
-  windowLight(725, 59, 618, 214, 53, 124, blue, 0.39)
+  const transom = windowLight(725, 59, 618, 214, 53, 124, blue, 0.39)
   const glass = patch('eastGlass', [641, 134, 728, 168, 657, 231, 569, 197], blue, 0.8)
   Object.assign(glass.material, { stencilFuncMask: 5, stencilRef: 4 })
 
+  pane.material.defines = { EAST_RAIN: 1 }
+  const sky = pane.material.uniforms.param
+  glass.material.uniforms.param = sky
+  transom.modulated = true
+
   return (time, p, occupancy) => {
+    // A slow opening in the cloud lights glass, boards and coat together.
+    sky.value = 0.41 + 0.32 * Math.sin(0.81 * time - 0.7) + 0.09 * Math.sin(1.43 * time)
+    transom.power = 0.29 + 0.31 * sky.value
     // Evaluate the footfalls once for the painted floor and the coat.
     for (const { start, speaker, beam, steps, param } of doors) {
       if (speaker) {
@@ -114,7 +122,7 @@ export const eastGlass = `
   float light=smoothstep(0.,8.,bar)*(1.-smoothstep(24.,43.,abs(pane)));
   vec3 base=paint(q);
   float shine=smoothstep(.41,.98,grainLight+lum(base));
-  rgb=expose(base,tint,.43+.74*shine,.055);
+  rgb=expose(base,tint,(.47+.94*shine)*(.55+1.39*param),.069);
   float cloth=smoothstep(.04,.16,base.r-base.b);
   float floorEdge=1.-smoothstep(0.,10.,q.y+.4*q.x-449.);
   a=light*smoothstep(-3.,23.,depth)*(1.-smoothstep(35.,86.,depth))*(.69+.52*ripple);

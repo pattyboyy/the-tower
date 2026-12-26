@@ -1151,6 +1151,35 @@ const fragments = {
     float gleam=bell(length(bead-vec2(.22,.39))*2.1);
     vec3 refractColor=paint(q+clamp(bead,-1.,1.)*1.45);
     vec3 glass=mix(base,refractColor,w)+tint*(.56*gleam+.14*trail+.63*rain);
+    #ifdef EAST_RAIN
+    // Keep the transom, the meeting rail and the latch out of the rain.
+    float x=q.x-685.;
+    float h=q.y-.405*x-42.5;
+    float frame=min(abs(h)-1.75,abs(x-40.4)-2.05);
+    float paneMask=smoothstep(0.,.68,frame)*(1.-smoothstep(62.,63.6,x));
+    paneMask*=1.-bell((x-37.9)/1.15)*bell((h-34.)/3.2);
+    // Water gathers in vertical furrows in the misted glass. A run
+    // clears a dark channel and picks up sky along its lower edge.
+    vec2 lane=vec2(.128*x,.016*h);
+    float seed=hash(floor(lane.x)+22.);
+    float speedDown=.14+.19*seed;
+    float cycle=seed*13.+speedDown*time;
+    float down=fract(lane.y-cycle+.064*sin(cycle*6.283))-.58;
+    float lip=fract(lane.x)-.5+.16*sin(seed*31.+.087*h)+.035*sin(.52*h);
+    float channel=bell((down+.14)*4.5)*(1.-smoothstep(0.,.04,down));
+    float tail=channel*bell(lip*15.);
+    float rim=channel*bell((lip-.069)*34.);
+    float scale=1.04+.78*hash(seed*51.);
+    float drop=bell(length(vec2(10.*lip,42.*down))*scale);
+    float spark=bell(length(vec2(23.*(lip-.024),110.*(down-.012))));
+    float sky=bell((h-10.)/29.)*(.52+.58*noiseAt(vec2(.72*x,.019*h)));
+    glass=expose(glass,tint,param*sky,.087);
+    glass*=1.-.35*tail-.51*drop;
+    glass+=tint*(.22*rim+.12*drop+.72*spark)*(.59+.76*param);
+    // The near corner of the right transom disappears behind the return wall.
+    paneMask*=1.-smoothstep(0.,1.,x-60.)*bell((h+13.)/4.5);
+    fade*=paneMask;
+    #endif
     #ifdef RELAY_RAIN
     // The same storm lights the observation windows downstairs.
     // Short trails catch the skylight and bleed a little beacon red.

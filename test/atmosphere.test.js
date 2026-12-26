@@ -1485,6 +1485,25 @@ test('East Hall keeps 8C on the nine-second recording while the other neighbours
   assert.equal(foot.x, 394)
 })
 
+test('Light on the wet East Hall panes and the boards below follows one sky, including reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'residential', locations.residential)
+  const rain = scene.getObjectByName('Atmosphere • rain').material
+  const pool = scene.getObjectByName('Atmosphere • eastGlass').material
+  assert.equal(rain.defines.EAST_RAIN, 1)
+  assert.equal(rain.stencilFuncMask, 1)
+  assert.equal(rain.uniforms.param, pool.uniforms.param)
+  const at = (t, reduced = false) => {
+    draw(t, { x: 654, y: 168, h: 0 }, { illuminate() {} }, 1, reduced)
+    return [rain.uniforms.time.value, rain.uniforms.param.value]
+  }
+  const sun = at(2.7)
+  assert.deepEqual(at(6.4, true), sun)
+  const shade = at(6.4)
+  assert.ok(shade[1] < sun[1] - 0.35)
+  assert.deepEqual(at(10, true), shade)
+})
+
 test('Both tunnel lamps cast the moving coat and each boot onto the floor only', () => {
   const scene = new T.Scene()
   const joint = (parent, name, x, y) => {

@@ -302,8 +302,8 @@ export function atmosphere(scene, map, name, room) {
   const sweep = name === 'horizon' ? { value: new T.Vector3() } : null
   let east
   const fx = {
-    eastDoors() {
-      east = eastLights(scene, fx)
+    eastDoors(pane) {
+      east = eastLights(scene, fx, pane)
     },
     television: () => firstTape(patch, rect, lights),
     patch,
