@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { Color, Mesh, Raycaster, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
 import { conversation, stateOf } from '../src/dialogue.js'
 import { give, has, outfit } from '../src/items.js'
 import { cast, peopleIn, personAt } from '../src/npcs/index.js'
@@ -394,6 +394,30 @@ test('Bengt keeps the finished name and a single parked pencil with reduced moti
     assert.ok(room.seen('Pencilled name'))
     assert.equal(room.find('Saucer').parent, room.find('Pear crate'))
   }, { reduced: true, most: Infinity })
+})
+
+test('Bengt’s buckles and shirt buttons stay proud of the cloth when the apron comes off', () => {
+  const room = studio('harvest', 'bengt')
+  const shirt = room.find('Torso')
+  const check = () => {
+    for (const [x, y] of [[-7.78, 15.1], [7.78, 15.1], [0, 18], [0, 24]]) {
+      const ray = new Raycaster(
+        shirt.localToWorld(new Vector3(x, y, 24)),
+        new Vector3(0, 0, -1).transformDirection(shirt.matrixWorld),
+      )
+      const [hit] = ray.intersectObject(shirt, false)
+      assert.ok(hit)
+      // The baked contact shadows vary in strength across the same brass.
+      const ink = new Color().fromBufferAttribute(shirt.geometry.attributes.color, hit.face.a)
+      assert.ok(ink.r > 0.3 && ink.g > ink.r * 0.55 && ink.b < ink.g * 0.4, 'brass at ' + [x, y])
+    }
+  }
+  room.run(1)
+  assert.ok(room.seen('Apron'))
+  check()
+  room.run(9, { bengt: 'gone' })
+  assert.ok(room.root.visible && !room.seen('Apron'))
+  check()
 })
 
 test('He takes his apron off, folds it, and goes out by the green doors', () => {

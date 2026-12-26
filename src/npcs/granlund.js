@@ -126,3 +126,59 @@ export function graderCap(m) {
   )
   m.oval(0x622816, 0, 15.83, -1.2, 0.68, 0.24, 0.7)
 }
+
+// The suspenders belong to the work trousers. They stay on when he
+// unties the short apron and folds it on the crate.
+export function gradingShirt(body) {
+  const pine = 0x263b2a, flax = 0xc49c5c, leather = 0x734027, shade = 0x442514
+  const face = (x, y, d) => [x, y, body.chest(x, y) + d]
+  const placket = [9, 13, 16, 19, 23, 25, 27, 29, 31, 32]
+  body.panel(pine, placket.map((y) => [-1.28, 0, 1.28].map((x) => face(x, y, 0.32))))
+  body.stroke(0x243320, placket.map((y) => face(-1.08, y, 0.45)), 0.14)
+  for (const y of [12, 18, 24, 30]) {
+    body.oval(0x322618, ...face(0, y, 0.5), 0.82, 0.87, 0.37, 0, 8)
+    body.oval(flax, ...face(0, y + 0.09, 0.74), 0.56, 0.56, 0.24, 0, 8)
+  }
+
+  for (const s of [-1, 1]) {
+    const collar = [[35.4, 0.63, 4.22, 6.93], [33.6, 1.24, 6.9, 8.48],
+      [31.5, 2.03, 7.7, 9.06], [29.2, 3.81, 6.73, 10.67], [26.9, 5.24, 5.56, 11.91]]
+    const fold = (u) => collar.map(([y, a, b, z]) =>
+      [s * (a + u * (b - a)), y, z - 0.46 * (b - a) * u + 0.26 * sin(PI * u)])
+    const rows = [0, 0.4, 0.8, 1].map(fold)
+    body.panel(pine, collar.map((_, i) => rows.map((row) => row[i])))
+    body.stroke(0xb5a477, fold(0.07), 0.14)
+    body.stroke(0x243021, fold(0.86), 0.22)
+    body.stroke(0x967747, fold(0.74), 0.093)
+
+    // Trace the changing depth of the shirt instead of pushing a straight
+    // strap through the chest. The outer welt rounds over the shoulder.
+    const strap = (y, dx, dz) => face(s * (5.39 + y * 0.158 + dx), y, dz)
+    const rail = (dx, d) => [
+      ...[7, 10, 13, 16, 19, 22, 25, 27, 29].map((y) => strap(y, dx, d)),
+      [s * (10.16 + dx), 31, 6.48 + d], [s * (10.18 + dx), 32.16 + d - 0.29 * dx, 3.84],
+      [s * (10.21 + dx), 32.65 + d - 0.34 * dx, 0], [s * (10 + dx), 32.08 + d - 0.28 * dx, -4.12],
+      [s * (9.87 + dx), 30.18, -7.25 - d + 0.39 * dx], [s * (8.71 + dx), 26, -8.26 - d + 0.3 * dx],
+      [s * (7.32 + dx), 19, -9.34 - d + 0.33 * dx], [s * (6.18 + dx), 7.5, -10.13 - d + 0.3 * dx],
+    ]
+    body.fabric = [0.58, 0, 0.55]
+    const edges = [[-1.86, 0.12], [-1.63, 0.68], [0, 0.84], [1.63, 0.68], [1.86, 0.12]]
+    const rails = edges.map(([x, z]) => rail(x, z))
+    body.panel(leather, rails[0].map((_, i) => rails.map((row) => row[i])))
+    for (const q of [-1, 1]) {
+      // A strip of lighter leather sits just inside the rolled edge.
+      body.panel(shade, [rail(q * 1.93, 0.22), rail(q * 1.77, 0.71), rail(q * 1.54, 0.74)])
+      body.panel(0xb57342, [rail(q * 1.51, 0.78), rail(q * 1.27, 0.81)])
+    }
+    for (const y of [21.3, 23.28, 25.26])
+      body.oval(shade, ...strap(y, 0, 0.91), 0.38, 0.42, 0.16, 0, 7)
+    body.fabric = [0.4, 0.6, 0.2]
+    for (const y of [15.1, 19.01])
+      body.stroke(flax, [-2.08, 0, 2.08].map((dx) => strap(y, dx, 1.24)), 0.38)
+    for (const q of [-1, 1])
+      body.stroke(0xa46b31, [15.1, 17, 19.01].map((y) => strap(y, 2.08 * q, 1.21)), 0.37)
+    body.stroke(0xf2c674, [14.93, 16.38, 17.69].map((y) => strap(y, 0, 1.43)), 0.27)
+    body.oval(flax, ...strap(11.48, 0, 1.07), 0.86, 0.89, 0.43)
+    body.fabric = null
+  }
+}

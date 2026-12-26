@@ -1,6 +1,6 @@
 import { cinemaPortrait } from './vera.js'
 import { ferryCap, rainCollar, carryingHand } from './ines.js'
-import { graderCap, whiskers } from './granlund.js'
+import { graderCap, whiskers, gradingShirt } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
 import { yoke, ponytail, popcorn, boothKey } from './cinema.js'
@@ -316,21 +316,9 @@ export function granlund(scene, person, scale, o) {
     24,
     fold,
   )
-  for (const { s, upper } of limbs) {
-    if (!o.washed) body.stroke(
-      0x9a6332,
-      [
-        [s * 6.61, 8, 14.8],
-        [s * 10, 22, 11.16],
-        [s * 9, 32, 7],
-        [s * 10, 32, -6],
-        [s * 6, 21, -10],
-        [s * 6, 7, -11.7],
-      ],
-      1.54,
-    )
-    if (!o.washed) body.oval(gold, s * 7.3, 11, 14.61, 0.95, 0.95, 0.76)
-    if (o.short) for (let j = 0; j < 4; j++) stripe(upper, 0x325047, -12 + j * 3, 6.03, 5.73, 0.68)
+  if (!o.washed) gradingShirt(body)
+  if (o.short) {
+    for (const { upper } of limbs) stripe(upper, 0xb49759, -12.54, 5.46, 4.94, 0.34)
   }
   whiskers(head, hair, o.washed)
   // Wet, and with a comb through it.
@@ -364,7 +352,7 @@ const emptyLift = (scene) => {
 }
 
 export function basil(scene, person, scale) {
-  const made = granlund(scene, person, scale, { yaw: 0.84, shirt: 0x668252, hair: 0x48271c, short: true })
+  const made = granlund(scene, person, scale, { yaw: 0.84, shirt: 0x4e683f, trim: 0x283d2b, hair: 0x48271c, short: true })
   const { root, body, head, part, fixture, pose, settleBody, finish } = made
   graderCap(head)
   // The apron comes off, so it is a thing of its own: the one he has on, and the
@@ -384,12 +372,6 @@ export function basil(scene, person, scale) {
     [6.25, 19.14, 15.11, 2, 1.24],
     [9, 19.05, 15.12, 2, 0.91],
   ], 28, fold)
-  for (const s of sides) {
-    body.fabric = [0.4, 0.6, 0.2]
-    for (const [y, x, z] of [[15.1, 8.4, 14.7], [17.9, 9.18, 14.08]])
-      box(body, 0xe0aa60, s * x, y, z, 3.76, 0.59, 0.69)
-    body.fabric = null
-  }
   const apron = part(root, 'Folded apron')
   const leaves = sides.map((s) => {
     const half = part(apron, 'Apron half'),

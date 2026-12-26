@@ -7,7 +7,7 @@ const brass = 0xf4bd62,
 const { cos, sin, PI } = Math
 // Dress the outer layer after the room-specific pieces have been cut.
 // Coordinates for embroidery and trim follow the garment's front surface.
-export function details(body, head, limbs, { shirt, skin, build = 1 }) {
+export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
   const name = head.userData.profile
   insignia(head)
   const shade = new Color(shirt).multiplyScalar(0.47)
@@ -305,7 +305,8 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       watch(-1, 0x49271d, 0x73969b)
       break
     case 'Basil':
-      collar(0x3a4731, 0xb69a51)
+      if (washed) collar(0x3a4731, 0xb69a51)
+      else collar(0x34482e, 0x647044)
       watch(1, 0x5d3925, brass)
       break
     case 'Ines':
