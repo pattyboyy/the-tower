@@ -164,6 +164,7 @@ export function nightShift(name, room, fx) {
     case 'backdrop':
       mist(353, 251, 278, 152, -68)
       birds(353, 244, 232, 109, -52)
+      patch('loftSea', [302, 353, 509, 245, 509, 293, 302, 400], 0xffcd80, 0.9, 1, 0, 0)
       break
     case 'horizon':
       birds(430, 128, 304, 94, 43)

@@ -1007,6 +1007,31 @@ const fragments = {
   `,
   stairGlass,
   stairPool,
+  loftSea: `
+    // The sea is a painting. Light catches the ridges of dry paint as
+    // the clouds pass the high windows. Keep the pigment itself still.
+    vec3 base=paint(q);
+    float x=q.x, h=q.y+.52*x-512.;
+    float water=smoothstep(0.,4.,h)*(1.-smoothstep(36.,40.,h));
+    // The blue-grey paint stops at a torn edge above the pale grid.
+    float ink=smoothstep(-.006,.031,base.b-base.r)*(1.-smoothstep(.33,.44,lum(base)));
+    float edgeLight=lum(base)-lum(blurPaint(q,3.2));
+    float ridges=smoothstep(-.008,.035,edgeLight);
+    float swell=.9*sin(.062*x+t*.61)+.56*sin(.146*x-t*.74);
+    vec2 brush=vec2(x*.068,h*.68+swell);
+    float fleck=softNoise(brush+vec2(.29*t,-.32*t));
+    float line=softNoise(brush*vec2(2.4,1.86)+vec2(-t*.53,.24*t));
+    float wave=.5+.5*cos(h*1.42+swell*1.1-t*1.47+fleck);
+    float shards=smoothstep(.48,.88,.59*fleck+.41*line);
+    float path=bell((x-389.-22.*sin(.43*t)-7.*swell)/(18.+h*.67));
+    float cloudBreak=.8+.2*sin(.78*t+.022*x);
+    float gold=path*(.21+.82*shards+.25*wave)*cloudBreak;
+    float roll=(.19+.81*ridges)*(.35+.65*wave);
+    float crest=shards*roll;
+    vec3 colour=mix(vec3(.48,.82,1.),tint,smoothstep(.07,.65,gold));
+    rgb=expose(base,colour,1.85,.22);
+    a=water*ink*fade*(gold*(.36+roll)+.46*crest);
+  `,
   rain: `
     // Separate wind-blown rain behind the glass from droplets creeping
     // down the pane. Refraction is limited to the water's meniscus.

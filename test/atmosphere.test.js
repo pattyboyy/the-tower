@@ -1546,6 +1546,37 @@ test('The west window shadow follows the head and each boot independently across
   for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
 })
 
+test('The painted sea follows the loft clock and stays within the canvas behind the porter', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
+  const patch = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const sea = patch('loftSea')
+  const mist = patch('drift')
+  const birds = patch('flight')
+  const { material, geometry } = sea
+  const { time } = material.uniforms
+  assert.equal(time, mist.material.uniforms.time)
+  assert.equal(time, birds.material.uniforms.time)
+  assert.ok(sea.renderOrder > birds.renderOrder && birds.renderOrder > mist.renderOrder)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const vertices = geometry.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i) + 512
+    const y = vertices.getZ(i) * sin + 700
+    const depth = y + 0.52 * x
+    assert.ok(x >= 302 && x <= 509 && depth > 509 && depth < 558)
+  }
+  const frame = (t, reduced) => draw(t, { x: 443, y: 391, h: 0 }, { illuminate() {} }, 1, reduced)
+  frame(2, false)
+  frame(7, true)
+  assert.equal(time.value, 2)
+  frame(8, false)
+  assert.equal(time.value, 8)
+})
+
 test('The Glass Car bench and aisle share the rail clock behind passengers and below the departing tower', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)
