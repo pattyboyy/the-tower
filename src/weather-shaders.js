@@ -187,6 +187,40 @@ const fragments = {
     rgb=expose(base,tint,.64*halo+.41*beam+.79*shine,.49);
     a=fade*min(1.,5.*(halo+beam+spot));
   `,
+  ventSteam: `
+    // A draught pulls two rows of vapour away from the hot door.
+    // Sample pressure at emission so the crest keeps rising after shutoff.
+    vec2 d=q-vec2(714.5,327.7);
+    float h=clamp(-d.y/54.,0.,1.);
+    vec2 wind=vec2(-7.,-22.);
+    vec2 flow=(d-wind*param)*vec2(.086,.071);
+    flow+=vec2(5.2,-2.22)*mod(floor(t/9.4),11.);
+    float turn=softNoise(flow+vec2(14.8,9.3))-.5;
+    float roll=softNoise(flow.yx+vec2(3.2,15.3))-.5;
+    vec2 at=d+vec2(12.*h*h+2.1*h,0.)+(1.7+22.*h)*vec2(turn,roll);
+    float side=at.x;
+    float rise=-at.y+.34*side;
+    float age=param-.045*rise;
+    float fill=smoothstep(.02,.52,age)*(1.-smoothstep(.78,1.58,age));
+    float tail=smoothstep(1.2,1.58,age)*(1.-smoothstep(1.62,2.34,age));
+    float width=2.6+13.*h;
+    float first=bell((side+6.)/width);
+    float second=bell((side-4.2)/(width*.78));
+    float jets=first*(.83*fill+.28*tail)+second*(.45*fill+.85*tail);
+    float drift=softNoise(flow*1.83+vec2(roll,turn)*1.89);
+    float vapour=jets*smoothstep(-1.,5.,rise)*(1.-smoothstep(21.,55.,rise));
+    float folds=softNoise(flow*4.1+vec2(turn,roll)*3.);
+    vapour*=smoothstep(.20,.8,.61*drift+.39*folds+.15*turn);
+    // The vents split the low stream into narrow fingers.
+    float channel=.77+.23*sin(2.51*side+.45*rise);
+    vapour*=mix(channel,1.,smoothstep(1.,13.,rise));
+    // Warm reflected light on the underside, cooler edges in the room air.
+    rgb=mix(tint,vec3(.69,.86,.84),smoothstep(.07,.9,h-.22*roll));
+    float foot=bell((d.y-.34*d.x)/4.3)*bell((d.x+1.)/11.);
+    float heat=foot*smoothstep(.12,.8,param)*(1.-smoothstep(1.72,3.04,param));
+    float rim=smoothstep(.105,.26,lum(paint(q)));
+    a=fade*(.61*(1.-exp(-1.21*vapour))+.16*heat*rim);
+  `,
   rinseTap: `
     float age=param;
     vec2 d=q-vec2(529.94,263.1);

@@ -431,6 +431,7 @@ export function atmosphere(scene, map, name, room) {
   }
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
+  const vent = name === 'bathhouse' && patch('ventSteam', rect(704, 303, 65, 71), 0xffcd97, 1, 1, 0, 0)
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -521,6 +522,12 @@ export function atmosphere(scene, map, name, room) {
     landing?.(clock.value, p, reduced)
     filigree?.(p)
     rack?.(!!dressed.scarf, reduced, clock.value)
+    if (vent) {
+      // Stop drawing when the last plume has risen past the door latch.
+      const age = clock.value % 9.4
+      vent.visible = !reduced && age < 4.84
+      vent.material.uniforms.param.value = age
+    }
     if (rinseTap) {
       // A pair of drops, then a longer wait for the spout to fill.
       const cycle = clock.value % 8.8

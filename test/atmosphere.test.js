@@ -1621,3 +1621,27 @@ test('The archive sheet and shadow share the roller, rustle cue, clock and landi
   draw(6.3, at, { illuminate() {} }, 2, false)
   assert.equal(clock.value, 6.3)
 })
+
+test('Bathhouse grate clears between releases and stays quiet in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'bathhouse', locations.bathhouse)
+  const vent = scene.getObjectByName('Atmosphere • ventSteam')
+  const leak = scene.getObjectByName('Atmosphere • basinLeak')
+  const { time, param } = vent.material.uniforms
+  assert.equal(time, leak.material.uniforms.time)
+  assert.ok(vent.renderOrder > leak.renderOrder)
+  assert.equal(vent.material.stencilFuncMask, 1)
+  assert.equal(vent.material.stencilRef, 0)
+  assert.equal(vent.material.stencilWriteMask, 0)
+  const at = (t, reduced = false) => {
+    draw(t, { x: 685, y: 346, h: 0 }, { illuminate() {} }, 1, reduced)
+    return vent.visible ? param.value : null
+  }
+  assert.equal(at(1.5), 1.5)
+  assert.equal(at(2, true), null)
+  assert.equal(time.value, 1.5)
+  assert.equal(at(4.7), 4.7)
+  assert.equal(at(4.9), null)
+  assert.equal(at(9.35), null)
+  assert.ok(Math.abs(at(10.8) - 1.4) < 1e-6)
+})
