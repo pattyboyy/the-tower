@@ -68,6 +68,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
+        if (name === 'reception' && m.name === 'Atmosphere • imperial') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
@@ -108,6 +109,35 @@ test('All locations have moving scenery and can pause it independently of the pl
     draw(4, p, player, 2, true)
     assert.deepEqual(state(), paused, name)
   }
+})
+
+test('Night Reception carries the ballroom light onto the runner and freezes the moth with the glass', () => {
+  const scene = new T.Scene()
+  const room = locations.reception
+  const draw = atmosphere(scene, new T.Texture(), 'reception', room)
+  const { geometry, material } = scene.getObjectByName('Atmosphere • imperial')
+  const { position } = geometry.attributes
+  assert.equal(position.count, 8)
+  assert.equal(geometry.index.count, 12)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  // The door frame ends before the first strip of light on the boards.
+  const row = (i) => position.getZ(i) * sin + 700 - 0.38 * (position.getX(i) + 512 - 677)
+  assert.ok(Math.abs(row(2) - row(3)) < 0.001)
+  assert.ok(row(2) < row(4))
+  assert.ok(Math.abs(row(4) - 232) < 0.001 && Math.abs(row(5) - 232) < 0.001)
+  assert.ok(row(6) > 340 && row(7) > 340)
+  const motes = scene.getObjectByName('Atmosphere • suspended particles')
+  const sample = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    assert.equal(motes.material.uniforms.time.value, material.uniforms.time.value)
+    return material.uniforms.time.value
+  }
+  assert.equal(sample(1, false), 1)
+  assert.equal(sample(3, true), 1)
+  assert.equal(sample(5, false), 5)
 })
 
 test('Harvest Exchange keeps both lamp rims aligned and stops the moth under reduced motion', () => {

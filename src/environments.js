@@ -260,11 +260,15 @@ export const environments = {
     glint(358, 394, 284, 52, ice, 0.36, 0.56, -138)
     shaft(455, 222, 504, 341, 42, 99, blue, 0.16)
   },
-  reception({ shaft, glint, scatter }) {
+  reception({ shaft, glint, scatter, quadBatch }) {
     glint(374, 161, 44, 64, sun, 0.41, 0.41, -19)
     shaft(681, 130, 542, 267, 81, 158, gold, 0.18, 0.36)
-    scatter(670, 93, 96, 63, 5, sun, 'moth')
-    glint(596, 261, 212, 48, sun, 0.26, 0.37, -87)
+    scatter(670, 93, 96, 63, 4, sun, 'moth')
+    // The leaded fanlight, doors and their spill share one pass.
+    quadBatch('imperial', [
+      [615, 0, 740, 47.5, 740, 244, 615, 196.5],
+      [605, 204.64, 715, 246.44, 573, 306.79, 463, 264.99],
+    ], sun, 1)
   },
   cloakroom({ shaft, glint, scatter }) {
     shaft(306, 116, 253, 308, 20, 105, sun, 0.16)

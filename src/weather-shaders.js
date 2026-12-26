@@ -182,6 +182,65 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  imperial: `
+    // Follow a passing light from the ballroom through the glass onto
+    // the parquet. The runner and sill slope in opposite directions.
+    vec3 base=paint(q);
+    float row=q.y-.38*(q.x-677.);
+    float depth=max(0.,row-232.);
+    float x=q.x+depth/.805;
+    float light=672.+34.*sin(.84*t-.9)+7.*sin(1.83*t);
+    float offset=x+27.*step(230.,row)-light;
+    float beam=bell(offset*.056);
+    float trace=bell((offset+9.)*.32);
+    float value=lum(base);
+    if(row>230.){
+      float slit=min(abs(x-636.),abs(x-672.));
+      float lane=1.-smoothstep(11.,17.,slit);
+      float frame=bell((slit-12.)*.61);
+      float lattice=bell((abs(sin(.14*depth+.07*slit))-.8)*7.);
+      float amber=beam*(.36+.74*lane+.9*frame+.27*lattice)+.32*trace*lane;
+      float gloss=smoothstep(.24,.86,value);
+      a=fade*smoothstep(0.,10.,depth)*(1.-smoothstep(75.,112.,depth));
+      rgb=expose(base*mix(vec3(.82,.74,.72),vec3(.94,.97,1.),lane),
+        vec3(1.,.65,.23),amber*(.66+1.04*gloss),.12);
+    }else{
+      float panel=min(abs(x-663.5),abs(x-699.));
+      float pane=1.-smoothstep(10.,12.3,panel);
+      float side=1.-smoothstep(3.,5.,min(abs(x-634.5),abs(x-725.)));
+      float glass=max(side,pane)*smoothstep(95.,100.,row)*(1.-smoothstep(194.,198.,row));
+      float arch=(1.-smoothstep(75.,79.,row))*(1.-smoothstep(48.,52.,abs(x-678.)));
+      float arc=length(vec2(x-679.,(row-78.)*1.11));
+      float glaze=bell((arc-31.-6.*sin(t))*.48);
+      float mask=max(glass,arch)*smoothstep(.18,.57,value);
+      float edgeLight=bell((panel-9.)*1.27);
+      float fire=beam*(1.+.54*edgeLight)+.54*trace+.62*glaze*arch;
+      rgb=expose(base*vec3(.74,.73,.8),vec3(1.,.74,.32),1.62*fire,.23);
+      a=fade*mask;
+
+      // Nearer moth banks across the painted wings. The same silk
+      // catches a gold rim on the wood and reads dark over lit glass.
+      vec2 d=q-vec2(672.+29.*sin(1.33*t)+6.*sin(3.1*t),77.+16.*sin(2.16*t)+4.*cos(4.*t));
+      float width=max(.24,.59*fwidth(q.x));
+      if(dot(d,d)<64.){
+        float bank=atan(39.*cos(1.33*t)+18.*cos(3.1*t),-34.*cos(2.16*t)+16.*sin(4.*t));
+        vec2 v=mat2(cos(bank),-sin(bank),sin(bank),cos(bank))*d;
+        float beat=sin(34.*t+.8*sin(4.2*t));
+        vec2 w=vec2(abs(v.x)/(.78+.32*beat),v.y);
+        float fore=length((w-vec2(2.45,-1.09+.69*beat+.27*(2.-w.x)))*vec2(.77,1.31))-2.13;
+        float hind=length((w-vec2(1.63,1.17))*vec2(.84,1.16))-1.47;
+        float body=length(v*vec2(2.5,.66))-1.68;
+        float wing=min(fore,hind);
+        float cover=1.-smoothstep(-width,width,min(body,wing));
+        vec3 silk=mix(vec3(1.,.84,.49),vec3(.32,.14,.06),smoothstep(.32,.79,value));
+        silk*=.92+.12*beat-.37*smoothstep(-.62,.05,wing);
+        silk=mix(silk,vec3(.26,.14,.05),1.-smoothstep(-width,width,body));
+        float combined=cover+(1.-cover)*a;
+        rgb=mix(rgb,silk,cover/max(.001,combined));
+        a=combined;
+      }
+    }
+  `,
   claimStub: `
     // The string wraps the lit end of the handle. The slip follows the
     // same gust as the loose paper crossing the room every sixteen seconds.
