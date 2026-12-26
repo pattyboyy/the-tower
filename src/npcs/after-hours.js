@@ -1,4 +1,4 @@
-import { pinnedCurls, readingGlasses } from './mira.js'
+import { pinnedCurls, readingGlasses, atlasTie } from './mira.js'
 import { earDrop, fingerWaves, necklace } from './selma.js'
 import { Vector3, Quaternion, Euler, Float32BufferAttribute } from 'three'
 import {
@@ -86,6 +86,7 @@ export function mira(scene, person, scale) {
       v[3] *= 0.93 + 0.36 * cos(40 * a)
     },
   )
+  atlasTie(body)
   pinnedCurls(head, hair)
   // Pleats taper towards the knot above her left ear.
   const band = (v) =>

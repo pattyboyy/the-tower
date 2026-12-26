@@ -243,3 +243,54 @@ export function readingGlasses(head) {
   head.userData.glasses = [start, head.vertices.length / 3]
   head.fabric = null
 }
+
+// Fold the russet silk over the ribbed collar. The two tails follow the
+// finished sweater so they stay above the pattern when Mira leans forward.
+export function atlasTie(body) {
+  const silk = 0x762315, shadow = 0x42131b
+  const trim = (v) => Math.abs(v) > 0.97 ? shadow : Math.abs(v) > 0.8 ? 0xb65031 : silk
+  const widths = [-1, -0.89, -0.72, -0.45, -0.22, 0, 0.26, 0.52, 0.76, 0.89, 1]
+  body.fabric = [0.53, 0, 0.64]
+  body.grid(widths.length, 40, (j, i, a) => {
+    const v = widths[j], turn = cos(a)
+    const fold = 0.21 * cos(5 * v + 2 * a) + 0.18 * sin(4 * a)
+    const r = 8.37 - v * 0.27 + fold
+    const y = 31.92 + 1.69 * v - 2.06 * turn + 0.7 * sin(2 * a)
+    return body.vertex(trim(v), r * sin(a), y, 0.36 + r * turn, 0.86 + 0.34 * fold + 0.1 * v)
+  }, true)
+
+  for (const s of [-1, 1]) {
+    // Fold back under the top of the loop, leaving a slim opening.
+    body.grid(17, widths.length, (j, i) => {
+      const t = j / 16, v = widths[i]
+      const bow = sin(PI * t)
+      const lift = sin(2 * PI * t)
+      const x = s * (0.57 + (5.61 + 0.42 * s) * bow)
+      const y = 29.19 + bow * (1.03 * s + v * 1.95 - 0.36) + 0.55 * lift + v
+      const ripple = cos(5 * v + t * 2.7) * bow
+      const z = body.chest(x, y) + 2.06 + 1.12 * lift + 0.49 * ripple - 0.25 * bow
+      return body.vertex(trim(v), x, y, z, 0.75 + 0.37 * lift + 0.17 * ripple)
+    }, false)
+
+    body.grid(10, widths.length, (j, i) => {
+      const t = j / 9, v = widths[i]
+      const x = s * (0.32 + (3.09 + s * 0.84) * t + v * (0.58 + 1.39 * t) + sin(t * 5) * 0.31)
+      const y = 29.6 - (10.08 - s * 1.71) * t + t ** 4 * (v * 1.52 - Math.abs(v) * 0.45)
+      const pleat = cos(5.69 * v + s * t * 1.6)
+      return body.vertex(trim(v), x, y, body.chest(x, y) + 0.95 + 1.05 * (1 - t) + 0.47 * pleat, 0.8 + 0.26 * pleat)
+    }, false)
+  }
+  body.oval(shadow, 0, 29.22, 10.53, 1.79, 1.93, 1.5, -0.15)
+  body.grid(widths.length, 18, (j, i, a) => {
+    const v = widths[j], gather = 0.16 * cos(7 * v + a)
+    const round = 1 - 0.48 * v ** 4
+    return body.vertex(
+      trim(v),
+      (1.86 + gather) * round * sin(a) + 0.43 * v,
+      29.41 + 2.03 * v,
+      10.87 + (1.49 + gather) * round * cos(a),
+      1 + gather,
+    )
+  }, true, true)
+  body.fabric = null
+}
