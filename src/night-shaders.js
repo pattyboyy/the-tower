@@ -341,6 +341,24 @@ export const night = {
     float hook=bell((delta.x+3.)*.18)*bell((z-2.3)*.46);
     float weight=.51*umbra+.21*limb+.49*hook;
     rgb=vec3(.145,.083,.041)+.04*grains;
+    // Sand level follows the floor plane. The hook rises clear of it
+    // just before each reversal. Leave a shallow channel between the banks.
+    float along=q.x-450.6;
+    float across=q.y-343.-(.276/.76)*along;
+    float ridge=noiseAt(vec2(.45*along,5.))-.5;
+    float groove=across+.52*grains+.51*ridge;
+    float extent=1.-smoothstep(10.,20.,abs(along)+2.*grains);
+    float aa=max(.24,.45*fwidth(across));
+    float cut=1.-smoothstep(.08,.55+aa,abs(groove)+.4*ridge);
+    float bank=bell((abs(groove)-1.04-.4*ridge)/(aa+.4))*(.73+.51*grains);
+    float rim=bank*extent*smoothstep(-.3,.6,groove);
+    float wake=bell((delta.x+5.*cos(3.14159265*t))/6.3);
+    float fresh=extent*(.48*cut+.11*bank)*(.71+.73*wake+.34*grains);
+    weight+=fresh;
+    rgb=mix(rgb,vec3(.38,.19,.072),extent*cut);
+    float shine=rim*(.49+.28*wake);
+    rgb=mix(rgb,vec3(1.,.88,.56),shine/max(.01,shine+weight));
+    weight+=shine;
     a=weight*within*fade;
   `,
   wellReturn: `
@@ -353,6 +371,26 @@ export const night = {
     float flake=smoothstep(.91,.995,grit)*bell((h+.44*u-6.)*.106)*bell(u*.076);
     rgb=mix(vec3(1.,.49,.11),vec3(1.,.97,.68),smoothstep(.2,1.1,light+flake+sand*.57));
     a=fade*(light*.24+.14*sand+.19*flake);
+    // The brass edge skims the sand on each tock.
+    if(abs(spot.x)<22. && abs(spot.y)<13.){
+      float dust=0.;
+      for(int j=0;j<9;j++){
+        float n=float(j);
+        float launch=floor(t+.5)-.19+.046*n;
+        float age=(t-launch)*5.2;
+        if(age>0. && age<1.){
+          float side=cos(3.14159265*launch);
+          vec2 seed=projectedSwing(vec2(450.6,343.),launch);
+          vec2 flight=vec2((9.+5.*hash(n+13.))*side,5.*hash(n)-1.);
+          flight.y+=(.276/.76)*flight.x;
+          vec2 offset=q-seed-flight*age;
+          offset.y+=age*(1.-age)*(8.+13.*hash(n+47.));
+          dust+=bell(length(offset)/.48)*sin(3.14159265*age);
+        }
+      }
+      rgb=mix(rgb,vec3(1.,.81,.47),min(1.,dust));
+      a+=.74*dust;
+    }
   `,
   wellShaft: `
     // Light through the bars across the well. Modulate only the painted beams.

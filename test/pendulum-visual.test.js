@@ -53,6 +53,27 @@ test('The bob, shadows, stair lighting and coat stop and resume on the same room
   update(2.2)
   assert.equal(clock.value, 2.2)
 })
+test('The groove and the displaced sand keep the tip projection and the timing of both strokes', () => {
+  const { patch, update } = fixture()
+  const bob = patch('brassBob')
+  const groove = patch('wellShadow')
+  const sand = patch('wellReturn')
+  assert.ok(groove.renderOrder < sand.renderOrder && sand.renderOrder < bob.renderOrder)
+  for (const layer of [groove, sand]) {
+    const { phase, speed } = layer.material.uniforms
+    assert.equal(phase.value, 0)
+    assert.equal(speed.value, 1)
+    assert.equal(layer.material.stencilFuncMask, 1)
+    assert.match(layer.material.fragmentShader, /projectedSwing\(vec2\(450\.6,343\.\),t\)/)
+  }
+  assert.match(sand.material.fragmentShader, /projectedSwing\(vec2\(450\.6,343\.\),launch\)/)
+  for (const t of [0.07, 1.07]) {
+    update(t)
+    update(t + 0.53, undefined, true)
+    assert.equal(sand.material.uniforms.time.value, t)
+  }
+})
+
 test('The lamp follows the moving head to the upper hatch even if the swing is held', () => {
   const { room, head, update, patch } = fixture()
   const shade = patch('copperHatch').material.uniforms.silhouette.value
