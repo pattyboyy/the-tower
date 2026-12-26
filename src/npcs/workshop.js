@@ -635,6 +635,9 @@ function reach(a, b, pole, l1, l2, upper, lower) {
   link(upper, a, joint, l1)
   link(lower, joint, b, l2)
 }
+export function reachArm(socket, wrist, pole, upper, lower) {
+  reach(socket, wrist, pole, 19.7, 20.8, upper, lower)
+}
 // One greeting per encounter. Let passers-by draw the eyes first, then
 // the chin. A visitor who stays gets a second, more deliberate response.
 function noticePlayer(root, scale, seed) {
@@ -858,7 +861,7 @@ export function figure(scene, person, scale, o) {
       socket.z * (0.026 + 0.036 * reachOut) - 0.12 * breath,
     )
     shoulderPoint.add(socket).applyQuaternion(body.quaternion).add(body.position)
-    reach(shoulderPoint, target, vec(...elbow), 19.7, 20.8, upper, lower)
+    reachArm(shoulderPoint, target, vec(...elbow), upper, lower)
     hand.position.copy(target)
     hand.quaternion.copy(lower.quaternion)
     hand.rotateY(twist + wrist * s)

@@ -61,6 +61,34 @@ test('The waltz maintains palm contact through the flourish, dip, close turn and
   assert.deepEqual(pose(), rest)
 })
 
+test('The two free palms follow the jacket shoulder and back of the gown through the dip', () => {
+  const { draw, roots, scale } = ballroom()
+  const supports = roots.map((root, i) => {
+    const other = roots[1 - i]
+    const cloth = [other.getObjectByName('Torso'), other.getObjectsByProperty('name', 'Shoulder')[1 - i]]
+    const hand = root.getObjectsByProperty('name', 'Fingers')[i]
+    const sleeve = root.getObjectsByProperty('name', 'Forearm')[i]
+    return () => {
+      const inward = new Vector3(i ? -1 : 1, 0, 0).transformDirection(hand.matrixWorld)
+      const center = hand.getWorldPosition(new Vector3())
+      const origin = center.addScaledVector(inward, -5 * scale)
+      const [hit] = new Raycaster(origin, inward).intersectObjects(cloth, false)
+      assert.ok(hit, 'The palm missed the costume')
+      const clearance = hit.distance / scale - 5 - 1.71
+      assert.ok(Math.abs(clearance) < 0.5, root.name + ' lost contact by ' + clearance)
+      const down = new Vector3(0, -1, 0)
+      const fingers = down.clone().applyQuaternion(hand.quaternion)
+      assert.ok(fingers.angleTo(down.applyQuaternion(sleeve.quaternion)) < 0.9, 'Wrist bent back')
+    }
+  })
+  for (let i = 0; i < 84; i++) {
+    draw(i / 2.5)
+    supports.forEach((check) => check())
+  }
+  draw(34, 'struck', true)
+  supports.forEach((check) => check())
+})
+
 test('The dancers keep their grip through the bow and clear one another with both elbows', () => {
   const { draw, roots, scale } = ballroom()
   const arms = roots.map((root, i) => root.getObjectsByProperty('name', 'Forearm')[1 - i])

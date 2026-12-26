@@ -1,9 +1,11 @@
+import { Matrix4, Quaternion, Vector3 } from 'three'
 import { parquetReflection } from './parquet.js'
 import { danceBodice, danceSleeve } from './alva-gown.js'
 import { pearlSpray, iceHair, iceCollar, iceYoke, skateBoot, bootFlex } from './ice-costume.js'
 import { skateProgram, rocker } from './skating.js'
 import {
   figure,
+  reachArm,
   fold,
   ink,
   ivory,
@@ -24,11 +26,60 @@ import {
 } from './workshop.js'
 import { jacket, tie, cuff } from './rounds.js'
 
+// The shoulder seam and the back of the gown move with each dancer's
+// breathing. Resolve these two contacts once both poses are available.
+const couples = new WeakMap()
+function danceHold({ root, body, limbs }, partner) {
+  const scene = root.parent
+  const pair = couples.get(scene) ?? []
+  const { hand, upper, lower, bendArm, s } = limbs[partner ? 1 : 0]
+  const seat = partner ? new Vector3(-11.6, 35.42, 3.18) : new Vector3(10.96, 20.82, -4.34)
+  const across = partner ? new Vector3(-0.14, 1, -0.22) : new Vector3(-0.78, 0, 0.63)
+  const up = partner ? new Vector3(-0.36, 0, 1) : new Vector3(0.63, -0.07, 0.78)
+  const normal = new Vector3().crossVectors(across, up).normalize()
+  across.normalize()
+  up.crossVectors(normal, across)
+  const grip = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across, up, normal))
+  const rotation = new Quaternion()
+  const vertical = new Vector3(0, 1, 0)
+  const palm = new Vector3()
+  const pole = new Vector3()
+  const dancer = {
+    body,
+    ready: false,
+    touch(other, open) {
+      const weight = 1 - ease(open, 0, 0.66)
+      if (!weight) return
+      rotation.setFromAxisAngle(vertical, PI).multiply(other.quaternion)
+      palm.copy(seat).multiply(other.scale).applyQuaternion(rotation)
+      palm.x -= other.position.x
+      palm.y += other.position.y
+      palm.z += 36 - other.position.z
+      hand.position.lerp(palm, weight)
+      hand.quaternion.slerp(rotation.multiply(grip), weight)
+      reachArm(upper.position, hand.position, pole.set(s, -0.65, 0.15), upper, lower)
+      bendArm()
+    },
+  }
+  pair[Number(partner)] = dancer
+  if (pair[0] && pair[1]) couples.delete(scene)
+  else couples.set(scene, pair)
+  return (open) => {
+    dancer.ready = true
+    if (!pair[0]?.ready || !pair[1]?.ready) return
+    pair[0].touch(pair[1].body, open)
+    pair[1].touch(pair[0].body, open)
+    pair[0].ready = pair[1].ready = false
+  }
+}
+
 // A shared pivot, not two independent idle loops. The joined hand is
 // expressed in the same frame on both sides of the couple.
 function waltz(rig, partner) {
   const { root, body, head, pose, finish } = rig
   const reflect = parquetReflection(rig, partner)
+  const hold = danceHold(rig, partner)
+  let open = 0
   const center = root.position.clone(),
     scale = root.scale.x
   // The last turn goes a little further round, so that they finish side on to
@@ -61,7 +112,7 @@ function waltz(rig, partner) {
     const round = Math.floor((rested === null ? t : t - rested) / 8.4) % 4
     const b = rested === null ? (t % 8.4) / 0.7 : 10 + 2 * (2 * slow - slow * slow),
       a = angle(b) + (partner ? PI : 0)
-    const open = bows && rested !== null ? windowed(rested, 3.1, 4.4, 7.6, 9) : 0
+    open = bows && rested !== null ? windowed(rested, 3.1, 4.4, 7.6, 9) : 0
     const bow = bows && rested !== null ? windowed(rested, 4.4, 5.5, 6.5, 7.7) : 0
     const breath = held * sin(1.15 * (rested ?? 0) + (partner ? 0.7 : 0))
     const side = partner ? -1 : 1
@@ -166,8 +217,8 @@ function waltz(rig, partner) {
         s > 0 !== partner
           ? clasp
           : partner
-            ? [13 + 0.94 * sway(b), height(false) + 32.6, 34.6 - 1.24 * sway(b)]
-            : [-12 - 0.9 * sway(b - 0.134), height(true) + 23.5, 36.6 + 0.83 * sway(b - 0.134)]
+            ? [11.6 + 0.94 * sway(b), height(false) + 35.42, 31.8 - 1.24 * sway(b)]
+            : [-10.96 - 0.9 * sway(b - 0.134), height(true) + 20.82, 42.6 + 0.83 * sway(b - 0.134)]
       if (open) {
         // Lead the joined hands out in front before the bow. As the
         // shoulders open, let the elbows fall back towards the ribs.
@@ -203,7 +254,7 @@ function waltz(rig, partner) {
       pinch: 0.14 + 0.14 * flourish,
       spread: 0.22,
     }
-    const free = { curl: 0.21 + 0.12 * dip, spread: 0.32 + 0.44 * flourish, bend: 0.12 * flourish }
+    const free = { curl: 0.33 + 0.04 * dip - 0.12 * open, spread: 0.25 + 0.16 * flourish }
     r.hands = partner ? [joined, free] : [free, joined]
     r.face = {
       smile: 0.78 * answer + 0.52 * dip + 0.47 * close,
@@ -219,6 +270,7 @@ function waltz(rig, partner) {
     bows = facts?.dancing === 'cadence'
     plain = reduced
     const greeting = update(time, dt, player, active, facts, reduced)
+    hold(open)
     reflect()
     return greeting
   }
