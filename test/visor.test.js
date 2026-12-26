@@ -150,3 +150,27 @@ test('The brass links stay on the belt and punch through the turn, insertion and
     assert.ok(wire.array.every(Number.isFinite))
   }
 })
+
+test('Both sides of the conductor bow clear the brass fasteners through the cap lift', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[1])
+  const { position, color } = scene.getObjectByName('Torso').geometry.attributes
+  for (const t of [1, 1.6, 2.1, 3.4]) {
+    pose(t, false, t > 1 ? 'struck' : undefined, porter, true)
+    for (const side of [-1, 1]) {
+      let wing = false, strap = false, lapel = false
+      for (let i = 0; i < position.count; i++) {
+        const x = side * position.getX(i), y = position.getY(i), z = position.getZ(i)
+        if (x <= 0 || y < 24) continue
+        const r = color.getX(i), g = color.getY(i), b = color.getZ(i)
+        if (r > 0.05 && r > 4 * Math.max(g, b) && x > 4 && y > 31 && z > 8) wing = true
+        if (r < 0.25 || g < 0.12 || b > 0.65 * g) continue
+        if (x > 7 && x < 9 && y > 33 && Math.abs(z) < 1.5) strap = true
+        if (y < 27 && z > 8) {
+          assert.ok(x > 5, 'brass crosses the shirtfront below the knot')
+          if (x < 7) lapel = true
+        }
+      }
+      assert.ok(wing && strap && lapel, side)
+    }
+  }
+})

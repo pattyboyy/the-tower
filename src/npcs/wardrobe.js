@@ -296,10 +296,28 @@ export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
       welt(-1, 20)
       break
     case 'Sylvie':
-        collar(0x6f2522, brass)
-      epaulettes(0x304b5b)
-      braid(brass, -1)
-        braid(brass, 1)
+      // The shirt collar peeks out above the wine bow. Leave the notch
+      // open where the two runs of braid meet the shoulder facing.
+      body.loft(0xf2dfc4, [
+        [32.9, 6.17, 5.85, 0.51, 0.72],
+        [34.73, 5.05, 5.16, 0.7],
+      ])
+      for (const s of [-1, 1]) {
+        seam(0xba8948, [[5 * s, 33.8], [7.8 * s, 31], [9.74 * s, 29], [7.23 * s, 27.8]], 0.21, 0.58)
+        seam(0xb78648, [[8 * s, 27.2], [9.82 * s, 26.87], [7.79 * s, 24], [5.71 * s, 21], [2.83 * s, 16]], 0.17, 0.57)
+        // A rolled edge on both sides of the shoulder strap.
+        const rows = [[5.93, 33.63, 0.31], [7.72, 33.78, 2.45], [12, 32.19, 2.79], [15.48, 30.16, 2.53]]
+        const edge = ([x, y, w], u) => [s * x, y - 0.42 * u * u, w * u, 1 - 0.21 * u * u]
+        body.panel(0x111f36, rows.map(row => [-1, -0.8, 0, 0.8, 1].map(u => edge(row, u))))
+        for (const u of [-1, 1]) {
+          body.stroke(0x111724, rows.map(row => edge(row, u)), 0.48)
+          body.stroke(0xb38a47, rows.map(row => edge(row, 0.79 * u)), 0.19)
+        }
+        body.oval(0x392623, s * 8.23, 33.47, 0.42, 1.32, 0.51, 1.31, -s * 0.34)
+        body.oval(0xc28537, s * 8.23, 33.82, 0.42, 1.17, 0.49, 1.15, -s * 0.34)
+        body.oval(brass, s * 8.23, 34.11, 0.51, 0.77, 0.31, 0.74, -s * 0.34)
+        braid(brass, s)
+      }
       break
     case 'Kit':
       watch(-1, 0x49271d, 0x73969b)

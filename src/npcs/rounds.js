@@ -291,8 +291,8 @@ export function jacket(body, c, hem = -5, w = 1) {
     fold,
   )
 }
-export function snaps(m, c = gold, x = 0) {
-  for (const y of [2, 8, 14, 20, 26]) {
+export function snaps(m, c = gold, x = 0, rows = [2, 8, 14, 20, 26]) {
+  for (const y of rows) {
     const z = m.chest(x, y)
     m.oval(ink, x, y, z, 0.81, 0.84, 0.22)
     m.oval(c, x, y, z + 0.25, 0.71, 0.73, 0.43)

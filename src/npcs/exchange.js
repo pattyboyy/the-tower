@@ -25,7 +25,7 @@ import {
   sin,
   windowed,
 } from './workshop.js'
-import { jacket, pairedWalk, pivotFoot, walkLine, cuff, snaps, tie, workBoot } from './rounds.js'
+import { jacket, pairedWalk, pivotFoot, walkLine, cuff, snaps, workBoot } from './rounds.js'
 import { makeShadow } from '../porter.js'
 
 // Supply both participants with the very same clock, including time spent
@@ -812,6 +812,35 @@ export function milo(scene, p, scale) {
     return update(t, dt, player, active, facts, reduced)
   }
 }
+
+function conductorBow(body) {
+  // Fold a strip of wine silk back on itself at each wing. The ends
+  // sit behind the pleats and stay clear of the top pair of buttons.
+  const knot = body.chest(0, 30) + 1.76
+  for (const s of sides) {
+    body.panel(0x6b1923, [
+      [[1, 31], [2, 31.5]],
+      [[1.55, 29], [4.34, 29]],
+      [[2.64, 26.71], [4.59, 27.74]],
+    ].map(row => row.map(([x, y]) => [s * x, y, knot - 0.56 - 0.09 * x])))
+    const ribbon = [
+      [-1, 0.05, 0.77], [-0.88, 0.38, 1.14], [-0.48, 0.48, 0.98],
+      [0, -0.26, 0.58], [0.46, 0.48, 1.07], [0.87, 0.37, 1.24],
+      [1, 0.09, 0.92], [0.87, -0.39, 0.65], [0, -0.57, 0.71],
+      [-0.87, -0.48, 0.63], [-1, 0.05, 0.77],
+    ]
+    body.panel(0x9c2724, ribbon.map(([v, z, light]) =>
+      [0, 0.35, 0.81, 1].map(u => [
+        s * (0.66 + u * (4.85 - 0.38 * v * v)),
+        31.57 + v * (1.28 + 1.53 * u) + u * (0.23 + 0.22 * s),
+        knot + z * (1 + u) - 0.39 * u,
+        light,
+      ]),
+    ))
+  }
+  body.oval(0x842020, 0, 31.57, knot + 0.3, 1.4, 1.67, 1.21, -0.1)
+}
+
 export function sylvie(scene, p, scale) {
   const hair = 0x282025,
     shirt = 0x182d43
@@ -826,9 +855,17 @@ export function sylvie(scene, p, scale) {
     rest: 10.13,
   })
   jacket(body, shirt, -8)
-  lapels(body, 0x153143, ivory)
-  tie(body, 0x952b2a, true)
-  for (const s of sides) snaps(body, gold, 3 * s)
+  lapels(body, 0x101c34, ivory)
+  conductorBow(body)
+  for (const s of sides) {
+    snaps(body, gold, 3 * s, [2, 8, 14])
+    // Pin the top two buttons to the facing, clear of the bow.
+    for (const [x, y] of [[3.7 * s, 20], [6.33 * s, 25.65]]) {
+      const z = body.chest(x, y)
+      body.oval(ink, x, y, z + 0.77, 1.12, 1.08, 0.49)
+      body.oval(gold, x, y, z + 1.04, 0.96, 0.92, 0.51)
+    }
+  }
   curls(head, hair, 16, 6.6, 7, 2.24)
   const wear = conductorCap(root, head, body, part, hair, shirt)
   for (const { lower } of limbs) cuff(lower, gold)
