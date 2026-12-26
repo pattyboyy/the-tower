@@ -149,6 +149,58 @@ test('Elias closes and reopens his lids without scaling the eyeballs or moving i
   assert.deepEqual(color.array, neutral)
 })
 
+test('Elias raises his brows before smiling, studies with one brow and relaxes without drift', (t) => {
+  const { scene, player } = model(t, 1)
+  const p = point(512, 700)
+  player.face(p, point(512, 720))
+  let time = 0
+  const advance = (frames) => {
+    for (let i = 0; i < frames; i++) player.update(p, null, 0, false, (time += 1 / 60), 1 / 60)
+  }
+  advance(30)
+  const head = scene.getObjectByName('Elias')
+  const { position } = head.geometry.attributes
+  const neutral = position.array.slice()
+  const pose = () => {
+    let left = 0, right = 0, smile = 0
+    for (let i = 0; i < neutral.length; i += 3) {
+      const rise = position.array[i + 1] - neutral[i + 1]
+      if (!rise) continue
+      if (neutral[i + 1] < 3.5 && neutral[i + 2] > 6.4) smile = Math.max(smile, rise)
+      else {
+        assert.ok(neutral[i + 1] > 7.4 && neutral[i + 1] < 9.1 && neutral[i + 2] > 4.2)
+        if (neutral[i] < 0) left = Math.max(left, rise)
+        else right = Math.max(right, rise)
+      }
+    }
+    return { left, right, smile }
+  }
+  player.acknowledge({ hello: 1, x: 0, z: 1000 })
+  advance(1)
+  player.acknowledge(null)
+  advance(16)
+  const first = pose()
+  assert.ok(first.left > 0.45 && first.right > 0.6 && first.smile < 0.3)
+  advance(23)
+  const second = pose()
+  assert.ok(second.smile > 0.65 && second.right < first.right)
+  advance(58)
+  assert.deepEqual(position.array, neutral)
+  player.study(true)
+  advance(45)
+  assert.ok(pose().left > 0.45 && pose().right === 0)
+  player.study(false)
+  player.attend(true)
+  advance(60)
+  assert.ok(pose().left > pose().right && pose().right > 0.17)
+  player.reduceMotion(true)
+  advance(1)
+  assert.deepEqual(position.array, neutral)
+  const { version } = position
+  advance(10)
+  assert.equal(position.version, version)
+})
+
 test('Walking holds a planted boot steady and stops with both soles at floor height', (t) => {
   const scale = 0.69
   const { scene, player } = model(t, scale)

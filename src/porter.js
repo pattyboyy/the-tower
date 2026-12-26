@@ -260,7 +260,7 @@ export function porter(scene, room, scale, navigation) {
   const keys = joint(body, 'Porter keys', -9.72, 4.27, 5.46)
   const silk = joint(body, 'Scarf', 4.36, 42.39, -6.95)
   const weave = scarfEnd(silk)
-  portrait(head, eyes)
+  const express = portrait(head, eyes)
   overcoat(body)
   let fasten = lapel(body)
   let pin = 'badge'
@@ -685,6 +685,15 @@ export function porter(scene, room, scale, navigation) {
       calm ? 0 : clamp(lead + 0.37 * gaze + 0.22 * reply * toward + 0.31 * watch - 0.13 * scan, -0.45, 0.45),
       calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * watch - 0.17 * think,
       calm ? 0 : lid,
+    )
+    // The eyebrows lead his answering nod. Let the smile arrive a
+    // fraction later and fade before he turns away from the speaker.
+    const greeting = reply * smoothstep(replied, 0.03, 0.27) * (1 - smoothstep(replied, 0.37, 0.89))
+    const smile = reply * smoothstep(replied, 0.14, 0.51) * (1 - smoothstep(replied, 0.86, 1.44))
+    express(
+      calm ? 0 : 0.78 * greeting + 0.59 * listen - 0.23 * scan + 0.32 * nod - 0.07 * think,
+      calm ? 0 : 0.16 * greeting + 0.38 * scan - 0.67 * think - 0.33 * listen,
+      calm ? 0 : 0.69 * smile + 0.22 * listen + 0.12 * nod - 0.13 * think,
     )
     silk.rotation.set(
       0.012 +

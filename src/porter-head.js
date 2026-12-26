@@ -54,6 +54,41 @@ export function animateEyes(eyes) {
   }
 }
 
+// The mouth, moustache and brows are part of the same mesh. Save only
+// these rows before finishing the head and pose them from rest each time.
+function expression(head, features) {
+  let lastLift = 0, lastTilt = 0, lastSmile = 0
+  const settle = (x) => Math.abs(x) < 0.0001 ? 0 : x
+  return (lift, tilt, smile) => {
+    lift = settle(lift)
+    tilt = settle(tilt)
+    smile = settle(smile)
+    if (lift === lastLift && tilt === lastTilt && smile === lastSmile) return
+    lastLift = lift
+    lastTilt = tilt
+    lastSmile = smile
+    const { position } = head.geometry.attributes
+    position.clearUpdateRanges()
+    for (const { start, rest, brow } of features) {
+      for (let i = 0; i < rest.length; i += 3) {
+        const x = rest[i], y = rest[i + 1], z = rest[i + 2]
+        const side = Math.sign(x)
+        const t = Math.min(1, Math.abs(x) / (brow ? 5.4 : 2.26))
+        if (brow) {
+          const rise = (lift + tilt * side) * (1 - 0.86 * t ** 2)
+          position.setXYZ((start + i) / 3, x + 0.19 * rise * side, y + rise, z + 0.074 * rise)
+        } else {
+          const pull = smile * (1 + 0.29 * side)
+          const rise = pull * (1.07 * t ** 2 - 0.09)
+          position.setXYZ((start + i) / 3, x + 0.34 * t * side * pull, y + rise, z - 0.086 * rise)
+        }
+      }
+      position.addUpdateRange(start, rest.length)
+    }
+    position.needsUpdate = true
+  }
+}
+
 // Elias's face is sculpted around the eye sockets and cheekbones. The
 // darker planes under the cheek and across the jaw suggest beard shadow.
 export function portrait(head, eyes) {
@@ -132,6 +167,10 @@ export function portrait(head, eyes) {
     ],
     18,
   )
+  const features = []
+  const remember = (start, brow = false) =>
+    features.push({ start, rest: new Float32Array(head.vertices.slice(start)), brow })
+  const lips = head.vertices.length
   head.stroke(
     0x854837,
     [
@@ -155,6 +194,7 @@ export function portrait(head, eyes) {
     ],
     0.118,
   )
+  remember(lips)
   for (const s of [-1, 1]) {
     const trace = (color, pts, r) =>
       head.stroke(
@@ -205,6 +245,7 @@ export function portrait(head, eyes) {
       0.68,
     )
     eyes.userData.patches.push(aperture(eyes, s))
+    const brow = head.vertices.length
     trace(
       hair,
       [
@@ -216,6 +257,7 @@ export function portrait(head, eyes) {
       ],
       0.39,
     )
+    remember(brow, true)
     trace(
       0xae624c,
       [
@@ -225,6 +267,7 @@ export function portrait(head, eyes) {
       ],
       0.13,
     )
+    const moustache = head.vertices.length
     trace(
       0x78524b,
       [
@@ -234,6 +277,7 @@ export function portrait(head, eyes) {
       ],
       0.36,
     )
+    remember(moustache)
   }
 
   // Swept-back waves with an off-centre part, temple curls and flyaways.
@@ -421,4 +465,5 @@ export function portrait(head, eyes) {
     ],
     0.74,
   )
+  return expression(head, features)
 }
