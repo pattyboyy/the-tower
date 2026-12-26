@@ -553,3 +553,25 @@ test('Ada’s two hoops and curls settle with reduced motion and keep the same h
     },
   })
 })
+
+test('Both teal shoulder panels stay on the upper arm as Ada bends over the gravel', () => {
+  const foley = room()
+  const sleeves = foley.part(0, 'Gravel tray').parent.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  foley.run(.1)
+  const panels = sleeves.map(({ geometry }) => {
+    const { position, color } = geometry.attributes
+    const teal = []
+    for (let i = 0; i < color.count; i++) {
+      if (color.getY(i) > 3 * color.getX(i) && color.getZ(i) > 3 * color.getX(i)) teal.push(i)
+    }
+    assert.ok(teal.length > 20)
+    return { position, color, teal, initial: color.version }
+  })
+  foley.run(1.5, { door: 'set' }, { each() {
+    for (const { position, color, teal, initial } of panels) {
+      assert.equal(color.version, initial)
+      for (const i of teal) assert.ok(position.getY(i) > -14, 'Shoulder colour crossed the elbow')
+    }
+  } })
+})

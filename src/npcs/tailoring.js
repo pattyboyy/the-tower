@@ -7,6 +7,22 @@ const down = new Vector3(0, -1, 0)
 const tubeColumns = 28
 const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62, Signe: 0xf4c573 }
 
+// The shoulder facing tapers into the elbow patch. Both are dyed into
+// the same sleeve grid, so the colours follow every fold as the arm bends.
+function adaSleeve(base, distance, channel) {
+  if (distance <= -7.4) {
+    const edge = channel + Math.max(0, distance + 14) * .32
+    if (edge < 3.5) return 0x216769
+    if (edge < 3.9) return 0x8b9a79
+    if (edge < 4.9) return 0xe7c38d
+  } else if (distance < 6.42) {
+    const edge = channel + Math.max(0, Math.abs(distance) - 2.1) * .72
+    if (edge < 3.1) return 0x803d29
+    if (edge < 4) return 0xb96232
+  }
+  return base
+}
+
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from
 // twisting when the forearm crosses the chest. Distances run from the
@@ -16,6 +32,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     name = (relative ? upper.parent.parent : upper.parent).userData.profile
   const style = cuts[name][3]
   const stripe = !leg && sleeveStripes[name]
+  const facing = !leg && name === 'Ada'
   const legTape =
     leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
   if (leg && style === 'boot') {
@@ -120,7 +137,8 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const tape = legTape && j === (side < 0 ? 21 : 7)
       const leather = leg && style === 'boot' && distance > 12.7
       const trim = stripe && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
-      const cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : colour
+      let cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : colour
+      if (facing) cloth = adaSleeve(cloth, distance, Math.abs(j - (side < 0 ? 21 : 7)))
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
       return upper.vertex(
