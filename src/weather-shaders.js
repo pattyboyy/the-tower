@@ -1010,6 +1010,46 @@ const fragments = {
   `,
   // The shell slides behind the vertical streaks on the painted glass.
   // Cushion the stop on the rubber gasket before the latch releases.
+  dispatchTape: `
+    // Each of the three receivers takes a turn every five seconds.
+    // The feed engages on impact, then the lower roller takes up the slack.
+    float cycle=mod(t,5.);
+    float hit=cycle-.79;
+    float feed=.34*smoothstep(0.,.15,hit)+.33*smoothstep(.29,.43,hit)+.33*smoothstep(.58,.74,hit);
+    float release=smoothstep(2.86,3.21,cycle);
+    float slack=feed-release;
+    float x=q.x-609.6;
+    float y=q.y-388.1-.496*x;
+    float h=clamp(y/14.,0.,1.);
+    float bow=sin(h*3.14159);
+    float kick=max(0.,hit-.74);
+    float roller=2.1+1.83*slack+.35*sin(kick*27.)*exp(-6.*kick);
+    float u=x+roller*bow;
+    float fibre=softNoise(vec2(2.*u,3.*y))-.5;
+    u+=.064*fibre;
+    float v=(y-.72*slack*bow)/1.27-12.*feed;
+    float edge=abs(u);
+    float rim=1.-smoothstep(3.85,4.19,edge);
+    float strip=rim*smoothstep(-.08,.12,y)*(1.-smoothstep(13.9,14.1,y));
+    float shade=.26+.57*bow+.29*bell((h-.16)*8.);
+    float row=floor(v);
+    float col=floor(u/1.08+.5);
+    float hole=length(vec2(u-1.08*col,1.27*(fract(v)-.5)));
+    float pin=step(2.5,abs(col));
+    float punched=step(.39,noiseAt(vec2(col,mod(row,12.))));
+    float holes=(1.-smoothstep(.15,.39,hole))*max(pin, punched);
+    float tick=bell((mod(v+.3,12.)-.5)*5.);
+    vec3 paper=tint*(shade+.13*fibre+.06*softNoise(u*vec2(3.,1.)));
+    paper*=1.-vec3(.12,.52,.6)*max(bell((edge-2.68)*8.),tick);
+    vec3 behind=paint(q);
+    float shadow=(1.-smoothstep(3.7,5.,abs(u-1.3*bow)))*smoothstep(0.,1.,y)*(1.-smoothstep(14.,15.,y));
+    rgb=mix(behind*(1.-.75*shadow),paper,strip*(1.-.94*holes));
+    // Tuck the end beneath a brass return guide.
+    float guide=(1.-smoothstep(.46,.71,abs(y-14.1)))*(1.-smoothstep(5.,5.4,abs(x)));
+    float gleam=.35+.64*bell((y-13.92)*4.)+.28*bell((x+2.)*.6);
+    rgb=mix(rgb,vec3(.83,.56,.31)*gleam,guide);
+    a=max(guide,max(shadow,strip));
+  `,
   capsule: `
     float cycle=mod(t,15.);
     if(cycle<.35 || cycle>3.21) discard;

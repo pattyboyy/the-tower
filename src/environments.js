@@ -434,6 +434,7 @@ export const environments = {
     glint(531, 459, 120, 45, ice, 0.24, 0.72, -23)
     for (const { x, y, w, h, phase, leather, opacity } of mailTubes)
       patch('capsule', rect(x, y, w, h), leather, opacity, 1, 0, phase)
+    patch('dispatchTape', rect(608, 395, 23, 25), 0xffdead, 1, 1, 0, 0)
   },
   archive({ lamp, strip, shaft, glint, scatter }) {
     strip(126, 283, 155, 269, 9, sun, 0.64)

@@ -1385,10 +1385,17 @@ test('Daycare windows and hanging label pause with the light on the coat', () =>
   assert.equal(hall.getObjectByName('Atmosphere • coatPegs'), undefined)
 })
 
-test('The dispatch carrier, lamp and exhaust use the same tube on every stroke and pause together', () => {
+test('The dispatch register, lamps and exhaust follow all three carriers and pause together', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'dispatch', locations.dispatch)
   const patches = (name) => scene.getObjectsByProperty('name', 'Atmosphere • ' + name)
+  const [tape] = patches('dispatchTape')
+  const register = tape.material.uniforms
+  assert.equal(tape.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(tape.material.stencilRef, 0)
+  assert.equal(tape.material.stencilWriteMask, 0)
+  assert.equal(register.phase.value, 0)
+  assert.equal(register.speed.value, 1)
   const carriers = patches('capsule')
   assert.equal(carriers.length, 3)
   const frame = (t, reduced = false) => draw(t, { x: 580, y: 415, h: 0 }, { illuminate() {} }, 2, reduced)
@@ -1396,8 +1403,11 @@ test('The dispatch carrier, lamp and exhaust use the same tube on every stroke a
     const p = mesh.geometry.attributes.position
     return 512 + (p.getX(0) + p.getX(1)) / 2
   }
+  assert.equal(center(tape), 608)
   for (const carrier of carriers) {
     const { time, phase } = carrier.material.uniforms
+    assert.equal(register.time, time)
+    assert.equal(register.plate.value, carrier.material.uniforms.plate.value)
     const sameTube = (mesh) => Math.abs(center(mesh) - center(carrier)) < 0.01
     const lamp = patches('lamp').find(sameTube).material.uniforms
     const vent = patches('vapor').find(sameTube).material.uniforms
