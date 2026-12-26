@@ -18,6 +18,7 @@ function shop() {
   try {
     const update = person.model(scene, person, locations.blade.playerScale)
     return {
+      head: scene.getObjectByName('Eyelids').parent,
       file: scene.getObjectByName('Edge file'),
       blade: scene.getObjectByName('Steel runner'),
       hands: scene.getObjectsByProperty('name', 'Fingers'),
@@ -32,6 +33,34 @@ function shop() {
     else globalThis.document = old
   }
 }
+
+test('The bristles of Otto’s moustache lift with both cheeks, clear of the lenses', () => {
+  const { head } = shop()
+  const { position, finishKind } = head.geometry.attributes
+  const smile = head.geometry.morphAttributes.position[head.morphTargetDictionary.smile]
+  const lift = [0, 0]
+  // The lower rims project past the cheeks and turn back at the temples.
+  const rims = []
+  for (let i = head.userData.faceCount; i < position.count; i++) {
+    if (position.getZ(i) > 8 && position.getY(i) < 5.2)
+      rims.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  assert.ok(rims.length > 0)
+  const hair = new Vector3(), motion = new Vector3()
+  for (let i = 0; i < head.userData.faceCount; i++) {
+    const x = position.getX(i), y = position.getY(i)
+    if (y < 0.5 || y > 3.5 || position.getZ(i) < 5) continue
+    if (Math.abs(finishKind.getX(i) - 0.57) > 0.001) continue
+    const side = Number(x > 0)
+    lift[side] = Math.max(lift[side], smile.getY(i))
+    motion.fromBufferAttribute(smile, i)
+    for (const amount of [0, 0.5, 1]) {
+      hair.fromBufferAttribute(position, i).addScaledVector(motion, amount)
+      assert.ok(rims.every((point) => point.distanceToSquared(hair) > 0.2 ** 2))
+    }
+  }
+  assert.ok(lift.every((value) => value > 0.3))
+})
 
 test('Otto works on the teeth, lifts on the return and clears the runner for both checks', () => {
   const { pose, file, blade, hands, boots } = shop()

@@ -34,7 +34,7 @@ import {
   PI,
   blend,
 } from './workshop.js'
-import { apron, jacket, snaps, tie, stations, pivotFoot, moustache, workBoot } from './rounds.js'
+import { apron, jacket, snaps, tie, stations, pivotFoot, workBoot } from './rounds.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
@@ -445,7 +445,6 @@ export function otto(scene, p, scale) {
     shopBoot(foot, s)
   }
   silverLocks(head)
-  moustache(head, hair)
   readers(head)
   const vertical = new Vector3(0, 1, 0)
   const file = part(root, 'Edge file')

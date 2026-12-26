@@ -323,7 +323,6 @@ function stripeAt(m, c, x, y, z) {
 export function moustache(m, c) {
   const [width, thick, tip] = {
     Frank: [4.44, 0.85, -0.55],
-    Otto: [4.91, 0.85, 0.43],
     Olaf: [5.4, 1.13, -0.86],
     Torsten: [3.4, 0.38, -0.22],
   }[m.userData.profile]

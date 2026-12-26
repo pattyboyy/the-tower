@@ -106,7 +106,7 @@ export function portrait(h, eyes, o) {
   })
   const lip = o.mouth ?? mix(skin, 0x942536, jaw < 5 ? 0.82 : 0.55)
   const shadow = mix(skin, 0x45171a, 0.64)
-  const stubble = { Basil: 1, Len: 0.57, Leon: 1, Olaf: 0.44, Ivo: 0.57 }[name]
+  const stubble = { Basil: 1, Len: 0.57, Leon: 1, Olaf: 0.44, Otto: 0.91, Ivo: 0.57 }[name]
   const hairInk = mix(brow, 0x211316, 0.53)
   const lash = 0x28171b
   // Cross sections from chin to crown. Shape features into the same surface,
@@ -539,6 +539,43 @@ export function portrait(h, eyes, o) {
           y = 4.65 + 0.66 * Math.cos(i * 7.89 + s)
         h.oval(shadow, x, y, front(x, y) + 0.031, 0.083, 0.072, 0.052, 0, 6)
       }
+  }
+  if (name === 'Otto') {
+    const crease = mix(skin, 0x59271d, 0.49)
+    for (const s of [-1, 1])
+      stroke(h, crease, [[s * 0.38, 8.21, 0.08], [s * 0.56, 8.91], [s * 0.91, 9.58, 0.06]], 0.11)
+    for (let i = 0; i < 3; i++) {
+      const y = 9.36 + 0.91 * i
+      stroke(h, crease, [
+        [-4.73, y + 0.64, 0.06], [-3.32, y + 0.18], [-1.24, y + 0.19],
+        [0.32, y], [2.51, y + 0.13], [4.41, y + 0.49, 0.04],
+      ], 0.095, 0.028)
+    }
+    // A dense brush under the nose. Keep the bristles on the moving
+    // cheeks, with the long outside hairs falling past the lip corners.
+    h.fabric = [0.57, 0, 0.54]
+    for (const s of [-1, 1]) {
+      const tuft = [[0.07, 2.74, 0.71], [1.34, 2.62, 1], [2.54, 2.25, 1], [3.66, 1.7, 0.74], [4.65, 0.67, 0.04]]
+      // Continue the lip surface under the nose instead of growing
+      // the shortest hairs from the projecting tip.
+      const lipDepth = (x, y) => front(x, Math.min(2.56, y))
+      const ridge = tuft.map(([u, y, w]) => [s * u, y, lipDepth(s * u, y) + 0.41, w])
+      h.stroke(0x675349, ridge, 1.04, [0, 0, 1], 0.85, 9)
+      for (let i = 0; i < 14; i++) {
+        const u = i / 13, x = 0.12 + 3.48 * u, y = 2.99 - 1.03 * u * u
+        const hairAt = (dx, dy, z, w) => {
+          const a = s * (x + dx)
+          return [a, y + dy, lipDepth(a, y + dy) + z, w]
+        }
+        h.stroke([0x857267, 0xc8b79f, 0x958474][i % 3], [
+          hairAt(-0.03, 0.1, 0.54, 0.16),
+          hairAt(0.28, -0.19, 1.32, 1),
+          hairAt(0.51 + 0.24 * u, -0.71, 1.31, 0.87),
+          hairAt(0.63 + 0.46 * u, -1.23 + 0.13 * Math.sin(i * 2 + s), 0.83, 0.05),
+        ], 0.205, undefined, 1, 4)
+      }
+    }
+    h.fabric = null
   }
   if (name === 'Olaf') {
     // The blond moustache clears the drinking rim. Its roots stay in
