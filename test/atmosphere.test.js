@@ -8,7 +8,8 @@ import { environments, wetFloor } from '../src/environments.js'
 import { locations } from '../src/locations.js'
 import { gardenLight, gardenRay } from '../src/glasshouse.js'
 import { surfaces, receiver, shadowPass } from '../src/receivers.js'
-import { sin, cos, world } from '../src/navigation.js'
+import { foreground } from '../src/foreground.js'
+import { sin, cos, world, point } from '../src/navigation.js'
 
 test('Shadow and reflection receivers project onto the authored floor at each elevation', () => {
   for (const [name, room] of Object.entries(locations)) {
@@ -202,6 +203,28 @@ test('Hotel moths share the dust draw, actor mask and paused wake as the camera 
     assert.equal(time.value, 1.2)
     assert.equal(pixels.value, 2)
     assert.deepEqual(eddies.value, wake)
+  }
+})
+
+test('The route past the ice cream cart stays in front of both painted faces', () => {
+  const panels = foreground('promenade').filter(({ points }) => points.some((p) => p.x === 537 && p.y === 402))
+  assert.equal(panels.length, 2)
+  const start = point(417, 373)
+  const route = [start, ...locations.promenade.navigation.route(start, point(604, 425))]
+  assert.ok(route.length > 1)
+  for (const { points } of panels) {
+    const edge = points.filter((p) => Math.abs(p.h) < 0.001).sort((a, b) => a.x - b.x)
+    assert.equal(edge.length, 2)
+    const [left, right] = edge
+    const floor = (x) => left.y + (right.y - left.y) * (x - left.x) / (right.x - left.x)
+    for (const p of points) assert.ok(Math.abs(p.y + cos * p.h - floor(p.x)) < 0.001)
+    for (let x = left.x; x <= right.x; x++) {
+      const i = route.findIndex((p) => p.x >= x)
+      assert.ok(i > 0)
+      const a = route[i - 1], b = route[i]
+      const y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x)
+      assert.ok(y - floor(x) >= 6, 'coat intersects the cart at x=' + x)
+    }
   }
 })
 

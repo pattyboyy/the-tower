@@ -298,7 +298,10 @@ export function foreground(name) {
       cut('245,331 266,323 281,330 281,340 291,322 300,332 298,371 247,346')
       cut('264,234 277,240 278,286 264,278')
       cut('375,298 383,287 393,299 391,326 379,332 370,319')
-      cut('501,361 515,347 549,364 551,390 537,402 501,382')
+      // Fold the cart at its near corner. The porter passes in front of
+      // both faces, only seven painting units from the wheel at the turn.
+      cut('501,361 515,347 537,358 537,402 501,382', vertical(402 - 537 * (20 / 36), 20 / 36))
+      cut('537,358 549,364 551,390 537,402', vertical(402 + 537 * (12 / 14), -12 / 14))
       cut('405,412 420,405 431,409 432,405 452,414 454,436 467,441 468,459 405,439')
       break
     case 'bathhouse':
