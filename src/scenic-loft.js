@@ -1,4 +1,5 @@
 import { PlaneGeometry, MathUtils } from 'three'
+import { windowShadow, shadowProjection } from './sunset.js'
 import { sin, cos } from './navigation.js'
 
 const { smoothstep } = MathUtils
@@ -81,7 +82,81 @@ function windowSun(time, i) {
   return 0.73 + 0.22 * Math.sin(0.48 * time - i * 1.15) + 0.13 * Math.cos(0.77 * time - 1.4 * i)
 }
 
+// The high end window looks along the gallery. Its stiles fall almost
+// parallel to the boards, while the transom crosses the landing.
+const level = 136, dx = 0.96, dy = 0.42
+
+export function gallerySun(scene, { patch }, scale) {
+  const boards = patch('loftGallery', [595, 145, 733, 221, 733, 280, 595, 204], 0xffe6ae, 1, 1, 0, 0)
+  const project = windowShadow(scene, boards, scale, dx, dy, level)
+  return {
+    clock: boards.material.uniforms.time,
+    update(p) {
+      boards.material.uniforms.param.value = smoothstep(p.h ?? 0, level - 12, level)
+      if (boards.material.uniforms.param.value > 0) project()
+    },
+  }
+}
+
+export const galleryWindow = `
+  float daylight(vec2 site,float seconds){
+    float u=site.y-${dy / dx}*site.x+78.;
+    float v=site.x+.92*u;
+    float window=smoothstep(-20.,-13.,u)*(1.-smoothstep(9.,19.,u));
+    float frame=smoothstep(.5,3.4,abs(abs(u)-5.6));
+    float bar=smoothstep(.9,4.1,abs(v-646.));
+    float sky=.76+.17*sin(.48*seconds-2.3+.031*u)+.09*cos(.77*seconds-2.8);
+    return window*(.16+.84*frame)*(.22+.78*bar)*sky;
+  }
+`
+export const galleryProjection = galleryWindow + shadowProjection + `
+  vec3 jointOnBoards(vec3 joint){ return vec3(joint.x,joint.y/${sin},joint.z); }
+`
+
+export const galleryCoat = `
+  if(actorAnchor.y>${level - 12}.){
+    float rise=actorWorld.y-${level}.;
+    vec2 site=q+rise*vec2(${dx},${dy + cos});
+    float landing=smoothstep(${level - 12}.,${level}.,actorAnchor.y);
+    float gate=landing*smoothstep(549.,591.,floorPt.x)*(1.-smoothstep(680.,724.,floorPt.x));
+    vec3 ray=normalize(vec3(-${dx},1.,-${dy / sin}));
+    float transmitted=daylight(site,gallerySunTime)*gate;
+    float edgeLight=rim*smoothstep(-.33,.44,dot(ray,n));
+    color*=mix(vec3(1.),vec3(.67,.75,.86),gate);
+    color+=vec3(1.,.81,.49)*transmitted*(4.4*response(n,viewRay,ray,base,finish,rim)+.22*base+1.23*edgeLight*sqrt(base));
+  }
+`
+
 export const scenicFragments = {
+  loftGallery: `
+    float depth=q.y-.55*q.x;
+    float clear=smoothstep(-176.,-171.,depth)*(1.-smoothstep(-135.,-125.,depth));
+    float span=smoothstep(597.,616.,q.x)*(1.-smoothstep(689.,726.,q.x));
+    float sun=daylight(q,time);
+    float shadow=0.;
+    if(param>0.){
+      // Measure penumbra in floor space. Keep the neck narrower than
+      // the head and split the coat into individual legs below its hem.
+      vec2 pt=vec2(q.x,q.y/${sin});
+      vec3 head=jointOnBoards(sunShadow[0]);
+      vec3 shoulder=jointOnBoards(sunShadow[1]);
+      vec3 hips=jointOnBoards(sunShadow[2]);
+      vec3 neck=mix(head,shoulder,.48);
+      neck.z=.51*head.z;
+      shadow=max(castStrip(pt,head,neck,4.8),castStrip(pt,neck,shoulder,4.5));
+      shadow=max(shadow,castStrip(pt,shoulder,hips,3.8));
+      hips.z*=.57;
+      shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[3]),2.6));
+      shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[4]),2.6));
+    }
+    vec3 stock=paint(q);
+    float glint=.88+.33*noiseAt(vec2(q.x*.24,depth*2.2));
+    vec3 lit=expose(stock,tint,1.23*glint,.074);
+    vec3 cool=stock*vec3(.63,.71,.82);
+    float blocker=shadow*param*(.59+.41*sun);
+    rgb=mix(cool,lit,sun)*(1.-blocker*vec3(.65,.61,.49));
+    a=clear*span*.9;
+  `,
   paintedDrop: `
    vec3 stock=paint(q);
    float high=smoothstep(.0,.115,p.y)*(1.-smoothstep(.81,1.,p.y));

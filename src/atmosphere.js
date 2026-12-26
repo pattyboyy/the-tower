@@ -1,6 +1,7 @@
 import { hireCounter } from './hire-counter.js'
 import { tankSky } from './tank-sky.js'
 import { evidenceWall } from './evidence-wall.js'
+import { gallerySun } from './scenic-loft.js'
 import { hallSun } from './sunset.js'
 import { loftLight } from './organ-light.js'
 import { stackLight } from './stack-light.js'
@@ -356,6 +357,7 @@ export function atmosphere(scene, map, name, room) {
     lamp(x, y, size * 1.32, color, power * 1.24, name === 'gondola' ? cabinFixture(x) : undefined)
     scatter(x, y + size * 0.13, size * 1.16, size, 27, color)
   }
+  const scenic = name === 'backdrop' ? gallerySun(scene, fx, room.playerScale) : null
   if (name === 'harvest') espalier(patch)
   if (name === 'hall') {
     // Register after the hallway lamps so their phases stay put. Lay the
@@ -491,6 +493,7 @@ export function atmosphere(scene, map, name, room) {
     projections,
     grain: noiseTexture(),
     sunset,
+    scenic,
     gallery: name === 'gallery',
     archiveLamp: fx.archiveLamp,
     kitchen: hemLight,
@@ -577,6 +580,7 @@ export function atmosphere(scene, map, name, room) {
     if (tableLight) sampleStage(movingLamps, clock.value, 472, 448, tableLight)
     marquee?.(clock.value, p, reduced)
     sunset?.update()
+    scenic?.update(p)
     updateStage(clock.value, player.footfall, reduced, p)
     updateShore?.()
     updateDoorGlass?.()

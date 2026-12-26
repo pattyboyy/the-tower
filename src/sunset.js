@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { sin } from './navigation.js'
+import { sin, cos } from './navigation.js'
 
 // Light from the west windows travels along the bars already painted
 // on the marble. One unit of height casts this offset on the floor.
@@ -10,6 +10,15 @@ export function hallSun(scene, { patch }, scale) {
   // The navigation stencil stops short of the painted floor. Follow the
   // inlay itself and keep the default actor stencil across the whole span.
   const stone = patch('westMarble', [162, 319, 607, 130, 735, 185, 290, 374], 0xffcb85, 1)
+  return {
+    clock: glass.material.uniforms.time,
+    update: windowShadow(scene, stone, scale, castX, castY, 0),
+  }
+}
+
+// Follow the animated joints. Subtract the height of the receiving floor
+// before projecting, so a planted boot always meets its own shadow.
+export function windowShadow(scene, surface, scale, dx, dy, floor) {
   const head = scene.getObjectByName('Elias')
   const boots = scene.getObjectsByProperty('name', 'Boot')
   const joints = [
@@ -20,18 +29,16 @@ export function hallSun(scene, { patch }, scale) {
     [boots[1], 0, 5.8],
   ]
   const shadow = joints.map(() => new Vector3(-1000, -1000, 0))
-  stone.material.uniforms.sunShadow = { value: shadow }
+  surface.material.uniforms.sunShadow = { value: shadow }
   const point = new Vector3()
-  return {
-    clock: glass.material.uniforms.time,
-    update() {
-      for (let i = 0; i < joints.length; i++) {
-        const [joint, height, radius] = joints[i]
-        if (!joint) continue
-        const { x, y, z } = joint.localToWorld(point.set(0, height, 0))
-        shadow[i].set(x + 512 + castX * y, 700 + sin * z + castY * y, scale * radius)
-      }
-    },
+  return () => {
+    for (let i = 0; i < joints.length; i++) {
+      const [joint, height, radius] = joints[i]
+      if (!joint) continue
+      const { x, y, z } = joint.localToWorld(point.set(0, height, 0))
+      const above = y - floor
+      shadow[i].set(x + 512 + dx * above, 700 + sin * z - cos * floor + dy * above, scale * radius)
+    }
   }
 }
 
@@ -66,7 +73,7 @@ export const westCoat = `
   color+=vec3(1.,.58,.24)*transmitted*(5.52*response(n,viewRay,ray,base,finish,rim)+.31*base+1.05*rim*sqrt(base));
 `
 
-export const marbleProjection = westLight + `
+export const shadowProjection = `
   uniform vec3 sunShadow[5];
   float castStrip(vec2 spot,vec3 top,vec3 foot,float blur){
     vec2 offset=spot-top.xy;
@@ -76,6 +83,8 @@ export const marbleProjection = westLight + `
     return 1.-smoothstep(-blur,blur,edge);
   }
 `
+
+export const marbleProjection = westLight + shadowProjection
 
 export const westMarble = `
   vec3 b=paint(q);

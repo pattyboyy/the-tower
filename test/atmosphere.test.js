@@ -1546,6 +1546,45 @@ test('The west window shadow follows the head and each boot independently across
   for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
 })
 
+test('The scenic gallery window follows each boot at landing height and clears the lower floor', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  porter.head.name = 'Elias'
+  const boots = [new T.Group(), new T.Group()]
+  for (const boot of boots) {
+    boot.name = 'Boot'
+    porter.root.add(boot)
+  }
+  const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
+  const boards = scene.getObjectByName('Atmosphere • loftGallery').material
+  const { gallerySunTime } = porter.compile()
+  const { time, param, sunShadow } = boards.uniforms
+  assert.equal(gallerySunTime, time)
+  assert.equal(boards.stencilFunc, T.EqualStencilFunc)
+  assert.equal(boards.stencilFuncMask, 1)
+  assert.equal(boards.stencilRef, 0)
+  const step = (t, x, y, h, quiet = false) => {
+    const p = { x, y, h }
+    porter.root.position.set(...world(p))
+    draw(t, p, { illuminate() {} }, 1, quiet)
+    return sunShadow.value.map((v) => v.clone())
+  }
+  const still = step(2, 621, 202, 136)
+  assert.equal(param.value, 1)
+  assert.ok(still[0].x > still[1].x && still[0].y > still[1].y)
+  for (const boot of still.slice(3)) assert.ok(Math.hypot(boot.x - 621, boot.y - 202) < 1e-6)
+  boots[0].position.set(4, 2, 0)
+  const walking = step(6, 621, 202, 136, true)
+  assert.equal(time.value, 2)
+  assert.ok(walking[3].x > 625 && walking[3].y > 202)
+  for (const i of [0, 1, 2, 4]) assert.deepEqual(walking[i], still[i])
+  step(7, 647, 242, 130)
+  assert.equal(param.value, 0.5)
+  step(8, 485, 425, 0)
+  assert.equal(time.value, 8)
+  assert.equal(param.value, 0)
+})
+
 test('The painted sea follows the loft clock and stays within the canvas behind the porter', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
