@@ -98,6 +98,49 @@ export const scenery = {
     rgb=mix(vec3(.025,.1,.12),vec3(.84,1.,1.),clamp(.38*edgeLight+.47*bead.y+glint+.24+thread,0.,1.));
     a=max(.61*thread,.95*(1.-smoothstep(.66,1.24,mass)))*smoothstep(.0,.36,age);
   `,
+  boardingPool: `
+    // Distances along the platform and out from its sloping edge.
+    bool rear=q.x>599.;
+    vec2 d=q-(rear?vec2(649.,310.):vec2(554.,280.));
+    float depth=d.y-.302*d.x;
+    float mask=fade*smoothstep(0.,4.,depth)*(1.-smoothstep(31.,47.,depth));
+    // The switch box in the foreground cuts across the rear puddle.
+    if(rear) mask*=1.-smoothstep(637.,640.,q.x)*smoothstep(321.,324.,q.y+.13*(q.x-650.));
+    vec3 stone=paint(q);
+    float grainy=noiseAt(q*vec2(.26,1.63));
+    float wet=smoothstep(.12,.41,lum(stone))*(.19+1.12*grainy);
+
+    // Two offset trains of elliptical capillary waves. Let reflected
+    // fragments break at the crests, leaving dark grout between them.
+    float slope=0., rim=0.;
+    for(int i=0;i<2;i++){
+      float k=float(i);
+      float beat=time*(.83+.21*k)+.42*k+(rear?.37:0.);
+      float age=fract(beat);
+      float seed=floor(beat)+k*13.;
+      vec2 impact=vec2(-16.+28.*k+7.*hash(seed),7.+13.*hash(seed+3.));
+      if(!rear)impact.y+=11.;
+      vec2 v=(d-impact)*vec2(1.,2.35);
+      float r=length(v);
+      float dist=r-12.5*sqrt(age);
+      float width=max(.67,fwidth(r));
+      float crest=(bell(dist/width)+.46*bell((dist+3.)/width))*(1.-age);
+      float side=v.y/max(.3,r);
+      float bead=bell(v.x*2.)*bell((v.y+5.*sin(age*14.))*.9)*(1.-smoothstep(.03,.2,age));
+      rim+=bead*1.4;
+      slope+=side*crest;
+      rim+=crest*abs(side)*(.32+.75*grainy);
+    }
+
+    float across=d.x+(rear?.69:.1)*depth+(grainy-.5)*7.+slope*7.;
+    float streak=bell(across*.166)+.44*bell((abs(across)-9.)*.54);
+    float glow=bell(across*.052)*bell((depth-16.)*.041);
+    float shimmer=(.07+.93*param)*glow*(.13+streak*wet*1.53);
+    vec3 light=mix(tint,vec3(1.,.91,.68),.55*streak);
+    vec3 glints=expose(stone,light,shimmer,.44);
+    rgb=mix(glints,light,clamp(rim*(.27+.68*param)+.23*slope,0.,1.));
+    a=mask;
+  `,
   storageTube: `
     // The casing hides all but a sliver of glass below the metal lip.
     vec2 d=q-vec2(617.,214.4);

@@ -90,7 +90,11 @@ export function stageEffects(name, fx) {
       if (name === 'platform') {
         lamp(554, 207, 40, amber, 0.61, ding)
         lamp(649, 236, 40, amber, 0.61, ding)
-        spill(587, 331, 127, 46, amber, (t) => ding(t) * 0.29, 29)
+        const pools = fx.quadBatch('boardingPool', [
+          rect(553, 304, 86, 53, 13),
+          rect(644, 326, 82, 42, 12),
+        ], amber, 1)
+        animate(pools, 'param', ding)
       } else {
         lamp(550, 182, 36, amber, 0.45, ding)
         spill(477, 312, 113, 43, amber, (t) => ding(t) * 0.24, -45)

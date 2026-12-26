@@ -64,6 +64,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         // The sockets, lane monitors and windows behind the hand straps
         // each batch a set of independent quads into one draw.
         let polygons = 1
+        if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
@@ -249,6 +250,44 @@ test('The side door keeps its boards until he has taken them off', () => {
   // Another night, begun again from the beginning.
   frame({ bare: false })
   assert.equal(bare(), 0)
+})
+
+test('Both boarding reflections keep the lamp rhythm and freeze with Platform Nine', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'platform', locations.platform)
+  const pools = scene.getObjectByName('Atmosphere • boardingPool')
+  const lights = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+  const u = pools.material.uniforms
+  assert.equal(pools.geometry.attributes.position.count, 8)
+  const indices = pools.geometry.index.array
+  assert.equal(indices.length, 12)
+  assert.ok(indices.slice(0, 6).every((i) => i < 4))
+  assert.ok(indices.slice(6).every((i) => i >= 4 && i < 8))
+  assert.equal(pools.material.stencilFuncMask, 1)
+  assert.equal(pools.material.stencilRef, 0)
+  assert.equal(pools.material.stencilWriteMask, 0)
+  const doorLights = lights.filter((light) => {
+    const x = light.geometry.attributes.position.getX(0) + 512
+    return x === 534 || x === 629
+  })
+  assert.equal(doorLights.length, 2)
+  function frame(t, expected, reduced = false) {
+    draw(t, { x: 535, y: 310, h: 0 }, { illuminate() {} }, 2, reduced)
+    assert.ok(Math.abs(u.param.value - expected) < 1e-6)
+    for (const lamp of doorLights) {
+      const lens = lamp.material.uniforms
+      assert.equal(u.time, lens.time)
+      assert.ok(Math.abs(lens.amount.value - 0.61 * u.param.value) < 1e-6)
+    }
+  }
+  frame(2.8, 0)
+  frame(3.18, 1)
+  frame(3.48, 1, true)
+  assert.equal(u.time.value, 3.18)
+  frame(3.48, 0)
+  frame(3.78, 1)
+  frame(4.1, 0)
+  frame(21.06, 0.5)
 })
 
 test('The platform signal needs its bulb while the amber hand lamp follows the guard', () => {
