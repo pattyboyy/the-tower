@@ -707,6 +707,8 @@ export const environments = {
     // Lay the weave under the reflected light, ahead of the moving shadow.
     const rug = patch('galleryRunner', [162, 183, 627, 344, 585.6, 366.4, 124.5, 205.3], 0xffc26a, 1)
     rug.renderOrder = -101
+    const shade = patch('galleryShade', [504, 262, 538, 274, 435, 330, 401, 318], 0xffffff, 1)
+    shade.renderOrder = -100
   },
   security({ patch, rect, lamp, shaft, glint, plume }) {
     // Follow each painted bezel. The right stack turns away from the desk.

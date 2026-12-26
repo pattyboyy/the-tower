@@ -2,7 +2,7 @@ import { hireDesk } from './hire-counter.js'
 import { gardenFloor, gardenLight } from './glasshouse.js'
 import { vaultWax } from './lantern.js'
 import { evidence } from './evidence-wall.js'
-import { galleryRunner, galleryDust } from './gallery-runner.js'
+import { galleryRunner, galleryDust, galleryIron, galleryShade } from './gallery-runner.js'
 import { stairGlass, stairPool, stairWeather } from './stair-rain.js'
 import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection, sconceLight } from './corner-light.js'
@@ -1097,6 +1097,7 @@ const fragments = {
   // Soft, moving bands of reflected light on polished floors and stone.
   galleryRunner,
   galleryDust,
+  galleryShade,
   leaves: `
     vec2 f=q*vec2(.048,.096);
     float wind=sin(.65*t+.58*noiseAt(f*.3))*.6;
@@ -1772,7 +1773,7 @@ export function fragmentShader(kind) {
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
-  const cloth = kind === 'loftGallery' ? galleryProjection : kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
+  const cloth = kind === 'galleryShade' ? galleryIron : kind === 'loftGallery' ? galleryProjection : kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
   const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''
   const orchard = kind === 'hiveGlass' || kind === 'hiveTiles' ? hiveWindow
     : kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''

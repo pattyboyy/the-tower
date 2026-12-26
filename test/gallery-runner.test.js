@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, EqualStencilFunc } from 'three'
+import { galleryIron } from '../src/gallery-runner.js'
+import { Mesh, Scene, Texture, EqualStencilFunc } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
 import { sin } from '../src/navigation.js'
@@ -33,4 +34,31 @@ test('The Side Gallery weave stays on the painted runner, below the window and a
   assert.equal(clock.value, 2)
   draw(5, { x: 597, y: 339, h: 0 }, player, 2, false)
   assert.equal(clock.value, 5)
+})
+
+test('Sun on the window ironwork reaches the porter and the red runner together', () => {
+  const scene = new Scene()
+  const coat = new Mesh()
+  coat.material.userData.actorFinish = 'porter'
+  scene.add(coat)
+  const draw = atmosphere(scene, new Texture(), 'gallery', locations.gallery)
+  const shade = scene.getObjectByName('Atmosphere \u2022 galleryShade')
+  const rug = scene.getObjectByName('Atmosphere \u2022 galleryRunner')
+  assert.ok(shade.renderOrder > rug.renderOrder)
+  assert.equal(shade.material.stencilFunc, EqualStencilFunc)
+  assert.equal(shade.material.stencilWriteMask, 0)
+  const shader = { vertexShader: '', fragmentShader: 'void main() {}', uniforms: {} }
+  coat.material.onBeforeCompile(shader)
+  const { time } = shade.material.uniforms
+  assert.equal(shader.uniforms.gateTime, time)
+  assert.match(shader.fragmentShader, /#define GALLERY_LIGHTS/)
+  for (const source of [shade.material.fragmentShader, shader.fragmentShader])
+    assert.ok(source.includes(galleryIron))
+  const visitor = { illuminate() {} }
+  const crossing = { x: 477, y: 294, h: 0 }
+  draw(1.25, crossing, visitor, 1, false)
+  draw(3.4, crossing, visitor, 1, true)
+  assert.equal(time.value, 1.25)
+  draw(4.5, crossing, visitor, 1, false)
+  assert.equal(time.value, 4.5)
 })

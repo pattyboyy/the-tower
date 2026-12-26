@@ -64,3 +64,37 @@ export const galleryDust = `
     float rib=bell((beam+4.)*.32)+.57*bell((beam-16.)*.68);
     a=cone*fade*(.016+(.048+.048*rib)*veil+motes);
 `
+
+
+// Lay the ironwork down the ray from the threshold. Across the sill,
+// a unit right travels .355 down. A unit into the room travels .54 down.
+export const galleryIron = `
+  float windowShade(vec2 site,float seconds){
+    vec2 d=site-vec2(521.,269.);
+    float across=(d.y+.54*d.x)/.895;
+    float along=across-d.x;
+    // The cast of the two stiles converges slightly across the painted tiles.
+    float halfPane=abs(across-3.+.026*along);
+    float gate=(1.-smoothstep(12.6,14.6,halfPane))*smoothstep(.6,6.,along)*(1.-smoothstep(89.,98.,along));
+    if(gate<=0.)return 0.;
+    // The uprights meet paired scrolls immediately below the transom.
+    float feather=.39+.006*along;
+    float rail=min(abs(halfPane-9.48)-.46,abs(along-74.5)-.91);
+    float mullion=abs(halfPane-4.68)-.37;
+    rail=min(rail,max(mullion,along-61.));
+    vec2 loop=vec2(halfPane-4.68,(along-66.)*.63);
+    float scroll=abs(length(loop)-4.65)-.58;
+    float finial=abs(halfPane)+abs(along-65.)*.78-2.22;
+    float band=abs(along-77.4)-.31;
+    float iron=min(min(rail,scroll),min(finial,band));
+    float shadow=1.-smoothstep(-feather,feather,iron);
+    float cloud=.5+.5*sin(.87*seconds-.034*along+.023*across+.23*sin(.86*seconds));
+    return gate*(.025+.29*cloud*cloud+(.54-.18*cloud)*shadow);
+  }
+`
+
+export const galleryShade = `
+    float veil=windowShade(q,time);
+    rgb=vec3(.22,.118,.064);
+    a=veil*.86;
+`

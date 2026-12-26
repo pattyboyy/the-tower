@@ -1,3 +1,4 @@
+import { galleryIron } from './gallery-runner.js'
 import { gardenCoat, gardenLight } from './glasshouse.js'
 import { lacePattern } from './cloakroom.js'
 import { beachLight } from './shore.js'
@@ -155,6 +156,7 @@ export function characterLighting(
   if (utilityClock) uniforms.utilityTime = utilityClock
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
+  if (windowLight) uniforms.gateTime = gallery
   if (scenic) uniforms.gallerySunTime = scenic.clock
   if (west) uniforms.westTime = sunset.clock
   const variant = archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : scenic ? 'SCENIC_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : gardenClock ? 'GARDEN_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : utilityClock ? 'UTILITY_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
@@ -393,6 +395,10 @@ ${pearWindow}
 uniform float orchardTime;
 ${hiveWindow}
 ${orchardMask}
+#endif
+#ifdef GALLERY_LIGHTS
+uniform float gateTime;
+${galleryIron}
 #endif
 #ifdef CLOAK_LIGHTS
 uniform float cloakTime;
@@ -813,7 +819,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      float bar=.28+.72*smoothstep(.38,1.42,abs(crossbar+2.6));
      float line=path.x-.29*path.y;
      float grating=.52+.48*smoothstep(.4,2.,abs(line-345.));
-     float mask=aperture*bar*grating;
+     float mask=aperture*bar*grating*(1.-windowShade(path,gateTime));
      vec3 ray=normalize(vec3(.79,1.,-1.));
      color*=mix(vec3(.94,.98,1.),vec3(.62,.65,.73),smoothstep(308.,430.,floorPt.x));
      color+=vec3(1.,.675,.338)*mask*(6.27*response(n,viewRay,ray,base,finish,rim)+.27*base+.095*sqrt(base)+1.17*rim*sqrt(base));
