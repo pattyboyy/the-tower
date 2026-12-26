@@ -1273,27 +1273,23 @@ export function fern(scene, p, scale) {
     2.6,
   )
   can.oval(gold, 22.1, 7.1, 0, 3.1, 0.55, 3.1, -0.79)
+  const holes = []
   for (let k = 0; k < 7; k++) {
     const rho = k ? 1.7 : 0,
       turn = (k * PI) / 3
-    can.oval(
-      0x5e3d1c,
-      22.6 + 0.71 * rho * cos(turn),
-      7.6 - 0.71 * rho * cos(turn),
-      rho * sin(turn),
-      0.34,
-      0.34,
-      0.34,
-      0,
-      6,
-    )
+    const opening = [22.6 + 0.71 * rho * cos(turn), 7.6 - 0.71 * rho * cos(turn), rho * sin(turn)]
+    holes.push(opening)
+    can.oval(0x5e3d1c, ...opening, 0.34, 0.34, 0.34, 0, 6)
   }
   enamel(can)
   const drops = Array.from({ length: 18 }, (_, i) => {
     const bead = part(root, 'Droplet')
     bead.fabric = [0.16, 0.09, 0.03]
-    bead.loft(i % 3 ? 0x5aa3aa : 0xe6f7f1, [
-      [-1.1, 0.04, 0.04], [-0.6, 0.38, 0.38], [0.32, 0.32, 0.32], [1.2, 0.03, 0.03],
+    bead.loft(i % 3 ? 0x58a6b5 : 0xf2fff9, [
+      [-0.83, 0.07, 0.07],
+      [-0.48, 0.47, 0.47, 0, 0.65],
+      [0.12, 0.42, 0.42, 0, 1.68],
+      [1.21, 0.04, 0.04, 0, 1.28],
     ], 6)
     return bead
   })
@@ -1485,23 +1481,23 @@ export function fern(scene, p, scale) {
     for (const [i, drop] of drops.entries()) {
       drop.visible = !gone && u > 1.92 && u < 6.47
       if (!drop.visible) continue
-      const f = (i / drops.length + t * 2.57) % 1
+      const f = ((i + 0.39 * sin(i * 17)) / drops.length + t * 2.57) % 1
       const source = pour(u - f / 2.57, near)
       const flow = ease(source.tilt, 0.73, 0.97)
       drop.visible = flow > 0.02
       if (!drop.visible) continue
       const a = source.angle
-      const along = 22.6 * cos(a) - 7.6 * sin(a)
-      const hole = 1.45 * sin(i * 17)
-      const sx = source.x + along * cos(source.yaw) + hole * sin(source.yaw)
-      const sy = source.y + 22.6 * sin(a) + 7.6 * cos(a)
-      const sz = source.z - along * sin(source.yaw) + hole * cos(source.yaw)
-      const dx = tx - sx + 4.3 * (source.sweep - 0.5) + 2.4 * sin(i * 17)
-      const dz = tz - sz + 2.8 * cos(i * 7)
+      const [hx, hy, hz] = holes[i % holes.length]
+      const along = hx * cos(a) - hy * sin(a)
+      const sx = source.x + along * cos(source.yaw) + hz * sin(source.yaw)
+      const sy = source.y + hx * sin(a) + hy * cos(a)
+      const sz = source.z - along * sin(source.yaw) + hz * cos(source.yaw)
+      const dx = tx - sx + 4 * (source.sweep - 0.5) + 4.4 * sin(i * 17)
+      const dz = tz - sz + 4.4 * cos(i * 17)
       const fall = sy - ty - 5
       drop.position.set(sx + dx * f, sy - (5 + fall * f) * f, sz + dz * f)
       drop.quaternion.setFromUnitVectors(vertical, direction.set(-dx, 5 + 2 * fall * f, -dz).normalize())
-      drop.scale.set(flow, flow * (1.08 + 0.82 * f) * (i % 4 ? 1 : 0.53), flow)
+      drop.scale.set(flow, flow * (1.02 + 0.87 * f) * (i % 3 ? 1 : 0.44), flow)
     }
     r.face = {
       smile: 0.77 * sniff + 0.27 * check,

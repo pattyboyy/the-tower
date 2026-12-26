@@ -486,6 +486,40 @@ test('The spray reaches both plants and the surface stays level through the pour
   }, { reduced: true })
 })
 
+test('Both pours use all seven openings and spread inside the pot rim', () => {
+  const room = studio('greenhouse', 'frida')
+  const can = room.find('Long-spout watering can')
+  const drops = room.root.getObjectsByProperty('name', 'Droplet')
+  const openings = Array.from({ length: 7 }, (_, k) => {
+    const a = k * Math.PI / 3, r = k ? 1.7 : 0
+    return new Vector3(22.6 + 0.71 * r * Math.cos(a), 7.6 - 0.71 * r * Math.cos(a), r * Math.sin(a))
+  })
+  const plants = room.root.parent.getObjectsByProperty('name', 'Flower stems')
+  const sprays = plants.map(() => ({ holes: new Set(), left: Infinity, right: -Infinity }))
+  room.run(33, {}, () => {
+    if (!drops.some(d => d.visible)) return
+    const bases = plants.map(plant => room.root.worldToLocal(room.where(plant)))
+    for (const drop of drops) {
+      if (!drop.visible) continue
+      const i = drop.position.distanceTo(bases[0]) < drop.position.distanceTo(bases[1]) ? 0 : 1
+      const spray = sprays[i]
+      const local = can.worldToLocal(room.where(drop))
+      openings.forEach((opening, k) => {
+        if (opening.distanceTo(local) < 0.4) spray.holes.add(k)
+      })
+      const { x, y, z } = drop.position.clone().sub(bases[i])
+      if (y > 5) continue
+      assert.ok(Math.hypot(x, z) < 8.5)
+      spray.left = Math.min(spray.left, x)
+      spray.right = Math.max(spray.right, x)
+    }
+  })
+  for (const spray of sprays) {
+    assert.equal(spray.holes.size, 7)
+    assert.ok(spray.right - spray.left > 10)
+  }
+})
+
 test('Frida keeps the tipped straw hat clear of her hair and takes it by the brim', () => {
   const room = studio('greenhouse', 'frida')
   const hat = room.find('Straw hat')
