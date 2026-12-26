@@ -21,6 +21,12 @@ test('The porter can read every voice and return through each action on a narrow
   await expect(rows.locator('svg[aria-hidden=true]')).toHaveCount(voices.length)
   await expect(rows.locator('.pips')).toHaveText(voices.map(() => /^.{3}$/))
   await expect(panel.locator('.condition .row')).toHaveText(['Health 4 / 5', 'Morale 3 / 5'])
+  const bars = panel.locator('.condition .bar[aria-hidden=true]')
+  await expect(bars).toHaveCount(2)
+  for (const [i, stat] of ['health', 'morale'].entries()) {
+    await expect(bars.nth(i).locator('i')).toHaveCount(5)
+    expect(await bars.nth(i).innerHTML()).toBe(await page.locator('#' + stat + ' .bar').innerHTML())
+  }
   const options = panel.locator('.choice')
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Tab')
@@ -46,15 +52,25 @@ test('The porter can read every voice and return through each action on a narrow
       await page.evaluate((n) => { document.documentElement.style.fontSize = n + 'px' }, size)
       const m = await panel.evaluate((el) => ({
         excess: el.scrollWidth - el.clientWidth,
+        controls: Array.from(el.querySelectorAll('#close, .choice'), (item) => {
+          const rect = item.getBoundingClientRect()
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+          return item.contains(hit) && rect.top >= 0 && rect.bottom <= innerHeight
+        }),
         height: el.scrollHeight - el.clientHeight,
         last: el.querySelector('.voices .row:last-child').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
       }))
+      expect(m.controls, [width, size].join(' / ')).toEqual([true, true, true, true])
       expect(m.excess, [width, size].join(' / ')).toBe(0)
       if (size === 16 && width >= 390 && height >= 720) expect(m.last).toBeLessThan(0)
       if (size === 16 && width >= 980) expect(m.height).toBe(0)
     }
   }
-  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await panel.evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(panel.locator('#close')).toBeInViewport({ ratio: 1 })
+  await expect(panel.locator('.voices + p')).toBeInViewport({ ratio: 1 })
+  await panel.locator('#close').click()
   await expect(panel).toBeHidden()
   expect(errors).toEqual([])
 })

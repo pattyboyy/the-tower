@@ -985,27 +985,24 @@ export function gameUI(view, walk, callCat) {
     '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + engravings[voice] + '"/></svg>'
   function character() {
     panel.classList.toggle('still-portrait', reduced())
-    const symbol = (id) => document.querySelector('#' + id + ' svg')?.outerHTML ?? ''
+    const condition = (id, name, max) =>
+      '<div class="row">' +
+      el(id).querySelector('svg').outerHTML +
+      name + ' <span>' + progress[id] + ' / ' + max + '</span>' +
+      '<span class="bar" aria-hidden="true">' + el(id).querySelector('.bar').innerHTML + '</span></div>'
     const voiceRow = (voice) =>
       '<div class="row">' + engraving(voice) + voice + '<span class="pips">' + pips(level(progress, voice)) + '</span></div>'
     open(
       'character',
       'Elias Vale',
       'Night porter',
-      '<div class="likeness"><img src="' +
+      '<div class="likeness"><span class="mount"><img src="' +
         document.querySelector('.portrait img').src +
-        '" alt=""><p>Eleven years on the night shift. Tonight your sister’s apartment is lit up like a ship at sea.</p></div>' +
-        '<div class="condition"><div class="row">' +
-        symbol('health') +
-        'Health <span>' +
-        progress.health +
-        ' / 5</span></div><div class="row">' +
-        symbol('morale') +
-        'Morale <span>' +
-        progress.morale +
-        ' / ' +
-        Math.max(progress.morale, ceiling(progress)) +
-        '</span></div></div><p><i>Food restores health. Familiar things can lift your spirits.</i></p>' +
+        '" alt=""></span><p>Eleven years on the night shift. Tonight your sister’s apartment is lit up like a ship at sea.</p></div>' +
+        '<div class="condition">' +
+        condition('health', 'Health', 5) +
+        condition('morale', 'Morale', Math.max(progress.morale, ceiling(progress))) +
+        '</div><p><i>Food restores health. Familiar things can lift your spirits.</i></p>' +
         '<div class="label">Voices</div><div class="voices">' +
         voices.map(voiceRow).join('') +
         '</div><p><i>A voice is added to any check that names it. The first point in each comes from what you looked at in 4B. What you wear moves them, and so does what is on your mind.</i></p>',
@@ -1016,6 +1013,10 @@ export function gameUI(view, walk, callCat) {
       ],
       true,
     )
+    const controls = document.createElement('div')
+    controls.className = 'porter-actions'
+    controls.append(...paper.querySelectorAll('.choice'))
+    paper.append(controls)
   }
   const shifts = (item) =>
     Object.entries(item.voices ?? {})
