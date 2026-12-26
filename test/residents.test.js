@@ -1987,6 +1987,34 @@ test('Ines keeps the green flag under her case arm through the signal and lamp i
   assert.deepEqual([local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)], rest)
 })
 
+test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra reverses the stroke', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const cloth = scene.getObjectByName('Suede polishing cloth')
+  assert.equal(cloth.parent, scene.getObjectByName('Rental no. 26'))
+  const { position, normal } = cloth.geometry.attributes
+  let low = Infinity, high = -Infinity, overLace = 0
+  for (let i = 0; i <= 66; i++) {
+    pose(19.5 + i / 30)
+    assert.ok(cloth.visible)
+    for (let j = 0; j < position.count; j++) {
+      const x = position.getX(j), y = position.getY(j), z = position.getZ(j)
+      assert.ok(Number.isFinite(x + y + z + normal.getZ(j)))
+      if (y >= 4 && y <= 7 && x >= 0 && x <= 10)
+        assert.ok((x / 10.32) ** 2 + (z / 4.11) ** 2 > 1, 'leather breaks through suede')
+      if (Math.abs(x - 0.94) < 0.45 && y > 7 && y < 8) {
+        assert.ok(z > 5.2)
+        overLace++
+      }
+    }
+    const drape = position.getX(0) - position.getX(position.count - 1)
+    low = Math.min(low, drape)
+    high = Math.max(high, drape)
+  }
+  assert.ok(overLace > 0 && high - low > 3)
+  pose(21, true)
+  assert.ok(!cloth.visible)
+})
+
 test('Petra follows each pull of the lace while speaking and holds her gaze with reduced motion', () => {
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const head = scene.getObjectByName('Eyelids').parent

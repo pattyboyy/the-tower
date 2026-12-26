@@ -1,6 +1,6 @@
 import { whiskers, temples, workCoat } from './watchmaker.js'
 import { callSlip, livery, deskPencil } from './dictation.js'
-import { waxedLace, hireLoop, skateLeather, hireApron, coil } from './rental.js'
+import { waxedLace, polishingCloth, hireLoop, skateLeather, hireApron, coil } from './rental.js'
 import { Color, Vector3, Quaternion, Euler } from 'three'
 import { makeShadow } from '../porter.js'
 import { stations } from './rounds.js'
@@ -232,32 +232,8 @@ export function petra(scene, person, scale) {
     }
     return u
   }
-  const rag = part(root, 'Suede polishing cloth')
-  rag.loft(0xc24534, [
-    [-5, 4, 1.4],
-    [-3, 3.8, 1.9],
-    [1, 3.45, 2],
-    [4, 4.5, 1],
-  ])
-  // A stitched edge and a soft fold across the cloth.
-  rag.stroke(
-    0xe6a08f,
-    [
-      [-3.4, -4.6, 1.5],
-      [-3.2, -1, 2.05],
-      [-2.9, 2.6, 1.9],
-    ],
-    0.2,
-  )
-  rag.stroke(
-    0x9a3327,
-    [
-      [-2.6, 0.4, 1.95],
-      [0, 1.2, 2.2],
-      [2.8, 1.4, 1.75],
-    ],
-    0.32,
-  )
+  const rag = part(boot, 'Suede polishing cloth')
+  const polishBoot = polishingCloth(rag)
   const update = finish((t, g, r) => {
     const gone = putAway(t)
     if (gone !== null) return withoutIt(t, r, gone)
@@ -273,7 +249,7 @@ export function petra(scene, person, scale) {
     // Her greeting is spoken over the laces. Only the raised skate
     // brings her eyes up, and she turns back to inspect the blade.
     r.focus = 0.86 * show * (1 - examine)
-    const rub = polish * sin(10 * t + 0.6 * sin(4.2 * t))
+    const rub = polishBoot(polish, 10 * t + 0.6 * sin(4.2 * t))
     head.rotation.set(
       0.236 - 0.306 * show + 0.1 * polish - 0.074 * pull,
       0.046 + 0.24 * pull + 0.12 * rub - 0.24 * examine,
@@ -288,12 +264,8 @@ export function petra(scene, person, scale) {
       boot,
       4.5 + 11 * pull + 4 * rub,
       15 + 10 * pull - 9 * polish - 12 * show,
-      2 + 2 * polish,
+      2 + 4.6 * polish,
     )
-    rag.visible = polish > 0.01
-    rag.position.set(...palm)
-    rag.scale.setScalar(Math.min(1, polish * 3))
-    rag.rotation.set(0.55, 0.17, 0.37 * rub)
     pose(-1, foot(-1), grip(boot, -7, 9, 1))
     pose(1, foot(1), palm, [1, -1, 0])
     r.face = {
@@ -306,10 +278,10 @@ export function petra(scene, person, scale) {
     r.hands = [
       { curl: 0.64 + 0.16 * pull, roll: 0.12 * show },
       {
-        curl: 0.34 + 0.19 * pull,
+        curl: 0.34 + 0.19 * pull - 0.18 * polish,
         pinch: 0.96 * pull,
-        spread: 0.33 * polish,
-        roll: 0.17 * rub,
+        spread: 0.07 * polish,
+        roll: 0.17 * rub - 1.36 * polish,
         bend: -0.23 * pull,
       },
     ]

@@ -3,6 +3,55 @@ import { gold, sides, ivory } from './workshop.js'
 
 const { sin, cos, PI } = Math
 
+// Wrap the contact patch over the convex toe. The folded ends are free
+// below the sole, so they trail the stroke when the fingers reverse.
+export function polishingCloth(rag) {
+  const rows = 19,
+    cols = 17
+  rag.grid(rows, cols, (j, i) => {
+    const hem = Math.min(i, cols - 1 - i, j, rows - 1 - j)
+    const colour = hem === 1 ? 0xffd595 : hem === 0 ? 0x872331 : 0xc84237
+    return rag.vertex(colour, i - 8, j - 9, 0, (j > 8 && j < 14 ? 0.69 : 0.94) + 0.13 * cos(0.89 * i))
+  }, false)
+  rag.geometry.boundingSphere = new Sphere(new Vector3(5, 6, 5), 19)
+  return (amount, phase) => {
+    const rub = amount * sin(phase)
+    rag.visible = amount > 0.01
+    if (!rag.visible) return rub
+    const p = rag.geometry.attributes.position
+    const drift = amount * cos(phase)
+    const opened = Math.min(1, amount * 3)
+    for (let j = 0; j < rows; j++) {
+      const v = j / (rows - 1)
+      const free = Math.max(0, 1 - 2.17 * v) ** 2
+      for (let i = 0; i < cols; i++) {
+        const u = 2 * i / (cols - 1) - 1
+        const wave = sin(7.4 * u + 2.3 * v + 0.6 * rub)
+        const corner = free * (2.3 * u + 0.6 * cos(u * 4.7))
+        const trailing = 2.03 * free * drift + 0.83 * rub * v
+        const x = 4.5 + 4 * rub + opened * ((5.21 + 0.65 * free) * u - 1.16 - trailing)
+        const y = 15 - 9 * amount + opened * (12.2 * v - 7.5 + corner - 1.62 * u * rub + 0.38 * wave)
+        const bend = Math.min(1, Math.max(0, x / 10.32))
+        const leather = 4.18 * Math.sqrt(1 - bend * bend)
+        const edge = Math.abs(u) ** 3
+        const crease = (0.17 + 0.77 * edge + 0.79 * free) * wave
+        const slack = 1.03 * edge + (1.8 + 0.34 * drift) * free + Math.max(0, x - 9.2) * 0.44
+        const fold = 2.2 + amount * (leather - 1.62) + opened * (crease + slack)
+        // Keep the falling corner outside the sole as she lifts her palm.
+        const sole = Math.min(1, Math.max(0, (10 - y) * 0.5))
+        // A narrow ridge lifts over the waxed lace below the eyelet.
+        const lace = Math.max(0, 1 - ((x - 0.94) / 2.78) ** 2)
+        const lift = Math.min(1, Math.max(0, (y - 4.4) * 0.45))
+        const z = Math.max(fold, (leather + 0.42) * sole, (3.88 + lace * 1.68) * lift * opened)
+        p.setXYZ(j * cols + i, x, y, z)
+      }
+    }
+    p.needsUpdate = true
+    rag.geometry.computeVertexNormals()
+    return rub
+  }
+}
+
 // A round waxed cord, with a small brass aglet. Deform its centreline
 // in boot coordinates, keeping the section perpendicular to the draw.
 export function waxedLace(thread, eye) {
