@@ -565,9 +565,72 @@ function studioTrainer(foot, canvas) {
   ], 12)
 }
 
+// The toe is the pivot of Lennart's crossed foot. Keep both support
+// points on the bottom ring while the upper turns with the ankle.
+function bowlingShoe(foot, leather, cream) {
+  const teal = 0x134b55, oxblood = 0x682021
+  const sole = [
+    [-5.6, 4.46, 9.53, 3.65, 0x241925],
+    [-5.16, 4.79, 9.86, 3.7, 0x241925],
+    [-4.82, 4.83, 9.98, 3.72, 0xbd7642],
+    [-4.63, 4.84, 10, 3.73, cream],
+    [-4.35, 4.82, 9.99, 3.73, cream],
+    [-4.04, 4.78, 9.97, 3.72, oxblood],
+  ]
+  foot.grid(sole.length, 22, (i, _, a) => {
+    const [y, w, d, z, colour] = sole[i]
+    return foot.vertex(colour, w * sin(a), y, z + d * cos(a))
+  }, true, true)
+  const rows = [
+    [-4.04, 4.72, 9.97, 3.72], [-3.3, 4.81, 9.91, 3.78],
+    [-2.2, 4.68, 9.73, 3.62], [-1.28, 4.47, 9.17, 3.33],
+    [-0.51, 4.22, 8.31, 2.73], [0.38, 4.04, 7.32, 2.12],
+    [1.39, 3.97, 6.15, 1.48], [2.48, 3.66, 4.88, 1.13],
+    [3.53, 3.24, 3.79, 1.04], [4.7, 2.57, 2.72, 0.94],
+  ]
+  const at = (j, a, h = 0) => {
+    const [y, w, d, z] = rows[j]
+    return [(w + h) * sin(a), y, z + (d + h) * cos(a)]
+  }
+  // Cut the toe, instep, flared side flash and heel strip from a single
+  // last. Adjacent panels share the seam even across the narrow waist.
+  const toe = [1.13, 1.08, 1.02, .91, .76, .63, .55, .51, .46, .42]
+  const seams = rows.map((_, j) => {
+    const stripe = 2.19 - .172 * Math.min(j, 6)
+    return [0, toe[j], stripe, stripe + .37, 2.69, 2.92, PI]
+  })
+  // Wrap the heel and toe in one piece apiece to keep the light
+  // continuous across the centre of the shoe.
+  function panel(k, colour, side, n) {
+    foot.grid(rows.length, n, (j, i) => {
+      const a = seams[j][k], b = seams[j][k + 1]
+      const lo = k === 0 ? -b : a, hi = k === 5 ? 2 * PI - a : b
+      const t = i / (n - 1)
+      const angle = side * (lo + (hi - lo) * (side < 0 ? 1 - t : t))
+      const c = j > 7 ? teal : k === 0 && j >= 5 ? oxblood : colour
+      return foot.vertex(c, ...at(j, angle), j === 0 ? .68 : 1)
+    }, false)
+  }
+  panel(0, cream, 1, 11)
+  panel(5, cream, 1, 3)
+  for (const side of [-1, 1]) {
+    panel(1, leather, side, 5)
+    panel(2, cream, side, 2)
+    panel(3, leather, side, 6)
+    panel(4, teal, side, 2)
+    for (let j = 4; j < 7; j++) {
+      const eye = at(j, .52 * side, .19)
+      const far = at(j + 1, -.52 * side, .19)
+      const [x, y, z] = at(j, 0, .27)
+      foot.stroke(cream, [eye, [x, y + .42, z - .46], far], .21, undefined, 1, 5, 4)
+    }
+  }
+}
+
 export function oxford(foot, shoe, lace) {
   const name = foot.parent.userData.profile,
     style = cuts[name][4]
+  if (style === 'bowling') return bowlingShoe(foot, shoe, lace)
   if (name === 'Oona') return studioTrainer(foot, shoe)
   const seaside = name === 'Nini' || name === 'Gus'
   const sole = style === 'rubber' ? 0xebe1cf : 0x211923

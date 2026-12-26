@@ -175,8 +175,7 @@ export function len(scene, person, scale) {
     body.oval(0x4d535c, x, y, -9.6 - 2 * Math.sqrt(1 - d) + 0.06, 0.52, 0.52, 0.16)
   }
   body.oval(0x6a7480, -1.1, 14, -10.75, 0.85, 0.3, 0.2, 0.7)
-  for (const { foot, upper, lower, s } of limbs) {
-    foot.oval(ivory, 0, -1.86, 8.88, 4.33, 2.57, 4.48)
+  for (const { upper, lower, s } of limbs) {
     stripe(upper, 0xf6b142, -10, 5.75, 5.3, 0.67)
     if (s < 0) stripe(lower, ink, -16, 3.7, 3.66, 5)
   }

@@ -28,6 +28,7 @@ function alley() {
     const get = (name) => scene.getObjectByName(name)
     return {
       step,
+      shoes: scene.getObjectsByProperty('name', 'Shoe'),
       torso: get('Torso'),
       card: get('Lane four • score card'),
       pencil: get('Scoring pencil'),
@@ -74,6 +75,31 @@ test('Lennart’s side part clears his eyes and the folded collar leaves room fo
       torso.getVertexPosition(i, cloth)
       assert.ok(cloth.distanceTo(cap) > 0.72, 'collar meets the eraser at frame ' + frame)
     }
+  }
+})
+
+test('Lennart keeps one shoe down and the raised heel pivots on a planted toe', () => {
+  const { step, shoes } = alley()
+  const v = new Vector3()
+  const toe = new Vector3()
+  const anchor = new Vector3()
+  for (let frame = 0; frame < 720; frame += 3) {
+    step(frame / 60)
+    let lowest = Infinity
+    toe.y = Infinity
+    for (const shoe of shoes) {
+      const points = shoe.geometry.attributes.position
+      for (let i = 0; i < points.count; i++) {
+        v.fromBufferAttribute(points, i).applyQuaternion(shoe.quaternion).add(shoe.position)
+        lowest = Math.min(lowest, v.y)
+        if (shoe === shoes[0] && v.y < toe.y) toe.copy(v)
+      }
+    }
+    assert.ok(Math.abs(lowest) < 0.001, 'sole height at frame ' + frame + ' is ' + lowest)
+    if (frame > 45) continue
+    if (frame === 0) anchor.copy(toe)
+    assert.ok(Math.abs(toe.y) < 0.001 && toe.distanceTo(anchor) < 0.001)
+    assert.ok(shoes[0].rotation.x > 0.45)
   }
 })
 
