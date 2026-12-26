@@ -7,7 +7,7 @@ import { point, mix, world, sin, cos, ground, inside } from '../src/navigation.j
 import * as T from 'three'
 // Cast through the actual projected meshes from the game camera. The distance
 // limit stops at the actor, ignoring objects on the far side of the walker.
-function probe(name) {
+function probe(name, architecture = false) {
   const scene = new T.Scene()
   if (name === 'apartment') apartment(scene, new T.Texture())
   else if (name === 'pool') poolRoom(scene, new T.Texture())
@@ -15,7 +15,7 @@ function probe(name) {
   else towerRoom(scene, new T.Texture(), name, tower[name])
   scene.updateMatrixWorld(true)
   const pieces = scene.children.filter((obj) =>
-    name === 'library'
+    architecture || name === 'library'
       ? obj.name.endsWith('• projected architecture')
       : ['apartment', 'pool'].includes(name)
         ? obj.name.endsWith('• foreground')
@@ -25,7 +25,11 @@ function probe(name) {
   return (x, y, h) => {
     ray.set(new T.Vector3(...world(point(x, y, 640))), new T.Vector3(0, -sin, -cos))
     ray.far = (640 - h) / sin
-    return Math.max(0, ...ray.intersectObjects(pieces).map((i) => i.object.material.opacity))
+    const opacity = ({ object, face }) => {
+      const { material } = object
+      return Array.isArray(material) ? material[face.materialIndex].opacity : material.opacity
+    }
+    return Math.max(0, ...ray.intersectObjects(pieces).map(opacity))
   }
 }
 
@@ -159,6 +163,23 @@ test('All tower arrivals, thresholds and stairs keep the porter visible', () => 
           visible(mix(run.points[j - 1], run.points[j], i / 20), name === 'stairs' ? 0.65 : 0.4)
       }
   }
+})
+
+test('The cat and porter can cross the lit rug right up to the sloping TV case', () => {
+  const mask = probe('apartment', true)
+  // Sample the painted edge independently. Check paws on the floor as
+  // well as the hem, then make sure both disappear behind the casing.
+  for (const [x, y] of [[344, 801], [350, 804], [360, 809], [370, 814], [379, 819]]) {
+    for (const h of [1, 14, 32]) {
+      assert.equal(mask(x, y - 1, h), 0, `clear above the TV at ${x}, ${h}`)
+      assert.equal(mask(x, y + 1, h), 1, `behind the TV at ${x}, ${h}`)
+    }
+  }
+  // There is a narrow ledge to the right of the set.
+  assert.equal(mask(382, 830, 1), 0)
+  assert.equal(mask(390, 861, 1), 0)
+  assert.equal(mask(390, 865, 1), 1)
+  assert.equal(mask(390, 865, 45), 0)
 })
 
 test('the apartment window rail stays behind the stair approach and in front of the gallery', () => {

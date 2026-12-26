@@ -406,8 +406,11 @@ export function apartment(scene, map) {
   ])
     solid([x - 2, y, x + 2, y, x + 2, y + 2, x - 2, y + 2], 0, 57)
   solid([277, 700, 366, 662, 413, 683, 318, 724], 53, 11)
-  solid([306, 876, 330, 866, 392, 895, 378, 912], 0, 48)
-  solid([307, 832, 329, 823, 382, 848, 361, 864], 44, 42)
+  // The TV sits just inside the wheeled stand. Follow the sloping lid
+  // from the stair to the right corner, leaving the blue light on the rug
+  // clear for the cat and for boots passing behind the set.
+  solid([306, 876, 330, 864, 381, 892, 393.4, 900.5, 372, 910], 0, 40)
+  solid([308.5, 844, 313, 835, 324.5, 827.2, 380.9, 855.7, 358, 864], 40, 40)
   solid([487, 835, 488, 823, 523, 813, 522, 837, 504, 841], 0, 26)
   solid([512, 751, 521, 742, 542, 742, 551, 750, 546, 761, 521, 764], 0, 18)
   solid([578, 783, 631, 760, 729, 802, 672, 837], 0, 36)
