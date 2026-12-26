@@ -97,3 +97,23 @@ test('Light from hook 26 stays behind the player and only reaches the floor thro
   assert.equal(time.value, 7.1)
   assert.equal(rack.material.uniforms.param.value, 1)
 })
+
+test('The garment cover stays behind the porter and leaves the original painting still with reduced motion', () => {
+  const scene = new Scene()
+  const print = new Texture()
+  const draw = atmosphere(scene, print, 'cloakroom', locations.cloakroom)
+  const cover = scene.getObjectByName('Atmosphere \u2022 dressCover')
+  const hook = scene.getObjectByName('Atmosphere \u2022 coatCheck')
+  const { material } = cover
+  assert.equal(material.uniforms.plate.value, print)
+  assert.equal(material.uniforms.time, hook.material.uniforms.time)
+  assert.equal(material.stencilFunc, EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const player = { illuminate() {} }
+  for (const [time, quiet, scarf] of [[1, true, false], [3, false, false], [4, false, true], [5, true, true], [6, false, true]]) {
+    draw(time, point(437, 324), player, 1, quiet, { scarf })
+    assert.equal(cover.visible, !quiet)
+    if (!quiet) assert.equal(material.uniforms.time.value, time)
+  }
+})

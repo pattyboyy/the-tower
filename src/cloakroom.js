@@ -158,13 +158,18 @@ export const coatCheck = `
 // Both pools follow the room clock. Only the light on the rug can be
 // interrupted by the visitor standing between it and the shade.
 export function cloakLamp(patch) {
+  const cover = patch('dressCover', [450, 101, 514, 101, 514, 224, 450, 224], 0xffda98, 1, 1, 0, 0)
+  cover.renderOrder = -110
   const wall = patch('laceLight', [181, 115, 358, 27, 358, 145, 181, 230], 0xffcd82, 1, 1, 0, 0)
   const rug = patch('laceLight', [73, 370, 402, 218, 539, 265, 539, 436, 73, 436], 0xffcd82, 1, 1, 1, 0)
   wall.renderOrder = rug.renderOrder = -109
   Object.assign(rug.material, { stencilFuncMask: 5, stencilRef: 4 })
   const foot = new Vector2()
   wall.material.uniforms.visitor = rug.material.uniforms.visitor = { value: foot }
-  return (p) => foot.set(p.x, p.y)
+  return (p, quiet) => {
+    cover.visible = !quiet
+    foot.set(p.x, p.y)
+  }
 }
 
 // Trace to the ground plane from the bulb above the hook. Stagger the
@@ -214,4 +219,53 @@ export const laceLight = `
     rgb=expose(paper,tint,.92*beam,.068);
     a=smoothstep(0.,.065,beam);
   }
+`
+
+// Air from the laundry lifts the loose film around a heavier dress.
+// Leave the hanger on the rail and the pooled hem on the shelf.
+export const dressCover = `
+  float h=clamp((q.y-106.)/112.,0.,1.);
+  float loose=smoothstep(109.,141.,q.y)*(1.-smoothstep(188.,217.,q.y));
+  float phaseY=t*1.67-2.94*h;
+  float gust=.58+.42*sin(.91*t+.2);
+  float sway=gust*sin(phaseY)+.24*sin(2.36*phaseY+.17*q.x);
+  loose*=smoothstep(451.,457.,q.x)*(1.-smoothstep(506.,512.,q.x));
+  float side=smoothstep(8.,20.,abs(q.x-482.));
+  float dx=loose*(.65+1.82*side)*sway;
+  float dy=loose*side*(.58*gust+.4*sin(phaseY+q.x*.43));
+  vec2 at=q+vec2(dx,dy);
+  vec3 cloth=paint(at);
+  float x=at.x-482., y=at.y;
+  float film=smoothstep(457.,460.,at.x)*(1.-smoothstep(504.,506.,at.x));
+  film*=smoothstep(107.,115.,y)*(1.-smoothstep(202.,218.,y));
+  // The cover takes a cool reflection along each crease.
+  float roll=x+1.23*sin(y*.082-1.1*t)+.84*sin(.043*y+.92*t);
+  float curl=bell((roll+19.)*.46)+.76*bell((roll-19.1)*.66);
+  float lip=bell((roll+16.)*.44)+bell((roll-16.5)*.42);
+  vec3 glass=vec3(.71,.93,1.);
+  cloth+=glass*(.035+.088*gust)*curl*film-.041*lip*film;
+  // Sweep the warm reflection across the original sequin highlights.
+  float angle=x+2.16*sin(y*.23)+12.*sin(1.21*t-.025*y);
+  float strip=bell(angle*.158);
+  float silk=film*(1.-smoothstep(10.,15.,abs(x)))*(1.-smoothstep(175.,198.,y));
+  float spark=smoothstep(.32,.59,lum(cloth));
+  cloth+=tint*silk*strip*(.081+.53*spark);
+  // A few larger facets carry a soft flare as the reflection reaches them.
+  const vec2 facets[6]=vec2[6](
+    vec2(477.48,125.32),vec2(491.52,120.33),vec2(479.51,136.78),
+    vec2(470.08,151.75),vec2(492.63,163.94),vec2(478.21,167.83)
+  );
+  float width=max(.25,.52*fwidth(q.x));
+  for(int i=0;i<6;i++){
+    vec2 v=at-facets[i];
+    if(max(abs(v.x),abs(v.y))<6.){
+      float shine=bell(angle*.265)*(.68+.32*cos(2.4*t+float(i)*4.));
+      float halo=bell(length(v)*.66);
+      vec2 cut=mat2(.94,.34,-.34,.94)*v;
+      float ray=bell(cut.x*.44)*bell(cut.y/width)+bell(cut.x/width)*bell(cut.y*.36);
+      cloth+=shine*(vec3(1.,.92,.81)*(.133/width)*ray+tint*.38*halo);
+    }
+  }
+  rgb=cloth;
+  a=fade*smoothstep(106.,113.,q.y)*(1.-smoothstep(216.,221.,q.y));
 `

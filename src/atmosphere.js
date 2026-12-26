@@ -580,7 +580,7 @@ export function atmosphere(scene, map, name, room) {
     fx.recital?.(dressed.tvRead, clock.value, reduced, p)
     landing?.(clock.value, p, reduced)
     papers?.(clock.value, p, reduced)
-    filigree?.(p)
+    filigree?.(p, reduced)
     rack?.(!!dressed.scarf, reduced, clock.value)
     if (vent) {
       // Stop drawing when the last plume has risen past the door latch.

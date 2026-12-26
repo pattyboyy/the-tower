@@ -24,7 +24,7 @@ import { reflectedPicture } from './firsttape.js'
 import { napkin } from './paperkey.js'
 import { condensation } from './clef.js'
 import { washFragments } from './lather.js'
-import { coatCheck, checkTools, laceLight, lacePattern } from './cloakroom.js'
+import { dressCover, coatCheck, checkTools, laceLight, lacePattern } from './cloakroom.js'
 import { wellProjection } from './pendulum.js'
 import { hiveWindow, orchardMask, orchardFragments } from './pear-gallery.js'
 import { ciderFragments } from './cider-press.js'
@@ -875,6 +875,7 @@ const fragments = {
   napkin,
   windowClue: condensation,
   ...washFragments,
+  dressCover,
   coatCheck,
   laceLight,
   ...orchardFragments,
