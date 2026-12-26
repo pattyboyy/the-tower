@@ -249,12 +249,12 @@ export function portrait(h, eyes, o) {
         f = Math.max(v, 0)
       const warm = f * (0.39 * cheekPad(x, y) + 0.16 * bell((y - 3.95) / 0.87) * bell(x / 1.58))
       const c = mix(skin, 0xb43827, warm)
-      if (name === 'Basil' || name === 'Len' || name === 'Leon') {
+      if (name === 'Basil' || name === 'Len' || name === 'Leon' || name === 'Olaf') {
         // Close stubble follows the moving jaw. Leave a clean strip
         // along the upper lip and a little light on the point of the chin.
         const edge = 0.75 + 0.091 * x * x + 0.12 * Math.sin(13 * x)
         const grain = 0.5 + 0.09 * Math.sin(37 * x + 57 * y) - 0.19 * bell(x / 2)
-        const density = name === 'Len' ? .57 : 1
+        const density = name === 'Olaf' ? 0.44 : name === 'Len' ? .57 : 1
         c.lerp(hairInk, density * grain * MathUtils.smoothstep(edge - y, 0, 1.55))
       }
       const temple = bell((Math.abs(x) - 5.46) / 1.32) * bell((y - 6.94) / 2.33)
@@ -538,6 +538,31 @@ export function portrait(h, eyes, o) {
           y = 4.65 + 0.66 * Math.cos(i * 7.89 + s)
         h.oval(shadow, x, y, front(x, y) + 0.031, 0.083, 0.072, 0.052, 0, 6)
       }
+  }
+  if (name === 'Olaf') {
+    // The blond moustache clears the drinking rim. Its roots stay in
+    // the face range so the ends follow his cheeks when he smiles.
+    h.fabric = [0.57, 0, 0.54]
+    for (const s of [-1, 1]) {
+      const shape = [[0.05, 2.79, 0.69], [1.12, 2.68, 1], [2.44, 2.32, 1], [3.54, 1.79, 0.91], [4.49, 1.35, 0.63], [5.29, 1.37, 0.06]]
+      function lock(d, rise) {
+        return shape.map(([u, level, w]) => {
+          const x = s * (u - 0.28 * d * w)
+          const y = level + 0.8 * d * w
+          return [x, y, front(x, y) + 0.34 + rise * w, w]
+        })
+      }
+      h.stroke(0x98602d, lock(0, 0), 1.06, [0, 0, 1], 0.83, 9)
+      for (let i = -4; i <= 4; i++) {
+        const d = i * 0.21
+        const strand = lock(d, 0.88 - 0.39 * d * d)
+        strand[5][0] += s * 0.42 * Math.sin(2.8 * i)
+        strand[5][1] += 0.5 * d
+        h.stroke(i % 3 ? 0xd9a458 : 0xf1d18c, strand, 0.17)
+      }
+    }
+    h.fabric = null
+    h.oval(0x864328, -4.43, 3.77, front(-4.43, 3.77), 0.28, 0.32, 0.24, 0, 8)
   }
   if (name === 'Leon') {
     // Follow the cheek surface down either side of the mouth. Keep

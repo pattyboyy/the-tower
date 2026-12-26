@@ -1,4 +1,4 @@
-import { cos, sin, PI, gold, sides } from './workshop.js'
+import { cos, sin, PI, gold, sides, capVisor } from './workshop.js'
 import { makeShadow } from '../porter.js'
 
 export function firkinShadow(firkin) {
@@ -14,7 +14,7 @@ export function nape(head, hair) {
   // away from the neck at the collar.
   for (let i = -10; i <= 10; i++) {
     const a = i * 0.148, x = sin(a), z = -cos(a)
-    const end = -1.32 + 2.12 * x * x + 0.8 * cos(i * 3.91)
+    const end = -2.61 + 2.83 * x * x + 0.8 * cos(i * 3.91)
     const strand = (h, radius, offset, width) =>
       [radius * x + offset * z, h, radius * z - offset * x - 0.23, width]
     const path = [
@@ -22,20 +22,52 @@ export function nape(head, hair) {
       strand(6, 7.39, 0.57 + 0.38 * cos(i), 1.07),
       strand(3.6, 7.22, 0.09, 1.06),
       strand(end + 1.81, 6.54, -0.64, 0.72),
-      strand(end, 5.71 + 0.44 * sin(7 * i), -0.98 + 0.66 * sin(i), 0.04),
+      strand(end, 7.22 + 0.78 * sin(7 * i), -0.98 + 0.66 * sin(i), 0.04),
     ]
     head.stroke(hair, path, 1.08, [x, 0, z], 0.48, 7)
     if (i % 2)
       head.stroke(i % 3 ? 0x856449 : 0xb99c78,
         path.map(([u, y, v, w]) => [u + 0.49 * w * x, y, v + 0.49 * w * z, w]), 0.11)
   }
-  for (let i = 0; i < 6; i++) {
-    const a = i * PI / 3 + 0.19
-    head.stroke(0x695a44, [[10.56, 7.97, 8.45], [12.18, 8.07, 8.62],
-      [14.97, 6.13, 6.91], [16.55, 2.49, 2.82], [16.89, 0.12, 0.12]]
-      .map(([y, w, d]) => [w * sin(a), y, d * cos(a)]), 0.16)
+}
+
+// The soft crown slumps to one side over a rigid leather peak.
+export function cellarCap(head) {
+  capVisor(head, 0x30231c, 7.6)
+  head.fabric = [0.86, 0, 0.79]
+  const first = head.vertices.length
+  head.loft(0x3c3026, [
+    [10.36, 7.79, 8.34, 0, 0.42],
+    [10.68, 8.41, 9.12, -0.17, 0.54],
+    [11.27, 9.12, 9.57, -0.32, 0.75, -0.39],
+    [12.68, 9.35, 9.64, -0.56, 1, -0.58],
+    [13.97, 9.04, 9.24, -0.67, 1, -0.75],
+    [15.15, 7.48, 7.99, -0.48, 1, -0.88],
+    [15.89, 5.19, 5.4, -0.39, 0.91, -0.57],
+    [16.22, 2.71, 2.86, -0.24, 0.93, -0.39],
+    [16.31, 0.39, 0.39],
+  ], 48, (v, a, row) => {
+    const fold = sin(row * PI / 8)
+    v[1] += fold * (0.69 * sin(a) + 0.25 * cos(4 * a))
+    v[0] += fold * 0.38 * sin(6 * a + 0.39 * row)
+    v[3] *= 1 + fold * (0.19 * cos(a * 7) + 0.08 * sin(14 * a + row * 0.53))
+  })
+  // Pin the panel seams to the actual folds of the wool.
+  for (let i = 4; i < 48; i += 8) {
+    const line = Array.from({ length: 7 }, (_, k) => {
+      const at = first + 3 * (48 * (k + 1) + i)
+      const [x, y, z] = head.vertices.slice(at, at + 3)
+      return [x * 1.005, y + 0.014 * k, z * 1.005, k === 0 ? 0.24 : 1]
+    })
+    head.stroke(0x66503a, line, 0.128)
   }
-  head.oval(0x483526, 0, 16.94, 0, 0.97, 0.47, 0.97, 0, 8)
+  head.oval(0x3b2517, -0.29, 16.34, -0.13, 1.24, 0.41, 1.23)
+  head.fabric = [0.34, 0.61, 0.16]
+  for (const s of sides) {
+    head.oval(0xb78645, s * 6.56, 9.96, 4.82, 0.64, 0.78, 0.67)
+    head.oval(0x664221, s * 7.02, 9.96, 5.19, 0.23, 0.25, 0.26)
+  }
+  head.fabric = null
 }
 
 // Keep the woven edges in the same deforming mesh as the checked shirt.

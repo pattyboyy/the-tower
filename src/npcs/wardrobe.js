@@ -140,39 +140,6 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
         )
       }
   }
-  if (name === 'Olaf') {
-    const c = 0xcaa279
-    // Overlapping locks follow the jaw, from the cheek down to the chin.
-    const drop = 6.47
-    for (let j = -14; j <= 14; j++) {
-      const a = j * 0.115,
-        x = sin(a),
-        front = cos(a)
-      const length = drop * (0.42 + 0.58 * front) + 0.47 * cos(j * 11)
-      const width = 1 + 0.15 * sin(6.9 * j)
-      const path = [
-        [6.66 * x, 1.23 + 4.36 * x * x, 6.64 * front + 0.62, 0.24],
-        [7.08 * x, 0.08 + 2.8 * x * x, 6.39 * front + 1.47, 0.8],
-        [6.65 * x, -1.55 + 1.5 * x * x, 5.72 * front + 2.06, 1],
-        [5.38 * x, -length * 0.69, 4.68 * front + 2.43, 0.73],
-        [4.61 * x + 0.19 * sin(j), -length, 4.14 * front + 1.53, 0.04],
-      ]
-      head.stroke(
-        new Color(c).multiplyScalar(0.9 + 0.23 * cos(j * 7.31)),
-        path,
-        0.86 * width,
-        [x, 0.04, front],
-        0.71,
-        9,
-      )
-      if (j % 2 === 0)
-        head.stroke(
-          new Color(c).lerp(new Color(cream), 0.09),
-          path.map(([x, y, z, w]) => [x + 0.55 * w * sin(a), y, z + 0.59 * w * front, w]),
-          0.088,
-        )
-    }
-  }
   switch (name) {
     case 'Nadia':
       welt(1, 10)
@@ -273,7 +240,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       flower(6.5, 24.28, 0xe07a3e)
       break
     case 'Olaf':
-      collar(0x693224, 0xd99547)
+      collar(0x642618, 0x571f17)
       placket(brass, 7, 30)
       break
     case 'Raoul':

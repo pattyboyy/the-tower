@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { inspectionGlobe } from '../lantern.js'
 import { point } from '../navigation.js'
-import { nape, braces, firkinShadow } from './cooper.js'
+import { cellarCap, nape, braces, firkinShadow } from './cooper.js'
 import {
   figure,
   blend,
@@ -12,7 +12,6 @@ import {
   once,
   ink,
   gold,
-  cap,
   stripe,
   sides,
   PI,
@@ -20,7 +19,7 @@ import {
   cos,
   windowed,
 } from './workshop.js'
-import { jacket, stations, workBoot, moustache } from './rounds.js'
+import { jacket, stations, workBoot } from './rounds.js'
 
 const { sqrt } = Math
 
@@ -99,10 +98,10 @@ function fillCider(cider) {
 // strike ended, and then he has one barrel to open.
 export function olaf(scene, p, scale) {
   const hair = 0x9e8166,
-    shirt = 0x7a4432
+    shirt = 0x772e21
   const { root, body, head, part, limbs, fixture, pose, settleBody, finish } = figure(scene, p, scale, {
     yaw: 0,
-    skin: 0xdfa987,
+    skin: 0xce8762,
     hair,
     shirt,
     pants: 0x3c423c,
@@ -114,14 +113,7 @@ export function olaf(scene, p, scale) {
     rest: 5,
   })
   jacket(body, shirt, -6, 1.13)
-  head.loft(hair, [
-    [-6, 2, 3, 4],
-    [-3, 5.5, 4, 3.3],
-    [3, 7.1, 5.5, 1.81],
-    [6, 7, 4, 0],
-  ])
-  moustache(head, 0xd9b086)
-  cap(head, 0x494334, 0x292420, 7)
+  cellarCap(head)
   nape(head, hair)
   braces(body)
   for (const { foot } of limbs) workBoot(foot)

@@ -496,3 +496,19 @@ test('The porter goes where he goes, and there is a way there', () => {
   vault().run(0.1)
   assert.equal(room.person.stand, null)
 })
+
+test('Olaf’s cap clears his eyes and the drinking rim has a clear approach to his lower lip', () => {
+  const room = vault()
+  const head = room.find('Torso').getObjectByName('Olaf Brandt')
+  const p = head.geometry.attributes.position
+  let peak = 0
+  for (let i = head.userData.faceCount; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    if (z > 9 && Math.abs(x) < 6) {
+      assert.ok(y > 8, 'peak covers the eyes')
+      peak = Math.max(peak, z)
+    }
+    if (Math.abs(x) < 3 && y < 1) assert.ok(z < 6.8, 'hair crosses the tumbler')
+  }
+  assert.ok(peak > 10)
+})
