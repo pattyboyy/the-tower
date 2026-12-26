@@ -781,6 +781,31 @@ test('Gustav rolls a caught ball onto one fingertip, retaining its spin through 
   assert.equal(cue.at, 0)
 })
 
+test('The vinyl yields along each incoming throw, keeps its grip width and settles before the next lift', () => {
+  const { scene, pose } = model(residentsIn('beach')[0])
+  const ball = scene.getObjectByName('Beach ball')
+  const clock = beachVolley(scene)
+  const at = (t, pass, quiet = false) => {
+    clock(t, null, quiet)
+    pose(t, quiet)
+    const length = (v) => v.applyQuaternion(ball.quaternion.clone().invert()).applyMatrix4(ball.matrix)
+      .distanceTo(ball.position)
+    assert.ok(Math.abs(ball.matrix.determinant() - 1) < 1e-6)
+    assert.ok(Math.abs(length(new Vector3(1, 0, 0)) - 1) < 1e-6)
+    return length(new Vector3(0, 0.8, pass % 2 ? 0.6 : -0.6))
+  }
+  for (const pass of [0, 1, 2, 3]) {
+    const start = pass * 3.15
+    assert.ok(Math.abs(at(start, pass) - 1) < 1e-6)
+    const press = at(start + 0.084, pass)
+    assert.ok(press > 0.9 && press < 0.94)
+    const rebound = at(start + 0.235, pass)
+    assert.ok(rebound > 1 && rebound < 1.03)
+    assert.ok(Math.abs(at(start + 0.4, pass) - 1) < 1e-6)
+  }
+  assert.ok(Math.abs(at(12.68, 4, true) - 1) < 1e-6)
+})
+
 test('A beach catch and its return pass match palm position and velocity', () => {
   const pair = residentsIn('beach').map(model)
   const ball = pair[0].scene.getObjectByName('Beach ball')

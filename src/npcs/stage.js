@@ -493,14 +493,57 @@ function beachBall(ball) {
     ball.oval(0xffd771, 0, s * 10.96, 0, 2.57, 0.44, 2.57, 0, 12)
     ball.oval(0xae3920, 0, s * 11.27, 0, 1.51, 0.24, 1.51, 0, 10)
   }
+  // A little sun over the surf, printed on opposite ivory panels. Map
+  // the ink to the same sphere so the rays turn with the welded seams.
+  for (const face of [3 * PI / 8, 11 * PI / 8]) {
+    const ink = (color, u, v) => {
+      const lon = face + u / 11.2
+      const lat = (v + 2.31) / 11.2
+      const r = 11.23
+      return ball.vertex(color, r * cos(lat) * cos(lon), r * sin(lat), r * cos(lat) * sin(lon))
+    }
+    const sun = 0xf4571d
+    ball.grid(4, 40, (row, col, a) => {
+      const radius = row === 3 ? (col % 4 === 0 ? 3.61 : 2.36) : 0.002 + 0.78 * row
+      return ink(row < 2 ? sun : 0xffad2c, radius * cos(a), 1.1 + radius * sin(a))
+    })
+    for (const y of [-2.94, -4.15]) {
+      ball.grid(2, 18, (j, i) => {
+        const u = (i / 17 - 0.5) * (y < -4 ? 5.27 : 6.92)
+        return ink(0x086579, u, y + 0.31 * sin(1.98 * u) + 0.72 * j)
+      }, false)
+    }
+  }
   ball.fabric = null
+
+  // Align compression with the incoming arc while the vinyl spins.
+  // Keep the palm-to-palm radius and volume fixed. Only the two other
+  // axes yield, then spring back before either player can greet Elias.
+  const compression = new T.Matrix4()
+  ball.matrixAutoUpdate = false
+  return (elapsed, pass) => {
+    ball.updateMatrix()
+    if (elapsed <= 0 || elapsed >= 0.37) return
+    const squeeze = 0.087 * windowed(elapsed, 0, 0.078, 0.094, 0.185)
+      - 0.017 * windowed(elapsed, 0.185, 0.23, 0.243, 0.37)
+    const along = 1 - squeeze, across = 1 / along
+    const y = 0.8, z = pass % 2 ? 0.6 : -0.6
+    const skew = (along - across) * y * z
+    compression.set(
+      1, 0, 0, 0,
+      0, along * y * y + across * z * z, skew, 0,
+      0, skew, along * z * z + across * y * y, 0,
+      0, 0, 0, 1,
+    )
+    ball.matrix.premultiply(compression).setPosition(ball.position)
+  }
 }
 
 function play(rig, receiver, plaits) {
   const { root, pose, finish, body, head, part } = rig
   const separation = Math.hypot(107, 13 / 0.425) / root.scale.x
   const ball = receiver ? null : part(root, 'Beach ball')
-  if (ball) beachBall(ball)
+  const catchBall = ball && beachBall(ball)
   const finger = new T.Vector3(0, -5.42, 1.92)
   const gripRotation = new T.Quaternion().setFromEuler(new T.Euler(-PI / 2, 0, 0))
   const upFinger = new T.Quaternion().setFromEuler(new T.Euler(-PI, -0.44, 0))
@@ -685,6 +728,7 @@ function play(rig, receiver, plaits) {
         ball.position.y = lerp(ball.position.y, level, greeting)
         ball.position.z = lerp(ball.position.z, spinning ? separation - forward : forward, greeting)
       }
+      catchBall(elapsed, pass)
     }
     // Fingers open before impact, cup on contact and trail the release.
     const hold = windowed(v, 0, 0.14, release - 0.09, release + 0.09)
