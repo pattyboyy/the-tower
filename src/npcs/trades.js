@@ -258,12 +258,14 @@ export function nadia(scene, p, scale) {
 }
 export function pearl(scene, p, scale) {
   const hair = 0x462520,
-    shirt = 0x727270
+    shirt = 0x544e52
   const { root, body, head, part, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
     hair,
     shirt,
-    skin: 0xecc0a6,
+    skin: 0xd79977,
+    mouth: 0xa84940,
+    browSize: 0.66,
     pants: 0x444445,
     short: true,
     trim: ivory,
@@ -277,8 +279,8 @@ export function pearl(scene, p, scale) {
   laundryBib(body)
   stripe(body, ivory, 9, 11.56, 8.58, 2.02)
   apron(body, ivory, 0xcdaf82, 11, -16, 8)
-  curls(head, hair, 17, 6.5, 9, 2.27)
-  kerchief(head)
+  curls(head, hair, 13, 6.36, 9, 1.79)
+  const scarf = kerchief(head, hair, part)
   const ties = apronDetails(body, part)
   const stack = part(root, 'Fresh linen')
   for (let i = 0; i < 4; i++) bathSheet(part(stack, 'Folded bath sheet'), i)
@@ -375,6 +377,7 @@ export function pearl(scene, p, scale) {
     stack.rotation.z += 0.046 * sway
     settleLinen(stack, t, leadTurn + sway, lag, tug, count, bob)
     ties(lag, sweep, leadTurn + sway, adjust, tug)
+    scarf(lag, sweep, leadTurn + sway, tug)
     for (const s of sides) pose(s, step(s), grip(stack, s * 11.94, 0.7, 1.6), [s * 0.86, -1, -0.62], 0.81 * s)
     // The shared pose solver has added its walking and proximity cues.
     // Let the eyes lead, then give the shoulders time to catch up.

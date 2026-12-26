@@ -431,16 +431,36 @@ export function settleLinen(stack, t, leadTurn, lag, tug, count, bob) {
   }
 }
 
-export function kerchief(head) {
-  // Retain the curved crown under the printed dots in millinery.
-  head.fabric = [0.66, 0, 0.83]
-  head.oval(0xb9432f, 0, 12, -2, 9, 6.14, 9.4, 0, 28)
+export function kerchief(head, hair, part) {
+  // The cotton gathers towards the knot. Print the spots directly on
+  // the folds so they stay flat in silhouette as she turns away.
+  head.fabric = [0.71, 0, 0.84]
+  const crown = (a, t, lift = 0) => {
+    const r = cos(t), back = .5 - .5 * cos(a)
+    const fold = cos(8 * a + 1.17 * t) + .42 * sin(13 * a - .54 * t)
+    const tuck = (.17 + .37 * back) * fold * r
+    return [
+      (9.13 + tuck + lift) * r * sin(a) - 1.19 * sin(t),
+      11.72 + (6.47 + lift) * sin(t) + r * (.77 * sin(a) + .42 * fold - back),
+      (9.74 + tuck + lift) * r * cos(a) - 2.19 - 1.44 * back * r,
+      .84 + r * (.16 * fold + .17 * sin(a)) + .19 * sin(t),
+    ]
+  }
+  head.grid(13, 56, (i, j, a) => head.vertex(0x96271f, ...crown(a, -.51 + 2.08 * i / 12)), true, true)
+  for (let row = 0; row < 4; row++) {
+    const n = [16, 14, 10, 5][row], t = .32 + row * .34
+    for (let j = 0; j < n; j++) {
+      const a = (j + row * .52) * PI * 2 / n
+      head.grid(2, 8, (i, k, angle) =>
+        head.vertex(0xffdfa7, ...crown(a + i * .045 * sin(angle) / cos(t), t + i * .065 * cos(angle), .13)))
+    }
+  }
   const border = (v, a) => {
-    v[1] += 2.25 * cos(a) + 0.63 * sin(a) + 0.24 * cos(5 * a)
+    v[1] += 3.21 * cos(a) + 1.08 * sin(a) + 0.41 * cos(5 * a)
     v[3] *= 0.86 + 0.14 * cos(5 * a + v[1] * 0.17)
   }
   head.loft(
-    0xc1382d,
+    0xa12b24,
     [
       [9.3, 8.5, 8.94, -1.71, 0.48],
       [10.06, 9.31, 9.5, -1.7, 0.86],
@@ -454,7 +474,7 @@ export function kerchief(head) {
     border,
   )
   head.loft(
-    0xffb17c,
+    0xd67552,
     [
       [10.34, 9.48, 9.63, -1.7],
       [10.6, 9.61, 9.75, -1.7],
@@ -462,41 +482,54 @@ export function kerchief(head) {
     36,
     border,
   )
-  // Cloth doubles back at the two loops and pinches at the knot.
-  for (const s of sides) {
-    const span = s < 0 ? 6.38 : 5.85
-    head.grid(
-      8,
-      12,
-      (j, i, a) => {
-        const t = j / 7,
-          w = 0.66 + 1.94 * sin(PI * t * 0.96)
-        const x = s * (0.62 + span * t + cos(a) * t * 0.35)
-        const y = 16 + (s === 1 ? 2.1 : 0.34) * t + w * cos(a) + 1.14 * sin(t * PI)
-        const z = 6.83 + 0.93 * sin(t * PI) - 0.68 * t * t + 0.69 * w * sin(a) + 0.18 * sin(3 * a)
-        return head.vertex(
-          i === 2 ? 0xffbd89 : 0xdf5033,
-          x,
-          y,
-          z,
-          0.56 + 0.35 * sin(PI * t) + 0.23 * cos(3 * a + 0.57),
-        )
-      },
-      true,
-      true,
-    )
-    head.stroke(
-      0x893225,
-      [
-        [s * 1.4, 16.1, 7.8, 0.57],
-        [s * 3.6, 17.78 + 0.42 * s, 9.17],
-        [s * 6.1, 17.62 + s, 7.54, 0.32],
-      ],
-      0.27,
-    )
+  // Continue the dotted cotton around the folded band.
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2 * PI / 17
+    const p = [9.44 * sin(a), 12.32, 9.6 * cos(a) - 1.71, 1]
+    border(p, a)
+    head.oval(0xffcc98, p[0], p[1], p[2], 0.33, 0.34, 0.32, 0, 6)
   }
-  head.oval(0xf06747, 0, 16.44, 7.82, 1.71, 2.19, 1.43, -0.21)
+  head.oval(0x88231f, -4.45, 6.51, -9.42, 2.64, 2.21, 2.27, 0.33)
   head.fabric = null
+  // Damp ringlets escape along both cheeks and the nape.
+  for (const s of sides) {
+    for (let j = 0; j < 4; j++) {
+      const path = Array.from({ length: 11 }, (_, i) => {
+        const t = i / 10, a = 12.57 * t + .82 * j + .45 * s
+        const x = 3.44 + 3.73 * sin(t * 1.89) + .72 * sin(a) + .16 * j
+        return [s * x, 12.55 - t * (9.87 + j * .57 - s * .48),
+          6.62 - 3.54 * t - j * 1.98 + 1.04 * cos(a), .16 + .91 * sin(PI * (t * .88 + .11))]
+      })
+      head.stroke(hair, path, .93, [s, .11, .66], .73, 8)
+      head.stroke(0x865335, path.map(([x, y, z, w]) => [x + s * .54 * w, y, z + .55 * w, w]), .11)
+    }
+  }
+  const front = [
+    [2.64, 13.52, 6.21, .31], [1.72, 12.56, 7.72], [-.39, 12.21, 8.09],
+    [-1.66, 10.26, 8.01], [-4.53, 10.07, 6.92], [-5.91, 8, 5.09, .81],
+    [-5.51, 6.18, 4.63, .57], [-6.36, 4.21, 3.99, .07],
+  ]
+  head.stroke(hair, front, 1.16, [0, 0, 1], .95, 9)
+  head.stroke(0x80533f, front.map(([x,y,z,w=1]) => [x, y+.29*w, z+.97*w, w]), .144)
+  head.oval(hair, -.54, 3.29, -6.61, 6.11, 4.34, 3.46)
+  const ends = part(head, 'Kerchief tails', -4.45, 6.51, -9.42)
+  ends.fabric = [0.71, 0, 0.86]
+  for (const s of sides) {
+    const hem = (u, t) => {
+      const w = .54 + 2.05 * sin(t * PI)
+      return [s * 2.97 * t - 1.93 * t + u * w, -t * (9.38 + s * 1.76) - u * s * .94 * t,
+        -2.69 * t - 1.15 * sin(PI * t) + .38 * sin(u * 4 + t * 2)]
+    }
+    ends.panel(0xad3023, Array.from({ length: 10 }, (_, i) =>
+      Array.from({ length: 7 }, (_, j) => [...hem(j / 3 - 1, i / 9), .9 + .29 * cos(1.57 * j + i * .3)])))
+    for (let i = 0; i < 5; i++) {
+      const [x, y, z] = hem(i % 2 ? .48 : -.38, .21 + i * .157)
+      ends.oval(0xffc08c, x, y, z, .4, .37, .29, 0, 6)
+    }
+  }
+  return (lag, sweep, turn, tug) => {
+    ends.rotation.set(-.03 + .08 * sweep + .07 * tug, -.1 - .21 * turn, -.04 + .14 * lag - .19 * turn)
+  }
 }
 
 // Cotton straps follow the two sides of the overalls. Raise one strap

@@ -201,23 +201,6 @@ export function insignia(head) {
       )
       medallion(-3.46, 13.61, 7.99)
       break
-    case 'Pearl':
-      for (let i = 0; i < 26; i++) {
-        const a = i * 2.41,
-          r = Math.sqrt((i + 0.55) / 26)
-        head.oval(
-          0xffcf9f,
-          8.93 * r * cos(a),
-          12 + 6.16 * Math.sqrt(1 - r * r),
-          -2 + 9.46 * r * sin(a),
-          0.39,
-          0.34,
-          0.39,
-          0,
-          8,
-        )
-      }
-      break
     case 'Kat':
       head.oval(dusk, -1.73, 17.36, 0, 0.68, 1.15, 0.68, 0.16)
       break

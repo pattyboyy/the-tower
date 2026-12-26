@@ -289,3 +289,33 @@ test('Märta counts without looking up unless the porter wears the white dinner 
   frame(13, true, true, { beat: 'hello' })
   assert.ok(head.rotation.x > 0.4)
 })
+
+test('The kerchief follows the laundry turn, clears the neck and settles with the linen', () => {
+  const { scene, frame } = shift('linen', { x: 385, y: 391, h: 0 })
+  const tails = scene.getObjectByName('Kerchief tails')
+  const head = tails.parent
+  const body = head.parent
+  const pos = tails.geometry.attributes.position
+  const v = new Vector3()
+  frame(0)
+  const knot = tails.position.clone()
+  const start = tails.quaternion.clone()
+  let swing = 0, tips = 0
+  for (let i = 0; i <= 240; i++) {
+    frame(i / 5)
+    assert.ok(tails.position.equals(knot))
+    swing = Math.max(swing, tails.quaternion.angleTo(start))
+    const local = body.matrixWorld.clone().invert().multiply(tails.matrixWorld)
+    for (let j = 0; j < pos.count; j++) {
+      v.fromBufferAttribute(pos, j).applyMatrix4(local)
+      if (v.y >= 35) continue
+      tips++
+      assert.ok(Math.hypot(v.x, v.z) > 7, 'Tail enters collar at frame ' + i)
+    }
+  }
+  assert.ok(tips > 0 && swing > 0.08)
+  frame(49, true)
+  const still = tails.matrixWorld.clone()
+  frame(57, true)
+  assert.deepEqual(tails.matrixWorld, still)
+})

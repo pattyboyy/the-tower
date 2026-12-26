@@ -180,7 +180,17 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       flower(8.3, 24.17, 0xc94242)
       break
     case 'Pearl':
-      collar(cream, 0x58a6a1)
+      collar(shirt, shade)
+      for (const s of [-1, 1]) {
+        body.panel(shade, [
+          [[0.09, 32, 7.27], [2.31, 34.22, 6.43], [4.97, 35.25, 4.59]],
+          [[2.22, 30.15, 10.25], [4.65, 31.2, 9.17], [6.23, 33.12, 5.33]],
+          [[5.61, 27.55, 9.91], [6.01, 28.34, 9.56], [6.63, 31.28, 6.62]],
+        ].map(row => row.map(([x, y, z]) => [s * x, y, z])))
+        body.stroke(thread, [[s * .14, 32, 7.39], [s * 2.24, 30.14, 10.34], [s * 5.6, 27.5, 10]], .12)
+      }
+      body.oval(ink, 0, 28.51, 9.98, 1.21, 1.21, .53)
+      body.oval(0xbba480, 0, 28.68, 10.32, .91, .91, .37)
       watch(-1, 0x523129, brass)
       break
     case 'Otto':
