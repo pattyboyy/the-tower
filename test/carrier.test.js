@@ -10,7 +10,7 @@ function hall() {
   const draw = atmosphere(scene, new Texture(), 'radio', locations.radio)
   const find = name => scene.children.filter(m => m.name.endsWith(' ' + name)).map(m => m.material.uniforms)
   const update = (t, quiet = false) => draw(t, { x: 282, y: 215, h: 0 }, { illuminate() {} }, 1, quiet)
-  return { update, lines: find('handset'), windows: find('silhouette'), meters: find('meter') }
+  return { update, lines: find('handset'), windows: find('silhouette'), meters: find('airMeter') }
 }
 
 test('Each Radio Hall receiver answers its own two strikes and settles immediately in reduced motion', () => {
@@ -47,6 +47,19 @@ test('The engineer crosses both panes on one clock and the rack follows the two 
       assert.equal(patch.param.value, signal(t))
     }
   }
+})
+
+test('The two peak lamps hold the last crest across a skipped frame and fall on room time', () => {
+  const { update, meters } = hall()
+  update(.31)
+  const crest = meters[0].phase.value
+  assert.ok(crest > .8 && crest > signal(.31) + .4)
+  update(2.1, true)
+  for (const meter of meters) assert.equal(meter.phase.value, crest)
+  update(1.91)
+  for (const meter of meters) assert.ok(meter.phase.value < .45)
+  update(.31)
+  for (const meter of meters) assert.equal(meter.phase.value, crest)
 })
 
 test('Booth light follows the porter with the red sweep running or paused', () => {

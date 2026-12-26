@@ -2,7 +2,7 @@ import { sin } from './navigation.js'
 import { waterline, swell, sunX, sunZ } from './shore.js'
 import { conveyor } from './mail-belt.js'
 import { stokerFragments } from './stoker.js'
-import { booth, handset } from './carrier.js'
+import { airMeter, booth, handset } from './carrier.js'
 import { crossing } from './harbour.js'
 // Local coordinates on the illustrated surface. Each panel is rendered only
 // over its own bounds, in the same sRGB space as the original photograph.
@@ -919,6 +919,7 @@ export const scenery = {
   `,
   // Moving shapes behind frosted glass. q is shared by the two panes so
   // the shadow passes behind their mullion without starting over.
+  airMeter,
   silhouette: booth,
   handset,
   // Ripples from individual falling drops. The accelerated drop reaches

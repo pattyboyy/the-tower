@@ -231,8 +231,26 @@ export function stageEffects(name, fx) {
       ]) {
         animate(patch('silhouette', pane, 0x010006, 0.91, 1, 0, 0), 'param', signal)
       }
-      meter(279, 90, 25, 5, 4, red)
-      meter(509, 163, 26, 5, 4, red)
+      {
+        const boards = [[258, 83.85], [490.32, 157.31]].map(([x, y]) => {
+          const face = rect(x + 15, y + 4.62, 54, 14, 8.316)
+          return patch('airMeter', face, red, 1, 1, 0, 0).material.uniforms
+        })
+        tracks.push((t) => {
+          const level = signal(t)
+          // Sample the recent signal on the room clock so the peak lamp
+          // falls at the same rate after skipped frames and during playback.
+          let peak = level
+          for (let i = 1; i <= 16; i++) {
+            const age = i / 25
+            peak = Math.max(peak, signal(Math.max(0, t - age)) - Math.max(0, age - 0.12) * 1.8)
+          }
+          for (const board of boards) {
+            board.param.value = level
+            board.phase.value = Math.min(1, peak)
+          }
+        })
+      }
       tracks.push(phoneRelay(fx, 0), phoneRelay(fx, 1))
       spill(286, 196, 149, 81, red, (t) => signal(t) * 0.38, 21)
       break

@@ -24,6 +24,36 @@ export function phoneRelay({ patch, rect, lamp }, line) {
   }
 }
 
+// Brass radio badge, recessed glass and a separate peak telltale.
+// The two boards share a face, but the housings sit at different heights.
+export const airMeter = `
+    vec2 v=p*vec2(54.,14.)-vec2(12.,7.);
+    float level=clamp(param,0.,1.);
+    vec3 base=paint(q);
+    vec3 red=vec3(1.,.194,.064);
+    vec3 amber=vec3(1.,.54,.22);
+    float lens=length(v*vec2(1.,1.06));
+    float ridges=bell((lens-3.39)*2.5)+bell((lens-2.07)*2.92);
+    float light=bell(lens*.77)+.42*ridges;
+    float x=(v.x-8.21)/2.;
+    float i=clamp(floor(x),0.,14.);
+    float lit=clamp(15.*level-i,0.,1.);
+    float mark=step(abs(i-floor(14.*phase)),.1);
+    float dx=x-i-.5;
+    float d=v.y-.37;
+    float slot=(1.-smoothstep(.21,.45,abs(dx)))*(1.-smoothstep(.99,1.91,abs(d)));
+    float tube=bell(dx*3.1)*bell(d*.95);
+    float recess=(1.-smoothstep(14.8,16.,abs(v.x-23.21)))*bell(d*.37);
+    float power=max(lit,.78*mark);
+    vec3 lamp=mix(amber,red,smoothstep(6.,11.,i));
+    rgb=base*(1.-.64*recess)+red*(.19+.32*level)*bell(lens*.153);
+    rgb+=light*mix(red,amber,.5)*(.79+.81*level);
+    rgb+=slot*(.1*red+power*lamp*.91)+tube*power*mix(vec3(1.,.8,.49),red,smoothstep(6.,12.,i))*.53;
+    rgb+=recess*power*red*.19;
+    rgb+=bell((d+2.65)*2.)*recess*vec3(.38,.21,.135);
+    a=fade;
+`
+
 export const handset = `
     vec2 v=q-mix(vec2(225.,144.),vec2(467.,218.5),phase);
     // The handset runs diagonally along the left of the keypad. Hold
