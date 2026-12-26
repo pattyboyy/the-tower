@@ -1551,6 +1551,29 @@ test('Oona finds the earcup through the cue and Tom holds his watch beside his e
   }
 })
 
+test('Sara’s loose curl falls forward over the jug and swings back on the turn', () => {
+  const { scene, pose } = model(residentsIn('cocoa')[0])
+  const curl = scene.getObjectByName('Loose temple curl')
+  const hair = curl.geometry.attributes.position
+  const root = curl.position.clone()
+  const tip = (t, reduced = false) => {
+    pose(t, reduced)
+    assert.deepEqual(curl.position, root)
+    return new Vector3().fromBufferAttribute(hair, hair.count - 1).applyMatrix4(curl.matrix)
+  }
+  const rest = tip(0)
+  assert.ok(tip(3).z > rest.z + 1.4)
+  assert.ok(tip(8).z < rest.z - 0.8)
+  let last = rest
+  for (let i = 1; i <= 21 * 30; i++) {
+    const p = tip(i / 30)
+    assert.ok(p.distanceTo(last) < 0.42)
+    assert.ok(p.x > 7 && p.z < 7) // Clear of her spectacle frames.
+    last = p
+  }
+  for (const t of [3, 8, 11, 17]) assert.deepEqual(tip(t, true), rest)
+})
+
 test('Sara clears both Cocoa Bar counters during every pivot, refill and service pass', () => {
   const { scene, pose } = model(residentsIn('cocoa')[0])
   const parts = scene.children[0].children.filter((m) =>

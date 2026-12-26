@@ -285,6 +285,50 @@ export function raoul(scene, p, scale) {
   })
 }
 
+// A rolled chignon pinned low behind Sara's ear. Each turn
+// starts inside the roll and comes back under the preceding section.
+function pinnedHair(head, hair, part) {
+  head.fabric = [0.78, -0.64, 0.44]
+  head.oval(hair, 3, 8, -8, 5.06, 5.38, 4.88, -0.3, 11)
+  for (let j = 0; j < 7; j++) {
+    const path = Array.from({ length: 6 }, (_, i) => {
+      const t = i / 5
+      const a = 2 * PI * j / 7 + (1.42 + 0.37 * sin(j * 2)) * t
+      const arc = -0.51 + 2.25 * t
+      const r = (4.64 + 0.94 * sin(j * 4)) * cos(arc)
+      const x = r * cos(a), z = -4.45 * sin(arc)
+      const width = 0.18 + (1 + 0.18 * cos(3 * j)) * sin(PI * t)
+      return [3 + 0.89 * x - 0.46 * z, 8 + 1.08 * r * sin(a), -8 + 0.46 * x + 0.89 * z, width]
+    })
+    head.stroke(j % 2 ? hair : 0x332633, path, 2.15, undefined, 1, 6)
+    // Broken streaks of reflected light and a few stray hairs.
+    const strand = (offset) => path.map(([x, y, z, w]) => {
+      const r = (2.12 + offset) * w / Math.hypot(x - 3, y - 8, z + 8)
+      return [x + r * (x - 3) + offset * w, y + r * (y - 8), z + r * (z + 8), w]
+    })
+    if (j % 3) head.stroke(j % 2 ? 0x573a32 : 0x503949, strand(0), 0.14, undefined, 1, 3)
+    if (j % 2) head.stroke(hair, strand(0.68), 0.12, undefined, 1, 3)
+  }
+  head.fabric = null
+  // The ribbon twists as it doubles back on itself.
+  for (const s of sides) {
+    head.stroke(0xd54738, [
+      [6.1, 12.1, 6, 0.52], [6.2 + s * 1.55, 12.3 + s * 1.3, 5.9 - s, 1],
+      [6.56 + s * 2.34, 12.84 + s * 1.86, 6.64 - s * 1.65, 1.34],
+      [6.7 + s * 1.72, 12.49 + s * 1.43, 7.74 - s, 1.06], [6.32, 12.1, 6.85, 0.44],
+    ], 1.16, [0.65, 0.38, 1], 0.3, 6)
+    head.oval(gold, s * 6.82, 3.32, 0.76, 0.59, 0.59, 0.53, 0, 6)
+    head.oval(ivory, s * 6.95, 3.52, 1.15, 0.18, 0.16, 0.13, 0, 6)
+  }
+  head.oval(0xec5b41, 6.42, 12.1, 6.46, 1.14, 1.36, 1.09, -0.52, 7)
+  const wisp = part(head, 'Loose temple curl', 7.58, 9.84, 2.64)
+  wisp.stroke(hair, [
+    [-0.67, 0.3, 0], [-0.02, -1.23, 0.53], [0.6, -3.36, 0.82, 0.69],
+    [-0.23, -5.28, 1.26, 0.45], [0.25, -7.12, 1.53, 0.24], [1.19, -7.74, 1, 0.03],
+  ], 0.7, [1, 0, 0], 0.53, 5)
+  return wisp
+}
+
 export function sora(scene, p, scale) {
   const hair = 0x251d24,
     shirt = 0xf1cb87
@@ -292,7 +336,7 @@ export function sora(scene, p, scale) {
     yaw: 0.48,
     shirt,
     hair,
-    skin: 0xf3c3ac,
+    skin: 0xe9aa85,
     pants: ink,
     shoe: ink,
     trim: 0x8b3325,
@@ -315,13 +359,12 @@ export function sora(scene, p, scale) {
     })
     head.stroke(j % 2 ? 0x412831 : hair, lock, 0.29, [0, 1, 0.25], 0.53)
   }
-  head.oval(hair, 3, 10, -8, 5.82, 6, 5.2)
   head.loft(0xbc3e35, [[9.82, 8.27, 8.39], [10.38, 8.51, 8.61],
     [11.72, 8.22, 8.41], [12.29, 7.91, 8.04]], 32, (v, a) => {
     v[1] += 0.68 * sin(a) + 0.46 * cos(2 * a)
     v[3] *= 0.83 + 0.13 * sin(a * 6)
   })
-  head.oval(0xeb6953, 6, 12, 6, 2, 3.3, 1.5, 0.8)
+  const curl = pinnedHair(head, hair, part)
   spectacles(head, ink)
   const jug = part(root, 'Enamel milk jug')
   // A bellied enamel jug. The rim is drawn out into a pouring lip on the
@@ -454,6 +497,8 @@ export function sora(scene, p, scale) {
       g * offer + 0.091 * sin(t) - 0.13 * follow + 0.39 * fill,
       0,
     )
+    // Fall forward over the jug, trailing her turn back to the urn.
+    curl.rotation.x = -0.44 * head.rotation.x + 0.21 * leadTurn - 0.094 * sweep
     mug.position.set(
       -9 + 3 * follow + 6 * offer,
       57 - 10 * follow + 9 * offer + 4 * check + 0.42 * bob * (1 - follow) + 4 * r.hello * (1 - follow),
