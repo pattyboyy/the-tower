@@ -132,6 +132,18 @@ test('The reversed hand and its projected shadow tick together, clear of the wir
   update(60.05)
   assert.equal(clock.value, 60.05)
 })
+test('The seconds wheel turns one tooth per tick behind the minute arbor', () => {
+  const { patch, update } = fixture('twelve')
+  const { fragmentShader: wheel, uniforms } = patch('backwardsHand').material
+  assert.match(wheel, /float angle=tick\*6\.2831853\/60\.;/)
+  assert.match(wheel, /float rot=phi\+angle;/)
+  assert.match(wheel, /float tooth=cos\(rot\*60\.\);/)
+  assert.doesNotMatch(patch('arborWire').material.fragmentShader, /float tooth=/)
+  assert.ok(patch('arborWire').renderOrder >= patch('backwardsHand').renderOrder)
+  update(9.05)
+  update(10.1, undefined, true)
+  assert.equal(uniforms.time.value, 9.05)
+})
 test('The gallery shadow follows the visitor while reduced motion holds the clock', () => {
   const { patch, update } = fixture('twelve')
   const { time, contactPoint, silhouette } = patch('dialShade').material.uniforms

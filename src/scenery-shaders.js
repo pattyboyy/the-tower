@@ -191,6 +191,41 @@ export const scenery = {
     rgb=mix(paint(q)*vec3(.45,.41,.42),steel,hand);
     a=max(hand,min(.62,shadow*.52))*smoothstep(12.,16.,along)*(1.-smoothstep(112.,115.,along));
     a*=1.-smoothstep(-1.,5.,face.y);
+    // Brass seconds wheel behind the fixed collar. Flatten the ellipse
+    // with the same basis as the hand, leaving the painted shaft exposed.
+    vec2 gear=face-vec2(.64,.31);
+    float radius=length(gear)*1.046;
+    float toothDetail=1.-smoothstep(.59,1.26,length(fwidth(gear)));
+    if(radius>13. && radius<20.8){
+      float phi=atan(gear.y,gear.x);
+      float rot=phi+angle;
+      // Sixty teeth, twelve pierced slots and a rivet between each pair.
+      // At room scale blend the teeth into a continuous dark edge.
+      float tooth=cos(rot*60.);
+      float rim=18.72+.61*mix(.42,smoothstep(-.27,.22,tooth),toothDetail);
+      float ringD=max(radius-rim,14.24-radius);
+      float index=rot*1.9098593;
+      float cutout=max(0.,abs(fract(index+.5)-.5)-.195);
+      float slot=length(vec2(radius-16.35,14.5*cutout))-.91;
+      float plate=max(ringD,-slot);
+      float edgeLight=bell((radius-14.6)*4.1)+bell((radius-17.95)*4.6);
+      float light=.27+.44*bell((gear.x+.34*gear.y)*.22)+.32*bell((gear.y+.35*gear.x)*.2);
+      float wear=noiseAt(gear*2.5);
+      float groove=sin(radius*11.)*.032+.12*(wear-.5);
+      float pin=length(vec2(radius-16.15,8.32*(fract(index)-.5)));
+      float glint=bell((pin-.38)*5.7)*.73;
+      vec3 alloy=vec3(.152,.072,.029)+vec3(.58,.38,.17)*(light+groove+.47*edgeLight+glint);
+      alloy*=.53+.47*smoothstep(-.14,.63,-plate);
+      alloy*=1.-.57*bell(pin*3.);
+      vec3 seat=paint(q)*vec3(.42,.36,.31);
+      // The minute arbor passes in front at a different inclination.
+      float shaft=delta.x<0.?smoothstep(2.97,3.59,abs(delta.y+.47*delta.x-1.78)):1.;
+      float halo=bell((gear.x+.36*gear.y+9.5)*.28);
+      alloy+=vec3(.35,.24,.11)*halo*edgeLight;
+      float coverage=1.-smoothstep(-.13,.16,plate);
+      rgb=mix(seat,alloy,coverage);
+      a=(1.-smoothstep(.06,.73,ringD))*shaft;
+    }
   `,
   arborWire: `
     // Collar across the shaft and a riveted eye just clear of the top rail.
