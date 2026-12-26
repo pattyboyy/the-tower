@@ -161,6 +161,26 @@ test('The newspaper stays in his grip while the other hand searches the missing 
   assert.deepEqual(pose(actor), still)
 })
 
+test('The shorter blade of the loose bow clears the hand searching for the key', () => {
+  const { actor, frame } = fixture(true)
+  const facts = { minute: 'caught', nightKeys: 'signe', strikeReport: 'partial' }
+  const torso = actor.getObjectByName('Torso')
+  const hand = actor.getObjectsByProperty('name', 'Fingers')[1]
+  const { position, finishKind } = torso.geometry.attributes
+  const ends = [[], []]
+  for (let i = 0; i < position.count; i++) {
+    if (Math.abs(finishKind.getY(i) - 0.04) > 1e-5) continue
+    ends[Number(position.getX(i) > 0)].push(i)
+  }
+  assert.ok(ends.every((end) => end.length > 0))
+  for (let i = 83; i <= 102; i++) {
+    frame(i / 10, facts)
+    const [left, right] = ends.map((end) => Math.min(...end.map((v) => position.getY(v))))
+    assert.ok(left < 21 && right > left + 3)
+    for (const pad of pads(hand, torso)) assert.ok(right > pad.y + 0.45)
+  }
+})
+
 test('Torsten lifts the paper to read the report and looks along the landing as he lowers it', () => {
   const { actor, frame } = fixture(true)
   const facts = { minute: 'caught', nightKeys: 'signe', strikeReport: 'partial', collector: 'home' }

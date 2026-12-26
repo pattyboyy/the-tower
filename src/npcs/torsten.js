@@ -24,6 +24,80 @@ import {
 // (10.2). He lives next door to 4B, and the relief has the keys. The man who
 // had her kept out is on the wrong side of a door, and it is hers to open.
 
+// The stud is gone. The two collar points and the ends of the untied
+// bow fall at different heights. Sew them into the same moving shirt.
+function dressFront(body) {
+  const ivory = 0xfff5dd
+  const press = (x, y, z, light = 1) => [x, y, body.chest(x, y) + z, light]
+  const levels = [3.7, 6, 10, 14, 18, 22, 26, 29, 31]
+  body.fabric = [0.67, 0, 0.9]
+  body.panel(0xf9efd8, levels.map((y) => [
+    press(-1.04, y, 0.09, 0.62), press(-0.8, y, 0.21), press(0.78, y, 0.2), press(1, y, 0.11, 0.79),
+  ]))
+  for (const s of sides) {
+    body.fabric = [0.67, 0, 0.9]
+    // Narrow pressed pleats taper away above the high trouser waist.
+    for (let i = 0; i < 3; i++) {
+      const fold = levels.slice(1).map((y) => {
+        const w = ease(y, 6, 16)
+        const x = s * ((1.83 + i * 1.31) * (0.8 + 0.2 * w) + 0.14 * sin(y * 0.27))
+        return [
+          press(x - 0.55, y, 0.09, 1 - 0.27 * w),
+          press(x - 0.21, y, 0.13 + 0.14 * w, 1 + 0.08 * w),
+          press(x + 0.48, y, 0.09, 0.94),
+        ]
+      })
+      body.panel(0xe8dec8, fold)
+    }
+    // Worn cut edges along the red webbing.
+    for (const side of sides) {
+      const path = [4.2, 9, 14, 19, 23, 27, 30].map((y) => {
+        const x = s * (5.83 + y * 0.058 + side * 0.79)
+        return [x, y, body.chest(x, y) + 0.75, y === 30 ? 0.35 : 1]
+      })
+      body.stroke(0xa9533c, path, 0.097, [0, 0, 1], 0.73, 4, 8)
+    }
+    body.fabric = [0.38, 0.04, 0.48]
+    // A black silk bow tie, with a shaped blade at either end.
+    const silk = [
+      [2.55, 33.1, 0.62, 1.04, 0.24],
+      [1.74, 30.5, 0.74, 0.95, -0.25],
+      [1.94, 28.3, 0.59, 0.91, 0.12],
+      [2.27, 26.1, 0.76, 1.13, 0.11],
+      [2.34, 24.79 + 0.78 * s, 1.02, 1.39, -0.17],
+      [2.69, 23.33 + 1.87 * s, 1.29, 1.6, -0.16],
+      [2.76, 22.07 + 2.05 * s, 1.26, 1.64, -0.21],
+    ]
+    body.panel(0x282332, silk.map(([at, y, width, z, twist], i) =>
+      [-1, -0.78, 0.25, 0.9, 1].map((u, j) => {
+        const x = s * (at + width * u)
+        const h = y + u * twist + (i === 6 ? 0.09 * Math.abs(u) : 0)
+        return press(x, h, z + u * twist - 0.25 * u * u, [0.59, 1.72, 0.87, 1.18, 0.55][j])
+      }),
+    ))
+    // A deeper shadow inside the open neck and two pressed wings.
+    body.fabric = [0.62, 0, 0.82]
+    body.panel(0xbc8065, [
+      [[0, 34.8, 6], [s * 1.95, 34.6, 5.9]],
+      [press(0, 31, 0.47), press(s * 1.28, 31, 0.58)],
+      [press(0, 29.3, 0.46), press(s * 0.16, 29.3, 0.45)],
+    ])
+    const wing = [
+      [[1.32, 34.78, 6.25], [4.6, 35.21, 4.84], [6.1, 34.11, 0.63]],
+      [[1.5, 33.1, 7.44], [4.21, 33.6, 6.28], [7.06, 33.11, 3.91]],
+      [[2.35, 31.58, 8.33], [4.36, 31.25, 7.55], [6.43, 31.93, 5.89]],
+      [[3.97, 29.22 + s * 0.36, 9.28], [4.15, 29 + s * 0.36, 9.2], [4.38, 29.37 + s * 0.36, 9.05]],
+    ]
+    body.panel(0x997b64, wing.map((row) => row.map(([x, y, z]) => [s * (x + 0.2), y - 0.52, z - 0.43])))
+    body.panel(ivory, wing.map((row) => row.map(([x, y, z], j) => [s * x, y, z, [0.91, 1.04, 0.74][j]])))
+    for (const j of [0, 2]) {
+      const edge = wing.map((row) => [s * row[j][0], row[j][1], row[j][2] + 0.06])
+      body.stroke(j ? 0xa78b71 : ivory, edge, 0.12, [0, 0, 1], 0.8, 4)
+    }
+  }
+  body.fabric = null
+}
+
 // Dress shirt and braces: the jacket went to the menders after the Gala. He
 // feels for a key in a pocket he is not wearing. Once his door has been opened
 // for him he reads, and only forgets himself now and then.
@@ -63,6 +137,7 @@ function manager(scene, person, scale, held = false) {
     24,
     fold,
   )
+  dressFront(body)
   // Evening trousers, cut high for braces.
   body.loft(black, [
     [-7, 11.3, 8.3],
@@ -97,21 +172,6 @@ function manager(scene, person, scale, held = false) {
     box(body, 0x6d2428, x, y, z + 0.18, 1.98, 1.49, 0.23)
     for (const dy of [-0.81, 0, 0.81]) box(body, gold, x, y + dy, z + 0.33, 2.62, 0.26, 0.28)
     body.oval(gold, s * 6.1, 3.1, body.chest(s * 6.1, 3.1) + 0.98, 0.59, 0.59, 0.24)
-    // The bow was undone at breakfast. Both ends hang.
-    body.stroke(
-      black,
-      [
-        [s * 4.9, 34.2, 3.6, 0.7],
-        [s * 2.9, 33.2, 6.5, 0.8],
-        [s * 1.9, 31, body.chest(s * 1.9, 31) + 0.9],
-        [s * 2.2, 27, body.chest(s * 2.2, 27) + 0.6],
-        [s * 2.5, 23.4 + s, body.chest(s * 2.5, 23.4) + 0.62, 1.2],
-      ],
-      0.92,
-      [0, 0, 1],
-      0.44,
-      8,
-    )
     // A stiff collar, open since the stud went missing.
     body.panel(
       0xf4eee0,
@@ -127,7 +187,7 @@ function manager(scene, person, scale, held = false) {
       ),
     )
   }
-  for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.2, 0.5, 0.5, 0.3)
+  for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.42, 0.5, 0.5, 0.3)
   // Gold armbands, to keep his cuffs out of the ink.
   for (const { upper } of limbs) stripe(upper, gold, -10.6, 4.82, 4.9, 0.9)
   return rig
