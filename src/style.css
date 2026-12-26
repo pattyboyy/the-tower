@@ -1761,10 +1761,69 @@ p i {
   margin: 14px 0 8px;
 }
 
+/* A narrow brass index stays with the page while the entries scroll. */
+.journal-index {
+  position: sticky;
+  top: -32px;
+  z-index: 2;
+  display: flex;
+  margin: -1px -4px 15px;
+  background: #14292b;
+  border-block: 1px solid #bd995c88;
+  box-shadow: 0 4px 8px #0004;
+}
+.journal-index button {
+  display: flex;
+  flex: 1 0 auto;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  outline-offset: -4px;
+  color: #a7c9bf;
+  font: 600 13px var(--small);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.journal-index svg {
+  width: 16px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.journal-index button[aria-current] {
+  color: #ffda95;
+  background: linear-gradient(#b0854014, #b0854045);
+  box-shadow: inset 0 -2px #d6a762;
+}
+.journal-index button:hover,
+.journal-index button:focus-visible {
+  color: #ffe4ac;
+}
+@media (max-width: 630px) {
+  .journal-index {
+    top: -24px;
+  }
+}
+@media (max-height: 490px) {
+  .journal-index {
+    top: -16px;
+    margin-bottom: 9px;
+  }
+}
+@media (max-width: 395px) {
+  .journal-index svg {
+    display: none;
+  }
+  .journal-index button {
+    letter-spacing: .02em;
+  }
+}
+
 /* The journal's ferry is drawn directly into the heading, clear of the close button. */
 #panel[data-mode='journal'] {
   background: linear-gradient(164deg, #152f33fa 0, #1d292afc 140px, #1e2021fc 350px, #19191cfc);
   border-top-color: #99beb0;
+  scroll-padding-top: 54px;
   scrollbar-color: #9e855d #112126;
 }
 #panel[data-mode='journal'] #paper > .label:first-child {
@@ -1789,6 +1848,9 @@ p i {
   height: 69px;
   background: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20170%2076%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2370afaa%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.63%22%20stop-color%3D%22%2382b9ae%22%20stop-opacity%3D%22.23%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2371a9a5%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%22halo%22%3E%3Cstop%20stop-color%3D%22%23fff5ca%22%20stop-opacity%3D%22.32%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffe2ae%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Ccircle%20fill%3D%22url(%23sky)%22%20cx%3D%2288%22%20cy%3D%2241%22%20r%3D%2234%22%2F%3E%3Ccircle%20fill%3D%22url(%23halo)%22%20cx%3D%22114%22%20cy%3D%2226%22%20r%3D%2226%22%2F%3E%3Ccircle%20fill%3D%22%23efcf94%22%20cx%3D%22114%22%20cy%3D%2226%22%20r%3D%2211.5%22%2F%3E%3Cpath%20fill%3D%22%23608885%22%20d%3D%22M9%2057%2034%2051%2044%2044%2053%2042%2065%2046%2092%2039%20114%2042%20132%2034%20139%2038%20164%2055%20164%2057Z%22%2F%3E%3Cpath%20fill%3D%22%232c4848%22%20d%3D%22M7%2058%2026%2054%2042%2052%2054%2046%2069%2048%2088%2044%20105%2048%20117%2046%20128%2044%20133%2047%20136%2044%20139%2047%20147%2046%20159%2053%20170%2056%20167%2060Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2397bcab%22%20d%3D%22M13%2057H56m74%200h37M33%2060h105M10%2063h32m6%201h32m46-1h31m-80%204h34m-19%205h18%22%20opacity%3D%22.65%22%2F%3E%3Cpath%20stroke%3D%22%23e7c388%22%20stroke-width%3D%221.25%22%20fill%3D%22%2313262a%22%20d%3D%22M43%2050%2055%2051V40H74V33H95V40H113V49L133%2045%20119%2057H52Z%22%2F%3E%3Cpath%20fill%3D%22%23eac58a%22%20d%3D%22M43%2049%2094%2050%20132%2044%20129%2047%2095%2053%2044%2051Z%22%2F%3E%3Cpath%20fill%3D%22%23bd603b%22%20stroke%3D%22%23f7cf8b%22%20stroke-width%3D%221%22%20d%3D%22m78%2033-3-12h8l3%2012Z%22%2F%3E%3Cpath%20stroke%3D%22%23e7c388%22%20fill%3D%22none%22%20stroke-width%3D%221.3%22%20d%3D%22M74%2020h10M69%2033h30M101%2040V17M65%2040V26M61%2029h8M97%2024h9M51%2039h63M115%2048V36M119%2047V35%22%2F%3E%3Cpath%20fill%3D%22%23c77652%22%20d%3D%22m101%2017-11%201%203%202-3%203%2011-2Z%22%2F%3E%3Cpath%20stroke%3D%22%23f9df9e%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%224%203%22%20d%3D%22M60%2044.5h50M78%2037h14%22%2F%3E%3Cpath%20stroke%3D%22%23c49b65%22%20stroke-width%3D%22.85%22%20d%3D%22M110%2060h23M109%2063h15M111%2065h6M61%2061h9m3%201h13m4%201h12M48%2067h13%22%2F%3E%3Cpath%20stroke%3D%22%23adc4b6%22%20opacity%3D%22.75%22%20fill%3D%22none%22%20d%3D%22M80%2017q-5-6-17-3t-20-1m26%205q-8%203-15%202M22%2024h40M31%2028h13m66%201h38M117%2032h14%22%2F%3E%3Cpath%20fill%3D%22%23ece3cb%22%20d%3D%22m44%2032%203%202%205-2-5%204Zm11-5%203%202%205-2-5%204Z%22%2F%3E%3C%2Fsvg%3E')
     right bottom / contain no-repeat;
+}
+#panel[data-mode='journal'] #paper > h2:has(+ .journal-index) {
+  margin-bottom: 0;
 }
 #panel[data-mode='journal'] #paper .todo {
   padding: 8px 0 8px 14px;

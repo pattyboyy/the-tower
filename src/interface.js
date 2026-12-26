@@ -555,6 +555,7 @@ export function gameUI(view, walk, callCat) {
   let journalFaces
   function close() {
     if (mode === 'journal') {
+      panel.onscroll = null
       journalFaces?.disconnect()
       // Release the decoded faces and standalone data URLs while hidden.
       for (const image of paper.querySelectorAll('.miniature img')) image.removeAttribute('src')
@@ -575,7 +576,10 @@ export function gameUI(view, walk, callCat) {
   }
   // An option is its text, what it does and, for a dark one, a class.
   function open(type, title, label, content, options = [], left = false) {
-    if (mode === 'journal') journalFaces?.disconnect()
+    if (mode === 'journal') {
+      panel.onscroll = null
+      journalFaces?.disconnect()
+    }
     if (mode === 'talk' && type !== 'talk') endConversation()
     if (panel.hidden) previousFocus = document.activeElement
     mode = type
@@ -860,6 +864,55 @@ export function gameUI(view, walk, callCat) {
         : facts.signe === 'car'
           ? 'Elevator'
           : locations[whereabouts(facts) ?? 'hall'].title
+  // Keep the journal as one continuous page. The index only points to
+  // sections already on the page, so it cannot reveal an unseen entry.
+  function journalIndex() {
+    const tasks = paper.querySelector('.todo, details.closed')
+    const sections = [
+      ['Tasks', tasks, 'M4 5h2v2H4zM9 6h8M4 10h2v2H4zM9 11h8M4 15h2v2H4zM9 16h6'],
+      ['Notes', paper.querySelector('.notes') || paper.querySelector('p'), 'M4 17l1-4L15 3l3 3L8 16zM13 5l3 3M4 18h12'],
+      ['Encounters', paper.querySelector('.encounter'), 'M7 8a3.5 4 0 1 0 7 0 3.5 4 0 1 0-7 0M3 18q0-5 7.5-5t7.5 5Z'],
+      ['Objects', paper.querySelector(':scope > h3'), 'M3 7l7-4 8 4v8l-8 4-7-4zM3 7l7 4 8-4M10 11v8M7 5l7 4'],
+    ].filter(([, section]) => section)
+    if (sections.length < 2 || panel.scrollHeight <= panel.clientHeight) return
+    const index = document.createElement('nav')
+    index.className = 'journal-index'
+    index.setAttribute('aria-label', 'Journal sections')
+    paper.querySelector('h2').after(index)
+    let jump, active = -1
+    const buttons = sections.map(([name, section, path], i) => {
+      const button = document.createElement('button')
+      button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 21 21"><path d="${path}"/></svg>${name}`
+      button.onclick = () => {
+        const top = section.getBoundingClientRect().top - panel.getBoundingClientRect().top
+        panel.scrollTop = i ? panel.scrollTop + top - index.offsetHeight - 14 : 0
+        // Several short sections may share the final screen. Keep the chosen
+        // one marked until the reader starts scrolling again.
+        jump = panel.scrollTop
+        mark(i)
+      }
+      index.append(button)
+      return button
+    })
+    function mark(current) {
+      if (current === active) return
+      buttons[active]?.removeAttribute('aria-current')
+      active = current
+      buttons[current].setAttribute('aria-current', 'location')
+    }
+    panel.onscroll = () => {
+      if (jump === panel.scrollTop) return
+      jump = undefined
+      const line = panel.getBoundingClientRect().top + index.offsetHeight + 18
+      let current = 0
+      for (let i = 1; i < sections.length; i++) {
+        if (sections[i][1].getBoundingClientRect().top <= line) current = i
+      }
+      const bottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+      mark(bottom ? sections.length - 1 : current)
+    }
+    panel.onscroll()
+  }
   function journal() {
     el('journal').classList.remove('new')
     const solved = progress.read.includes('piano')
@@ -956,6 +1009,7 @@ export function gameUI(view, walk, callCat) {
       [ledgerTitle(), ledger],
       ...(progress.facts.night ? [['How the night ended', ending]] : []),
     ])
+    journalIndex()
     // The standalone edition reads each portrait out of an embedded
     // resource. Wait until the entry approaches the panel in either direction.
     const faces = paper.querySelectorAll('.miniature img')

@@ -33,6 +33,20 @@ test('The journal loads only nearby, identified faces and keeps its notes readab
   await expect(notes.filter({ hasText: 'The desk telephone' })).toHaveCount(1)
   await expect(notes.filter({ hasText: 'The desk telephone' }).locator('img')).toHaveCount(0)
 
+  // Unread objects have no section. Jumping to an encounter must keep its
+  // heading below the index on a narrow phone.
+  const index = journal.getByRole('navigation', { name: 'Journal sections' })
+  await expect(index.getByText('Objects')).toHaveCount(0)
+  const encounters = index.getByRole('button', { name: 'Encounters' })
+  await encounters.press('Enter')
+  await expect(encounters).toHaveAttribute('aria-current', 'location')
+  const bar = await index.boundingBox()
+  const heading = await first.boundingBox()
+  expect(heading.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+  expect(heading.y).toBeLessThan(bar.y + bar.height + 25)
+  await index.getByRole('button', { name: 'Tasks' }).click()
+  await expect.poll(() => journal.evaluate((panel) => panel.scrollTop)).toBe(0)
+
   for (const [entry, path] of [[first, '/signe.png'], [last, '/portraits/ida.webp']]) {
     const face = entry.locator('img')
     await face.scrollIntoViewIfNeeded()
