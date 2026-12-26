@@ -80,3 +80,20 @@ test('Benjamin holds the bundle with one hand and draws the loose envelope with 
     }
   }
 })
+
+test('The post horn stays above the folded cloth from the mouthpiece to the bell', () => {
+  const { head, step } = counter()
+  step(1)
+  const color = head.geometry.attributes.color
+  // Trace the two ends, the dip in the tube, and the loop. The dark
+  // backing alone should not count as a visible brass highlight.
+  for (const [x, y] of [[-2.8, 14.25], [-2, 13.14], [-0.7, 14.88], [0, 12.84], [1.8, 13.56], [2.4, 14.88]]) {
+    const visible = [-0.12, 0, 0.12].some((offset) => {
+      const hit = hits(head, x, y + offset)[0]
+      if (!hit) return false
+      const i = hit.face.a
+      return color.getX(i) > 0.2 && color.getX(i) > 4 * color.getZ(i)
+    })
+    assert.ok(visible, 'cap hides the badge at ' + [x, y])
+  }
+})

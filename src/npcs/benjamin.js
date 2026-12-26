@@ -7,41 +7,56 @@ const leather = 0x281d20
 // A peaked post cap. Keep the visor up and close to the forehead so he
 // can look over the parcel at the clerk, even part way through a nod.
 export function messengerCap(head) {
-  head.loft(
-    navy,
-    [
-      [9.35, 7.49, 8.28, 0, 0.64],
-      [10.88, 7.91, 8.56],
-      [11.41, 8.44, 8.86, 0.18],
-      [13.22, 9.57, 9.47, 0.26],
-      [15.03, 10.03, 9.63, 0.09, 1.13],
-      [15.57, 9.82, 9.42, 0.13],
-      [16.37, 7.46, 7.61, 0.08, 0.99],
-      [17.41, 3.42, 4.36, 0, 0.96],
-      [17.55, 0.42, 0.68],
-    ],
-    32,
-    (v, a, i) => {
-      const ease = Math.min(1, i / 4)
-      const fold = Math.sin(5 * a + 0.39 * i)
-      v[1] += ease * (0.12 * v[2] - 0.087 * v[0] + 0.16 * fold * Math.min(1, (8 - i) / 3))
-      v[3] *= 1 + 0.1 * fold * Math.min(1, (8 - i) / 3)
-    },
-  )
-  // A rolled seam catches a fine line of light around the crown.
-  head.stroke(
-    0x334453,
-    Array.from({ length: 33 }, (_, i) => {
-      const a = (Math.PI * i) / 16
-      const x = 10.01 * Math.sin(a),
-        z = 0.09 + 9.63 * Math.cos(a)
-      return [x, 15.08 + 0.12 * z - 0.087 * x + 0.16 * Math.sin(5 * a + 1.56), z]
-    }),
-    0.126,
-    undefined,
-    1,
-    4,
-  )
+  // The crown is cut wider than the band. Keep its front upright behind
+  // the postal horn and let the wool slump toward the left ear.
+  const crown = [
+    [9.35, 7.49, 8.28, 0, 0.64],
+    [10.88, 7.91, 8.56, 0, 0.78],
+    [11.41, 8.44, 8.86, 0.18, 1],
+    [12.67, 9.48, 9.35, 0.26, 0.86],
+    [13.87, 9.95, 9.52, 0.16, 1],
+    [15.03, 10.03, 9.63, 0.09, 1.29],
+    [15.57, 9.82, 9.42, 0.13, 1.08],
+    [16.37, 8.34, 8.22, 0.08, 0.89],
+    [16.85, 6.67, 6.99, 0.06, 1.19],
+    [17.17, 5.19, 5.86, 0, 1.05],
+    [17.35, 3.42, 4.36, 0, 0.86],
+    [17.4, 1.54, 2.53, 0, 0.87],
+    [17.4, 0.42, 0.68, 0, 0.81],
+  ]
+  const shape = (v, a, i) => {
+    const weight = Math.min(1, i / 5)
+    const side = Math.sin(a)
+    const loose = weight * Math.min(1, (12 - i) / 4)
+    const crease = Math.sin(5 * a + 0.48 * i) + 0.45 * Math.sin(9 * a + 0.53 * i)
+    // Leave a firm seat at the front so the folds cannot swallow
+    // the narrow brass tubing of the badge.
+    const front = Math.max(0, Math.cos(a)) ** 6
+    v[0] -= (0.52 * weight - 0.14 * loose * crease * side) * (1 - front)
+    v[2] -= 0.23 * front * Math.max(0, 1 - Math.abs(i - 3) * 0.5)
+    v[1] += weight * (0.135 * v[2] + 0.088 * v[0]) + loose * (0.23 * crease - 0.34 * side * side)
+    v[3] *= 1 + 0.12 * crease * loose
+  }
+  head.loft(navy, crown, 40, shape)
+  const edge = (i, a) => {
+    const [y, w, d, z] = crown[i]
+    const v = [w * Math.sin(a), y, z + d * Math.cos(a), 1]
+    shape(v, a, i)
+    return v.slice(0, 3)
+  }
+  const piping = Array.from({ length: 41 }, (_, i) => edge(5, (Math.PI * i) / 20))
+  head.stroke(0x405268, piping, 0.122, undefined, 1, 4)
+  // Two pressed seams run from the front lip into the back piping.
+  for (const side of sides) {
+    const seam = [5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5].map((r, j) => {
+      const a = [0.35, 0.365, 0.44, 0.58, 0.78, Math.PI / 2][Math.min(j, 10 - j)]
+      const point = edge(r, side * (j > 5 ? Math.PI - a : a))
+      point[1] += 0.055
+      return point
+    })
+    head.stroke(0x0c182b, seam, 0.109, undefined, 1, 4)
+    head.stroke(0x405266, seam.map(([x, y, z]) => [x + side * 0.15, y + 0.063, z]), 0.074, undefined, 1, 3)
+  }
   head.loft(
     leather,
     [
