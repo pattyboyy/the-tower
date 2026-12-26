@@ -185,6 +185,43 @@ export const scenery = {
     rgb=face;
     a=fade;
   `,
+  watchPort: `
+    // Remove the rake of the Watch Hospital door before swinging the rod.
+    vec2 v=q-vec2(146.92,99.79);
+    v.y=(v.y+.185*v.x)*1.087;
+    float radius=length(v);
+    float aa=clamp(.56*fwidth(radius),.12,.75);
+    float pane=1.-smoothstep(8.95-aa,9.42+aa,radius);
+    vec3 base=paint(q);
+    // The room ticks on whole seconds. Each one is a turning point.
+    float theta=.196*cos(3.14159265*t);
+    vec2 axis=vec2(sin(theta),cos(theta));
+    vec2 arm=v+vec2(0.,25.);
+    float x=dot(arm,vec2(axis.y,-axis.x)), y=dot(arm,axis)-27.1;
+    float r=length(vec2(x,y));
+    float aaf=clamp(.55*fwidth(r),.12,.77);
+    float disk=1.-smoothstep(3.61-aaf,3.61+aaf,r);
+    float stem=(1.-smoothstep(.45-aa,.52+aa,abs(x)))*(1.-smoothstep(0.,.4,y));
+    float light=bell((v.x+3.8)*.106)*bell((v.y+1.5)*.124);
+    vec3 inside=base*.72+vec3(.57,.29,.082)*light;
+    inside*=1.-.49*bell((x-1.5)*1.32)*step(y,0.)-.36*bell((r-3.85)*1.5);
+    inside=mix(inside,vec3(.24,.12,.046)+vec3(.78,.54,.22)*bell((x+.14)*4.),stem);
+    float facet=bell((x+.61*y+.81+.4*v.x)*.74);
+    vec3 brass=vec3(.53,.28,.098)+vec3(.48,.48,.31)*facet-.049*y;
+    brass*=.6+.4*smoothstep(0.,.32,abs(r-2.76));
+    brass=mix(brass,vec3(.21,.12,.068),smoothstep(3.07,3.52,r));
+    brass+=vec3(.44,.38,.24)*bell((r-3.16)*5.)*step(y,0.);
+    inside=mix(inside,brass,disk);
+    float stripe=v.x+.41*v.y+4.4+.44*sin(1.8*t);
+    float bar=bell((stripe-7.8)*1.07)*smoothstep(-1.,6.,-v.y);
+    inside+=vec3(.105,.143,.177)*bar;
+    inside+=vec3(.047,.042,.038)*(noiseAt(v*1.34)-.5);
+    inside+=vec3(.14,.19,.22)*(bell(stripe*.44)+.54*bell((stripe-3.)*1.56));
+    inside=mix(inside,base,.12);
+    inside*=1.-.67*smoothstep(6.,9.42,length(v-vec2(.3,.73)));
+    rgb=mix(base,inside,pane)+vec3(.26,.125,.038)*bell((radius-11.1)*1.2)*bell((v.x-x)*.15)*smoothstep(0.,2.,v.y);
+    a=fade;
+  `,
   stoveKettle: `
     // The short spout points up and left. A narrow, nearly invisible
     // jet leaves the brass before the vapour cools into two curling sheets.

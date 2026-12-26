@@ -135,6 +135,7 @@ export const environments = {
     lamp(213, 65, 63, sun, 0.24)
   },
   claims({ glint, patch, rect, shaft }) {
+    patch('watchPort', rect(147, 100, 34, 34), gold, 1, 1, 0, 0)
     shaft(426, 112, 374, 302, 16, 89, sun, 0.15)
     const [period, at] = score.claims[1]
     patch('claimSlip', rect(416.5, 180.5, 45, 63), sun, 1, 1, period, -at)

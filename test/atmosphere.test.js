@@ -1792,6 +1792,26 @@ test('The library window projects the climber onto the books even when ambient m
   assert.deepEqual(frame(climb, 4), reach)
 })
 
+test('The Watch Hospital pendulum follows the second hand in Claims Hall and holds behind the visitor', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'claims', locations.claims)
+  const { material } = scene.getObjectByName('Atmosphere • watchPort')
+  const { plate: wall, time, speed, phase } = material.uniforms
+  assert.equal(wall.value, plate)
+  assert.equal(time, scene.getObjectByName('Atmosphere • clock').material.uniforms.time)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const at = (t, reduced = false) => {
+    draw(t, { x: 159, y: 219, h: 0 }, { illuminate() {} }, 1.5, reduced)
+    return time.value * speed.value + phase.value
+  }
+  assert.equal(at(2), 2)
+  assert.equal(at(3.75, true), 2)
+  assert.equal(at(5), 5)
+})
+
 test('The Claims Hall draft follows the paper cue and pauses with the clock', () => {
   const scene = new T.Scene()
   const plate = new T.Texture()
