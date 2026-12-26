@@ -1003,6 +1003,32 @@ test('The near trouser crease stays behind the checked jacket through the turn',
   }
 })
 
+test('Ivar keeps the cup clear of his moustache and the brim steady over loose curls', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
+  const cup = scene.getObjectByName('Mouthpiece')
+  const head = cup.parent.parent
+  const { faceCount, headband: [start, end] } = head.userData
+  const rest = head.geometry.attributes.position
+  const point = new Vector3()
+  for (const t of [2, 5.4, 8.55, 14.85, 16.1, 16.7, 17.07, 20.7]) {
+    pose(t)
+    let samples = 0
+    for (let i = 0; i < faceCount; i++) {
+      if (rest.getY(i) < 2 || rest.getY(i) > 3.1 || rest.getZ(i) < 6.7) continue
+      cup.worldToLocal(head.localToWorld(head.getVertexPosition(i, point)))
+      if (Math.hypot(point.x, point.z) > 1.3) continue
+      assert.ok(point.y < 0, 'upper lip breaks through the nickel at ' + t)
+      samples++
+    }
+    assert.ok(samples > 20)
+  }
+  for (const shape of head.geometry.morphAttributes.position) {
+    for (let i = start; i < end; i++) {
+      assert.equal(point.fromBufferAttribute(shape, i).lengthSq(), 0, shape.name)
+    }
+  }
+})
+
 test('Ivar releases all three valves to breathe and takes the horn down for the committee button', () => {
   const person = residents.find((p) => p.profile === 'Ivo')
   const { scene, pose } = model(person)

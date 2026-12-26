@@ -106,6 +106,7 @@ export function portrait(h, eyes, o) {
   })
   const lip = o.mouth ?? mix(skin, 0x942536, jaw < 5 ? 0.82 : 0.55)
   const shadow = mix(skin, 0x45171a, 0.64)
+  const stubble = { Basil: 1, Len: 0.57, Leon: 1, Olaf: 0.44, Ivo: 0.57 }[name]
   const hairInk = mix(brow, 0x211316, 0.53)
   const lash = 0x28171b
   // Cross sections from chin to crown. Shape features into the same surface,
@@ -249,13 +250,12 @@ export function portrait(h, eyes, o) {
         f = Math.max(v, 0)
       const warm = f * (0.39 * cheekPad(x, y) + 0.16 * bell((y - 3.95) / 0.87) * bell(x / 1.58))
       const c = mix(skin, 0xb43827, warm)
-      if (name === 'Basil' || name === 'Len' || name === 'Leon' || name === 'Olaf') {
+      if (stubble) {
         // Close stubble follows the moving jaw. Leave a clean strip
         // along the upper lip and a little light on the point of the chin.
         const edge = 0.75 + 0.091 * x * x + 0.12 * Math.sin(13 * x)
         const grain = 0.5 + 0.09 * Math.sin(37 * x + 57 * y) - 0.19 * bell(x / 2)
-        const density = name === 'Olaf' ? 0.44 : name === 'Len' ? .57 : 1
-        c.lerp(hairInk, density * grain * MathUtils.smoothstep(edge - y, 0, 1.55))
+        c.lerp(hairInk, stubble * grain * MathUtils.smoothstep(edge - y, 0, 1.55))
       }
       const temple = bell((Math.abs(x) - 5.46) / 1.32) * bell((y - 6.94) / 2.33)
       c.lerp(shadow, 0.19 * temple + 0.15 * bell((y + 1.8) / 1.4))
@@ -600,6 +600,21 @@ export function portrait(h, eyes, o) {
     }
     h.fabric = null
     h.oval(0x773b25, 3.54, 4.07, front(3.54, 4.07), 0.17, 0.17, 0.12, 0, 6)
+  }
+  if (name === 'Ivo') {
+    // Part the whiskers over the mouthpiece. The lower tufts travel
+    // with the jaw as he releases the note and starts to speak.
+    h.fabric = [0.57, 0, 0.53]
+    for (const s of [-1, 1]) {
+      const tuft = (points, radius) => h.stroke(hair, points.map(([x, y, w]) =>
+        [s * x, y, front(s * x, y) + 0.12, w]), radius, [0, 0, 1], 0.72, 7)
+      tuft([[0.11, 2.69, 0.49], [0.86, 2.64, 0.91], [2.07, 2.27, 1], [3.12, 1.76, 0.67],
+        [3.53, 1.29, 0.07]], 0.56)
+      tuft([[0, 0.27, 1], [0.62, 0.19, 0.73], [1.04, -0.09, 0.08]], 0.3)
+      tuft([[0, -1.78, 1], [0.89, -1.78, 0.93], [2.21, -1.62, 0.61], [3.04, -1.14, 0.07]], 0.73)
+    }
+    h.fabric = null
+    h.oval(0x71321f, 4.23, 4.11, front(4.23, 4.11), 0.19, 0.2, 0.14, 0, 6)
   }
   if (o.hair !== undefined && o.nape !== false) nape(h, o.hair, o.nape ?? {})
   h.userData.lobe = cheek - 0.29

@@ -29,7 +29,7 @@ import { depth, point } from '../navigation.js'
 import { municipalAtlas } from './atlas.js'
 import { studioChannel, studioWaves, monitorDetails, monitorMotion } from './broadcast.js'
 import { ivoryFan } from './ivory-fan.js'
-import { brimmedHat } from './millinery.js'
+import { stageFedora } from './millinery.js'
 
 // At the end of the reading table. The leaf hinges at the sewn spine.
 // Mira lets the plate fall away once it passes the vertical.
@@ -593,7 +593,6 @@ export function ivo(scene, person, scale) {
   lapels(body, 0xd09c62, ink)
   for (const s of sides) {
     body.oval(0x8f1822, s * 2.12, 30, 7.96, 2.53, 1.9, 1.06, s * 0.18)
-    head.oval(hair, s * 1.76, 2.35, 7.35, 2.35, 0.67, 0.67, -s * 0.28)
   }
   for (let j = 0; j < 3; j++) {
     const y = 3 + 4 * j,
@@ -613,9 +612,7 @@ export function ivo(scene, person, scale) {
       [-6, 23, 8],
     ],
   ])
-  brimmedHat(head, 0x2d2028, 0x932026, 0xeb7745, 11.68, 8.24, 9.22, 7.62)
-  head.oval(0x681e29, 8.27, 11.62, 2.23, 0.49, 1.16, 2.19)
-  head.oval(gold, 8.67, 11.64, 1.97, 0.33, 0.8, 0.55)
+  stageFedora(head, hair)
   const horn = part(head, 'B flat • brass and nickel', 0, 1.62, 8.34)
   horn.stroke(
     gold,

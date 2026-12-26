@@ -289,3 +289,58 @@ export function insignia(head) {
       break
   }
 }
+
+// Ivar's felt rolls up at the sides. Carry the binding and ribbon on the
+// same surface so the fine edges stay solid when he leans into a note.
+export function stageFedora(head, hair) {
+  head.fabric = [0.57, 0, 0.53]
+  for (const s of [-1, 1]) {
+    const wave = (points, radius) => head.stroke(hair,
+      points.map(([x, y, z, w]) => [s * x, y, z, w]), radius, [0, 0, 1], 0.86, 7)
+    wave([[5, 10, 4, 0.8], [6.4, 8, 3.6, 1], [6, 6.2, 3.4, 0.62], [5.9, 4.1, 3.2, 0.09]], 1.39)
+    wave([[3, 10.3, 6, 0.57], [4.8, 9.1, 5.6, 1], [4.07, 7.89, 6.3, 0.54], [5.26, 6.9, 5.48, 0.04]], 0.86)
+    wave([[5.1, 10, -2.8, 1], [6.5, 7.3, -3.5, 1], [5.5, 5.1, -4, 0.85],
+      [6, 2.9, -4.2, 0.81], [4.3, 1.6, -5.2, 0.68], [6.1, 0.9, -5.5, 0.03]], 2.14)
+    wave([[3, 8, -6, 1], [4, 5, -6.6, 0.92], [2.7, 2, -6.4, 1], [3.8, -0.4, -6.2, 0.07]], 1.95)
+  }
+  head.fabric = null
+
+  const first = head.vertices.length / 3
+  const felt = 0x462c27, binding = 0xca8246, wine = 0x801828
+  // Height, width, depth, colour, value, brim curl, pinch.
+  const rows = [
+    [9.56, 7.96, 8.42, felt, 0.37],
+    [9.41, 12.7, 11.68, felt, 0.44, 0.87],
+    [9.67, 13.27, 12.12, felt, 0.62, 1],
+    [9.81, 13.42, 12.24, binding, 0.82, 1],
+    [10.04, 13.36, 12.22, binding, 1, 1],
+    [10.2, 13.11, 12.01, felt, 1.2, 0.98],
+    [10.35, 9, 9.24, felt, 0.61, 0.09],
+    [10.56, 8.61, 8.95, wine, 0.44],
+    [10.94, 8.66, 8.97, wine, 1],
+    [12.56, 8.52, 8.86, wine, 1.08],
+    [12.77, 8.39, 8.72, 0xbe4737, 1],
+    [12.91, 8.21, 8.55, felt, 0.64],
+    [15.78, 8.08, 8.45, felt, 0.94, 0, 1.34],
+    [17.47, 7.86, 8.2, felt, 1.23, 0, 1.22],
+    [18.12, 7.34, 7.82, felt, 1.39, 0, 0.91],
+    [18.16, 6.56, 7.13, felt, 1.04, 0, 0.62],
+    [17.28, 5.87, 6.59, felt, 0.53, 0, 0.41],
+    [15.51, 4.98, 5.74, felt, 0.26],
+    [15.62, 3.96, 4.94, felt, 0.49],
+    [16.13, 2.43, 4.3, felt, 0.61],
+    [16.31, 1.12, 3.21, felt, 0.78],
+  ]
+  head.grid(rows.length, 48, (r, i, a) => {
+    const [y, w, d, color, shade, curl = 0, pinch = 0] = rows[r]
+    const u = sin(a), v = cos(a)
+    const crease = pinch * Math.exp(-(((v - 0.78) / 0.15) ** 2))
+    const roll = 1.95 * u * u - 0.51 * v + 1.02 * sin(2 * a)
+    const x = u * (w - crease - 1.42 * pinch * v)
+    return head.vertex(color, x, y + 0.046 * x + curl * roll + pinch * (0.79 * v - 0.39) - 0.48 * crease,
+      (d - crease) * v, shade * (1 - 0.52 * crease))
+  }, true, true)
+  head.oval(0x671724, 8.37, 12.04, 2, 0.62, 1.35, 2.3, 0, 9)
+  head.oval(brass, 8.93, 12.1, 1.96, 0.32, 0.84, 0.61, 0, 8)
+  head.userData.headband = [first, head.vertices.length / 3]
+}
