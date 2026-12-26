@@ -2213,29 +2213,56 @@ p i {
   place-items: center;
   width: 52px;
   height: 52px;
-  background: radial-gradient(ellipse, #7356355c, transparent 72%);
+  border: 1px solid #e8bc765e;
+  border-radius: 10px 2px;
+  background: radial-gradient(#7f623e75, #141c20 80%);
+  box-shadow: inset 0 0 0 2px #172327, 0 1px 3px #0b1214;
 }
-#paper .outfit .slot:empty {
+#paper .outfit .slot .keepsake {
+  width: 100%;
+  height: 100%;
+}
+#paper .outfit .unworn .slot {
+  grid-row: 1;
+  height: 30px;
+  border: 1px dashed #9ca79866;
   background: none;
-  height: 35px;
+  box-shadow: none;
 }
-.slot:empty::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  border: 1px solid #bd9d657a;
-  box-shadow: inset 0 0 0 4px #182729;
-  background: #8f7958;
+#paper .outfit .unworn svg {
+  width: 27px;
+  height: 22px;
+  fill: none;
+  stroke: #baaa80;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#paper .outfit .row.unworn {
+  grid-template-columns: 52px auto minmax(0, 1fr);
+  align-items: center;
+}
+#paper .outfit .row.unworn b,
+#paper .outfit .row.unworn > span {
+  align-self: center;
+  grid-row: 1;
+}
+#paper .outfit .row.unworn > span {
+  justify-self: end;
+  color: #aec3ba;
+  font-style: italic;
+}
+#panel[data-mode='pockets'] #paper small .penalty {
+  color: #ffae89;
 }
 #paper .outfit .row b {
-  color: #dfb677;
+  color: #ebc78e;
   font: 600 13px var(--small);
   letter-spacing: 0.15em;
   text-transform: uppercase;
   align-self: end;
 }
-#paper .outfit .row span {
+#paper .outfit .row > span {
   text-align: left;
   align-self: start;
   color: #ffefd4;
@@ -2312,6 +2339,10 @@ p i {
   gap: 11px;
 }
 .kit-actions .choice em {
+  font-weight: bold;
+  color: #f1d8a3;
+  background: #26403f;
+  border-radius: 5px 1px;
   flex: 0 0 21px;
   text-align: center;
   border: 1px solid #c29a6061;
@@ -2384,6 +2415,9 @@ p i {
     font-size: 17px;
     padding: 5px 0;
   }
+  #paper .outfit .row.unworn {
+    grid-template-columns: 43px auto minmax(0, 1fr);
+  }
   #paper .outfit .slot,
   .keepsake {
     width: 43px;
@@ -2404,4 +2438,20 @@ p i {
   .kit-actions .choice {
     font-size: 17px;
   }
+}
+@media (max-height: 720px) {
+  #paper .outfit .row { padding-block: 3px; }
+  #paper .satchel .section { margin-block: 9px 4px; }
+  #paper .satchel p { margin-block: 3px 7px; }
+}
+@media (max-width: 540px) and (max-height: 660px) {
+  #panel[data-mode='pockets'] #paper h2 {
+    margin-block: 0 6px;
+    font-size: 24px;
+  }
+  #paper .outfit .row { padding-block: 2px; }
+  #paper .outfit .unworn .slot { height: 24px; }
+  #paper .kit-actions { margin-top: 1px; }
+  #paper .kit-actions .choice { padding-block: 4px; }
+  #paper .satchel .section { margin-block: 7px 2px; }
 }

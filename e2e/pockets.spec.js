@@ -51,3 +51,34 @@ test('A full inventory keeps every section and numbered action reachable across 
   await expect(panel).toHaveAttribute('data-mode', 'journal')
   await expect(panel.getByRole('navigation', { name: 'Inventory sections' })).toHaveCount(0)
 })
+
+test('The starting outfit and both actions fit the small phone, with losses marked on the correct garment', async ({ page }) => {
+  await page.goto('/?open')
+  await page.waitForFunction(() => !!document.querySelector('#pockets').onclick, null, { timeout: 60000 })
+  await page.keyboard.press('i')
+  const panel = page.locator('#panel')
+  const rows = panel.locator('.outfit .row')
+  const actions = panel.locator('.kit-actions .choice')
+  await expect(rows).toHaveCount(5)
+  await expect(panel.locator('.unworn .slot svg[aria-hidden=true]')).toHaveCount(2)
+  await expect(rows.first().locator('.penalty')).toHaveText('−1 Instinct')
+  await expect(rows.first().locator('small')).toHaveText('+1 Composure · −1 Instinct')
+  await page.evaluate(() => document.fonts.ready)
+  await expect(actions.last()).toBeInViewport({ ratio: 0.99 })
+  await page.keyboard.press('2')
+  const lapel = rows.filter({ hasText: 'Lapel' })
+  await expect(lapel.locator('.penalty')).toHaveText('−1 Duty')
+  await expect(lapel.locator('.slot svg[aria-hidden=true]')).toHaveCount(1)
+  for (const [width, height] of [[280, 560], [568, 320], [390, 844], [980, 720]]) {
+    await page.setViewportSize({ width, height })
+    for (const size of [16, 24]) {
+      await page.evaluate((n) => { document.documentElement.style.fontSize = n + 'px' }, size)
+      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    }
+  }
+  await page.keyboard.press('2')
+  await expect(lapel.locator('small')).toHaveText('+1 Duty')
+  await expect(lapel.locator('.penalty')).toHaveCount(0)
+  await page.keyboard.press('1')
+  await expect(panel).toBeHidden()
+})

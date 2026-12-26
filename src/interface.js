@@ -1150,11 +1150,15 @@ export function gameUI(view, walk, callCat) {
     controls.append(...paper.querySelectorAll('.choice'))
     paper.append(controls)
   }
+  function modifier(voice, n) {
+    const text = signed(n) + ' ' + voice
+    return n < 0 ? '<span class="penalty">' + text + '</span>' : text
+  }
   const shifts = (item) =>
     Object.entries(item.voices ?? {})
       // His father’s coat, once he wears it as that.
       .filter(([voice]) => !(item === items.greatcoat && voice === 'Instinct' && grown(progress, 'loaf')))
-      .map(([voice, n]) => signed(n) + ' ' + voice)
+      .map(([voice, n]) => modifier(voice, n))
       .join(' · ')
   // Do it, and turn the page over again.
   const redo = (act, page) => () => {
@@ -1237,6 +1241,15 @@ export function gameUI(view, walk, callCat) {
       true,
     )
   }
+  const outlines = {
+    coat: 'M3 18l2-12 6-3 3 5 3-5 6 3 2 12h-4l-1-7 1 10H7l1-10-1 7ZM11 4l3 5 3-5M14 8v12',
+    lapel: 'M3 6h22v12H3ZM6 9h16M6 12h11M6 15h8',
+    wrist: 'M9 6l1-5h8l1 5M9 18l1 5h8l1-5M14 5a7 7 0 1 0 .01 0M14 8v4l3 2M22 10v3',
+    feet: 'M3 4h9l2 7 9 3 2 5H3ZM3 16h21M10 8h4M11 11h4',
+    head: 'M2 15h24l-5 3H7ZM6 15l2-10 6 2 6-2 2 10M7 12h14',
+  }
+  const vacant = (place) =>
+    '<svg aria-hidden="true" viewBox="0 0 28 24"><path d="' + outlines[place] + '"/></svg>'
   // Five places to wear a thing, two hands, and whatever goes between the
   // pages of the Night Book.
   function pockets() {
@@ -1248,16 +1261,15 @@ export function gameUI(view, walk, callCat) {
       .map(([place, name]) => {
         const item = items[wearing[place]]
         const onPeg = wearing[place] === 'greatcoat' && progress.facts.coat === 'left'
-        const bare = place === 'lapel' ? 'Nothing<small>−1 Duty</small>' : 'Bare'
+        const empty = onPeg || !item
+        const icon = empty ? vacant(place) : keepsake(wearing[place])
+        const change = empty ? '' : shifts(item)
+        const bare = place === 'lapel' ? 'Nothing<small>' + modifier('Duty', -1) + '</small>' : 'Bare'
+        const detail = onPeg ? 'On its peg, at Island Light' : item ? item.name : bare
         return (
-          '<div class="row worn">' +
-          '<div class="slot">' + (onPeg ? '' : keepsake(wearing[place])) + '</div><b>' + name + '</b><span>' +
-          (onPeg
-            ? 'On its peg, at Island Light'
-            : item
-              ? item.name + (shifts(item) ? '<small>' + shifts(item) + '</small>' : '')
-              : bare) +
-          '</span></div>'
+          '<div class="row worn' + (empty ? ' unworn' : '') + '">' +
+          '<div class="slot">' + icon + '</div><b>' + name + '</b><span>' +
+          detail + (change ? '<small>' + change + '</small>' : '') + '</span></div>'
         )
       })
       .join('')
