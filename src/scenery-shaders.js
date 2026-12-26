@@ -153,6 +153,38 @@ export const scenery = {
     rgb=slab+vec3(.61,.43,.52)*light;
     a=fade;
   `,
+  luggageDial: `
+    // Flatten the perspective of the brass dial. The painted needle
+    // stops below the ticks and its enlarged foot marks the spindle.
+    vec2 v=q-vec2(242.,305.45);
+    float x=v.x, y=-v.y-.36*v.x;
+    vec3 plateColor=paint(q);
+    float cover=(1.-smoothstep(.7,1.55,abs(x+.02*y)))*smoothstep(-1.,2.,y)*(1.-smoothstep(17.5,19.,y));
+    vec3 vellum=.5*(paint(q+vec2(2.2,-.7))+paint(q-vec2(2.2,-.7)));
+    vec3 face=mix(plateColor,vellum,cover);
+    // Spring returns to rest after the same draught that stirs the ticket.
+    float since=mod(t-5.,16.);
+    float angle=.155+.16*sin(8.*since)*exp(-1.7*since);
+    float axis=x-angle*y;
+    float aa=max(.12,.6*fwidth(axis));
+    float d=abs(axis)-mix(.58,.19,smoothstep(2.,26.,y));
+    float lengthMask=smoothstep(-4.25,-3.85,y)*(1.-smoothstep(25.25,26.05,y));
+    face*=1.-.45*bell((axis-.6)*1.7)*lengthMask;
+    float needle=(1.-smoothstep(-aa,aa,d))*lengthMask;
+    face=mix(face,vec3(.62,.09,.048)+.38*bell((axis+.22)*5.)*vec3(1.,.74,.39),needle);
+    float weight=length(vec2(axis*.79,y+3.72));
+    face=mix(face,vec3(.26,.085,.031),1.-smoothstep(.94,1.19,weight));
+    face=mix(face,vec3(.94,.61,.25),1.-smoothstep(.48,.79,weight));
+    float r=length(vec2(1.1*x,y+.19*x));
+    face=mix(face,vec3(.16,.085,.05),1.-smoothstep(1.68,2.,r));
+    face=mix(face,vec3(.67,.415,.19)+.14*(y-x),1.-smoothstep(1.12,1.42,r));
+    face=mix(face,vec3(.21,.104,.063),1.-smoothstep(.4,.76,r));
+    float pane=(1.-smoothstep(12.,15.,abs(x)))*smoothstep(10.,16.,y)*(1.-smoothstep(24.,27.,y));
+    float ray=x-.43*(y-19.)-10.*sin(.76*t);
+    face+=vec3(.16,.145,.12)*pane*(bell(ray*.26)+.64*bell((ray-5.)*1.4));
+    rgb=face;
+    a=fade;
+  `,
   stoveKettle: `
     // The short spout points up and left. A narrow, nearly invisible
     // jet leaves the brass before the vapour cools into two curling sheets.

@@ -238,7 +238,8 @@ export const environments = {
     windowLight(321, 154, 192, 241, 22, 92, sun, 0.135)
     windowLight(445, 196, 338, 302, 27, 109, sun, 0.207)
   },
-  luggage({ shaft, glint, lamp }) {
+  luggage({ shaft, glint, lamp, patch, rect }) {
+    patch('luggageDial', rect(242, 291, 36, 46), gold, 1, 1, 0, 0)
     shaft(323, 85, 446, 405, 54, 158, sun, 0.14, 0.33)
     glint(277, 431, 178, 23, sun, 0.18, 0.37, 71)
     lamp(505, 287, 37, gold, 0.27)
