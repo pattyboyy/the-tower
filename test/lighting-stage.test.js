@@ -210,3 +210,42 @@ test('The skirt rests on the lighting case and the front hem hangs below the rim
     }
   }
 })
+
+test('Frank carries both ends of the strap behind the plate as he raises and winds the camera', () => {
+  const { pose, parts, scene } = performer(1)
+  const [strap] = parts('Camera strap')
+  const [cam] = parts('Twin lens camera')
+  const [jacket] = parts('Torso')
+  const pos = strap.geometry.attributes.position
+  const point = new Vector3()
+  const check = () => {
+    for (const side of [-1, 1]) {
+      const first = side < 0 ? 0 : pos.count / 2
+      const end = first + pos.count / 2
+      for (let i = first; i < end; i++) {
+        point.fromBufferAttribute(pos, i)
+        strap.localToWorld(point)
+        cam.worldToLocal(point)
+        if (Math.abs(point.x) < 6.7 && Math.abs(point.y) < 7.15)
+          assert.ok(point.z < -3.7, 'Strap passes through the back of the camera')
+      }
+      const middle = (i, parent) => {
+        const center = new Vector3().fromBufferAttribute(pos, i)
+        center.lerp(point.fromBufferAttribute(pos, i + 5), 0.5)
+        return parent.worldToLocal(strap.localToWorld(center))
+      }
+      assert.ok(middle(first, jacket).distanceTo(new Vector3(8.53 * side, 30.34, 8.24)) < 0.1)
+      assert.ok(middle(end - 8, cam).distanceTo(new Vector3(5.72 * side, 4.62, -4.11)) < 0.1)
+    }
+  }
+  for (let i = 0; i < 92; i++) {
+    pose(i * 0.5)
+    check()
+  }
+  scene.userData.portraitStart = 45.5
+  pose(47, true)
+  check()
+  const held = pos.array.slice()
+  pose(62, true)
+  assert.deepEqual(pos.array, held)
+})

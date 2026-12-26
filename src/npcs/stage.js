@@ -1,4 +1,4 @@
-import { photographer, fieldJacket } from './frank.js'
+import { photographer, fieldJacket, cameraStrap } from './frank.js'
 import { roadCase, settleSitter, restHands, finishTake } from './lighting-stage.js'
 import { brimmedHat, plume } from './millinery.js'
 import * as T from 'three'
@@ -181,15 +181,6 @@ export function frank(scene, p, scale) {
   jacket(body, shirt, -8, 1.08)
   fieldJacket(body)
   for (const s of sides) box(body, 0x785135, s * 7, 13, 7.86, 7.2, 7.6, 2)
-  body.stroke(
-    0x57322c,
-    [
-      [-10, 30, 6],
-      [0, 18, 11],
-      [10, 30, 6],
-    ],
-    1.26,
-  )
   photographer(head, hair)
   for (const { lower } of limbs) cuff(lower)
   const cam = part(root, 'Twin lens camera')
@@ -223,8 +214,23 @@ export function frank(scene, p, scale) {
       ],
       20,
     )
-    front.oval(0x243c52, 0, 1.8, z, r - 0.7, 0.55, r - 0.7)
-    front.oval(0x8fb8d6, -0.32 * r, 2.2, z - 0.3 * r, 0.26 * r, 0.14, 0.2 * r)
+    // Black enamel surrounds, brass seats and a cool reflection on convex glass.
+    front.loft(0x17151a, [
+      [1.9, r - 0.36, r - 0.36, z],
+      [2.73, r - 0.43, r - 0.43, z],
+      [2.78, r - 0.92, r - 0.92, z],
+      [2.41, r - 0.96, r - 0.96, z],
+    ], 28)
+    front.fabric = [0.17, 0.51, 0.02]
+    front.oval(0x163643, 0, 2.37, z, r - 0.79, 0.67, r - 0.79)
+    front.oval(0x080f1a, 0, 2.94, z, 0.38 * r, 0.18, 0.38 * r)
+    front.fabric = null
+    for (let i = 0; i < 16; i++) {
+      const a = i * PI / 8
+      front.oval(0xdbbd85, (r - 0.67) * cos(a), 2.78, z + (r - 0.67) * sin(a), 0.1, 0.1, 0.11, 0, 5)
+    }
+    front.oval(0xbddfe9, -0.27 * r, 3.06, z - 0.28 * r, 0.18 * r, 0.11, 0.13 * r)
+    front.oval(0x448795, 0.28 * r, 2.96, z + 0.32 * r, 0.19 * r, 0.13, 0.09 * r)
   }
   // Focusing knob and shutter release on his left, the winding crank on
   // his right, under the hand that turns it.
@@ -298,7 +304,7 @@ export function frank(scene, p, scale) {
   dish.rotation.x = PI / 2
   dish.fabric = [0.31, 0.7, 0.06]
   dish.loft(
-    0xc9c6b9,
+    0x949693,
     [
       [-0.4, 1.7, 1.7, 0, 0.66],
       [0.4, 3.1, 3.1, 0, 0.74],
@@ -310,19 +316,27 @@ export function frank(scene, p, scale) {
       [0.9, 2.6, 2.6, 0, 0.9],
       [0.7, 0.3, 0.3, 0, 0.78],
     ],
-    24,
+    48,
     (v, a) => {
-      v[3] *= 0.92 + 0.28 * cos(12 * a)
+      v[3] *= 0.79 + 0.38 * cos(12 * a) + 0.32 * sin(a)
     },
   )
+  // Leave the mouth open so the stamped silver flutes are visible.
+  const lip = [[2.58, 5.63], [2.94, 5.56], [2.92, 5.29], [2.55, 5.23]]
+  dish.grid(lip.length, 32, (i, j, a) => {
+    const [y, r] = lip[i]
+    return dish.vertex(0xd4bb8b, r * sin(a), y, r * cos(a))
+  })
+  dish.loft(0x5c5045, [[0.79, 2.31, 2.31], [1.64, 1.84, 1.84], [1.83, 1.52, 1.52]], 24)
   dish.fabric = [0.17, 0.06, 0.02]
-  dish.oval(ivory, 0, 1.9, 0, 1.25, 1.6, 1.25)
+  dish.oval(ivory, 0, 2.37, 0, 1.35, 1.81, 1.35)
   dish.fabric = null
   dish.oval(nickel, 0, 0.9, 0, 0.9, 0.5, 0.9)
   const bulb = new T.PointLight(0xffefcf, 0, 180 * scale, 1.35)
   bulb.name = 'Camera flash'
   bulb.position.set(12, 12.5, 5)
   cam.add(bulb)
+  const strap = cameraStrap(root, body, cam, part)
   const route = studio(scale, root)
   const take = finishTake(route)
   let beat, elapsed = 0, listening = 0, examine = 0
@@ -378,6 +392,7 @@ export function frank(scene, p, scale) {
         grip(cam, s * 6.8, s < 0 ? 1 - press * 0.68 : -3 + 6 * wind, s > 0 ? wind * 2 * sin(13 * t) : 0),
         [s * (0.56 + 0.3 * frame), -1, -0.52],
       )
+    strap(travel * lag + 0.6 * tilt - 0.38 * peer)
     r.face = {
       wink: 0.96 * aim * (1 - check),
       effort: 0.61 * aim,
