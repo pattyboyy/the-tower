@@ -140,5 +140,54 @@ export function ivoryFan(root, part) {
     geo.position.needsUpdate = geo.normal.needsUpdate = cloth.needsUpdate = true
     silk.geometry.computeVertexNormals()
   }
-  return { fan, open }
+  // A doubled cord through the hinge with a pearl slide and silk fringe.
+  const cord = part(root, 'Fan cord')
+  const fringe = part(cord, 'Silk tassel', 0, -5.83, 0)
+  for (const s of [-1, 1]) {
+    cord.stroke(gold, [
+      [0, 0, 0], [0.51 * s, -1.22, 0.42], [0.38 * s, -3.64, 0.21], [0, -5.83, 0],
+    ], 0.18, [0, 0, 1], 1, 6)
+  }
+  cord.oval(gold, 0, -5.27, 0, 0.67, 0.91, 0.67)
+  cord.oval(ivory, 0, -5.87, 0, 0.75, 0.88, 0.75)
+  fringe.loft(peacock, [[-7.42, 1.55, 1.36], [-5.12, 1.37, 1.22], [-2.22, 0.78, 0.68], [-0.8, 0.42, 0.39]], 14)
+  for (let i = 0; i < 12; i++) {
+    const a = Math.PI * i / 6
+    const strand = (r, y, w) => [r * sin(a), y, r * cos(a), w]
+    fringe.stroke(i % 3 ? 0x4ebba4 : gold, [
+      strand(0.64, -1.7, 0.56), strand(1.26, -4.72, 0.88),
+      strand(1.61 + 0.19 * cos(5 * a), -7.83 + 0.58 * sin(a * 5), 0.62),
+    ], 0.38, [0, 0, 1], 1, 5)
+  }
+  fringe.oval(gold, 0, -1.7, 0, 1.14, 0.73, 1.14)
+  fringe.oval(red, 0, -1.18, 0, 0.84, 0.69, 0.84)
+  // Keep the drop vertical in the sitter's frame, independent of the
+  // angle of the fan. The silk follows the heavier slide a beat later.
+  let last, carry = 0, speed = 0
+  function hang(t, beat, rest, listen, salute) {
+    cord.position.set(0, -0.54, 1.53).applyQuaternion(fan.quaternion).add(fan.position)
+    // Respond to both the greeting and her exchange with the band.
+    // Reset on a time jump or a return to the reduced-motion pose.
+    if (last == null || t <= 0 || t < last || t - last > 0.25) {
+      carry = salute
+      speed = 0
+    } else {
+      const elapsed = t - last
+      const steps = Math.ceil(elapsed * 90)
+      for (let i = 0; i < steps; i++) {
+        const dt = elapsed / steps
+        speed += dt * (81 * (salute - carry) - 9 * speed)
+        carry += dt * speed
+      }
+    }
+    last = t
+    const wave = 0.96 * (carry - salute)
+    const swing = (1 - rest) * (1 - listen)
+    cord.rotation.x = -0.13 + 0.16 * swing * sin(beat * 0.5 - 0.73)
+    // Rest the loop over her outside knuckle so the silk clears her knee.
+    cord.rotation.z = 0.24 + 0.16 * rest - 0.11 * salute + wave + 0.22 * salute * sin(t * 8 - 1.25)
+    fringe.rotation.x = -0.16 * swing * cos(beat * 0.5)
+    fringe.rotation.z = 0.13 * sin(beat * 0.5 - 0.5) * swing - 0.31 * salute * cos(t * 8 - 1.25)
+  }
+  return { fan, open, hang }
 }

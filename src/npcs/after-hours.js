@@ -972,7 +972,7 @@ export function selma(scene, person, scale) {
     head.oval(gold, x, y, z, 0.67, 0.85, 0.89)
     head.oval(ivory, x - 0.38, y + 0.22, z, 0.56, 0.59, 0.6)
   }
-  const { fan, open } = ivoryFan(root, part)
+  const { fan, open, hang } = ivoryFan(root, part)
   const pin = new Vector3()
   for (const { foot } of limbs) {
     foot.stroke(
@@ -1014,6 +1014,7 @@ export function selma(scene, person, scale) {
     hand.rotateY(0.1 * (1 - rest) * sin(6 * t))
     hand.rotateX(0.13 * salute)
     fan.position.add(pin.set(-1.81, -2.59, 1.21).applyQuaternion(hand.quaternion))
+    hang(t, beat, rest, listen, salute)
     const tap = (1 - cos(beat - 0.44)) * 0.5
     // Her heel stays on the carpet. Rotate the ankle about the back of
     // the sole so the toe lifts between beats and settles as she listens.

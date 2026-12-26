@@ -83,6 +83,30 @@ test('The fan turns in the grasp, its guard stays rigid and the heel stays plant
   assert.ok(lift > 0.8)
 })
 
+test('The fan cord stays on the pin, trails the salute and clears the seated knee', () => {
+  const { step, fan } = club()
+  const cord = fan.parent.getObjectByName('Fan cord')
+  const fringe = cord.getObjectByName('Silk tassel')
+  const thigh = fan.parent.getObjectsByProperty('name', 'Thigh')[1]
+  const cloth = thigh.geometry.attributes.position
+  const tip = new Vector3(), v = new Vector3()
+  let min = Infinity, max = -Infinity
+  for (let i = 0; i <= 30 * 15; i++) {
+    step(i / 15)
+    const pin = v.set(0, -0.54, 1.53).applyMatrix4(fan.matrix)
+    assert.ok(cord.position.distanceTo(pin) < 0.001)
+    min = Math.min(min, cord.rotation.z)
+    max = Math.max(max, cord.rotation.z)
+    tip.set(0, -7.5, 0).applyMatrix4(fringe.matrix).applyMatrix4(cord.matrix)
+    assert.ok(tip.y < pin.y - 9)
+    if (tip.y > 43) continue
+    tip.applyMatrix4(thigh.matrix.clone().invert())
+    for (let j = 0; j < cloth.count; j++)
+      assert.ok(tip.distanceToSquared(v.fromBufferAttribute(cloth, j)) > 2.4 ** 2)
+  }
+  assert.ok(min < 0 && max > 0.3)
+})
+
 test('Reduced motion holds the folds, hand, shoe and illumination', () => {
   const { step, fan, heel, silk, stage } = club()
   step(18.33)
@@ -90,6 +114,7 @@ test('Reduced motion holds the folds, hand, shoe and illumination', () => {
   const sample = () => [
     ...fan.matrixWorld.elements,
     ...heel.matrixWorld.elements,
+    ...fan.parent.getObjectByName('Silk tassel').matrixWorld.elements,
     ...stage.toArray(),
     ...silk.geometry.attributes.position.array,
   ]
