@@ -232,6 +232,28 @@ test('The parquet follows the dancers’ soles and flaring skirt, then holds the
   assert.deepEqual(still, poses())
 })
 
+test('The burgundy loops stay closed over the shirt as Ludvig turns and bows', () => {
+  const { draw, roots } = ballroom()
+  const body = roots[0].getObjectByName('Torso')
+  const { color } = body.geometry.attributes
+  const ray = new Raycaster()
+  for (const t of [0, 3, 6, 14.6, 19.5, 25, 36, 39]) {
+    draw(t, t >= 36 ? 'cadence' : undefined)
+    const front = new Vector3(0, 0, -1).transformDirection(body.matrixWorld)
+    for (const s of [-1, 1]) {
+      for (const x of [2.5, 3.5, 4.5, 5.5]) {
+        for (const y of [29.7, 30.4, 31.1]) {
+          ray.set(body.localToWorld(new Vector3(s * x, y, 20)), front)
+          const [hit] = ray.intersectObject(body, false)
+          assert.ok(hit)
+          const i = hit.face.a
+          assert.ok(color.getX(i) > 4 * color.getY(i), 'Shirt visible through bow at ' + [s * x, y, t])
+        }
+      }
+    }
+  }
+})
+
 test('Ludvig smiles through his moustache and clears his neckband through the turn and bow', () => {
   const { roots, draw } = ballroom()
   const body = roots[0].getObjectByName('Torso')

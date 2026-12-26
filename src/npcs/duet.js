@@ -24,7 +24,7 @@ import {
   sides,
   curtain,
 } from './workshop.js'
-import { jacket, tie, cuff } from './rounds.js'
+import { jacket, cuff } from './rounds.js'
 
 // The shoulder seam and the back of the gown move with each dancer's
 // breathing. Resolve these two contacts once both poses are available.
@@ -276,6 +276,51 @@ function waltz(rig, partner) {
   }
 }
 
+// The loops gather under the knot. A second leaf folds back under
+// each one so a turn never shows the white shirt through the silk.
+function dressBow(body) {
+  const wine = 0x741725
+  const throat = body.chest(0, 30) + 1.27
+  for (const side of sides) {
+    const point = (x, y, z) => [side * x, y, z]
+    // Lay the points of the wing collar over the neckband.
+    body.panel(ivory, [
+      [point(0.13, 34.7, 6.8), point(2.23, 35.02, 6.38), point(4.32, 35.1, 4.83)],
+      [point(0.52, 33.28, 9.01), point(2.09, 33.79, 8.64), point(4.31, 33.5, 6.83)],
+      [point(1.37, 31.55, 9.62), point(3.18, 31.38, 9.34), point(4.86, 31.78, 7.31)],
+      [point(4.07, 29.27, 9.41), point(4.26, 28.83, 9.3), point(4.46, 29.44, 9.18)],
+    ])
+    body.stroke(0xb38d64, [point(0.13, 34.7, 6.8), point(0.52, 33.28, 9.04), point(1.37, 31.55, 9.65)], 0.11)
+    const fold = (u, v) => {
+      const gathering = sin(PI * u)
+      const ridge = -cos(2 * PI * v + 0.36 * u)
+      const x = 0.68 + u * (5.64 + 0.25 * v + 0.11 * side) + 0.29 * gathering
+      const y = 30.46 + (1.02 + 2.26 * u) * v + 0.21 * side * u
+      const z = throat + 1.22 - 0.4 * u + 0.43 * gathering + (0.31 + 0.26 * u) * ridge
+      return [side * x, y, z, 0.87 + 0.56 * ridge + 0.14 * gathering]
+    }
+    const steps = [0, 0.16, 0.35, 0.56, 0.77, 0.94, 1]
+    const rows = steps.map(u => Array.from({ length: 13 }, (_, j) => fold(u, j / 6 - 1)))
+    body.panel(wine, rows)
+    body.panel(0x501420, rows.map(row => row.map(([x, y, z]) =>
+      [1.04 * x, y - 0.34, z - 0.49],
+    )))
+    for (const edge of [-1, 1]) body.stroke(0x9d3940, steps.map(u => fold(u, edge)), 0.13, undefined, 1, 5)
+    body.stroke(0x521221, rows.at(-1), 0.155, undefined, 1, 5)
+  }
+  body.loft(wine, [
+    [28.76, 1.19, 0.73, throat + 1.05, 0.64],
+    [29.23, 1.61, 1.15, throat + 1.13],
+    [30.04, 1.51, 1.24, throat + 1.25, 0.85],
+    [31.52, 1.69, 1.16, throat + 1.17],
+    [32.11, 1.32, 0.74, throat + 1.03, 0.72],
+  ], 14, (v, a) => {
+    const pinch = cos(7 * a - 0.52 * v[1])
+    v[2] += 0.14 * pinch
+    v[3] *= 1 + 0.33 * pinch
+  })
+}
+
 function eveningShirt(body) {
   body.loft(0xefe1c6, [[31.6, 6.87, 6.6], [34, 6.08, 5.94, 0.32], [35.46, 5.83, 5.63, 0.51]], 28)
   // The burgundy band falls towards the knot at the front.
@@ -327,7 +372,7 @@ export function lucian(scene, p, scale) {
   body.userData.tails = new Set()
   jacket(body, shirt, -9, 1.09)
   lapels(body, 0x161e28, ivory)
-  tie(body, 0x741a22, true)
+  dressBow(body)
   eveningShirt(body)
   buttonhole(body)
   hairline(head, hair, 4, 1, 1.05)
