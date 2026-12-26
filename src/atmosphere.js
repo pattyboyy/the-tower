@@ -447,6 +447,11 @@ export function atmosphere(scene, map, name, room) {
     cornerFoot = new T.Vector2()
     sashPhase = { value: new T.Vector2() }
     Object.assign(light.material.uniforms, { sashPhase, contactPoint: { value: cornerFoot } })
+    const west = patch('sconceLight', [
+      140, 318, 295, 151, 382, 249, 382, 363, 242, 505, 140, 505,
+    ], 0xffa049, 1, 1, 0, 0)
+    west.renderOrder = -101
+    west.material.uniforms.contactPoint = light.material.uniforms.contactPoint
   }
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)

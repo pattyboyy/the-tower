@@ -54,9 +54,33 @@ test('Reduced motion holds the window steady while the contact shadow follows th
   assert.notDeepEqual(sashPhase.value, held)
 })
 
+test('The two brass lamps share a masked layer and keep the shadow live with time held', () => {
+  const { draw, layer } = setup()
+  const west = layer('sconceLight')
+  const east = layer('cornerLight')
+  const { time, contactPoint } = west.material.uniforms
+  assert.equal(time, east.material.uniforms.time)
+  assert.equal(contactPoint, east.material.uniforms.contactPoint)
+  assert.equal(west.material.stencilFuncMask, 1)
+  assert.equal(west.material.stencilWriteMask, 0)
+  assert.equal(west.material.stencilRef, 0)
+  assert.ok(west.renderOrder < layer('lamp').renderOrder)
+  draw(2.4, 338, 346)
+  for (let i = 1; i <= 30; i++) {
+    const x = 338 - 3 * i
+    const y = 346 + 3 * i
+    draw(2.4 + i / 10, x, y, true)
+    assert.equal(time.value, 2.4)
+    assert.deepEqual(contactPoint.value, new Vector2(x, y))
+  }
+  draw(6, 248, 436)
+  assert.equal(time.value, 6)
+})
+
 test('The neighbouring corridor keeps its own passing lamp without the corner projection', () => {
   const { draw, shader, layer } = setup('residential')
   draw(2, 241, 263)
   assert.equal(shader.uniforms.sashPhase, undefined)
   assert.equal(layer('cornerLight'), undefined)
+  assert.equal(layer('sconceLight'), undefined)
 })

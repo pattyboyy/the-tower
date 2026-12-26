@@ -84,3 +84,56 @@ export const cornerLight = `
       a*=smoothstep(0.,.055,level);
     }
 `
+
+// The two lit pendants hang at different heights along the diagonal pipe.
+// Split the pools along the runner, away from the cold window.
+export const sconceLight = `
+    vec3 base = paint(q);
+    float grainLight = lum(base);
+    float along = q.x + q.y;
+    float ground = smoothstep(641.,661.,along)*(1.-smoothstep(717.,735.,along));
+    float energy = 0.;
+    float glass = 0.;
+    float split = q.x-q.y+49.+.39*(along-534.);
+    vec2 bulb = split<0. ? vec2(191.55,340.5) : vec2(294.,242.8);
+    vec2 d = q-bulb;
+    float pulse = .95+.05*sin(t*1.7+step(0.,split)*3.)+.025*sin(t*3.2);
+    if(ground<1.){
+      // The glass lip is just above the filament. Catch the near edge
+      // and the warm reflection under the large copper elbow.
+      vec2 bowl = (d+vec2(0.,8.4))/vec2(10.1,5.9);
+      float lip = bell((length(bowl)-1.)/.104)*smoothstep(-.3,.65,bowl.y);
+      float halo = bell(length(d*vec2(1.,.81))/13.);
+      glass += (.4*lip+.41*halo+.84*bell(length(d)/2.9))*pulse;
+      float copper = bell((d.x+d.y+55.)/3.)*bell((d.x+20.)/23.);
+      energy += .72*copper*pulse*smoothstep(.11,.41,grainLight);
+      float wash = bell((d.x+21.)/36.)*bell((d.y-30.+.61*d.x)/54.);
+      float lift = smoothstep(-17.,1.,d.y)*(1.-smoothstep(84.,129.,d.y));
+      float radius = 7.+.36*max(d.y,0.);
+      float beam = (1.-smoothstep(.54,1.2,abs(d.x-.14*d.y)/radius))*lift;
+      float haze = .74+.26*noiseAt(q*.09+vec2(.08,-.12)*t);
+      energy += pulse*(.3*wash + .48*beam*haze)*(1.-ground);
+    }
+    if(ground>0.){
+      // Spread over the weave. The porter interrupts each pool in the
+      // direction away from its own lamp, including when time is held.
+      vec2 centre = bulb+vec2(44.,103.);
+      vec2 floorDelta = q-centre;
+      vec2 ellipse = vec2(floorDelta.x-floorDelta.y, floorDelta.x+floorDelta.y)/vec2(75.,33.);
+      float radius2 = dot(ellipse,ellipse);
+      vec2 axis = contactPoint-bulb-vec2(-4.,86.);
+      axis /= max(1.,length(axis));
+      vec2 boot = q-contactPoint;
+      float reach = dot(boot,axis);
+      float shadow = bell(dot(boot,vec2(axis.y,-axis.x))/(8.+.15*abs(reach)))
+        *smoothstep(-6.,3.,reach)*(1.-smoothstep(17.,56.,reach));
+      float pool = .94*exp(-2.4*radius2)+.24*bell((radius2-.66)/.23);
+      float weave = .72+.43*noiseAt(q*.94);
+      energy += pool*weave*pulse*ground*(1.-.96*shadow);
+    }
+    float border = smoothstep(144.,160.,q.x)*(1.-smoothstep(350.,380.,q.x))
+      *smoothstep(462.,483.,along)*(1.-smoothstep(475.,504.,q.y));
+    rgb = expose(base,tint,energy,.097);
+    rgb += (1.-rgb)*vec3(1.,.76,.35)*min(glass,1.);
+    a = border*smoothstep(0.,16.,abs(split))*smoothstep(.018,.105,grainLight)*smoothstep(0.,.03,energy+glass);
+`
