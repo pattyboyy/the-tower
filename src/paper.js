@@ -41,6 +41,40 @@ const vertex = `
       float rise=across*sin(bank)+up*cos(bank)+width*.042*position.x*position.x;
       vec3 pos=center+vec3(side*cos(yaw)+back*sin(yaw),rise,back*cos(yaw)-side*sin(yaw));
       float bankLight=abs(cos(lean)*cos(bank));
+    #elif defined(TICKET)
+      // Let the teeth pull the stock in two strokes. Until it tears,
+      // the back edge stays inside the slot on the painted counter.
+      float elapsed=fract(time*speed+phase)/speed;
+      float clock=elapsed>12. ? elapsed-1./speed : elapsed;
+      float feed=.56*smoothstep(-.65,-.46,clock)+.44*smoothstep(-.37,-.14,clock);
+      float release=max(0.,clock);
+      float s=min(1.,release/2.13);
+      float freeEnd=smoothstep(0.,.42,release);
+      float flutter=sin(3.14159*s);
+      float wave=release*7.6;
+      vec3 center=mix(origin,landing,s);
+      center.x+=flutter*(7.3*sin(wave)-2.1);
+      center.z+=flutter*6.9*cos(wave*.83);
+      center.y+=flutter*(4.3+2.3*cos(1.31*wave));
+      float yaw=.8+2.74*s+flutter*.53*sin(.64*wave);
+      float bank=flutter*1.12*sin(wave+.6);
+      float along=max(0.,p.x+feed-1.);
+      float pitch=mix(.09-.44*along,.84*flutter*cos(wave+.2),freeEnd);
+      pitch+=flutter*.47*sin(wave*.71+along*3.2);
+      float lengthwise=width*(along-.5*freeEnd);
+      float outward=lengthwise*cos(pitch);
+      float lift=lengthwise*sin(pitch);
+      float across=width*.54*position.y;
+      float side=across*cos(bank)-lift*sin(bank);
+      float rise=lift*cos(bank)+across*sin(bank)+width*.042*position.x*position.x;
+      vec3 pos=center+vec3(side*sin(yaw)-outward*cos(yaw),rise,side*cos(yaw)+outward*sin(yaw));
+      if(param<0.) {
+        // Light from the lamp directly above the roll.
+        pos.x-=.24+.64*along;
+        pos.y-=.19+.79*along;
+        pos.z+=.31+.74*along;
+      }
+      float bankLight=abs(cos(pitch)*cos(bank));
     #else
     float age=fract(time*speed+phase);
     float seconds=age/speed;
@@ -89,13 +123,19 @@ const vertex = `
 `
 export function flyingLetter(patch, from, to, height, width, period, phase, feed = null) {
   const ground = ([x, y], h) => new T.Vector3(x - 512, h, (y - 700) / 0.425)
-  for (const shadow of [1, 0]) {
+  // The ticket casts a short shadow on the sill before the floor
+  // catches it. Only the ground projection uses the floor stencil.
+  const layers = feed === 'ticket' ? [1, -1, 0] : [1, 0]
+  for (const shadow of layers) {
     const mesh = patch('letter', [0, 0, 1, 0, 1, 1, 0, 1], 0xffedc9, 1, 1 / period, shadow, phase)
     mesh.geometry.dispose()
-    mesh.geometry = feed === 'roller'
-      ? new T.PlaneGeometry(1, 1, 4, 12)
-      : new T.PlaneGeometry(1, 1, 12, 1)
+    mesh.geometry = feed === 'ticket'
+      ? new T.PlaneGeometry(1, 1, 16, 4)
+      : feed === 'roller'
+        ? new T.PlaneGeometry(1, 1, 4, 12)
+        : new T.PlaneGeometry(1, 1, 12, 1)
     mesh.frustumCulled = false
+    if (feed === 'ticket') mesh.material.defines.TICKET = 1
     if (feed === 'roller') mesh.material.defines.TYPEWRITER = 1
     mesh.material.vertexShader = feed === 'slot' ? '#define MAIL_SLOT\n' + vertex : vertex
     Object.assign(mesh.material.uniforms, {

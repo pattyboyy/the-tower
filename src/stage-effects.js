@@ -80,7 +80,8 @@ export function stageEffects(name, fx) {
       break
     }
     case 'rotunda':
-      flyingLetter(patch, [282, 163], [311, 211], 17, 9, 14, -0.19)
+      // The till strikes at 2 s. The ticket tears free on the paper cue.
+      flyingLetter(patch, [282.5, 173.55], [311, 211], 27.8, 12.4, 14, -2.65 / 14, 'ticket')
       break
     case 'platform':
     case 'gondola': {

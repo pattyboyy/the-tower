@@ -1513,6 +1513,41 @@ test('The bandstand lamp stays aimed at the boards when the overhead spots move'
   assert.equal(time.value, 5.4)
 })
 
+test('The rotunda ticket leaves the painted slot on the rustle and shares its shadow clock', () => {
+  const scene = new T.Scene()
+  const room = locations.rotunda
+  const draw = atmosphere(scene, new T.Texture(), 'rotunda', room)
+  const layers = scene.children.filter((mesh) => mesh.name === 'Atmosphere • letter')
+  assert.deepEqual(layers.map((m) => m.material.uniforms.param.value), [1, -1, 0])
+  const clock = layers[0].material.uniforms.time
+  for (const { material, geometry } of layers) {
+    const { time, origin, landing, width, speed, phase, param } = material.uniforms
+    assert.equal(material.defines.TICKET, 1)
+    assert.equal(geometry.parameters.widthSegments, 16)
+    assert.equal(time, clock)
+    assert.equal(material.stencilFuncMask, param.value > 0 ? 5 : 1)
+    assert.ok(Math.abs(origin.value.x + 512 - 282.5) < 0.1)
+    assert.ok(Math.abs(origin.value.z * sin + 700 - origin.value.y * cos - 148.4) < 0.1)
+    assert.equal(landing.value.x + 512, 311)
+    assert.ok(Math.abs(landing.value.z * sin + 700 - 211) < 1e-6)
+    assert.equal(width.value, 12.4)
+    assert.equal(speed.value, 1 / 14)
+    const release = -phase.value / speed.value
+    const sounds = []
+    for (const at of [release - 0.65, release, release + 14]) {
+      playCues('rotunda', at - 0.001, at + 0.001, (x, kind) => sounds.push(kind))
+    }
+    assert.deepEqual(sounds, ['type', 'paper', 'paper'])
+  }
+  const player = { illuminate() {} }
+  const visitor = { x: 264, y: 211, h: 0 }
+  draw(2.35, visitor, player, 2, false)
+  draw(3.6, visitor, player, 2, true)
+  assert.equal(clock.value, 2.35)
+  draw(4.8, visitor, player, 2, false)
+  assert.equal(clock.value, 4.8)
+})
+
 test('The archive sheet and shadow share the roller, rustle cue, clock and landing', () => {
   const scene = new T.Scene()
   const room = locations.archive

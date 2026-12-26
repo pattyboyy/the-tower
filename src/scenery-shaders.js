@@ -276,6 +276,23 @@ export const scenery = {
       float heading=step(.84,p.y)*step(p.y,.891)*step(.11,p.x)*step(p.x,.47);
       vec3 stock=tint*(1.-(.68*copy+.61*heading)*(gl_FrontFacing?1.:.62));
       stock*=1.-rule*vec3(.21,.57,.58);
+    #elif defined(TICKET)
+      // Rose stock, brass rules, a green bar and a detachable red end.
+      // Both faces use the markings of the card in the traveller's hand.
+      float clock=seconds>12. ? seconds-1./speed : seconds;
+      float bar=1.-smoothstep(.04,.052,abs(p.x-.148));
+      float rule=bell((abs(c.y)-.84)*28.)*step(.13,p.x)*step(p.x,.84);
+      float stripe=smoothstep(.82,.83,p.x);
+      float stripeText=bell((p.x-.91)*53.)*step(abs(c.y),.51);
+      float ring=bell((length((p-vec2(.689,.5))*vec2(1.,.54))-.082)*84.);
+      float type=bell((fract((p.x-.2)*12.)-.5)*3.9)*step(.2,p.x)*step(p.x,.54);
+      type*=step(.16,p.y)*step(p.y,.58+.28*hash(floor(p.x*12.)));
+      float dots=bell((p.x-.795)*99.)*smoothstep(.34,.49,fract(8.*p.y));
+      vec3 stock=mix(vec3(.98,.635,.435),vec3(.12,.29,.27),bar);
+      stock=mix(stock,vec3(.68,.202,.113),stripe);
+      stock+=vec3(.76,.77,.48)*stripeText;
+      stock*=1.-.66*ring-.54*dots-.49*rule-.82*type*(.71+.29*seed);
+      if(!gl_FrontFacing) stock=mix(stock,vec3(.94,.48,.29),.33);
     #else
     float row=floor(12.*p.y);
     float ink=bell((fract(p.y*12.)-.5)*5.)*step(.36,p.y)*step(p.y,.69)
@@ -291,6 +308,19 @@ export const scenery = {
     rgb=stock*(.46+.33*facing+.11*seed)*(.67+.62*bounce);
     #ifdef TYPEWRITER
     a=smoothstep(-1.34,-1.,clock)*(1.-smoothstep(4.7,6.4,clock));
+    #elif defined(TICKET)
+    float lamp=1.-smoothstep(.02,.72,clock);
+    float table=smoothstep(1.64,2.14,clock);
+    rgb=stock*(.59+.31*facing+.21*seed)*(.74+.56*bounce+.14*lamp);
+    rgb=mix(rgb,bounce,.22*table);
+    a=smoothstep(-.66,-.57,clock)*(1.-smoothstep(4.7,6.4,clock));
+    // Clip the notches and their shadows to the same cut edge.
+    float tear=length(vec2((p.x-.796)*1.85,min(p.y,1.-p.y)));
+    a*=smoothstep(.041,.066,tear);
+    if(param<0.){
+      rgb=vec3(.16,.055,.017);
+      a*=.57*(1.-smoothstep(.02,.26,clock))*smoothstep(0.,.21,min(edge(p.x),edge(p.y)));
+    }
     #else
     a=smoothstep(0.,.17,seconds)*(1.-smoothstep(4.7,6.4,seconds));
     #endif
