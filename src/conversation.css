@@ -882,7 +882,7 @@
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.peg-label, .fifth-print, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -894,7 +894,7 @@
   #game #panel.conversation:has(.frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
-  #game #panel.conversation:has(.peg-label, .fifth-print, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
+  #game #panel.conversation:has(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
     max-height: 82%;
   }
 }
@@ -911,6 +911,41 @@
     animation: read-claim .34s .46s ease-out both;
   }
 }
+/* In section, the two ends of the wire have the same travel. */
+@media (prefers-reduced-motion: no-preference) {
+  .arbor-link.pulling .link-clip {
+    transform-origin: 0 0;
+    animation: wire-hammer .9s ease-in-out both;
+  }
+  .arbor-link.pulling .link-hammer {
+    transform-origin: 342px 91px;
+    animation: wire-hammer .9s ease-in-out both;
+  }
+  .arbor-link.pulling .link-wire {
+    animation: wire-tug .9s ease-in-out both;
+  }
+  .arbor-link.pulling .bell-dome {
+    transform-origin: 441px 124px;
+    animation: wire-ring .9s ease-out both;
+  }
+}
+@keyframes wire-hammer {
+  0%, 18%, 80%, 100% { transform: rotate(0); }
+  40% { transform: rotate(-15deg); }
+  61% { transform: rotate(2deg); }
+}
+@keyframes wire-tug {
+  0%, 18%, 80%, 100% { transform: none; }
+  40% { transform: translateX(-11px); }
+  61% { transform: translateX(1.4px); }
+}
+@keyframes wire-ring {
+  0%, 40%, 100% { transform: rotate(0); }
+  45% { transform: rotate(3deg); }
+  55% { transform: rotate(-2.4deg); }
+  66% { transform: rotate(1.5deg); }
+  78% { transform: rotate(-.75deg); }
+}
 @keyframes lift-print {
   from { transform: translate(75px, -4px) rotate(3deg) scale(.56); }
   to { transform: none; }
@@ -924,7 +959,7 @@
   to { opacity: 1; }
 }
 @media (max-height: 600px) {
-  #panel.conversation :is(.claim-ticket, .fifth-print) {
+  #panel.conversation :is(.claim-ticket, .fifth-print, .arbor-link) {
     max-height: 16vh;
     margin-bottom: 6px;
   }
