@@ -282,7 +282,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       for (const s of [-1, 1]) welt(s, 17, 0xa07244)
       break
     case 'Nini':
-      collar(shirt, cream)
+      collar(cream, 0xb62b1e)
       piping(cream)
       watch(1, cream, 0xc66a2e)
       break

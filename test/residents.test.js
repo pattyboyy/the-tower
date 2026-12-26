@@ -488,6 +488,28 @@ test('All eleven walkers plant at least one shoe through strides, service turns 
   }
 })
 
+test('Nina’s curved peak clears her eyes and the beach ball through a complete volley', () => {
+  const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Nini'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const ball = scene.getObjectByName('Beach ball')
+  const positions = head.geometry.attributes.position
+  const peak = []
+  for (let i = 0; i < positions.count; i++) {
+    if (positions.getZ(i) > 10) peak.push(new Vector3().fromBufferAttribute(positions, i))
+  }
+  assert.ok(peak.some((p) => p.z > 12 && Math.abs(p.x) < 0.5))
+  assert.ok(peak.every((p) => p.y > 9))
+  const center = new Vector3()
+  const minScale = Math.min(...head.scale.toArray())
+  for (let i = 0; i <= 378; i += 3) {
+    pose(i / 60)
+    head.worldToLocal(ball.getWorldPosition(center))
+    // Account for the head's nonuniform scale and the welded end caps.
+    for (const vertex of peak)
+      assert.ok(vertex.distanceTo(center) * minScale > 11.51)
+  }
+})
+
 test('Nina’s plaits swing through the catch, clear her back and settle when motion is reduced', () => {
   const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Nini'))
   const plaits = scene.getObjectsByProperty('name', 'Plait')

@@ -9,7 +9,6 @@ import {
   ink,
   ivory,
   gold,
-  cap,
   box,
   hoop,
   earring,
@@ -684,7 +683,7 @@ function play(rig, receiver, plaits) {
   })
 }
 export function nini(scene, p, scale) {
-  const hair = 0x441928,
+  const hair = 0x391c1b,
     shirt = 0x159894
   const rig = figure(scene, p, scale, {
     yaw: facing,
@@ -701,36 +700,8 @@ export function nini(scene, p, scale) {
   jacket(body, shirt, -2)
   for (let j = 0; j < 3; j++) stripe(body, ivory, 5 + 4 * j, 11.94, 9.29, 0.95)
   hairline(head, hair, 5)
-  cap(head, 0xf7b92e, 0xffedca)
-  // Sun-bleached welts divide the crown. A dark binding follows the visor.
-  for (let i = 0; i < 6; i++) {
-    const a = (i * PI) / 3
-    head.stroke(
-      0xffdf89,
-      [
-        [8.1 * sin(a), 10.8, 8.58 * cos(a)],
-        [8.16 * sin(a), 12.21, 8.76 * cos(a)],
-        [7.74 * sin(a), 13.55, 8.36 * cos(a)],
-        [6.45 * sin(a), 15, 7.18 * cos(a)],
-        [4.51 * sin(a), 16.2, 4.91 * cos(a)],
-        [2.09 * sin(a), 16.89, 2.21 * cos(a)],
-        [0, 17, 0],
-      ],
-      0.14,
-      [0, 1, 0],
-      0.69,
-      5,
-    )
-    const g = a + PI / 6
-    head.oval(0x934525, 7.86 * sin(g), 13.02, 8.33 * cos(g), 0.41, 0.37, 0.41, 0, 6)
-  }
-  head.oval(0xc43825, 0, 17.02, 0, 1.24, 0.57, 1.24)
-  stripe(head, 0xbb3424, 9.42, 7.98, 8.59, 0.56)
-  const brim = Array.from({ length: 19 }, (_, i) => {
-    const u = (i / 18 - 0.5) * PI
-    return [8.13 * sin(u), 9.88 - 0.92 * sin(u) ** 2, 3.22 + 9.24 * cos(u)]
-  })
-  head.stroke(0x0b5859, brim, 0.29)
+  beachCap(head, hair)
+  for (const { upper, s } of rig.limbs) jerseyTape(upper, s)
   const plaits = sides.map((s) => {
     const hairTie = rig.part(head, 'Plait', s * 6, 6, -5)
     braid(hairTie, hair, 0, 0, 0, 6, 0.47)
@@ -760,6 +731,63 @@ export function nini(scene, p, scale) {
   })
   return play(rig, false, plaits)
 }
+
+// Nina's yellow drill cap. Cut both red tapes from the same sections as
+// the crown so they stay flush over the turn down to the peak.
+function beachCap(head, hair) {
+  const red = 0xb72e1d
+  const crown = [
+    [9.36, 7.86, 8.55, 0, 0.68], [10.12, 8.06, 8.83, 0, 0.9],
+    [11.24, 8.18, 8.97, 0.12], [12.07, 8.06, 8.79, 0.17, 0.84],
+    [12.58, 8.12, 8.78, 0.23], [14.73, 7.45, 8.05, 0.33],
+    [16.33, 5.82, 6.46, 0.28], [17.24, 3.31, 3.78, 0.27],
+    [17.51, 1.62, 1.82, 0.23], [17.59, 0.58, 0.64, 0.23],
+  ]
+  head.loft(0xf3aa1d, crown, 36)
+  const at = (a, [y, w, d, z], lift) => [(w + lift) * sin(a), y, z + (d + lift) * cos(a)]
+  for (const s of sides) {
+    const tape = crown.slice(1, -1).map((row) =>
+      [0.42, 1.08, 1.74].map((x) => at(s * Math.asin(x / Math.max(1.85, row[1])), row, 0.13)))
+    head.panel(red, tape)
+    head.panel(red, tape.map((row) => row.map(([x, y, z]) => [x, y, 0.44 - z])))
+    for (const a of [0.86, 2.15, PI - 0.04]) {
+      head.stroke(0xd5851c, crown.slice(1).map((row) => at(s * a, row, 0.04)), 0.12)
+    }
+    for (const a of [1.32, 1.73]) {
+      const p = at(s * a, crown[5], 0.02)
+      head.oval(0xffcf63, ...p, 0.45, 0.47, 0.43, 0, 7)
+      head.oval(0x6f3019, p[0] + s * 0.23, p[1], p[2], 0.31, 0.32, 0.31, 0, 7)
+    }
+    // Short locks pulled loose above the ears, with tapered sunlit tips.
+    head.stroke(hair, [[s * 5, 10, 6], [s * 6.7, 8, 4.1], [s * 6.9, 6.1, 3.6, 0.58],
+      [s * 6.93, 5.1, 3.21, 0.34], [s * 6.49, 3.97, 3.68, 0.04]], 0.54)
+    head.stroke(0x4c241d, [[s * 7.72, 9.72, 1.5], [s * 7.76, 7.5, -0.6],
+      [s * 8.55, 6.8, -3.34, 0.78], [s * 8.84, 5.68, -5.86, 0.08]], 0.25)
+  }
+  head.oval(red, 0, 17.6, 0.22, 1.34, 0.54, 1.36)
+  stripe(head, 0xc47b1e, 9.22, 8.23, 8.94, 1.16)
+  stripe(head, 0xffce53, 10.17, 8.29, 9.04, 0.23)
+  const rim = (f) => Array.from({ length: 25 }, (_, i) => {
+    const a = PI * (i / 24 - 0.5)
+    const side = sin(a)
+    return [(7.38 + 0.67 * f) * side, 11.18 + f * 0.74 - (0.69 + 0.94 * f) * side ** 2,
+      2.1 + cos(a) * (5.75 + 4.98 * f)]
+  })
+  head.panel(0xf4ac20, [rim(0), rim(0.55), rim(1)])
+  head.stroke(red, rim(1), 0.36)
+  head.stroke(0xffdd82, rim(0.84), 0.086)
+}
+
+function jerseyTape(upper, s) {
+  // Run the two bands over the cap of the moving sleeve to its knitted cuff.
+  for (const z of sides) {
+    upper.panel(ivory, [
+      [4.37, -1.86], [3.37, 1.97], [1.26, 4.27], [-2, 4.54],
+      [-6, 4.29], [-8.6, 4.15], [-11.56, 4.08],
+    ].map(([y, x]) => [0.43, 1.77].map((d) => [s * (x + 0.16 - d * d * 0.11), y, z * d])))
+  }
+}
+
 export function gus(scene, p, scale) {
   const hair = 0xb65f30,
     shirt = 0xe4762d
