@@ -352,3 +352,16 @@ test('The Foley tripod masks the walker only at its hoops, hub, crank and legs',
     assert.equal(mask(x, y, (389 - y) / cos), 0, 'in front of stand at ' + [x, y])
   }
 })
+
+test('The sorting carts hide the coat behind parcels and wire but leave the handle open', () => {
+  const mask = probe('sorting')
+  // The approach from the conveyor crosses the clear floor and the gap
+  // below the handle before passing behind the parcel stack.
+  for (const [x, y] of [[297, 370], [300, 366], [305, 366], [304, 373], [309, 360], [346, 371]]) {
+    assert.equal(mask(x, y, 6), 0, 'clear at ' + [x, y])
+  }
+  for (const [x, y] of [[302.6, 376], [308.05, 358.9], [297, 384], [309, 370], [345, 387]]) {
+    assert.equal(mask(x, y, 6), 1, 'load or rail at ' + [x, y])
+    assert.equal(mask(x, y, 60), 0, 'on the near side at ' + [x, y])
+  }
+})

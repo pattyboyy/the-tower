@@ -417,7 +417,7 @@ export function foreground(name) {
       cut('461,318 470,313 479,317 480,343 460,336')
       cut('617,345 628,338 637,342 637,340 643,342 674,321 678,323 678,390 654,400 617,400')
       break
-    case 'sorting':
+    case 'sorting': {
       // Enter the fenced work floor through the gap in the sliding gate.
       // Keep its lintel above the crossing and its open center clear.
       cut('190,357 198,353 204,356 204,374 199,372 199,418 190,415', vertical(418))
@@ -428,14 +428,34 @@ export function foreground(name) {
         '213,396 225,392 233,397 240,397 246,402 253,402 262,411 269,410 278,416 278,461 265,467 213,440',
         vertical(334, 0.5),
       )
+      // Leave the air above the parcels and inside the tall handle open.
+      // Each cart has its own depth, so the coat can pass behind the load
+      // while the boots still cross in front of the wheels on the near run.
+      const cart = (corner, foot) => (x, y) => (foot - 0.5 * Math.abs(x - corner) - y) / cos
+      const firstCart = cart(316, 406)
+      cut('293.8,382 297.4,379.4 300.4,380.7 300.1,382.6 303,382.6 303,397 294,395.4', firstCart)
+      bar(302.6, 362, 302.6, 397.4, 0.72, firstCart)
+      bar(302.5, 362, 313.6, 355.8, 0.67, firstCart)
+      bar(313.5, 355.8, 319.8, 359.9, 0.75, firstCart)
+      bar(302.5, 362.9, 306.4, 363.2, 0.41, firstCart)
+      bar(302.9, 362.8, 314.4, 356.6, 0.33, firstCart)
+      bar(306.4, 363.2, 314.9, 358.2, 0.58, firstCart)
+      bar(302.6, 366.5, 308.7, 369.6, 0.53, firstCart)
+      bar(302.6, 366.6, 308.4, 375.5, 0.32, firstCart)
+      bar(302.6, 370.4, 309.5, 379.7, 0.35, firstCart)
       cut(
-        '294,361 305,355 320,360 329,358 342,366 342,371 357,381 357,415 344,422 294,395',
-        vertical(273, 0.37),
+        '306.4,363.2 314.8,358.2 319.5,360.2 324.2,358.2 326.7,362.7 331.3,362.4 336.8,363.5 341.9,366.9 341.8,371.9 345.4,372.6 345,375.1 335,380.8 334.6,400 327,400.7 315.7,405.6 302.4,398.7 302.7,381.7 308.4,381.3 308.3,376.4 306.3,374.9',
+        firstCart,
+      )
+      cut(
+        '333.5,378.3 345,373.4 356.8,380.4 356.8,410.6 359,411.8 359,414.1 343.3,421.6 330.7,416 330.7,414.5 333.6,411.1',
+        cart(343, 422),
       )
       cut('457,392 465,383 478,389 478,398 496,404 496,423 458,423')
       cut('572,294 597,288 606,294 607,316 578,313 571,307', vertical(312))
       cut('75,387 85,381 98,388 98,411 75,408')
       break
+    }
     case 'dispatch':
       cut('46,295 50,297 50,283 56,280 62,283 62,296 69,301 69,325 46,321')
       cut('161,344 172,340 187,345 206,355 206,396 161,375')
