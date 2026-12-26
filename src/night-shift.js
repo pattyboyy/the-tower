@@ -60,7 +60,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz
+  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz, crossing
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -277,7 +277,9 @@ export function nightShift(name, room, fx) {
       paper(275, 429, 364, 532, 94, 16)
       break
     case 'landing':
-      figure(361, 185, 47, 100, -12)
+      // The same silhouette falls across the threshold and the parquet.
+      patch('landingPasser', rect(361, 185, 47, 100, -12), dark, 0.83, 1, 0.47, 0.9)
+      crossing = patch('landingShadow', [336, 249, 386, 224, 551, 349, 502, 373], dark, 0.78, 1, 0.47, 0.9)
       break
     case 'corner':
       scurry = floorMouse(fx, room.playerScale, 307, 384, 214, -95)
@@ -388,6 +390,7 @@ export function nightShift(name, room, fx) {
     }
     if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)
     scurry?.(time, reduced)
+    if (crossing) crossing.visible = (time + 0.9) % 17 < 2.31
     if (junctionDrop) junctionDrop.visible = !reduced
     if (grinder) grinder.visible = !reduced && (time + 7.6) % 11 < 1.13
     if (sidedoor) sidedoor.material.uniforms.param.value = Number(!!bare)

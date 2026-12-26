@@ -8,6 +8,21 @@ export const guardProjection = `
   }
 `
 
+const silhouette = `
+    // A collar, brow and shoulder coat recede behind frosted glass.
+    float age=mod(t,17.);
+    float stride=age*5.27;
+    vec2 v=vec2((pane.x+.54)*param-.47*age,pane.y-.013*cos(2.*stride));
+    float head=length((v-vec2(.04,.224))*vec2(1.23,.94))-.116;
+    float hat=length((v-vec2(.062,.162))*vec2(.72,3.7))-.119;
+    float neck=length((v-vec2(.017,.323))*vec2(1.,.62))-.074;
+    float coat=length(vec2(v.x+.023,(v.y-.619)*.57))-.189;
+    float tread=abs(abs(v.x+.036)-abs(.158*sin(stride))*smoothstep(.67,1.,v.y))-.078;
+    float arm=abs(v.x+.081-.102*sin(stride+.28)*smoothstep(.37,.74,v.y))-.074;
+    float shape=min(min(head,hat),min(neck,min(coat,max(.61-v.y,tread))));
+    shape=min(shape,max(abs(v.y-.565)-.191,arm));
+`
+
 // Coordinates follow each surface in the painting. Clock phase is in seconds
 // for timed events, so the mechanical cues and their lighting stay together.
 export const night = {
@@ -782,19 +797,28 @@ export const night = {
     rgb=mix(expose(b,vec3(1.,.7,.36),.62,.08),b*pigment,pair);
     a=fade*glass*leading*(rug?.68:.96);
   `,
+  landingShadow: `
+    // The far edge of the shaft receives the brim. Softer edges on
+    // the far boards, sharper heel contact at the painted sill.
+    vec2 pane=vec2(p.x,1.-p.y);
+    ${silhouette}
+    vec3 timber=paint(q);
+    float soft=.03+.063*p.y;
+    float light=smoothstep(.058,.26,timber.g)*smoothstep(-.06,.035,timber.g-timber.r);
+    a=fade*light*(1.-smoothstep(-soft,soft,shape));
+    rgb=timber*vec3(.51,.416,.37);
+  `,
+  landingPasser: `
+    vec2 pane=p;
+    ${silhouette}
+    vec3 glass=paint(q);
+    float lit=smoothstep(.095,.288,lum(glass));
+    a=fade*lit*(1.-smoothstep(-.053,.053,shape));
+    rgb=glass*vec3(.22,.27,.30);
+  `,
   passer: `
-    // A collar, brow and shoulder coat recede behind frosted glass.
-    float age=mod(t,17.);
-    float stride=age*5.27;
-    vec2 v=vec2((p.x+.54)*param-.47*age,p.y-.013*cos(2.*stride));
-    float head=length((v-vec2(.04,.224))*vec2(1.23,.94))-.116;
-    float hat=length((v-vec2(.062,.162))*vec2(.72,3.7))-.119;
-    float neck=length((v-vec2(.017,.323))*vec2(1.,.62))-.074;
-    float coat=length(vec2(v.x+.023,(v.y-.619)*.57))-.189;
-    float tread=abs(abs(v.x+.036)-abs(.158*sin(stride))*smoothstep(.67,1.,v.y))-.078;
-    float arm=abs(v.x+.081-.102*sin(stride+.28)*smoothstep(.37,.74,v.y))-.074;
-    float shape=min(min(head,hat),min(neck,min(coat,max(.61-v.y,tread))));
-    shape=min(shape,max(abs(v.y-.565)-.191,arm));
+    vec2 pane=p;
+    ${silhouette}
     vec3 glass=paint(q);
     float value=lum(glass);
     float diffusion=.047+.05*lum(blurPaint(q,3.));

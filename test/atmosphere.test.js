@@ -429,6 +429,31 @@ test('Skate Hire varnish follows the runner, collar and both hands in desk space
   near(toe, 300, 214 - 9.8 * sin, 42.1)
 })
 
+test('The landing shadow shares the passer’s stride and pauses on the boards with the glass', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'landing', locations.landing)
+  const pane = scene.getObjectByName('Atmosphere • landingPasser')
+  const shadow = scene.getObjectByName('Atmosphere • landingShadow')
+  const { time, speed, phase, param } = shadow.material.uniforms
+  assert.equal(time, pane.material.uniforms.time)
+  assert.equal(phase.value, pane.material.uniforms.phase.value)
+  assert.equal(speed.value, pane.material.uniforms.speed.value)
+  assert.equal(param.value, pane.material.uniforms.param.value)
+  assert.equal(shadow.material.stencilFuncMask, 1)
+  assert.equal(shadow.material.stencilRef, 0)
+  assert.equal(shadow.material.stencilWriteMask, 0)
+  const crossing = (t, reduced = false) => {
+    draw(t, { x: 368, y: 265, h: 0 }, { illuminate() {} }, 1, reduced)
+    return shadow.visible
+  }
+  assert.equal(crossing(17, true), false)
+  assert.equal(crossing(17), true)
+  assert.equal(crossing(24, true), true)
+  assert.equal(time.value, 17)
+  assert.equal(crossing(24), false)
+  assert.equal(crossing(34), true)
+})
+
 test('Skate Hire glass and threshold follow the rink sweep behind the porter and pause with the room', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)
