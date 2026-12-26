@@ -140,10 +140,10 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
         )
       }
   }
-  if (['Olaf', 'Gus'].includes(name)) {
-    const c = { Olaf: 0xcaa279, Gus: 0xb85122 }[name]
+  if (name === 'Olaf') {
+    const c = 0xcaa279
     // Overlapping locks follow the jaw, from the cheek down to the chin.
-    const drop = { Olaf: 6.47, Gus: 4.64 }[name]
+    const drop = 6.47
     for (let j = -14; j <= 14; j++) {
       const a = j * 0.115,
         x = sin(a),
@@ -287,7 +287,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1 }) {
       watch(1, cream, 0xc66a2e)
       break
     case 'Gus':
-      collar(0x762f27, 0xfebc49)
+      collar(cream, 0xa73a1b)
       watch(-1, ink, brass)
       break
     case 'Lucian':

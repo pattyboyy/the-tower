@@ -626,6 +626,38 @@ test('Nina gathers the pass on her opening line and lets it go again after a qui
   assert.equal(cue.owner, null)
 })
 
+test('Gustav’s curls spring on the catch, clear his eyes and settle with reduced motion', () => {
+  const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Gus'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const { faceCount, fringe } = head.userData
+  const position = head.geometry.attributes.position
+  const trail = head.geometry.morphAttributes.position[head.morphTargetDictionary.trail]
+  const tip = new Vector3()
+  const nearby = []
+  let loose = fringe
+  for (let i = faceCount; i < position.count; i++) {
+    if (i >= fringe && trail.getY(i) < trail.getY(loose)) loose = i
+    if (position.getZ(i) > 4.5 && position.getY(i) < 10) nearby.push(i)
+  }
+  assert.ok(nearby.length > 0)
+  let low = Infinity, high = -Infinity
+  for (let i = 0; i <= 378; i += 3) {
+    pose(i / 60)
+    for (const index of nearby) {
+      head.getVertexPosition(index, tip)
+      assert.ok(tip.y > 7.23 || Math.abs(tip.x) > 5.06 || tip.z < 5, 'lock over the eye')
+    }
+    head.getVertexPosition(loose, tip)
+    low = Math.min(low, tip.y)
+    high = Math.max(high, tip.y)
+  }
+  assert.ok(high - low > 0.65)
+  for (const t of [9, 17]) {
+    pose(t, true)
+    assert.ok(head.getVertexPosition(loose, tip).equals(new Vector3().fromBufferAttribute(position, loose)))
+  }
+})
+
 test('Gustav rolls a caught ball onto one fingertip, retaining its spin through release', () => {
   const [a, b] = residentsIn('beach').map(model)
   const clock = beachVolley(a.scene)

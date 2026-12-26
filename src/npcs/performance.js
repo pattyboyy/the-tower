@@ -183,6 +183,14 @@ export function expressionMotion(head, phase) {
     sway.setX(i, 2.05 * free)
     trail.setZ(i, 1.21 * free)
   }
+  // The tips over Gustav's brow lift as his head dips on a catch.
+  if (head.userData.fringe !== undefined) {
+    for (let i = head.userData.fringe; i < p.count; i++) {
+      const loose = 1 - smooth(p.getY(i), 7, 13)
+      sway.setX(i, 0.73 * loose)
+      trail.setXYZ(i, 0, -0.87 * loose, -0.37 * loose)
+    }
+  }
   // The silk holds fast while the hair underneath moves.
   if (head.userData.headband) {
     const [start, end] = head.userData.headband

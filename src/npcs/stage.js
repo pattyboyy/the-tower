@@ -550,7 +550,7 @@ function play(rig, receiver, plaits) {
       body.rotation.x = lerp(body.rotation.x, 0.058, greeting)
       r.focus = lerp(r.focus, holding && spinning ? 0.07 : 0.92, greeting)
       head.rotation.x = lerp(head.rotation.x, holding && spinning ? -0.18 : -0.09, greeting)
-      if (holding && spinning) head.rotation.y = lerp(head.rotation.y, -0.21, greeting)
+      if (holding && spinning) head.rotation.y = lerp(head.rotation.y, -0.09, greeting)
     }
     if (plaits) {
       // Resolve the glance at the visitor before fitting the ribbons to the shoulders.
@@ -680,6 +680,13 @@ function play(rig, receiver, plaits) {
       y: 0.97 * track - 0.6 * dip,
       jaw: 0.45 * cheer + 0.36 * reach,
     }
+    if (receiver) {
+      // Follow the lateral transfer, then fix on the spinning panels.
+      r.face.x = lerp(0.13 * (carry - body.position.x), -0.44, spinHand)
+      r.face.y = lerp(r.face.y, -0.39 + 0.11 * liftBall, spinHand)
+      r.face.tilt = 0.42 * spinHand
+      r.face.smile += 0.24 * spinHand
+    }
   })
 }
 export function nini(scene, p, scale) {
@@ -788,84 +795,123 @@ function jerseyTape(upper, s) {
   }
 }
 
+// Part the crown off centre. Broad waves carry the silhouette, with a
+// second, narrower ribbon on the sunward edge of each turn.
+function copperWaves(head, hair) {
+  head.fabric = [0.57, 0, 0.53]
+  head.loft(hair, [
+    [9.67, 7.32, 7.4, -0.48], [11.7, 7.39, 7.03, -0.47],
+    [13.9, 6.31, 6.38, -0.5], [15.51, 4.42, 4.64, -0.3],
+    [16.07, 2.09, 2.4], [16.16, 0.2, 0.2],
+  ], 28)
+  const colors = [0x9c431f, 0xb95423, 0x87371b, 0xae4820, 0x74301a]
+  function wave(i, path, axis, width) {
+    const base = colors[i % colors.length]
+    head.stroke(base, path, width, axis, 0.66, 8)
+    const edge = path.map(([x, y, z, r = 1]) => {
+      const d = r * width * 0.64
+      return [x + d * axis[0], y + d * axis[1], z + d * axis[2], r]
+    })
+    head.stroke(i % 3 ? 0xce6a2e : 0xeb9241, edge, width * 0.114, axis, 0.62, 5)
+  }
+  // The nape ends in loose hooks, higher just over the ears.
+  for (let i = 0; i <= 14; i++) {
+    const a = 1.27 + i * (2 * PI - 2.54) / 14
+    const x = sin(a), z = cos(a)
+    const h = 3.35 + 4.88 * ease(z, -0.87, 0.07) + 1.26 * sin(i * 4.7)
+    const turn = cos(3.64 * i) * 1.39
+    const at = (r, y, u, w) => [r * x + u * z, y, r * z - u * x - 0.42, w]
+    wave(i, [
+      at(4.38, 13.4, -1.3, 0.65), at(7.38, 11.52, 0.27, 1),
+      at(7.96, h + 0.55 * (10 - h), 0.89 + turn, 0.84), at(7.55, h, -0.58, 0.55),
+      at(8.51 + 0.61 * cos(i), h - 1.12, -1.6, 0.31), at(9.01, h - 0.56, -1.76 + turn, 0.018),
+    ], [x, 0, z], 1.48 + 0.23 * sin(i * 3.62))
+  }
+  for (const s of sides) {
+    // Alternate outward sweeps and short curls which double back into
+    // the part. Open a few gaps against the sky at the back of the crown.
+    for (let i = 0; i < 7; i++) {
+      const z = 5.48 - 1.75 * i
+      const y = 16.89 - z * z * 0.094 + 0.77 * sin(i * 4.8 + s)
+      const w = 7.7 - z * z * 0.052
+      const fall = 3.12 + 1.29 * sin(3.7 * i + s)
+      const twist = cos(2.63 * i + s)
+      wave(i + 1, [
+        [-1.85, y - 2.53, z, 0.42], [s * 2.3 - 1, y, z + 0.88, 1.06],
+        [s * 0.72 * w, y - 0.88, z + twist, 1], [s * w, y - fall, z - 0.61, 0.85],
+        [s * (w + 1.29), y - fall - 0.51, z - 2.17, 0.49],
+        [s * (w + 1.93 + twist), y - fall + 0.53, z - 2.69, 0.26],
+        [s * (w + 1.42 + twist), y - fall + 1.43, z - 1.77, 0.019],
+      ], [s * 0.4, 0.91, 0], 1.56 + 0.38 * twist)
+    }
+    // Open loops over the ridge of the ear.
+    for (let i = 0; i < 4; i++) {
+      const z = 4.76 - 2.85 * i
+      const x = 8.43 - 0.061 * z * z
+      const y = 10.63 + sin(4.21 * i + s)
+      wave(i + 3, [[s * (x - 2.85), y + 2, z - 1], [s * x, y + 1.35, z + 1.2],
+        [s * (x + 0.56), y - 0.52, z + 0.81, 0.88], [s * x, y - 1.41, z - 1.13, 0.64],
+        [s * (x + 0.51), y - 0.32, z - 1.98, 0.38], [s * (x + 0.89), y + 0.62, z - 1.04, 0.04]],
+        [s, 0, 0], 0.83 + 0.21 * sin(i))
+    }
+  }
+  wave(1, [[-3, 13, 3.8], [-2.55, 16.5, 3.4], [1.07, 17.93, 2.08],
+    [3.61, 17.34, 2.35, 0.63], [6.47, 17.49, 1.92, 0.23],
+    [7.38, 18.24, 1.23, 0.03]], [0, 0.73, 0.69], 0.93)
+  // The forelock and both sideburns spring back on a catch.
+  head.userData.fringe = head.vertices.length / 3
+  wave(3, [[-2.3, 13, 4], [-0.6, 15.18, 6.4], [2.83, 14.51, 6.8],
+    [3.36, 12.72, 7.42], [1.84, 10.68, 7.78, 0.59], [2.18, 9.41, 7.76, 0.34],
+    [3.52, 9.43, 7.25, 0.04]], [0, 0, 1], 1.33)
+  wave(2, [[-1.44, 13, 5], [-2.69, 13.2, 7.19], [-3.37, 11.46, 7.49, 0.85],
+    [-5.71, 10.08, 6.33, 0.57], [-6.83, 10.62, 5.26, 0.025]], [0, 0, 1], 1.23)
+  for (const s of sides) {
+    wave(1, [[s * 3, 13, 5.1], [s * 5.88, 12.68, 5.69], [s * 6.57, 10.55, 4.54],
+      [s * 6.29, 8.83, 4.51, 0.64], [s * 7.17, 8.04, 3.72, 0.45],
+      [s * 7.11, 6.89, 2.41, 0.025]], [s * 0.77, 0, 0.64], 1.07)
+  }
+  head.fabric = null
+}
+
+// Hook the folded sunglasses through the collar, clear of the sun print.
+function seasideShades(body) {
+  const at = (x, y, lift = 0.54) => [x, y, body.chest(x, y) + lift]
+  body.fabric = [0.27, 0.58, 0.09]
+  body.stroke(ink, [[4.5, 35, 4], [5.64, 34.2, 5.29], at(6.21, 31.2), at(6.77, 30.69, 0.87)], 0.34)
+  body.stroke(gold, [at(7.3, 27.5), at(8.6, 25.02), at(9.05, 22.57)], 0.26)
+  for (const [x, y] of [[7.18, 28.1], [9.43, 21.94]]) {
+    const lens = (a, r, lift) => at(x + r * 2.19 * cos(a), y + r * (2.97 * sin(a) + 0.57 * cos(a)), lift)
+    const rings = [0.001, 0.58, 0.87, 0.94, 1]
+    body.grid(rings.length, 22, (j, i, a) => {
+      const tint = sin(a) > 0.44 ? 0x1d7283 : 0x112d3c
+      return body.vertex(j === 4 ? gold : j === 3 ? ink : tint, ...lens(a, rings[j], 1.21 - 0.14 * j))
+    })
+    body.stroke(gold, Array.from({ length: 23 }, (_, i) => lens(i * PI / 11, 1, 0.67)), 0.17)
+    body.stroke(0x8ddecf, [at(x - 1, y + 0.83, 1.11), at(x, y + 1.46, 1.1),
+      at(x + 1.23, y + 1.79, 1.02)], 0.16)
+  }
+  body.fabric = null
+}
+
 export function gus(scene, p, scale) {
-  const hair = 0xb65f30,
-    shirt = 0xe4762d
+  const hair = 0x74351e,
+    shirt = 0xe76522
   const rig = figure(scene, p, scale, {
     yaw: facing + PI,
     shirt,
     hair,
-    skin: 0xf1be97,
+    skin: 0xe9a67c,
     short: true,
-    trim: 0x633241,
+    trim: ivory,
     pants: 0x4b593c,
     shoe: 0xc53623,
     build: 1.11,
-    jaw: 6.2,
+    brow: 0x703620,
   })
   jacket(rig.body, shirt, -4, 1.12)
-  curls(rig.head, hair, 15, 6.63, 10, 2.9)
   const { head, body } = rig
-  // Stagger the crown from the temples to the part.
-  head.fabric = [0.57, 0, 0.53]
-  head.oval(0x8f4424, 0, 12.3, 0, 6.96, 4.12, 6.87)
-  for (let i = 0; i < 12; i++) {
-    const a = 2.4 * i,
-      r = 1.54 * Math.sqrt(i + 0.45)
-    const x = r * sin(a),
-      y = 16.02 - 0.079 * r * r + 0.34 * cos(i * 3) + 0.17 * x,
-      z = r * cos(a)
-    const lock = [0xaf512a, 0xbc6532, 0xc66c39, 0xa94a24][i % 4]
-    const radius = 2.41 + 0.41 * cos(i * 2.92)
-    head.oval(lock, x, y, z, 2.72, radius * 0.87, 2.57, 0.37 * sin(5 * i), 9)
-    const curl = Array.from({ length: 7 }, (_, j) => {
-      const u = a + j * 0.91,
-        d = 2.38 - 0.274 * j
-      return [x + cos(u) * d, y + radius * 0.59 + 0.088 * j, z + sin(u) * d, 0.31 + 0.77 * sin((PI * j) / 6)]
-    })
-    head.stroke(i % 3 ? 0xd67b42 : 0x963b1c, curl, 0.52, [0, 1, 0], 0.71, 5)
-  }
-  head.fabric = null
-  head.oval(hair, 0, -0.12, 3, 6.36, 4.23, 4.62)
-  // Brass frames with dark enamel at the bridge and temple.
-  head.stroke(
-    ink,
-    [
-      [-1.2, 6.81, 7.66],
-      [0, 7.2, 7.96],
-      [1.2, 6.81, 7.66],
-    ],
-    0.31,
-  )
-  for (const s of sides) {
-    head.stroke(
-      ink,
-      [
-        [s * 5.94, 6.75, 7.18],
-        [s * 7.34, 7.14, 3.14],
-        [s * 7.19, 6.34, 0.12],
-      ],
-      0.44,
-    )
-    head.fabric = [0.27, 0.58, 0.09]
-    head.oval(0xd38b38, s * 3.45, 6.55, 6.92, 3.33, 2.48, 1.08, 0, 16)
-    head.oval(0x152533, s * 3.45, 6.55, 7.37, 3.08, 2.25, 0.99, 0, 16)
-    head.oval(0xffbd64, s * 6.62, 6.8, 6.95, 0.65, 0.48, 0.49, 0, 7)
-    head.fabric = [0.19, 0.04, 0.08]
-    head.oval(0x10465a, s * 3.48, 6.56, 7.68, 2.8, 1.96, 0.95, 0, 16)
-    head.stroke(
-      0x88d8ce,
-      [
-        [s * 3.44 - 2.4, 6.28, 8.24, 0.21],
-        [s * 3.44 - 1.25, 6.5, 8.58],
-        [s * 3.44 + 0.29, 6.92, 8.65],
-        [s * 3.44 + 2.31, 7.1, 8.2, 0.48],
-      ],
-      0.27,
-    )
-    head.oval(0xffefbe, s * 3.44 - 1.21, 7.42, 8.5, 0.52, 0.19, 0.15, 0.31, 7)
-    head.fabric = null
-  }
+  copperWaves(head, hair)
+  seasideShades(body)
   // Lay the rays on the fitted chest, including the fold under the collar.
   const sun = (a, r, lift) => {
     const x = cos(a) * r,
