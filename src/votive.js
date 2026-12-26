@@ -162,6 +162,30 @@ export function lightCandles({ patch, rect }, lights) {
 // Evaluate the same glass on the floor and along rays through the visitor.
 // Only the cloud cover drifts. The tracery is fixed to the wall.
 export const lancetPattern = `
+ // The amber centre falls on an existing roundel in the marble.
+ vec4 roseBeam(vec2 c,float t){
+   float r=length(c);
+   if(r>=1.)return vec4(0.);
+   // Fold eight teardrop lights about the boss. Frosted outer panes
+   // catch the spill even where the lead interrupts the inner ring.
+   float theta=atan(c.y,c.x+.0001)+.23;
+   float arch=cos(8.*theta);
+   float outside=.61+.095*arch;
+   float petals=smoothstep(.19,.31,r)*(1.-smoothstep(outside-.09,outside+.08,r));
+   float rib=smoothstep(-1.,-.35,arch);
+   float pin=bell((r-.795)*20.);
+   float heart=bell(r*5.6);
+   float tips=bell((r-.64)*14.)*smoothstep(.27,.9,arch);
+   float rim=bell((r-.845)*8.)*(.51+.49*cos(24.*theta));
+   vec3 ruby=vec3(1.,.115,.18), glassBlue=vec3(.12,.45,1.);
+   vec3 gold=vec3(1.,.83,.37);
+   vec3 glass=mix(glassBlue,ruby,smoothstep(-.74,.61,cos(4.*theta)));
+   glass=mix(glass,gold,clamp(.08+pin+heart+tips+.38*rim,0.,1.));
+   float clouds=.53+.53*softNoise(c*1.83+vec2(.23*t,.13*t));
+   float light=.67*heart+.39*pin+.84*petals*rib+.24*tips+.21*rim+.135*radial(c);
+   return vec4(glass,light*clouds*smoothstep(0.,.12,1.-r));
+ }
+
  vec4 lancetBeam(vec2 c,float t){
    float u=c.x*3.1+c.y*.54;
    float y=c.y-.13*c.x;
@@ -261,7 +285,11 @@ export const votiveFragments = {
  `,
   lancets: `
     vec3 base=paint(q);
+    #ifdef SANCTUARY
+    vec4 pane=roseBeam(c,t);
+    #else
     vec4 pane=lancetBeam(c,t);
+    #endif
     float relief=clamp(.97+1.62*(lum(base)-lum(blurPaint(q,3.))),.47,1.23);
     rgb=expose(base,pane.rgb,2.52*relief,.058);
     a=1.15*pane.a*smoothstep(.08,.36,lum(base));

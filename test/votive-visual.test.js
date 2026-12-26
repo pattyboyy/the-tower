@@ -128,3 +128,23 @@ test('The blue, amber and rose panes stay aligned with the widening shaft on the
   }
   assert.ok(rays[0][6] > rays[0][4] && rays[2][4] > rays[2][6])
 })
+
+test('The rose projects from the raised sanctuary and holds with the nave glass', () => {
+  const { parts, step } = fixture('chapel')
+  const [nave, rose] = parts('lancets')
+  assert.equal(rose.material.stencilFuncMask, 5)
+  assert.equal(rose.material.stencilRef, 4)
+  assert.equal(rose.material.defines.SANCTUARY, 1)
+  assert.equal(nave.material.defines.SANCTUARY, undefined)
+  const u = rose.material.uniforms
+  const glass = (t, quiet) => step(t, 574, 448, quiet).filter((s) => s[7] === 8)
+  const [aisle, altar] = glass(2)
+  assert.deepEqual(Array.from(altar.slice(0, 4)), [574, 448.5, 25.5, 12.5])
+  assert.equal(aisle[9], 0)
+  assert.equal(altar[9], 22)
+  assert.equal(altar[9], u.param.value)
+  assert.equal(u.speed.value, nave.material.uniforms.speed.value)
+  assert.equal(altar[10], aisle[10])
+  assert.deepEqual(glass(8, true), [aisle, altar])
+  assert.notEqual(glass(9)[1][10], altar[10])
+})

@@ -77,7 +77,7 @@ export function characterLighting(
       p.amount,
       { blinds: 3, headlights: 4, stained: 5, lancets: 8 }[p.kind],
       p.slope / p.width,
-      p.phase,
+      p.kind === 'lancets' ? p.elevation : p.phase,
     )
 
   // Materials are shared between all parts of an individual figure. Room
@@ -647,14 +647,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
         (1.-smoothstep(.55,1.37,dist/footprint.w));
     #elif defined(BASIC_LIGHTS)
     }else{
-      // These rooms use only lamps, shafts and leaded glass. Trace
-      // past the shoulder towards the floor along the window light.
-      vec2 delta=q+actorWorld.y*vec2(.30,1.30)-footprint.xy;
-      delta.y-=shape.x*delta.x;
-      vec4 pane=lancetBeam(delta/footprint.zw,shape.z);
-      flux=pow(pane.rgb,vec3(2.2));
-      amount=3.41*pane.a;
-      L=normalize(vec3(-.30,1.,-.93));
+      break;
     #else
     }else if(power.w==7.){
       vec3 offset=footprint.xyz-actorWorld;
@@ -699,6 +692,25 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     }
     if(amount>.0001)color+=flux*amount*(response(n,viewRay,L,base,finish,rim)+base*.063+sqrt(base)*.022);
   }
+  #ifdef BASIC_LIGHTS
+  // Glass projections follow all lamps and shafts. Keep the window patterns
+  // out of the per-lamp loop, especially in the candlelit aisle.
+  for(int i=sourceCount-1;i>=0;i--){
+    if(sources[i*3+1].w!=8.)break;
+    vec4 footprint=sources[i*3],shape=sources[i*3+2];
+    // Trace from the shoulder to the receiving plane above the nave.
+    bool raised=shape.y>0.;
+    vec2 ray=raised?vec2(-.32,.83):vec2(.30,1.30);
+    vec2 delta=q+(actorWorld.y-shape.y)*ray-footprint.xy;
+    delta.y-=shape.x*delta.x;
+    vec2 c=delta/footprint.zw;
+    if(dot(c,c)>=1.)continue;
+    vec4 pane=raised?roseBeam(c,shape.z):lancetBeam(c,shape.z);
+    vec3 L=normalize(raised?vec3(.32,1.,.18):vec3(-.30,1.,-.93));
+    float amount=3.41*pane.a;
+    if(amount>.0001)color+=pow(pane.rgb,vec3(2.2))*amount*(response(n,viewRay,L,base,finish,rim)+base*.063+sqrt(base)*.022);
+  }
+  #endif
   #endif
   #ifdef NURSERY_LIGHTS
   // Back-project down the sun ray from the hem, face and raised hand.

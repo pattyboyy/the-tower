@@ -202,6 +202,7 @@ export function atmosphere(scene, map, name, room) {
       const [x, y, u, v, , , , z] = coords
       const pattern = {
         kind,
+        elevation: kind === 'lancets' ? param : 0,
         ice: kind === 'skateLight',
         cx: (x + u) / 2,
         cy: (v + z) / 2,
@@ -401,6 +402,11 @@ export function atmosphere(scene, map, name, room) {
   const hire = name === 'skates' ? hireCounter(scene, patch) : null
   const stacks = name === 'library' ? stackLight(scene, fx) : null
   const candles = name === 'chapel' ? lightCandles(fx, lights) : null
+  // Add the raised sanctuary after the lamps to keep their flicker in phase.
+  if (candles) {
+    const rose = patch('lancets', rect(574, 448.5, 51, 25), 0xf68aff, 0.84, 0.28, 22, 1.17)
+    rose.material.defines.SANCTUARY = 1
+  }
   const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
   const brass = name === 'jazz' ? stageBrass(scene, beams) : null
   const marquee = name === 'neon' ? passageLights(scene, fx, lights) : null
