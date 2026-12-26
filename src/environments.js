@@ -885,6 +885,18 @@ export const environments = {
     const puddle = patch('firebed', rect(532, 669, 99, 56), 0xffbc45, 1, 1, 1, 0)
     grates.renderOrder = puddle.renderOrder = leaks[0].renderOrder - 1
     Object.assign(puddle.material, { stencilFuncMask: 5, stencilRef: 4 })
+    // The enamel shade throws light past the door, under the steel walk.
+    const power = 0.37
+    const beam = shaft(274, 450, 254, 566, 14, 90, 0xffd48a, power, 0.42)
+    const tile = patch('boilerTile', rect(256, 558, 122, 64), 0xffcb78, 1, 1, 0, 0)
+    tile.renderOrder = puddle.renderOrder
+    beam.modulated = true
+    fx.boilerLamp = (height) => {
+      // A crossing on the catwalk neither catches the light nor stops it below.
+      const ground = Math.max(0, 1 - height / 48)
+      beam.power = power * ground
+      tile.material.uniforms.param.value = ground
+    }
   },
   storage({ water, lamp, plume, shaft, ripple, patch, rect }) {
     const basin = water(floods.storage[0], 0.92)

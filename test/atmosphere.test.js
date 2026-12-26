@@ -2704,6 +2704,45 @@ test('The torn luggage label catches the paper draft and holds at the handle in 
   assert.equal(frame(21), 1)
 })
 
+test('The boiler entrance lights the porter on the tiles but lets him pass overhead', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'boiler', locations.boiler)
+  const { sources, sourceCount } = porter.compile()
+  const tile = scene.getObjectByName('Atmosphere • boilerTile')
+  const { contactPoint, time, param } = tile.material.uniforms
+  assert.equal(tile.material.stencilFuncMask, 1)
+  assert.equal(tile.material.stencilRef, 0)
+  assert.ok(tile.renderOrder < scene.getObjectByName('Atmosphere • vapor').renderOrder)
+  const frame = (t, h, quiet) => {
+    porter.root.position.set(...world(point(270, 566, h)))
+    draw(t, { x: 270, y: 566, h }, { illuminate() {} }, 1.2, quiet, { steam: 'struck' })
+    const data = sources.value
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (data[i] === 274 && data[i + 1] === 450 && data[i + 7] === 1) return data[i + 4]
+    }
+    assert.fail('No light from the enamel shade')
+  }
+  const power = frame(1, 0, false)
+  assert.ok(power > 0)
+  assert.deepEqual(contactPoint.value.toArray(), [270, 566])
+  assert.equal(param.value, 1)
+  const step = frame(2, 24, true)
+  assert.ok(step > 0 && step < power)
+  for (const h of [82, 126, 246]) {
+    assert.equal(frame(3, h, true), 0)
+    assert.equal(param.value, 0)
+  }
+  assert.equal(time.value, 1)
+  assert.equal(frame(4, 0, false), power)
+  assert.equal(time.value, 4)
+  const gauge = point(540, 650)
+  porter.root.position.set(...world(gauge))
+  draw(5, gauge, { illuminate() {} }, 1.2, false)
+  assert.ok(sourceCount.value > 0)
+  for (let i = 0; i < sourceCount.value * 12; i += 12) assert.notEqual(sources.value[i], 274)
+})
+
 test('Both fireboxes reflect one draft in the boiler puddle and pause with the steam', () => {
   const scene = new T.Scene()
   const plate = new T.Texture()

@@ -1361,6 +1361,27 @@ const fragments = {
     a=(.59*bell(v)+.41*wisp)*fall*body*(.49+.28*softNoise(vec2(t,phase)))*fade;
     rgb=mix(tint,blurPaint(q,3.5),.19);
   `,
+  boilerTile: `
+    vec3 base=paint(q);
+    // Let the warm tile and its chipped edges pick up the light. Keep the
+    // blue ironwork, grout and the gap below the door in silhouette.
+    float stone=smoothstep(.012,.118,base.r-base.b)*smoothstep(.1,.33,lum(base));
+    float chips=lum(base)-lum(blurPaint(q,2.6));
+    // The sill runs beyond the walkable floor, behind the iron rail.
+    float sill=smoothstep(0.,9.,q.y-544.+.45*(q.x-230.));
+    vec2 d=(q-vec2(257.,554.))*vec2(1.,2.35);
+    float r=length(d)+3.2*(softNoise(q*.58)-.5);
+    float edgeLight=1.-smoothstep(17.,51.,r);
+    float air=softNoise(q*.052+vec2(.23,-.14)*t);
+    float light=.5+.49*air+2.15*chips+.26*bell(r*.051);
+    // The shadow opens away from the bulb on the same plane as the pool.
+    vec2 foot=(contactPoint-vec2(274.,550.))*vec2(1.,2.35);
+    vec2 v=(q-contactPoint)*vec2(1.,2.35);
+    float along=clamp(dot(v,foot)/(1.+dot(foot,foot)),0.,.85);
+    float shade=bell(length(v-along*foot)/(10.+7.*along))*param;
+    rgb=expose(base,tint,1.38*max(light,0.),.04);
+    a=fade*sill*stone*edgeLight*(1.-shade);
+  `,
   firebed: `
     vec3 base=paint(q);
     // Mirror the left grate in the puddle and break it up along the waterline.
@@ -1839,7 +1860,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['hiveTiles', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'hiveTiles', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''

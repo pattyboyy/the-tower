@@ -178,7 +178,7 @@ export function atmosphere(scene, map, name, room) {
       updateShore = bindShore(scene, surf)
     }
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (kind === 'hiveTiles' || kind === 'washSpill' || kind === 'dialShade' || kind === 'skateSpill' || kind === 'standLamp') {
+    if (['hiveTiles', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'boilerTile'].includes(kind)) {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }
@@ -285,7 +285,7 @@ export function atmosphere(scene, map, name, room) {
       speed,
       ((moving ? -1 : 1) * start) / end,
     )
-    beams.push({
+    const beam = {
       x,
       y,
       u,
@@ -297,8 +297,10 @@ export function atmosphere(scene, map, name, room) {
       moving,
       speed,
       phase: mesh.material.uniforms.phase.value,
-    })
+    }
+    beams.push(beam)
     scatter((x + u) / 2, (y + v) / 2, Math.abs(u - x) + start, Math.abs(v - y) + start, 42, color)
+    return beam
   }
   const sweep = name === 'horizon' ? { value: new T.Vector3() } : null
   let east
@@ -558,9 +560,9 @@ export function atmosphere(scene, map, name, room) {
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
     trimLamps: !!boothFoot || !!pool || name === 'laundry' || name === 'promenade' || name === 'daycare' || !!flood || name === 'luggage' || name === 'bathhouse' || name === 'stairs' || name === 'gallery' || name === 'pears' || !!island || name === 'cider' || name === 'backdrop' || name === 'colour' || name === 'clocking' || name === 'beach' || name === 'neon' || name === 'transmitter' || name === 'penthouse',
-    basicLights: ['laundry', 'radio', 'postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
+    basicLights: ['boiler', 'laundry', 'radio', 'postal', 'library', 'residential', 'tunnel', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'cider', 'horizon', 'backdrop', 'colour', 'clocking', 'skates', 'blade', 'cocoa', 'rink', 'chapel', 'passage', 'bowling', 'jazz', 'neon', 'studio', 'transmitter', 'penthouse'].includes(name),
     trimPerActor: !!east || name === 'library' || name === 'platform' || (name === 'rotunda' && beams.length > 1) ||
-      ['greenhouse', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
+      ['boiler', 'greenhouse', 'lobby', 'minute', 'twelve', 'pendulum', 'watch', 'locker', 'security', 'beekeeper', 'skates', 'blade', 'gondola', 'winding', 'linen', 'reception', 'cinema', 'library', 'chapel', 'passage', 'bowling', 'jazz', 'studio'].includes(name),
     flash,
     lantern: signals?.lamp ?? lantern,
   })
@@ -599,6 +601,7 @@ export function atmosphere(scene, map, name, room) {
     }
     fx.panorama?.(dressed, clock.value, reduced)
     fx.boilerWorks?.(dressed.steam, clock.value, reduced)
+    fx.boilerLamp?.(p.h ?? 0)
     skyCue?.(dressed.sunrise, dressed.fifth, t, reduced)
     island?.(clock.value, !!dressed.islandLamp, reduced)
     if (signals) signals.update(dressed.greenLamp, reduced)
