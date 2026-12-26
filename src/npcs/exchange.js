@@ -90,6 +90,7 @@ function mailClock(scene, route, who) {
 // where on the counter it is emptied. The last is in her frame.
 const flat = [0.8, 0.12, 0.9]
 const worktop = 54
+const padRest = [-33.5, worktop + 0.84, -1]
 // When it is in her hands and not in his.
 const passed = 1.5
 // Where he holds it out, in her frame, and where she puts it down: across and
@@ -449,14 +450,15 @@ export function kat(scene, p, scale) {
       parcel.scale.set(...flat.map((k) => lerp(1, k, press)))
       parcel.position.set(
         lerp(...offered.slice(0, 2), there),
-        lerp(65, worktop + 7 * lerp(1, flat[1], press), there) +
+        lerp(65, worktop + 0.11 + 7.25 * parcel.scale.y, there) +
           5 * sin(PI * carry) * (1 - press) +
           4 * sin(PI * give),
-        lerp(...offered.slice(2), there),
+        // Pass the book before setting the string down on the blotter.
+        lerp(...offered.slice(2), ease(there, 0, 0.9)),
       )
       parcel.rotation.set(0, PI, 0)
       const handle = [-17 + drawer.position.x, 46, 14]
-      const down = [-24, worktop + 6.3, 3],
+      const down = [-24, worktop + 6.3, 1.63],
         inside = [-26.35 + drawer.position.x, 45.9, 14]
       // Down on the counter, up again for a last look, and in.
       const last = ease(late, 2.95, 3.49)
@@ -479,10 +481,10 @@ export function kat(scene, p, scale) {
       ])
         right = blend(right, to, ease(clock, a, b))
       if (shut !== null) {
-        const ink = [-26, worktop + 3, 0]
+        const ink = [padRest[0] + 3, worktop + 3, 0]
         pad.position.set(
           ...blend(
-            blend([-29, worktop + 1, -1], [-13.55, worktop + 7, 14], ease(off, 1.7, 2.1)),
+            blend(padRest, [-13.55, worktop + 7, 14], ease(off, 1.7, 2.1)),
             inside,
             ease(off, 2.1, 2.5),
           ),
@@ -581,9 +583,24 @@ function counter(desk, part) {
     edge = 0x24403c,
     wood = 0x8d5b33
   const frame = part(desk, 'Counter frame')
+  const drawer = part(desk, 'Counter drawer')
   const [x, z] = [-31.5, 12]
 
-  box(frame, green, x, 28, z, 21, 46, 30)
+  // Leave a recess for the open drawer behind the enamel face.
+  // Both the stamp and pad pass between these runners.
+  box(frame, green, x, 22.9, z, 21, 35.8, 30)
+  box(frame, green, x - 7.5, 45.9, z, 6, 10.2, 30)
+  box(frame, green, x + 3, 45.9, z - 11, 15, 10.2, 8)
+  box(frame, green, x + 3, 45.9, z + 13, 15, 10.2, 4)
+  box(frame, ink, x - 4.45, 45.6, z + 2, 0.16, 9.5, 17.98)
+  box(frame, edge, x + 3, 50.31, z + 2, 15, 1.38, 18)
+  box(frame, 0x172e2a, x + 3, 40.83, z + 2, 15, 0.08, 18)
+  for (const s of sides) {
+    box(frame, 0x9e7043, x + 3, 41.19, z + 2 + s * 8.81, 15, 0.52, 0.32)
+    box(drawer, 0xac8258, x + 4, 47.99, z + 2 + s * 8.4, 13, 0.27, 0.65)
+  }
+  box(drawer, 0x542e24, x + 4, 41.65, z + 2, 12.9, 0.04, 16.1)
+  box(drawer, edge, x - 2.57, 44.51, z + 2, 0.32, 6.4, 17.3)
   box(frame, edge, x, 6.4, z, 22, 3, 31)
   // Two panels on the front, one on each side of a rail.
   for (const y of [15.5, 30]) box(frame, edge, x + 10.4, y, z, 0.6, 11, 25)
@@ -593,16 +610,34 @@ function counter(desk, part) {
     [41, 14],
   ])
     box(frame, 0x41675f, x, y, z + 15.1, 16, h, 0.5)
+  // Keep a free rectangle between the pad and the bottom edge of the
+  // book, even before the parcel folds flat. The string sits in the felt.
   box(frame, wood, x, worktop - 1.5, z, 25, 3, 34)
   box(frame, 0x6b4022, x, worktop - 3.2, z, 24, 0.8, 33)
+  box(frame, 0x653923, x, 53.41, 30.38, 22, 1.18, 2.8)
+  box(frame, 0xb88043, x, 53.84, 31.79, 22.1, 0.35, 0.21)
+  box(frame, 0x322720, x, 54.02, 14, 23.8, 0.08, 16.9)
+  box(frame, 0x285448, x, 54.07, 14, 23.32, 0.07, 16.47)
+  // Brass corners and the broken ring of an old cancellation.
+  for (const side of sides) {
+    box(frame, 0xc89453, x + side * 11.16, 54.14, 21.59, 0.75, 0.11, 1.08)
+    box(frame, 0xca9954, x + side * 10.69, 54.14, 6.15, 1.57, 0.11, 0.62)
+  }
+  frame.grid(2, 21, (j, i) => {
+    const angle = 0.75 + 0.26 * i
+    const radius = 3.2 + j * (0.31 + 0.12 * sin(4.1 * i))
+    return frame.vertex(0x20352c, x - 5.4 + radius * sin(angle), 54.108, 16 + radius * cos(angle))
+  }, false)
   // The book, open where it is signed, with its pen.
-  const book = part(desk, 'Sorting book', x - 2, worktop + 0.7, z + 12)
-  book.rotation.y = 1.42
+  const book = part(desk, 'Sorting book', x - 1.7, worktop + 0.53, 26.97)
+  book.rotation.y = PI / 2
+  book.scale.set(0.68, 0.94, 0.93)
   ledger(book)
-  const pad = part(desk, 'Ink pad', x + 2.5, worktop + 1, z - 13)
+  const pad = part(desk, 'Ink pad', ...padRest)
   box(pad, ink, 0, 0, 0, 9, 1.6, 7)
-  box(pad, 0x7a1f1f, 0, 0.9, 0, 7.4, 0.3, 5.4)
-  const drawer = part(desk, 'Counter drawer')
+  box(pad, 0xb78651, 0, 0.75, 0, 8.76, 0.19, 6.72)
+  box(pad, 0x621f26, 0, 0.9, 0, 7.9, 0.31, 5.8)
+  pad.oval(0x451e21, 0.54, 1.05, 0.14, 2.73, 0.04, 2.5, 0, 12)
   box(drawer, 0x41675f, x + 11.2, 46, z + 2, 1.2, 8, 19)
   box(drawer, edge, x + 4, 41.3, z + 2, 13, 0.7, 17)
   for (const v of sides) box(drawer, edge, x + 4, 44.65, z + 2 + 8.4 * v, 13, 6.7, 0.6)

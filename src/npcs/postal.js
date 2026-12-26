@@ -370,9 +370,27 @@ export function fittings(frame, drawer, x, z) {
   box(frame, 0xd4bb82, x, 41, z + 16, 7.55, 2.95, 0.16)
   box(frame, 0x735037, x, 41, z + 16.17, 3.83, 0.52, 0.19)
   frame.fabric = null
+  // A brass label pull on each filing drawer. Fold the hood out over
+  // the recess, with a dark underside and a narrow worn lip.
   for (const y of [15, 30]) {
-    box(frame, 0x1a3834, x + 11.14, y + 1.13, z, 0.42, 1.86, 8.61)
-    box(frame, 0x63887d, x + 11.55, y + 1.89, z, 0.68, 0.77, 9)
+    const face = x + 11.28
+    box(frame, 0x193530, face - 0.21, y, z, 0.39, 6.29, 13.31)
+    box(frame, 0x805132, face, y, z, 0.41, 5.33, 12.72)
+    box(frame, 0x392a23, face + 0.26, y, z, 0.17, 4.21, 9.45)
+    box(frame, y === 15 ? 0xe6c386 : 0xe2d4ae, face + 0.38, y - 0.54, z, 0.13, 1.98, 8.57)
+    box(frame, 0x735442, face + 0.49, y - 0.57, z - 0.68, 0.11, 0.31, 4.44)
+    for (const side of sides)
+      frame.oval(0xedbe75, face + 0.2, y, z + 5.49 * side, 0.24, 0.41, 0.41, 0, 6)
+    frame.fabric = [0.32, 0.46, 0.22]
+    const lip = [[0.14, 2.62, 0.82], [1.22, 2.36, 1.23], [1.94, 1.6, 1],
+      [2.02, 0.66, 0.68], [1.8, 0.53, 0.45], [0.27, 1.41, 0.34]]
+    frame.grid(lip.length, 9, (row, i) => {
+      const [depth, height, shade] = lip[row]
+      const v = (i - 4) / 4
+      return frame.vertex(0xaf7c42, face + depth * (1 - v ** 4), y + height - 0.55 * v * v,
+        z + 5.06 * v, shade)
+    }, false)
+    frame.fabric = null
   }
   drawer.fabric = [0.32, 0.43, 0.18]
   for (const s of sides) drawer.oval(0x9a6643, x + 12, 46.1, z + 2 + 3.64 * s, 0.62, 1.35, 1.35, 0, 7)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Raycaster, Scene, Vector3 } from 'three'
+import { Box3, Raycaster, Scene, Vector3 } from 'three'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
 import { point } from '../src/navigation.js'
@@ -108,5 +108,53 @@ test('The felt covers the crown while the two loose curls trail the turn', () =>
       if (position.getY(i) > 9) assert.ok(sway.getX(i) < 0.1)
     }
     assert.ok(tip > 0.45)
+  }
+})
+
+test('The parcel clears the book and stamp and flattens against the blotter', () => {
+  const { stamp, parcel, drawer, pad, step } = counter()
+  const desk = drawer.parent
+  const book = desk.getObjectByName('Sorting book')
+  const v = new Vector3()
+  function bounds(mesh) {
+    const box = new Box3()
+    const { position } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      mesh.getVertexPosition(i, v)
+      box.expandByPoint(desk.worldToLocal(mesh.localToWorld(v)))
+    }
+    return box
+  }
+  const returned = { parcel: 'returned' }
+  step(6.86)
+  step(7.19, returned)
+  const ledger = bounds(book)
+  const ink = bounds(pad)
+  let onDesk = 0
+  for (let i = 0; i <= 68; i++) {
+    step(9.24 + i / 40, returned)
+    assert.ok(parcel.visible && stamp.visible)
+    const wrapping = bounds(parcel)
+    const die = bounds(stamp)
+    assert.ok(!die.intersectsBox(ink))
+    for (const item of [ledger, ink, die]) assert.ok(!wrapping.intersectsBox(item))
+    assert.ok(wrapping.min.y >= 54.10)
+    if (wrapping.min.y < 54.12) onDesk++
+  }
+  assert.ok(onDesk > 24)
+})
+
+test('The drawer slides into an open bay above the two file drawers', () => {
+  const { drawer, step } = counter()
+  const frame = drawer.parent.getObjectByName('Counter frame')
+  step(6.86)
+  step(7.19, { parcel: 'returned' })
+  step(19.8, { parcel: 'returned' })
+  assert.ok(drawer.position.x > 12)
+  for (const z of [7, 14, 21]) {
+    const eye = frame.localToWorld(new Vector3(0, 46, z))
+    const ray = new Vector3(-1, 0, 0).transformDirection(frame.matrixWorld)
+    const [back] = new Raycaster(eye, ray).intersectObject(frame, false)
+    assert.ok(frame.worldToLocal(back.point).x < -35)
   }
 })
