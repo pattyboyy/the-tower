@@ -91,39 +91,54 @@ export function ponytail(head, part, hair) {
       )
     }
   }
-  // A pair of crushed satin loops over the elastic.
-  head.fabric = [0.49, 0, 0.68]
-  for (const s of sides) {
-    head.grid(
-      8,
-      12,
-      (j, i, a) => {
-        const t = j / 7
-        const span = 0.73 + 1.92 * sin(PI * t * 0.91)
-        return head.vertex(
-          i === 2 ? 0xffab63 : 0xc93f25,
-          s * (0.52 + 5.56 * t + 0.43 * t * cos(a)),
-          10.94 + (1.25 + 0.73 * s) * t + span * cos(a),
-          -12.61 + 0.78 * t * t + 0.71 * span * sin(a) + 0.23 * cos(3 * a),
-          0.66 + 0.34 * sin(PI * t) + 0.22 * cos(3 * a + 0.5),
-        )
-      },
-      true,
-      true,
-    )
-    head.stroke(
-      0xac301e,
-      [
-        [s * 0.61, 10.77, -12.71],
-        [s * 2.61, 8.53, -13.97],
-        [s * 3.4, 5.25 + s, -14.35, 0.58],
-      ],
-      1.24,
-      [0, 0, 1],
-      0.28,
-    )
-  }
-  head.oval(0xef6231, 0, 11.08, -12.94, 1.79, 2.1, 1.45, -0.25, 10)
+  // Fold both loops back through the knot. Narrow the silk at the
+  // gathers and roll the two selvedges towards the light.
+  const edges = [-1, -0.91, -0.82, -0.56, -0.27, 0, 0.27, 0.56, 0.82, 0.91, 1]
+  const satin = [0.42, 0, 0.74]
+  const hem = (v) => (Math.abs(v) === 0.91 ? 0xffad68 : 0xc63223)
+  head.fabric = satin
+  const ribbons = sides.map((s) => {
+    head.grid(21, edges.length, (j, i) => {
+      const t = j / 20
+      const v = edges[i]
+      const arc = sin(PI * t)
+      const pleat = cos(2 * PI * v + 0.52 * s)
+      const fold = sin(2 * PI * t)
+      const width = 1.13 + (1.56 + 0.17 * s) * arc
+      return head.vertex(
+        hem(v),
+        s * (0.6 + (6.68 - 0.28 * s) * arc + 1.08 * arc * v),
+        11.08 + (1.72 + 0.41 * s) * arc + v * width + (0.86 + 0.38 * s) * fold,
+        -13.14 + 1.81 * fold + (0.45 - 0.23 * arc) * pleat - 0.53 * v * arc,
+        0.83 + 0.26 * arc - 0.24 * fold - 0.23 * pleat,
+      )
+    }, false)
+
+    const end = part(head, 'Ribbon end', 0, 11.08, -13.35)
+    end.fabric = satin
+    end.grid(11, edges.length, (j, i) => {
+      const t = j / 10
+      const v = edges[i]
+      const notch = Math.max(0, 1 - Math.abs(v)) * t ** 7
+      const curl = sin(4.34 * t + 0.4 * s)
+      return end.vertex(
+        hem(v),
+        s * (0.47 + 4.79 * t + (1.07 + 0.46 * s) * sin(PI * t) + v * (0.82 + 0.91 * t)),
+        -(8.42 - 0.96 * s) * t + 1.77 * notch + 0.69 * v * t,
+        -5.36 * t - 0.91 * sin(PI * t) + 0.74 * v * curl + 0.46 * cos(PI * v + 2 * t),
+        0.83 - 0.26 * cos(PI * v + 2 * t) + 0.23 * curl,
+      )
+    }, false)
+    end.fabric = null
+    return end
+  })
+  head.oval(0xe04525, 0, 11.08, -13.47, 1.56, 2.02, 1.51, -0.23, 12)
+  head.stroke(0xff9454, [
+    [-0.1, 12.81, -14.12],
+    [-0.41, 12.12, -14.71],
+    [-0.68, 10.98, -14.85],
+    [-0.79, 9.65, -14.23],
+  ], 0.104)
   head.fabric = null
   return (body, t, jump, laugh) => {
     const u = t % 38.4
@@ -145,6 +160,14 @@ export function ponytail(head, part, hair) {
         0.16 * swing +
         0.04 * laugh * sin(t * 13 - 1.49),
     )
+    for (const [i, end] of ribbons.entries()) {
+      const beat = sin(t * 13 - 1.95 - 0.33 * i)
+      end.rotation.set(
+        0.84 * tail.rotation.x + 0.13 * after - 0.16 * swing + 0.07 * laugh * beat,
+        0.57 * tail.rotation.y,
+        0.69 * tail.rotation.z + sides[i] * (0.18 * after - 0.09 * swing + 0.04 * laugh * beat),
+      )
+    }
   }
 }
 

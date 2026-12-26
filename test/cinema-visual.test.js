@@ -111,11 +111,23 @@ test('Vera braces the carton through the laugh and reaches over its rim', () => 
   }
   let lift = 0,
     sway = 0
+  const ends = scene.getObjectsByProperty('name', 'Ribbon end')
+  assert.equal(ends.length, 2)
+  const previous = ends.map((end) => end.quaternion.clone())
+  const anchors = ends.map((end) => end.position.clone())
+  let spread = 0
   const last = tail.quaternion.clone()
   for (let i = 0; i <= 27 * 30; i++) {
     sample(i / 30)
     if (i) assert.ok(tail.quaternion.angleTo(last) < 0.21, 'sudden hair motion at ' + i)
     last.copy(tail.quaternion)
+    for (const [side, end] of ends.entries()) {
+      assert.equal(end.parent, tail.parent)
+      assert.ok(end.position.equals(anchors[side]))
+      if (i) assert.ok(end.quaternion.angleTo(previous[side]) < 0.21, 'ribbon jerk at ' + i)
+      previous[side].copy(end.quaternion)
+    }
+    if (i >= 180 && i < 224) spread = Math.max(spread, ends[0].quaternion.angleTo(ends[1].quaternion))
     lift = Math.max(lift, tub.position.y)
     sway = Math.max(sway, tail.rotation.z)
     for (const [side, hand] of hands.entries()) {
@@ -142,10 +154,11 @@ test('Vera braces the carton through the laugh and reaches over its rim', () => 
         )
     }
   }
+  assert.ok(spread > 0.27, 'the ribbon opens after the startle')
   assert.ok(lift >= 54 && sway > 0.12)
   const still = (time) => {
     sample(time, true)
-    return [tub, tail].flatMap((m) => m.matrixWorld.toArray())
+    return [tub, tail, ...ends].flatMap((m) => m.matrixWorld.toArray())
   }
   assert.deepEqual(still(2.53), still(6.49))
 })
