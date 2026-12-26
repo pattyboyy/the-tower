@@ -856,6 +856,7 @@ export function oxford(foot, shoe, lace) {
     }
   }
   if (style === 'skate') return // The lacing continues onto the high boot.
+  if (name === 'Kat') return postalBoot(foot)
   for (let i = 0; i < (boot ? 6 : 4); i++) {
     const y = 0.04 + 0.77 * i,
       z = Math.max(5.56, 9.34 - i * 1.19)
@@ -880,6 +881,38 @@ export function oxford(foot, shoe, lace) {
     ],
     0.166,
   )
+}
+
+function postalBoot(foot) {
+  // Waxed cord crosses the tongue through four pairs of brass eyelets.
+  // Follow the steep change of slope at the ankle.
+  const rows = [
+    [-0.4, 1.95, 10.34, 11.35],
+    [0.79, 1.76, 8.16, 9.03],
+    [2.22, 1.61, 6.21, 6.85],
+    [4.31, 1.57, 4.96, 5.46],
+  ]
+  const point = ([y, w, z, mid], s, rise) => [w * s, y + rise, mid + (z - mid) * s * s + 0.32 * rise]
+  foot.panel(0x362026, rows.map(row => [-1, -0.5, 0, 0.5, 1].map(s => point(row, s, 0))))
+  for (const s of [-1, 1]) {
+    foot.stroke(0x693b2e, rows.map(row => point(row, 1.12 * s, 0)), 0.29)
+    rows.forEach((row, i) => {
+      const [x, y, z] = point(row, s, 0.05)
+      foot.oval(0xd99651, x, y, z, 0.39, 0.29, 0.38, 0, 7)
+      if (i === 0) return
+      const prev = rows[i - 1]
+      const half = row.map((v, k) => (v + prev[k]) / 2)
+      foot.stroke(s > 0 ? 0xdba671 : 0x9b6041, [
+        point(prev, -s, 0.14),
+        point(half, 0, s > 0 ? 0.46 : 0.12),
+        point(row, s, 0.14),
+      ], 0.175, [0, 1, 0], 0.92, 6)
+    })
+  }
+  foot.stroke(0x5d342a, [
+    [-4.46, -3.98, 7.13], [-3.69, -1.93, 9.39], [-2.27, -1.08, 11.09],
+    [0, -0.88, 11.84], [2.27, -1.08, 11.09], [3.69, -1.93, 9.39], [4.46, -3.98, 7.13],
+  ], 0.19)
 }
 
 // Reuse the embroidered panels from the existing gown. Conform the front

@@ -81,6 +81,24 @@ test('The scarf stays outside the collar and the letter stays against the coat t
   assert.equal(pad.visible, false)
 })
 
+test('The laces cross over the instep and the sole keeps its original depth', () => {
+  const { stamp, step } = counter()
+  const shoes = stamp.parent.getObjectsByProperty('name', 'Shoe')
+  assert.equal(shoes.length, 2)
+  for (const t of [5.12, 7.44, 8.58, 13.9]) {
+    step(t)
+    for (const shoe of shoes) {
+      const box = new Box3().setFromBufferAttribute(shoe.geometry.attributes.position)
+      assert.ok(Math.abs(box.min.y + 5.6) < 0.01)
+      for (const [y, z] of [[0.8, 9.03], [2.2, 6.85], [4.3, 5.46]]) {
+        const depths = hits(shoe, 0, y).map(hit => shoe.worldToLocal(hit.point).z)
+        assert.ok(depths.some(depth => Math.abs(depth - z) < 0.1))
+        if (y === 0.8) assert.ok(depths[0] > z + 0.8 && depths[0] < z + 1.45)
+      }
+    }
+  }
+})
+
 test('The felt covers the crown while the two loose curls trail the turn', () => {
   const { head, step } = counter()
   const { headband: [first, end], tendrils } = head.userData
