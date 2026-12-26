@@ -1131,6 +1131,32 @@ test('Ivar keeps the cup clear of his moustache and the brim steady over loose c
   }
 })
 
+test('Ivar keeps the mouthpiece and returning slide clear of his bow tie and folded square', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
+  const coat = scene.getObjectByName('Torso')
+  const horn = scene.getObjectByName('Mouthpiece').parent
+  const { position, color } = coat.geometry.attributes
+  const silk = []
+  for (let i = 0; i < position.count; i++) {
+    if (color.getX(i) > 6 * color.getY(i) && position.getY(i) > 22)
+      silk.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  assert.ok(silk.some((v) => v.x < -6 && v.y > 25))
+  for (const side of [-1, 1]) assert.ok(silk.some((v) => v.x * side > 4 && v.y > 31))
+  const lead = new Line3(new Vector3(), new Vector3(0, 0, 27))
+  const slide = new Line3(new Vector3(0, -5, 9), new Vector3(0, -5, 27))
+  const point = new Vector3(), nearest = new Vector3()
+  for (let frame = 0; frame < 120; frame++) {
+    const speaking = frame >= 64 && frame < 95
+    pose(17.3 + frame / 30, false, undefined, speaking, { committee: speaking })
+    for (const fold of silk) {
+      horn.worldToLocal(coat.localToWorld(point.copy(fold)))
+      assert.ok(point.distanceTo(lead.closestPointToPoint(point, true, nearest)) > 1.3)
+      assert.ok(point.distanceTo(slide.closestPointToPoint(point, true, nearest)) > 1.06)
+    }
+  }
+})
+
 test('Ivar releases all three valves to breathe and takes the horn down for the committee button', () => {
   const person = residents.find((p) => p.profile === 'Ivo')
   const { scene, pose } = model(person)

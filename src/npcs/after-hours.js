@@ -622,26 +622,72 @@ export function ivo(scene, person, scale) {
     fold,
   )
   lapels(body, 0xd09c62, ink)
+  // The loops pinch at the knot and turn back at the selvage. Keep the
+  // folds shallow enough for the valve hand to cross the shirt front.
+  const silk = 0xbc2130
+  const at = (x, y, lift, shade = 1) => [x, y, body.chest(x, y) + lift, shade]
+  body.material.finishes.set(silk, [0.42, 0, 0.72])
   for (const s of sides) {
-    body.oval(0x8f1822, s * 2.12, 30, 7.96, 2.53, 1.9, 1.06, s * 0.18)
+    body.panel(
+      silk,
+      [
+        [0.56, 0.88, 1.07, 0.8],
+        [1.55, 1.05, 1.21, 1],
+        [3.72, 2.15, 1.3, 1.08],
+        [4.41, 2.06, 1.11, 0.89],
+        [4.51, 1.69, 0.68, 0.55],
+      ].map(([x, w, z, light]) =>
+        [
+          [-1, 0, 0.6],
+          [-0.56, 0.48, 1],
+          [0, 0.06, 0.35],
+          [0.57, 0.56, 1.37],
+          [1, 0.1, 0.84],
+        ].map(([v, dz, value]) => at(s * x, 30.9 + v * w + 0.105 * s * x, z + dz, light * value)),
+      ),
+    )
+    // Slanted waist pockets cut into the flared skirt.
+    body.panel(
+      0xbd8b56,
+      [
+        [0.65, 0.13, 0.87],
+        [0.38, 0.42, 1.58],
+        [-0.12, 0.44, 1.18],
+        [-0.21, 0.23, 0.28],
+        [-0.55, 0.14, 0.57],
+      ].map(([dy, lift, shade]) =>
+        [4.7, 6.2, 7.8, 9.2, 10.6].map((x) => at(s * x, 5.8 + dy - (x - 5) * 0.26, lift, shade)),
+      ),
+    )
   }
+  body.oval(silk, 0, 30.9, body.chest(0, 30.9) + 1.64, 1.16, 1.38, 0.94, -0.12)
+  // Roll the overlapping front away below the last button.
+  body.panel(
+    0xc08c5f,
+    [12, 9, 6, 3, 0, -2, -4.4, -5.7, -6.95].map((y) => {
+      const x = -1 + 0.066 * Math.min(0, y - 0.5) ** 2
+      return [
+        at(x - 0.42, y, 0.15, 0.92),
+        at(x, y, 0.18, 0.45),
+        at(x + 0.18, y, 0.33, 1.4),
+        at(x + 0.64, y, 0.12, 1.63),
+      ]
+    }),
+  )
   for (let j = 0; j < 3; j++) {
     const y = 3 + 4 * j,
       z = body.chest(0.2, y)
     body.oval(ink, 0.2, y, z, 0.72, 0.72, 0.5)
     body.oval(gold, 0.05, y + 0.21, z + 0.43, 0.32, 0.22, 0.1)
   }
-  body.panel(0xba3023, [
-    [
-      [-11, 24, 6],
-      [-8, 26, 7],
-      [-6, 24, 8],
-    ],
-    [
-      [-11, 23, 6],
-      [-8, 23, 7],
-      [-6, 23, 8],
-    ],
+  // Two points of matching silk tucked behind the breast welt.
+  body.panel(silk, [
+    [at(-10, 24.2, 0.68, 0.6), at(-8.8, 26.4, 1.04), at(-6, 23.1, 0.92, 0.62)],
+    [at(-9.6, 22.9, 0.34), at(-8.2, 22.7, 0.41, 0.72), at(-6, 22.4, 0.38, 0.5)],
+  ])
+  body.panel(silk, [
+    [at(-9, 23.7, 1.17), at(-6.9, 25.2, 1.24, 1.25), at(-5.7, 23, 1.07)],
+    [at(-9, 22.8, 0.47, 0.54), at(-7, 22.5, 0.65), at(-5.4, 22.2, 0.51, 0.71)],
   ])
   stageFedora(head, hair)
   const horn = part(head, 'B flat • brass and nickel', 0, 1.62, 8.34)
