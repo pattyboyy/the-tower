@@ -1,6 +1,6 @@
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits } from './speakers.js'
-import { pigeonholes, thoughtHeading } from './mind.js'
+import { emptyRack, pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
 import { committeeSlate } from './committee-slate.js'
 import { frameNine } from './frame-nine.js'
@@ -1227,9 +1227,9 @@ export function gameUI(view, walk, callCat) {
       (parting ? aside(parting) : '') +
         (held.length + offered.length
           ? '<p><i>A thing you take up costs you something while you turn it over. After so many minutes of the night it wears in, and is about something else.</i></p>'
-          : progress.offered.length
+          : emptyRack(reduced()) + (progress.offered.length
             ? '<p><i>Nothing, for the moment.</i></p>'
-            : '<p><i>Nothing yet. It fills up with whatever you keep doing.</i></p>') +
+            : '<p><i>Nothing yet. It fills up with whatever you keep doing.</i></p>')) +
         list('Come up tonight', offered, (t) => show(t, true, t.minutes + ' min')) +
         list(
           'Turning over',
@@ -1240,6 +1240,39 @@ export function gameUI(view, walk, callCat) {
       options,
       true,
     )
+    // Reach the numbered actions without folding the passages being read.
+    if (held.length + offered.length) {
+      const rack = paper.querySelector('.pigeonholes').parentElement
+      const resume = paper.querySelector('.choice')
+      const jump = document.createElement('button')
+      jump.className = 'mind-jump'
+      jump.innerHTML = '<svg aria-hidden="true" viewBox="0 0 18 18"><path d="M9 2v10m-5-5 5 5 5-5M3 16h12"/></svg><span></span>'
+      rack.append(jump)
+      let returning
+      const update = () => {
+        jump.hidden = panel.scrollHeight <= panel.clientHeight
+        const up = panel.scrollTop > 0 && (resume.getBoundingClientRect().top <= rack.getBoundingClientRect().bottom + 12 ||
+          panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1)
+        if (up === returning) return
+        returning = up
+        jump.classList.toggle('return', up)
+        jump.setAttribute('aria-label', up ? 'Back to thoughts' : 'Jump to actions')
+        jump.lastElementChild.textContent = up ? 'Top' : 'Actions'
+      }
+      jump.onclick = () => {
+        if (returning) {
+          panel.scrollTop = 0
+          paper.querySelector('summary').focus({ preventScroll: true })
+        } else {
+          panel.scrollTop += resume.getBoundingClientRect().top - rack.getBoundingClientRect().bottom - 6
+          resume.focus({ preventScroll: true })
+        }
+        update()
+      }
+      for (const item of paper.querySelectorAll('.thought')) item.ontoggle = update
+      panel.onscroll = update
+      update()
+    }
   }
   const outlines = {
     coat: 'M3 18l2-12 6-3 3 5 3-5 6 3 2 12h-4l-1-7 1 10H7l1-10-1 7ZM11 4l3 5 3-5M14 8v12',

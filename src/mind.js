@@ -47,3 +47,57 @@ export function thoughtHeading(t, state) {
     ${rim}<path d="${cuts[t.id] ?? 'M0-8 8 0 0 8-8 0Z'}"/></svg>
     <span><small>${state}</small>${t.title}</span></summary>`
 }
+
+// The illustration contains no hints about the next thought.
+export function emptyRack(reduced) {
+  return `<svg class="night-files${reduced ? ' still' : ''}" viewBox="0 0 420 118" aria-hidden="true">
+  <defs>
+    <linearGradient id="file-sky" x2="0" y2="1">
+      <stop stop-color="#19172d"/><stop offset=".68" stop-color="#605075"/><stop offset="1" stop-color="#b97165"/>
+    </linearGradient>
+    <pattern id="file-lights" width="9" height="10" patternUnits="userSpaceOnUse">
+      <path d="M3 2v4" stroke="#b198ac" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="file-brass" x2="0" y2="1">
+      <stop stop-color="#f3cb8e"/><stop offset="1" stop-color="#b76e54"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#file-sky)" d="M1 1h418v116H1z"/>
+  <g stroke="#a28db2" opacity=".47">
+    <path d="M1 42h45m-38 4h22m5-17h41m65 37h75m-131-11h77m119-25h63m-19 5h53m-123 9h42"/>
+    <path stroke-width="4" d="M1 51h20m133 9h29m210-19h26M131 42h16"/>
+  </g>
+  <path fill="#ffdc9e" d="M107 11a31 31 0 1 0 29 38A28 28 0 0 1 107 11"/>
+  <path stroke="#edc791" stroke-width=".7" fill="#fae1a9" d="M63 12v8m-3-4h6M146 19v7m-3-3h6m107-8v7m-3-4h6m107-6v9m-4-5h8M194 40v5m-2-3h4"/>
+  <path stroke="#eacfd3" stroke-dasharray=".1 21 1 33 1 8" d="M22 20l350 3M101 40l300 12"/>
+  <path fill="#3f3858" d="M1 92V68h24v5h24V58h20v13h10v-4h32v9h19V62h14v8h28v-5h12v19h36v-7h14v19h185v21H1"/>
+  <path fill="#201e37" d="M1 116V83h35V55h9V40h6V29h6v11h6v15h9v40h14V78h13V55h5V43h6V30h7v13h7v12h6v33h17V73h16v14h20v12h21V89h19v28Z"/>
+  <path fill="url(#file-lights)" d="M1 86h32v31H1zM39 59h29v55H39zM102 55h25v58h-25zM153 76h8v38h-8z"/>
+  <path stroke="#ffc77b" stroke-width="2.5" d="M54 37v12m60-15v15m-11 13v5m9 15v5m9 5v5m-81-25v5m18-15v5m0 25v5m-9-15v5m107-5v5m-135 5v5"/>
+  <path stroke="#e7b388" d="M54 20v14m60-21v20m-19 22h37m-98 0h40m17 25h41M1 109h83m48-7h34m-23 6h50m-23-4h42m-88 9h31"/>
+  <path stroke="#f2bb80" stroke-dasharray="2 5" d="M133 56Q189-5 248 34T331 68"/>
+  <path fill="#171626" d="M191 117l40-13h170l18 5v8Z"/>
+  <path stroke="#eec68f" fill="#603b45" d="M233 71l57-17h92v39l-59 19h-90Z"/>
+  <path stroke="#eec68f" fill="#211c2d" d="M233 71l57-17h92l-59 18Z"/>
+  <g class="file-wind">
+    <g transform="translate(185 28) rotate(-21)">
+      <path fill="#e1c2a2" d="M-11-6h22V6h-22Z"/><path stroke="#976760" d="M-10-5 0 1 10-5"/>
+    </g>
+    <g transform="translate(241 30) rotate(16)">
+      <path fill="#e1b79a" d="M-15-9h30V9h-30Z"/><path stroke="#995a52" d="M-14-8 0 1 14-8M-14 8l10-9m8 0 10 9"/>
+    </g>
+    <g transform="translate(286 53) rotate(23)">
+      <path fill="#ffdda8" d="M-19-12h38v24h-38Z"/><path stroke="#ae6758" d="M-18-11 0 1 18-11M-18 11l14-12m8 0 14 12"/>
+    </g>
+  </g>
+  <g stroke="#eec68f">
+    <path fill="#362639" d="M323 72l59-18v39l-59 19Z"/>
+    <path fill="#77444a" d="M233 71h90v41h-90Z"/>
+    <path fill="#472d39" stroke-width=".85" d="M239 77h78v29h-78zM327 77l50-16v28l-50 16Z"/>
+    <path fill="url(#file-brass)" d="M258 83h39v17h-39z"/>
+    <path fill="#2e2334" d="M263 87h29v8h-29z"/>
+    <path d="M269 96q8 11 17 0M244 82v2m68-2v2"/>
+  </g>
+  <path stroke="#d8a774" stroke-width="1.4" d="M1 1h418v116H1Z"/>
+</svg>`
+}

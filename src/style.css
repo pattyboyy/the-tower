@@ -1658,7 +1658,7 @@ p i {
   width: min(474px, 92vw);
   max-height: 94%;
   padding: 0 clamp(16px, 5vw, 26px) 20px;
-  scroll-padding-block: 58px 14px;
+  scroll-padding-block: 0 14px;
   overflow-wrap: anywhere;
   background:
     radial-gradient(ellipse at top left, #73567a61, transparent 62%),
@@ -1690,6 +1690,53 @@ p i {
   width: auto;
   max-width: 64%;
   stroke-width: 1.2;
+}
+/* Clear the fixed rack for the passages and choices, but let its own
+   shortcut take focus without shifting the page under a tap. */
+#paper .thought summary,
+#paper:has(.pigeonholes) .choice { scroll-margin-top: 58px; }
+#paper .night-files {
+  width: 100%;
+  height: auto;
+  stroke: none;
+  stroke-width: 1;
+  margin: 12px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #paper .night-files:not(.still) .file-wind { animation: night-mail .88s ease-out both; }
+  @keyframes night-mail {
+    from { opacity: 0; transform: translate(-24px, -7px); }
+    65% { opacity: 1; transform: translate(-6px, 2px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (max-height: 380px) {
+  #paper .night-files {
+    width: auto;
+    max-width: 100%;
+    height: 74px;
+    margin: 8px auto;
+  }
+}
+#paper .mind-jump {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -7px 19px -7px auto;
+  padding: 7px;
+  color: #eed3a2;
+  font: inherit;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#paper .mind-jump svg { width: 17px; height: 17px; }
+#paper .mind-jump.return svg { transform: rotate(180deg); }
+#paper .mind-jump:is(:focus-visible, :hover) { background: #e0af9326; }
+@media (max-width: 440px) {
+  #paper .label:has(.mind-jump:not([hidden])) { gap: 5px; }
+  #paper .mind-jump span { display: none; }
+  #paper .mind-jump { padding: 8px; }
+  #paper .label:has(.mind-jump:not([hidden])) .pigeonholes { max-width: 51%; }
 }
 #paper .pigeonholes .vacant { color: #ad97a9; }
 #paper :is(.thought, .pigeonholes) .turning { --ink: #d2b7ff; }
