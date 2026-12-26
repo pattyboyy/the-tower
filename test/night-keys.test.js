@@ -85,6 +85,44 @@ test('A visitor and a conversation each release the elbow and wrist without accu
   }
 })
 
+test('Signe supports the appointment card between her thumb and index and turns the face toward her', () => {
+  const { step, card, coat } = fixture()
+  const hand = card.parent
+  const { position } = hand.geometry.attributes
+  const { digits } = hand.userData
+  const eye = coat.getObjectByName('Eyes')
+  const v = new Vector3()
+  step(0)
+  const toPaper = card.matrix.clone().invert()
+  let index = -Infinity, thumb = Infinity
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i).applyMatrix4(toPaper)
+    if (Math.abs(v.x) > 5.28 || v.y > 4 || v.y < -6) continue
+    if (i >= digits[4]) thumb = Math.min(thumb, v.z)
+    else {
+      assert.ok(v.z < -0.1)
+      if (i >= digits[3]) index = Math.max(index, v.z)
+    }
+  }
+  assert.ok(thumb > 0.1 && thumb < 0.16)
+  assert.ok(index > -0.16)
+  for (let i = 0; i <= 100; i++) {
+    step(4.5 + i / 60)
+    for (let j = digits[0]; j < digits[3]; j++) {
+      v.fromBufferAttribute(position, j).applyMatrix4(toPaper)
+      if (v.y < 4 && Math.abs(v.x) < 5.28) assert.ok(v.z < -0.1)
+    }
+    if (i < 30 || i > 72) continue
+    const sight = eye.localToWorld(v.set(0, 0, 7)).sub(card.localToWorld(new Vector3(0, -1, 0))).normalize()
+    const normal = new Vector3(0, 0, 1).transformDirection(card.matrixWorld)
+    assert.ok(normal.dot(sight) > 0.54)
+  }
+  step(11, far, false, hers, true)
+  const still = card.matrixWorld.clone()
+  step(16, far, false, hers, true)
+  assert.ok(card.matrixWorld.equals(still))
+})
+
 test('Only the key holder checks the ring, and reduced motion resets the whole arm', () => {
   const { step, ring, sleeve, hand, card } = fixture()
   step(14, far, false, his)

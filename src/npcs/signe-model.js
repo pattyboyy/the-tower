@@ -411,6 +411,80 @@ function keyReach({ arm, cuff, hand }, ring) {
   }
 }
 
+// The anchor echoes her cap. Turn this side toward her when she reads.
+// The ruled back is visible to a visitor walking past her.
+function appointmentCard(card) {
+  card.rotation.set(0.33, -1.02, 0.15)
+  card.position.set(1.86, -5.46, 2.97).applyQuaternion(card.quaternion)
+  const cream = 0xffde9c, ink = 0x344055, claret = 0x912f28
+  card.loft(0xc29354, [
+    [-6, 5.02, 0.1], [-5.74, 5.28, 0.1], [3.74, 5.28, 0.1], [4, 5.02, 0.1],
+  ], 8, (v, angle) => {
+    const reach = Math.max(Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle)))
+    v[0] /= reach
+    v[2] /= reach
+  })
+  function print(color, x, y, w, h, z) {
+    card.panel(color, [
+      [[x, y, z], [x + w, y, z]],
+      [[x, y + h, z], [x + w, y + h, z]],
+    ])
+  }
+  for (const side of [-1, 1]) {
+    print(cream, -5.04, -5.8, 10.08, 9.6, side * 0.11)
+    print(ink, -5.04, 1.55, 10.08, 1.52, side * 0.13)
+    print(gold, -4.59, 2.12, 6.64, 0.28, side * 0.15)
+    print(claret, -4.58, -5.26, 8.97, 0.22, side * 0.13)
+  }
+  for (let i = 0; i < 4; i++) print(ink, -3.35 + (i % 2), 0.45 - 1.49 * i, 7.27 - (i % 2), 0.25, -0.13)
+  print(ink, -0.45, -0.47, 3.18, 0.39, 0.13)
+  print(ink, -0.45, -1.62, 2.34, 0.29, 0.13)
+  print(ink, -0.45, -2.58, 2.97, 0.27, 0.13)
+  print(claret, -0.45, -3.65, 2.96, 0.48, 0.13)
+  // A vermilion seal stamped with the ferry anchor.
+  card.oval(claret, -2.78, -1.96, 0.13, 1.84, 1.84, 0.07)
+  card.oval(gold, -2.78, -1.03, 0.23, 0.38, 0.38, 0.08)
+  card.stroke(cream, [[-2.78, -1.2, 0.25], [-2.78, -3.07, 0.25]], 0.17)
+  card.stroke(cream, [[-3.88, -2.13, 0.26], [-2.78, -3.02, 0.26], [-1.68, -2.13, 0.26]], 0.17)
+  // Clip wraps over the stock. The pen rests against the printed face.
+  const barrel = (color, bottom, top, radius) =>
+    card.stroke(color, [[3.86, bottom, 0.72], [3.86, top, 0.72]], radius)
+  barrel(0x311e20, -4.34, 5.12, 0.53)
+  barrel(claret, -3.79, 1.28, 0.55)
+  barrel(navy, 1.28, 5.08, 0.61)
+  for (const y of [-4.04, 1.29, 4.7]) barrel(gold, y, y + 0.37, 0.64)
+  card.oval(gold, 3.86, 5.07, 0.72, 0.57, 0.25, 0.57)
+  card.stroke(gold, [[3.86, 4.76, 1.29], [3.86, 1.94, 1.37]], 0.16)
+  card.stroke(gold, [[3.86, 4.67, 0.31], [3.86, 4.31, -0.37], [3.86, 1.84, -0.29]], 0.16)
+}
+
+function holdCard(hand, card) {
+  // Bring the thumb over the top edge
+  // onto the front while the index rests on the reverse.
+  const move = handMotion(hand, 1)
+  move(0, { curl: 0.12, pinch: 0.44 })
+  const { position } = hand.geometry.attributes
+  const axis = new T.Vector3(0, 0, 1).applyQuaternion(card.quaternion)
+  const up = new T.Vector3(0, 1, 0).applyQuaternion(card.quaternion)
+  const v = new T.Vector3()
+  for (let i = hand.userData.digits[4]; i < position.count; i++) {
+    v.fromBufferAttribute(position, i)
+    v.addScaledVector(axis, 0.76 * T.MathUtils.smoothstep(-v.dot(up), -0.28, 1.28))
+    position.setXYZ(i, v.x, v.y, v.z)
+  }
+  // Keep the pinch in card space while the three free fingers flex
+  // behind the paper and fan out in greeting.
+  const { normal } = hand.geometry.attributes
+  const start = 3 * hand.userData.digits[3]
+  const grip = position.array.slice(start)
+  const normals = normal.array.slice(start)
+  return (t, raise, greet) => {
+    move(t * 1.57 + 1, { curl: 0.13 + 0.08 * raise, spread: 0.44 * greet })
+    position.array.set(grip, start)
+    normal.array.set(normals, start)
+  }
+}
+
 export function createSigne(scene, person, scale) {
   const root = new T.Group()
   root.name = person.name
@@ -463,69 +537,14 @@ export function createSigne(scene, person, scale) {
     fingers(hand, skin, s)
     hand.scale.setScalar(0.88)
     arms.push({ arm, cuff, bend, hand, s })
-    if (s === 1) {
-      const card = part(hand, 'Appointment card', -2, -4, 0)
-      card.rotation.set(0.62, -0.62, -0.39)
-      card.loft(
-        0xefcd93,
-        [
-          [-6, 5.43, 0.24],
-          [4, 5.43, 0.24],
-        ],
-        8,
-      )
-      for (let j = 0; j < 3; j++)
-        card.stroke(
-          j ? 0x493942 : 0x93351e,
-          [
-            [-3.25, 2 - 1.8 * j, 0.33],
-            [3.28 - j, 2 - 1.8 * j, 0.33],
-          ],
-          0.18,
-        )
-      // A fine rule and a printer's rosette below the brass pen.
-      card.stroke(
-        0xa55838,
-        [
-          [-4.46, -3.14, 0.29],
-          [4.39, -3.14, 0.29],
-        ],
-        0.115,
-      )
-      card.stroke(
-        0xa55838,
-        [
-          [-4.46, -4.68, 0.29],
-          [-0.56, -4.68, 0.29],
-        ],
-        0.13,
-      )
-      card.oval(0x9d3429, 3.4, -4.06, 0.29, 1.03, 1.03, 0.13)
-      card.oval(0xeab374, 3.4, -4.06, 0.42, 0.52, 0.52, 0.07)
-      card.stroke(
-        0xffdf93,
-        [
-          [1.05, 6.48, 1.75],
-          [1.84, -1.8, 1.31],
-        ],
-        0.18,
-      )
-      card.oval(0x533332, 2.03, -4.27, 1.14, 0.26, 0.58, 0.26)
-      card.stroke(
-        0xd5a14f,
-        [
-          [2, -4, 1.12],
-          [1, 7, 1.66],
-        ],
-        0.46,
-      )
-    }
+    if (s === 1) appointmentCard(part(hand, 'Appointment card'))
   }
   root.traverse((p) => {
     if (p instanceof Section) p.finish()
   })
   makeShadow(root)
-  for (const a of arms) a.articulate = handMotion(a.hand, a.s)
+  const freeHand = handMotion(arms[0].hand, -1)
+  const cardHand = holdCard(arms[1].hand, arms[1].hand.getObjectByName('Appointment card'))
   const reach = keyReach(arms[0], ring)
   const upperCloth = shoulderMotion(coat)
   const left = new T.Vector3(),
@@ -639,19 +658,16 @@ export function createSigne(scene, person, scale) {
     for (const a of arms) {
       a.arm.position.set(a.s * 13.1, 27.87, 0.1).add(a.s < 0 ? left : right)
       a.hand.rotation.set(0, 0, 0)
-      a.articulate(
-        t * 1.57 + a.s,
-        a.s < 0
-          ? { curl: 0.26 + 0.29 * checkKeys, pinch: checkKeys, roll: 0.3 * checkKeys, spread: 0.44 * offer }
-          : {
-              curl: 0.36 + 0.16 * raise,
-              pinch: 0.83,
-              spread: 0.44 * greet,
-              roll: 0.27 * offer + 0.14 * greet * Math.sin(approach * 10),
-              bend: -0.18 * raise,
-            },
-      )
-      if (a.s < 0) reach(T.MathUtils.smoothstep(checkKeys, 0, 0.87))
+      if (a.s < 0) {
+        freeHand(t * 1.57 - 1, {
+          curl: 0.26 + 0.29 * checkKeys, pinch: checkKeys, roll: 0.3 * checkKeys, spread: 0.44 * offer,
+        })
+        reach(T.MathUtils.smoothstep(checkKeys, 0, 0.87))
+      } else {
+        cardHand(t, raise, greet)
+        a.hand.rotateY(0.72 * raise + 0.27 * offer + 0.14 * greet * Math.sin(approach * 10))
+        a.hand.rotateX(0.54 * raise + 0.31 * greet + 0.18 * talking)
+      }
       a.bend()
     }
   }
