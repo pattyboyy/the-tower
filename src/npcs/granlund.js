@@ -182,3 +182,42 @@ export function gradingShirt(body) {
     body.fabric = null
   }
 }
+
+// His clean shirt has a bias-cut shoulder yoke and a box pleat below
+// the seam. Work on the existing grid so the checks bend with the back.
+export function breakfastShirt(body) {
+  const { start, cols, grid } = body.bandSurface
+  const { vertices, pigment } = body
+  const ridge = (x) => Math.max(0, 1 - Math.abs(x))
+  const thread = (v) => ridge(2.42 * cos(v * 0.476))
+  for (let j = 0; j < grid.length; j++) {
+    for (let i = 0; i < cols; i++) {
+      const k = start + 3 * (j * cols + i)
+      const x = vertices[k], y = vertices[k + 1]
+      const back = -cos((2 * PI * i) / cols)
+      const join = y - 23.6 - 3.8 * (1 - back * back)
+      const panel = join > 0
+      const dart = Math.abs(x) - 2.74 - 0.068 * (23 - y)
+      const fold = ridge(dart / 1.04) - ridge((dart - 1.08) / 0.87)
+      const tuck = back > 0 && !panel ? fold * ridge((y - 19) / 18) : 0
+      const seam = ridge(join / 1.15)
+      const bias = panel ? Math.max(thread(x + y), thread(y - x)) : 0
+      const shade = 1 - 0.25 * Math.max(0, -back)
+      const tone = (1 + 0.44 * tuck - 0.66 * seam + 0.29 * ridge((join + 1.2) / 0.81)) * shade
+      vertices[k + 2] -= 0.86 * tuck + 0.48 * (ridge((join - 0.74) / 1.3) - seam) * back
+      pigment[k] *= tone * (panel ? 0.8 - 0.38 * bias : 1)
+      pigment[k + 1] *= tone * (panel ? 0.83 - 0.33 * bias : 1)
+      pigment[k + 2] *= tone * (panel ? 0.77 - 0.42 * bias : 1)
+    }
+  }
+  // Turn the ivory collar back over the yoke, leaving the neck free.
+  body.loft(0xf5ead2, [
+    [31.41, 8.24, 8.89, 0, 0.21],
+    [31.92, 8.55, 9.11, 0, 0.24],
+    [32.54, 8.24, 8.68],
+    [34.92, 6.12, 6.55, 0.37],
+    [35.16, 5.75, 6.29, 0.37, 0.78],
+  ], 36, (v, a) => {
+    v[1] -= Math.max(0, cos(a)) ** 4 * 1.33
+  })
+}

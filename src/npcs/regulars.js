@@ -1,6 +1,6 @@
 import { cinemaPortrait } from './vera.js'
 import { ferryCap, rainCollar, carryingHand } from './ines.js'
-import { graderCap, whiskers, gradingShirt } from './granlund.js'
+import { graderCap, whiskers, gradingShirt, breakfastShirt } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
 import { yoke, ponytail, popcorn, boothKey } from './cinema.js'
@@ -292,7 +292,7 @@ export function granlund(scene, person, scale, o) {
   const made = figure(scene, person, scale, {
     skin: 0xdaa283,
     pants: 0x393831,
-    trim: ivory,
+    trim: o.washed ? 0xb1ad91 : ivory,
     shoe: 0x452820,
     build: 1.18,
     shoulder: 15,
@@ -317,7 +317,8 @@ export function granlund(scene, person, scale, o) {
     24,
     fold,
   )
-  if (!o.washed) gradingShirt(body)
+  if (o.washed) breakfastShirt(body)
+  else gradingShirt(body)
   if (o.short) {
     for (const { upper } of limbs) stripe(upper, 0xb49759, -12.54, 5.46, 4.94, 0.34)
   }

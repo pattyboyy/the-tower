@@ -62,6 +62,35 @@ test('Hands follow the two edges of the toast through the turn', () => {
     }
   }
 })
+test('The turned collar clears both sides of the neck and covers the nape as Bengt eats', () => {
+  const { tick, toast } = breakfast()
+  const torso = toast.parent.getObjectByName('Torso')
+  const neck = torso.getObjectByName('Neck')
+  const v = new Vector3()
+  function span(mesh) {
+    const p = mesh.geometry.attributes.position
+    let left = Infinity, right = -Infinity, back = Infinity
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i)
+      if (mesh === neck) v.applyMatrix4(neck.matrix)
+      if (v.y < 34.3 || v.y > 35.8) continue
+      left = Math.min(left, v.x)
+      right = Math.max(right, v.x)
+      back = Math.min(back, v.z)
+    }
+    assert.ok(left < 0 && right > 0 && back < 0)
+    return { left, right, back }
+  }
+  for (const t of [-1, 0, 1.6, 2.95, 3.9, 5.6, 9.6, 13.6, 17]) {
+    tick(t)
+    const rim = span(torso), skin = span(neck)
+    // The turned edge extends past the six-unit top of the shirt.
+    assert.ok(Math.min(-rim.left, rim.right, -rim.back) > 6)
+    assert.ok(rim.left < skin.left - 0.6 && rim.right > skin.right + 0.6)
+    assert.ok(rim.back < skin.back - 0.6)
+  }
+})
+
 test('Coffee arrives in a full-size cup with its shadows under it', () => {
   const { tick, mug } = breakfast()
   tick(-0.1)
