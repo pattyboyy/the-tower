@@ -1,3 +1,6 @@
+import { Vector2 } from 'three'
+import { sin } from './navigation.js'
+
 // A guest surrenders the other half of 26. The checked scarf belongs to
 // the painted rack. Only animate a release observed while in this room.
 export function cloakroom(patch) {
@@ -150,4 +153,65 @@ export const coatCheck = `
     brass*=1.-.63*edgeAt(moth,w);
     brass*=1.-.88*edgeAt(length(tag-vec2(-4.,-9.))-2.6,w);
     rgb=mix(rgb,brass,edgeAt(token,w));
+`
+
+// Both pools follow the room clock. Only the light on the rug can be
+// interrupted by the visitor standing between it and the shade.
+export function cloakLamp(patch) {
+  const wall = patch('laceLight', [181, 115, 358, 27, 358, 145, 181, 230], 0xffcd82, 1, 1, 0, 0)
+  const rug = patch('laceLight', [73, 370, 402, 218, 539, 265, 539, 436, 73, 436], 0xffcd82, 1, 1, 1, 0)
+  wall.renderOrder = rug.renderOrder = -109
+  Object.assign(rug.material, { stencilFuncMask: 5, stencilRef: 4 })
+  const foot = new Vector2()
+  wall.material.uniforms.visitor = rug.material.uniforms.visitor = { value: foot }
+  return (p) => foot.set(p.x, p.y)
+}
+
+// Trace to the ground plane from the bulb above the hook. Stagger the
+// perforations on consecutive rings, leaving an open centre under the rim.
+export const lacePattern = `
+  vec2 lampOffset(vec2 ground){
+    return (ground-vec2(306.5,327.))*vec2(1.,1./${sin});
+  }
+  float brassLight(vec2 d,float clock){
+    float r=length(d);
+    float row=floor((r-54.)/31.);
+    float count=20.+4.*row;
+    float turn=.013*sin(clock*1.43)+.006*sin(clock*2.21);
+    float angle=atan(d.y,d.x+.0001)+turn;
+    float sector=fract(angle*(count/6.2831853)+.5*row+.5)-.5;
+    vec2 hole=vec2(sector*3.8,(r-69.5-row*31.)*.145);
+    float fleck=max(0.,exp(-dot(hole,hole))-.007)*smoothstep(54.,66.,r);
+    float shade=1.-smoothstep(148.,231.,r);
+    return shade*(.11+.34*exp(-.00018*r*r)+fleck*(.60+.21*sin(5.*angle+row+clock*.74)));
+  }
+`
+
+export const laceLight = `
+  vec3 paper=paint(q);
+  if(param<.5){
+    vec2 d=q-vec2(306.5,114.6);
+    float cap=1.-smoothstep(.83,1.04,length(d/vec2(20.,12.)));
+    float glow=exp(-dot(d,d)*.0019);
+    float brass=cap*smoothstep(.32,.76,lum(paper));
+    // Foreshorten the upper arc against the sloping plaster, above the rail.
+    vec2 wall=vec2(d.x,1.54*(d.y+.51*d.x));
+    float edge=smoothstep(-89.,-56.,wall.y)*(1.-smoothstep(8.,24.,wall.y));
+    float spill=brassLight(wall*1.64,t)*edge*(1.-smoothstep(12.,29.,d.x));
+    float light=1.+.032*sin(3.2*t)+.016*sin(5.7*t);
+    a=max(glow, min(1.,spill*2.8))*(1.-smoothstep(14.,22.,d.y));
+    rgb=expose(paper,tint,(1.9*brass+.29*glow+.55*spill)*light,.14);
+  }else{
+    vec2 d=lampOffset(q);
+    vec2 foot=lampOffset(visitor);
+    vec2 axis=foot/max(.001,length(foot));
+    vec2 rel=d-foot;
+    float along=dot(rel,axis);
+    float side=length(rel-along*axis);
+    float shadow=(1.-smoothstep(7.,31.,side))*smoothstep(-15.,11.,along)
+       *(1.-smoothstep(.58,.94,along/max(34.,length(foot))));
+    float beam=brassLight(d,t)*(1.-.98*shadow);
+    rgb=expose(paper,tint,.92*beam,.068);
+    a=smoothstep(0.,.065,beam);
+  }
 `

@@ -11,7 +11,7 @@ import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
 import { landingFixtures } from './landing.js'
-import { cloakroom } from './cloakroom.js'
+import { cloakroom, cloakLamp } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
 import { neighbors } from './cues.js'
 import * as T from 'three'
@@ -469,6 +469,7 @@ export function atmosphere(scene, map, name, room) {
     next = (next + 1) % wakes.length
   }
   const skyCue = sweep && tankSky(patch, sky, lamp, scene.getObjectByName('Atmosphere \u2022 islandGlass'))
+  const filigree = name === 'cloakroom' ? cloakLamp(patch) : null
   const illuminate = characterLighting(scene, map, dimensions, room.playerScale, {
     lights: lantern ? vaultLights(lights) : lights,
     beams,
@@ -493,6 +494,7 @@ export function atmosphere(scene, map, name, room) {
     palmClock: name === 'promenade' ? clock : null,
     bath: fx.bathTube ? { clock, tube: fx.bathTube } : null,
     flood,
+    cloakClock: filigree ? clock : null,
     stairClock: name === 'stairs' ? clock : null,
     pearClock: name === 'harvest' ? clock : null,
     orchardClock: name === 'pears' ? clock : null,
@@ -514,6 +516,7 @@ export function atmosphere(scene, map, name, room) {
     fx.dinner?.(dressed.tableRead, t, reduced)
     fx.recital?.(dressed.tvRead, clock.value, reduced, p)
     landing?.(clock.value, p, reduced)
+    filigree?.(p)
     rack?.(!!dressed.scarf, reduced, clock.value)
     fx.panorama?.(dressed, clock.value, reduced)
     fx.boilerWorks?.(dressed.steam, clock.value, reduced)

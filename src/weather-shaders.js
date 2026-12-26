@@ -21,7 +21,7 @@ import { reflectedPicture } from './firsttape.js'
 import { napkin } from './paperkey.js'
 import { condensation } from './clef.js'
 import { washFragments } from './lather.js'
-import { coatCheck, checkTools } from './cloakroom.js'
+import { coatCheck, checkTools, laceLight, lacePattern } from './cloakroom.js'
 import { wellProjection } from './pendulum.js'
 import { orchardMask, orchardFragments } from './pear-gallery.js'
 import { ciderFragments } from './cider-press.js'
@@ -194,6 +194,7 @@ const fragments = {
   windowClue: condensation,
   ...washFragments,
   coatCheck,
+  laceLight,
   ...orchardFragments,
   ...ciderFragments,
   ...tankFragments,
@@ -903,7 +904,7 @@ export function fragmentShader(kind) {
   const watcher = kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
-  const brass = kind === 'coatCheck' ? checkTools : ''
+  const brass = kind === 'coatCheck' ? checkTools : kind === 'laceLight' ? 'uniform vec2 visitor;\n' + lacePattern : ''
   const basin = kind === 'poolReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
   const loft = loftUniforms(kind)
