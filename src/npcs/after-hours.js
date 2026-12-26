@@ -399,18 +399,38 @@ export function oona(scene, person, scale) {
     tail.stroke(j % 3 ? hair : 0x462620, path, 1.15, [x, 0, z], 0.72, 7)
     if (j % 2) tail.stroke(0x784734, path.map(([u, y, v, w = 1]) => [u + 0.82 * w * x, y, v + 0.82 * w * z, w]), 0.092)
   }
-  // The tie circles the bundle square to the way it leaves the knot.
-  head.stroke(
-    0xc46026,
-    Array.from({ length: 17 }, (_, i) => {
-      const a = (i * PI) / 8
-      return [2.7 * cos(a), 8.1 + 1.72 * sin(a), -12.15 - 1.39 * sin(a)]
-    }),
-    0.6,
-    undefined,
-    1,
-    8,
-  )
+  // Gather the sweep of hair into the band, fixed to the scalp above
+  // the point where the loose bundle can swing.
+  for (let j = 0; j < 22; j++) {
+    const a = j * PI / 11 + 0.047 * sin(4.35 * j)
+    const x = cos(a), y = sin(a)
+    const strand = [
+      [6.16 * cos(a + 0.41), 8.8 + 5.28 * sin(a + 0.41), -4.1, 0.43],
+      [4.41 * cos(a + 0.27), 9.2 + 4.12 * sin(a + 0.27), -6.24, 0.62],
+      [3.83 * x, 9.23 + 3.68 * y, -8.89 + 0.29 * sin(j * 4.2)],
+      [2.96 * x, 8.71 + 2.6 * y, -10.71 - 0.64 * y, 0.84],
+      [1.97 * x, 8.08 + 1.22 * y, -12.21 - 1.05 * y, 0.32],
+    ]
+    head.stroke(j % 4 ? hair : 0x382020, strand, 0.76 + 0.11 * sin(j * 3.1), [x, y, 0], 0.69, 6, 8)
+    if (j % 3 === 1) head.stroke(0x643627, strand.map(([u, v, w, s = 1]) =>
+      [u + 0.48 * x * s, v + 0.48 * y * s, w - 0.24 * s, s]), 0.084)
+  }
+  // Folded silk with a narrow woven selvedge.
+  const wrap = (offset, radius) => Array.from({ length: 25 }, (_, j) => {
+    const a = j * PI / 12
+    const k = radius + 0.14 * sin(7 * a)
+    return [k * cos(a), 8.1 + 0.78 * k * sin(a) + offset * 0.62, -12.15 - 0.62 * k * sin(a) + offset * 0.78]
+  })
+  head.stroke(0xa7381c, wrap(0, 2.76), 0.96, undefined, 1, 7, 32)
+  head.stroke(0xe46224, wrap(0.55, 3.05), 0.61, undefined, 1, 7, 32)
+  head.stroke(0xf6b34c, wrap(-0.56, 3.43), 0.19, undefined, 1, 5, 32)
+  head.oval(0xc94a19, -3.42, 8.55, -12.11, 1.53, 1.47, 1.61)
+  for (const s of sides) {
+    const ribbon = [[-3.4, 8.41, -12.12, 0.62], [-4.72, 8.7 + s, -12.83],
+      [-5.93, 8.57 + 1.66 * s, -13.46, 1.29], [-6.74, 8.87 + 2.14 * s, -13.74, 0.24]]
+    head.stroke(s > 0 ? 0xef762d : 0xba411c, ribbon, 1.08, [0, 0, 1], 0.39, 8)
+    head.stroke(0xffbd55, ribbon.map(([x, y, z, r = 1]) => [x, y, z - 0.38 * r, r]), 0.12)
+  }
   const cord = part(body, 'Coiled monitor lead')
   cord.stroke(
     ink,

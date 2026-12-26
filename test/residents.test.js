@@ -1397,6 +1397,27 @@ test('Liv holds the spiral, centres the spin and draws her arms in', () => {
   assert.ok(Math.abs(scene.children[0].rotation.y - start - 6 * Math.PI) < 0.001)
 })
 
+test('Oona’s silk knot clears both ear cushions while the monitors come down and go back on', () => {
+  const { scene, pose } = model(residentsIn('studio')[0])
+  const head = scene.getObjectByName('Ponytail').parent
+  const phones = scene.getObjectByName('Monitor set')
+  const { position, color } = head.geometry.attributes
+  const silk = []
+  for (let i = 0; i < position.count; i++) {
+    if (position.getZ(i) < -9 && color.getX(i) > 0.25) silk.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  assert.ok(silk.some(p => p.x < -6) && silk.some(p => p.x > 3))
+  const point = new Vector3()
+  for (let i = 0; i < 96; i++) {
+    pose(2.7 + i / 30, i > 92, { x: 480, y: 410, h: 0 }, i > 8 && i < 51)
+    const toPhones = phones.matrixWorld.clone().invert().multiply(head.matrixWorld)
+    for (const vertex of silk) {
+      const { x, y, z } = point.copy(vertex).applyMatrix4(toPhones)
+      assert.ok(((Math.abs(x) - 7.24) / 2.95) ** 2 + ((y - 5) / 5.2) ** 2 + (z / 4.34) ** 2 > 1)
+    }
+  }
+})
+
 test('Oona stays behind the padded arm and its upright throughout her studio routine', () => {
   const { scene, pose } = model(residentsIn('studio')[0])
   const chair = new Scene()
