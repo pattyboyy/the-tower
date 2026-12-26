@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sin, cos, world } from './navigation.js'
+import { sin, cos, upper, world } from './navigation.js'
 
 // Lower edge of the gilt glass rises towards the left. The wall passes
 // through (300,194) on the floor, behind the grey bust.
@@ -130,6 +130,62 @@ export function suiteGlass(scene, renderer, map) {
   })
 }
 
+// The glass above the washbasin is on the upper floor and tilts forward
+// over the basin. The partition hides the approach from the stairs.
+export function shavingPlane() {
+  const normal = new T.Vector3(0.19, 0.087, sin).normalize()
+  const hinge = new T.Vector3(...world({ x: 570, y: 378, h: upper }))
+  return new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge)
+}
+
+export function shavingGlass(scene, renderer, map) {
+  const head = scene.getObjectByName('Elias')
+  const pose = new T.Matrix4()
+  let last = -Infinity
+  return reflectedGlass(scene, renderer, map, {
+    wall: shavingPlane(),
+    center: { x: 569, y: 234, h: upper },
+    width: 40,
+    height: 88,
+    pixels: [136, 300],
+    rise: -35,
+    name: 'The shaving glass',
+    // Reuse the small reflection between subpixel shifts at rest. Repaint
+    // a turn immediately, and keep blinks and scarf motion on the room clock.
+    refresh(t) {
+      if (!head || !Number.isFinite(t)) return true
+      head.updateWorldMatrix(true, false)
+      if (t >= last && t - last < 0.18 && head.matrixWorld.elements.every(
+        (v, i) => Math.abs(v - pose.elements[i]) < (i < 12 ? 0.022 : 0.24),
+      )) return false
+      pose.copy(head.matrixWorld)
+      last = t
+      return true
+    },
+    exposure({ x, y, h }) {
+      if (h !== upper) return 0
+      return T.MathUtils.smoothstep(x, 527, 550) * (1 - T.MathUtils.smoothstep(x, 606, 628)) *
+        (1 - T.MathUtils.smoothstep(y, 392, 410))
+    },
+    fragment: `
+      vec2 p=vec2(549.,278.)+pane*vec2(40.,-88.);
+      float x=p.x-551.6;
+      float h=p.y+.413*x;
+      float edge=min(min(x,34.8-x),min(h-207.,274.3-h));
+      if(edge<=0.)discard;
+      vec3 paint=texture2D(plate,vec2(p.x/1024.,1.-p.y/1024.)).rgb;
+      vec3 patina=sRGBTransferOETF(vec4(paint,1.)).rgb;
+      vec2 uv=vec2(1.-pane.x,pane.y);
+      uv.x+=.0016*sin(2.3*p.y+2.8*sin(p.x*.56));
+      vec4 echo=textureLod(silver,uv,.23);
+      vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
+      float wear=smoothstep(.23,.55,patina.g);
+      float strength=smoothstep(0.,1.3,edge)*(.93-.32*wear);
+      gl_FragColor=vec4(coat*vec3(.89,.77,.69)+.19*patina,strength*echo.a*exposure);
+    `,
+  })
+}
+
 // Both booth windows lie in the same wall. The brass post between
 // them splits the image, not the camera or the actor's stride.
 export function radioGlass(scene, renderer, map) {
@@ -162,7 +218,7 @@ export function radioGlass(scene, renderer, map) {
   })
 }
 
-function reflectedGlass(scene, renderer, map, { wall, center, width, height, pixels, rise, name, fragment }) {
+function reflectedGlass(scene, renderer, map, { wall, center, width, height, pixels, rise, name, fragment, exposure, refresh }) {
   const flip = (v) => v.addScaledVector(wall.normal, -2 * wall.distanceToPoint(v))
   const at = flip(new T.Vector3(...world(center)))
   const eye = new T.Vector3(0, sin, cos).reflect(wall.normal)
@@ -190,7 +246,7 @@ function reflectedGlass(scene, renderer, map, { wall, center, width, height, pix
     stencilFuncMask: 1,
     stencilRef: 0,
     stencilFunc: T.EqualStencilFunc,
-    uniforms: { sole: { value: sole }, silver: { value: target.texture }, plate: { value: map } },
+    uniforms: { exposure: { value: 1 }, sole: { value: sole }, silver: { value: target.texture }, plate: { value: map } },
     vertexShader: `
  varying vec2 pane;
  void main(){
@@ -200,6 +256,7 @@ function reflectedGlass(scene, renderer, map, { wall, center, width, height, pix
     fragmentShader: `
  uniform sampler2D silver,plate;
  uniform vec2 sole;
+ uniform float exposure;
  varying vec2 pane;
  void main(){
    ${fragment}
@@ -212,10 +269,12 @@ function reflectedGlass(scene, renderer, map, { wall, center, width, height, pix
   surface.renderOrder = -6
   scene.add(surface)
   const foot = new T.Vector3()
-  return (p) => {
+  return (p, t) => {
     flip(foot.set(...world(p)))
-    surface.visible = Math.abs(foot.x + 512 - center.x) < width / 2 + 30
-    if (!surface.visible) return
+    if (exposure) material.uniforms.exposure.value = exposure(p)
+    surface.visible = material.uniforms.exposure.value > 0 &&
+      Math.abs(foot.x + 512 - center.x) < width / 2 + (exposure ? 48 : 30)
+    if (!surface.visible || (refresh && !refresh(t))) return
     sole.set(foot.x + 512, 700 + sin * foot.z)
     const bg = scene.background,
       alpha = renderer.getClearAlpha(),

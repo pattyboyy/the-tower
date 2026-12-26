@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector2, Vector3, Color } from 'three'
 import { ground, world } from '../src/navigation.js'
-import { basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -210,4 +210,65 @@ test('Radio Hall uses one reflection for both panes and skips the far ends of th
   assert.equal(pane.visible, false)
   assert.equal(calls.length, 5)
   pane.material.dispose()
+})
+
+test('The shaving glass follows the upstairs turn and loses the porter behind the partition', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const previous = (output.target = {})
+  const update = shavingGlass(scene, renderer, null)
+  const pane = scene.getObjectByName('The shaving glass')
+  const { exposure } = pane.material.uniforms
+  assert.equal(pane.material.stencilFuncMask, 1)
+  assert.equal(pane.material.stencilRef, 0)
+  for (const [x, y, h] of [[449, 781, 0], [577, 373, 0], [506, 359, 276], [662, 398, 276], [575, 422, 276]]) {
+    update({ x, y, h })
+    assert.equal(pane.visible, false)
+  }
+  assert.equal(calls.length, 0)
+  update({ x: 540, y: 372, h: 276 })
+  assert.ok(exposure.value > 0 && exposure.value < 1)
+  const wall = shavingPlane()
+  const mark = { x: 577, y: 373, h: 276 }
+  update(mark)
+  assert.equal(exposure.value, 1)
+  assert.equal(calls.length, 2)
+  const { camera, target } = calls.at(-1)
+  assert.equal(target, calls[0].target)
+  assert.equal(camera.layers.mask, 2)
+  assert.equal(output.target, previous)
+  assert.equal(output.alpha, 0.67)
+  for (const height of [97, 109, 119]) {
+    const head = new Vector3(...world(mark))
+    head.y += height
+    const clip = head.clone().project(camera)
+    const image = ground(head.clone().addScaledVector(wall.normal, -2 * wall.distanceToPoint(head)))
+    assert.ok(Math.abs(569 - 20 * clip.x - image.x) < 1e-6)
+    assert.ok(Math.abs(234 - 44 * clip.y + 35 - image.y) < 1e-6)
+    assert.ok([clip.x, clip.y, clip.z].every((n) => Math.abs(n) < 1))
+  }
+  let released = 0
+  target.addEventListener('dispose', () => released++)
+  pane.material.dispose()
+  assert.equal(released, 1)
+})
+
+test('The shaving glass reuses a quiet pose but responds immediately to a step or a turn', () => {
+  const { scene, renderer, calls } = fixture()
+  const head = new Scene()
+  head.name = 'Elias'
+  scene.add(head)
+  const update = shavingGlass(scene, renderer, null)
+  const mark = { x: 577, y: 373, h: 276 }
+  update(mark, 0)
+  head.position.y += 0.05
+  update(mark, 0.05)
+  assert.equal(calls.length, 1)
+  head.rotation.y += 0.2
+  update(mark, 0.06)
+  head.position.x += 1
+  update({ ...mark, x: 578 }, 0.07)
+  assert.equal(calls.length, 3)
+  update(mark, 0.28)
+  assert.equal(calls.length, 4)
+  scene.getObjectByName('The shaving glass').material.dispose()
 })
