@@ -57,15 +57,9 @@ function pads(side) {
 const rightPads = pads(-1),
   leftPads = pads(1)
 
-export function drill(ball, ink) {
-  for (const [y, z] of [
-    [-4.72, -0.85],
-    [-4.72, 0.85],
-    [0.25, 2.6],
-  ]) {
-    const x = -Math.sqrt(7.48 ** 2 - y * y - z * z)
-    ball.oval(ink, x, y, z, 0.81, 0.81, 0.81)
-  }
+export function drill(ball) {
+  // Mirrored finger centres and the thumb in the ball's local YZ plane.
+  ball.userData.bores = [rightPads[2].y, rightPads[2].z, 0.25, 2.6]
   ball.userData.release = release
 }
 

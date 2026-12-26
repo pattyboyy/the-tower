@@ -103,6 +103,19 @@ test('Lennart keeps one shoe down and the raised heel pivots on a planted toe', 
   }
 })
 
+test('The drilled resin has a smooth shell through the roll and into the pit', () => {
+  const { ball, pit } = alley()
+  assert.equal(pit.geometry, ball.geometry)
+  assert.equal(pit.material, ball.material)
+  const position = ball.geometry.attributes.position
+  const point = new Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const radius = point.fromBufferAttribute(position, i).length()
+    assert.ok(Math.abs(radius - 7.59) < 0.001)
+  }
+  assert.deepEqual(ball.material.uniforms.bores.value, [-4.72, 0.85, 0.25, 2.6])
+})
+
 test('Two fingers stay in the holes, the other hand supports the ball and the roll continues through release', () => {
   const { ball, hands, step } = alley()
   const p = new Vector3()

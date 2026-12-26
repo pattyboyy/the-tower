@@ -107,23 +107,23 @@ function rack(scene) {
 // much warmer return at the rack. The veins travel with the sphere.
 function lacquer(ball) {
   ball.material = new T.ShaderMaterial({
-    vertexColors: true,
+    uniforms: { bores: { value: ball.userData.bores } },
     stencilWrite: true,
     stencilRef: 1,
     stencilZPass: T.ReplaceStencilOp,
     vertexShader: `
-      varying vec3 n,w,local,dye;
+      varying vec3 n,w,local;
       void main(){
         vec4 at=modelMatrix*vec4(position,1.);
         n=mat3(modelMatrix)*normal;
         w=at.xyz;
         local=position;
-        dye=color.rgb;
         gl_Position=projectionMatrix*viewMatrix*at;
       }
     `,
     fragmentShader: `
-      varying vec3 n,w,local,dye;
+      uniform vec4 bores;
+      varying vec3 n,w,local;
       void main(){
         // Keep the lip of the left divider in front as the ball drops.
         if(w.y<0.||w.x+512.<254.5)discard;
@@ -133,11 +133,18 @@ function lacquer(ball) {
         float lane=w.x+512.;
         float rack=1.-smoothstep(278.,376.,lane);
         float rim=1.-clamp(dot(V,N),0.,1.);
-        float pool=sin(local.x+1.8*sin(local.y*.67)+local.z*.62);
-        float swirl=sin(1.4*local.y+pool+local.z*.59);
-        vec3 ink=sqrt(dye)*vec3(.83,.92,.94);
+        // Mineral colour runs through the mould, so the swirl follows the spin.
+        vec3 p=normalize(local);
+        vec3 veins=3.7*p+vec3(.8,.55,.69)*sin(4.1*p.yzx+1.5*sin(p.zxy*3.3));
+        float flow=sin(veins.x-2.4*veins.y)+.64*sin(1.7*veins.z+1.25*veins.x);
+        float fold=flow+.18*sin(veins.z*4.+flow*5.);
+        float aa=clamp(.6*fwidth(fold),.02,.72);
+        vec3 ink=mix(vec3(.052,.169,.247),vec3(.042,.463,.527),smoothstep(-.68-aa,.76+aa,fold));
+        float seam=1.-smoothstep(.04,.12+aa,abs(fold-.37));
+        ink+=vec3(.4,.36,.24)*seam*.12/(aa+.12);
+        ink+=vec3(.28,.24,.155)*smoothstep(1.-aa,1.57+aa,flow);
         float lit=clamp(.45+.46*N.y-.29*N.x,.12,1.);
-        vec3 rgb=ink*(.34+.64*lit+.09*swirl+.08*pool);
+        vec3 rgb=ink*(.42+.71*lit);
         rgb+=vec3(.011,.015,.039)+vec3(.13,.36,.37)*pow(rim,2.);
         float bar=dot(R,vec3(.78,0.,-.63));
         float strip=exp(-250.*pow(abs(bar+.36),2.))*smoothstep(.26,.68,R.y);
@@ -148,6 +155,18 @@ function lacquer(ball) {
         rgb+=vec3(.25,.13,.065)*smoothstep(.55,1.,-R.y);
         rgb*=.53+.47*smoothstep(-.89,-.32,N.y);
         rgb*=.43+.57*smoothstep(254.5,264.,lane);
+        // Recessed finger holes on the grip side with a narrow bevel.
+        vec2 pair=vec2(local.y,abs(local.z))-bores.xy;
+        vec2 thumb=local.yz-bores.zw;
+        vec2 hole=length(pair)<length(thumb)?pair:thumb;
+        float d=length(hole);
+        float feather=clamp(.52*fwidth(d),.05,.37);
+        if(local.x<0.){
+          float bore=1.-smoothstep(.68-feather,.68+feather,d);
+          float lip=1.-smoothstep(.74,.86+feather,d);
+          rgb+=lip*vec3(.32,.36,.4)*smoothstep(-.55,.5,-hole.x);
+          rgb=mix(rgb,vec3(.026,.041,.073)+.085*smoothstep(.12,.63,hole.x),bore);
+        }
         gl_FragColor=vec4(rgb,1.);
       }
     `,

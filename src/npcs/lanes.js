@@ -182,22 +182,12 @@ export function len(scene, person, scale) {
   const score = scoreCard(part, root, body)
   const ball = part(root, 'Sea glass • drilled resin')
   const radius = 7.59
-  ball.oval(0x08748a, 0, 0, 0, radius, radius, radius, 0, 36)
-  for (let j = 0; j < 8; j++) {
-    const path = []
-    for (let i = 0; i <= 18; i++) {
-      const a = i * 0.35,
-        lat = (j - 3.5) * 0.31 + 0.13 * sin(3 * a + j * 0.49)
-      path.push([
-        7.48 * sin(a) * cos(lat),
-        7.48 * sin(lat),
-        7.48 * cos(a) * cos(lat),
-        0.52 + 0.48 * sin(i * 0.57) ** 2,
-      ])
-    }
-    ball.stroke(j % 2 ? 0x224b72 : 0x58bcb9, path, 0.46)
-  }
-  drill(ball,ink)
+  ball.grid(27, 48, (j, i, a) => {
+    const b = PI * (j + 0.01) / 26.02
+    const w = radius * sin(b)
+    return ball.vertex(0x08748a, w * sin(a), -radius * cos(b), w * cos(a))
+  }, true, true)
+  drill(ball)
   const [contact, long] = makeShadow(root)
   long.visible = false
   const release = [-15, 7.7, 24]
