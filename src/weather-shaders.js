@@ -16,7 +16,7 @@ import { cafeProjection, cafeGlass, cafeTiles } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
 import { poolReturn, poolWaves } from './pool-light.js'
-import { pearWindow, pearSun, pearGlass } from './espalier.js'
+import { pearWindow, pearSun, pearGlass, liftBell } from './espalier.js'
 import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
 import { napkin } from './paperkey.js'
@@ -238,6 +238,7 @@ const fragments = {
   platformSky,
   palmTiles,
   poolReturn,
+  liftBell,
   pearGlass,
   pearSun,
   wickGlass,

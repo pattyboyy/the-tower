@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EqualStencilFunc, Mesh, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
+import { score } from '../src/cues.js'
 import { locations } from '../src/locations.js'
 import { cos, ground, point, sin, world } from '../src/navigation.js'
 
@@ -23,7 +24,7 @@ function exchange() {
     return shader
   })
   const sample = (t, reduced = false) => draw(t, point(313, 328), { illuminate() {} }, 2, reduced)
-  return { glass, floor, shaders, sample }
+  return { glass, floor, shaders, sample, scene }
 }
 
 test('The two pear panes project along one ray to the tiles, clipped to the floor and behind people', () => {
@@ -63,4 +64,24 @@ test('The blossom, brickwork and moving figures use one clock and pause together
   assert.equal(clock.value, 2.43)
   sample(15.2)
   assert.equal(clock.value, 15.2)
+})
+
+test('The Harvest Exchange indicator strikes with the lift bell and holds when motion is reduced', () => {
+  const { scene, sample, glass } = exchange()
+  const indicator = scene.getObjectByName('Atmosphere • liftBell')
+  const { material } = indicator
+  const { time, speed, phase, param } = material.uniforms
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(time, glass.material.uniforms.time)
+  const [period, strike] = score.harvest.find((cue) => cue[3] === 'bell')
+  const elapsed = () => (time.value * speed.value + phase.value) % param.value
+  for (const at of [strike, strike + period, strike + 2 * period]) {
+    sample(at)
+    assert.equal(elapsed(), 0)
+    sample(at + 0.25)
+    sample(at + 5, true)
+    assert.equal(elapsed(), 0.25)
+  }
 })
