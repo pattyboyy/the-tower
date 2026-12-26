@@ -244,29 +244,45 @@ export function boot(foot) {
       [4.75, 2.91, 3.44, -0.18, 0.68],
     ],
     28,
+    (v) => {
+      // The lightly waxed toe catches a wider reflection above the welt.
+      if (v[2] > 8.8) v[3] *= 1.34 + 0.15 * Math.sin(v[0] * 1.6)
+      else if (v[1] < 0) v[3] *= 0.85
+    },
   )
-  foot.stroke(
-    0x291a1b,
-    [
-      [-4, -3, 9.52],
-      [-3, -0.54, 9],
-      [0, 0.24, 8.74],
-      [3, -0.54, 9],
-      [4, -3, 9.52],
-    ],
-    0.24,
-  )
-  for (let i = 0; i < 3; i++) {
-    const y = 0.37 + i * 1.24,
-      z = 6.49 - i * 0.74
-    foot.stroke(
-      0x936743,
-      [
-        [-2.28, y, z - 0.57],
-        [0, y + 0.34, z + 0.38],
-        [2.28, y, z - 0.57],
-      ],
-      0.21,
-    )
+  const seam = [
+    [-3.97, -3, 9.52],
+    [-3.16, -0.54, 9],
+    [0, 0.32, 8.74],
+    [3.16, -0.54, 9],
+    [3.97, -3, 9.52],
+  ]
+  foot.stroke(0x291a1b, seam, 0.23)
+  foot.stroke(0x99603d, seam.map(([x, y, z]) => [x, y - 0.03, z + 0.45]), 0.12)
+
+  // Seat the eyelets on the sloping instep. Stagger the two cords in
+  // depth so the same strand passes over at each crossing.
+  const throat = [[0.5, 6.18], [1.66, 5.07], [2.85, 3.99]]
+  for (const s of [-1, 1]) {
+    const holes = throat.map(([y, z]) => [s * 2.06, y, z])
+    foot.stroke(0x241919, holes, 0.51, [0, 1, 1], 0.51)
+    for (const [x, y, z] of holes) {
+      foot.grid(3, 9, (j, i, a) => {
+        const r = [0.51, 0.41, 0.23][j]
+        const h = Math.sin(a) * r * 0.71
+        return foot.vertex(j === 2 ? 0x241919 : 0x96653b, x + Math.cos(a) * r, y + h + 0.13, z - h + 0.13)
+      }, true, true)
+    }
+    for (const i of [0, 1]) {
+      const [x, y, z] = holes[i]
+      const [, h, d] = holes[i + 1]
+      const over = s > 0 ? 0.3 : 0
+      foot.stroke(0x9e7048, [
+        [x, y + 0.14, z + 0.1, 0.69],
+        [0.76 * s, y + 0.56 + over, z + 0.55 + over],
+        [-0.83 * s, h - 0.11 + over, d + 0.96 + over],
+        [-x, h + 0.14, d + 0.1, 0.69],
+      ], 0.215, undefined, 1, 5, 6)
+    }
   }
 }

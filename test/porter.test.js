@@ -1,3 +1,4 @@
+import { boot } from '../src/porter-limbs.js'
 import { keyring } from '../src/porter-coat.js'
 import { Section } from '../src/porter-mesh.js'
 import { wetFloor } from '../src/environments.js'
@@ -199,6 +200,35 @@ test('Elias raises his brows before smiling, studies with one brow and relaxes w
   const { version } = position
   advance(10)
   assert.equal(position.version, version)
+})
+
+test('The porter’s crossed laces pass over one another above the toe cap without changing either contact pad', () => {
+  const foot = Object.create(Section.prototype)
+  foot.begin()
+  const cords = []
+  foot.stroke = (color, path) => {
+    if (path.length === 4) cords.push(path)
+  }
+  boot(foot)
+  assert.equal(cords.length, 4)
+  for (const [i, path] of cords.entries()) {
+    assert.ok(path[0][0] * path.at(-1)[0] < 0)
+    assert.ok(path[0][1] < path.at(-1)[1])
+    assert.ok(path.every(([x, y, z]) => Math.abs(x) < 3 && y > 0 && z < 8))
+    if (i >= 2) {
+      const under = cords[i - 2]
+      for (const k of [1, 2]) {
+        assert.ok(path[k][1] > under[k][1])
+        assert.ok(path[k][2] > under[k][2])
+      }
+    }
+  }
+  const floor = []
+  for (let i = 0; i < foot.vertices.length; i += 3) {
+    assert.ok(foot.vertices[i + 1] >= -6)
+    if (foot.vertices[i + 1] === -6) floor.push(foot.vertices[i + 2])
+  }
+  assert.ok(Math.min(...floor) < -5 && Math.max(...floor) > 13)
 })
 
 test('Walking holds a planted boot steady and stops with both soles at floor height', (t) => {
