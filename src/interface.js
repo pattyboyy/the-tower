@@ -6,6 +6,7 @@ import { committeeSlate } from './committee-slate.js'
 import { frameNine } from './frame-nine.js'
 import { bulbDocket } from './bulb-docket.js'
 import { pegLabel } from './peg-label.js'
+import { claimTicket } from './claim-ticket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
 import { keepsake } from './keepsakes.js'
@@ -669,6 +670,9 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'chandelier' && seen(obj)) passages[0].inset = bulbDocket(reduced())
       if (obj.id === 'blackboard') passages[0].inset = committeeSlate(seen(obj), !!progress.rolls.blackboard, reduced())
       if (obj.id === 'pegs') passages[0].inset = pegLabel(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'trunk') {
+        passages[0].inset = claimTicket(seen(obj), s.has('luggage-tag'), past.length > 0 && !reduced())
+      }
       if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
       turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })

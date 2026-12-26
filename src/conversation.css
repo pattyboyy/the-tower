@@ -882,7 +882,7 @@
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.peg-label, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.peg-label, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -894,8 +894,31 @@
   #game #panel.conversation:has(.frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
-  #game #panel.conversation:has(.peg-label, .directory-glass, .bulb-docket, .returned-post) {
+  #game #panel.conversation:has(.peg-label, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
     max-height: 82%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .claim-ticket.fitting .claim-other {
+    animation: fit-claim .68s cubic-bezier(.24,.66,.3,1) both;
+  }
+  .claim-ticket.fitting .claim-ink {
+    animation: read-claim .34s .46s ease-out both;
+  }
+}
+@keyframes fit-claim {
+  from { transform: translate(11px, 7.5px) rotate(1deg); }
+  to { transform: none; }
+}
+@keyframes read-claim {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-height: 600px) {
+  #panel.conversation .claim-ticket {
+    max-height: 16vh;
+    margin-bottom: 6px;
   }
 }
 
