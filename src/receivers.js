@@ -1,3 +1,4 @@
+import { gardenRay } from './glasshouse.js'
 import { shoreShadow } from './shore.js'
 import { archShadow, tileEdge } from './promenade.js'
 import * as T from 'three'
@@ -188,7 +189,7 @@ export function shadowPass(renderer) {
       return [plane, f.h]
     })
     const runs = []
-    if (name === 'stairs') {
+    if (name === 'stairs' || name === 'greenhouse') {
       // Share the caster and its map with the landing. Project the same
       // light ray onto the slope instead of baking a shadow into each tread.
       const inclined = new T.ShaderMaterial({
@@ -221,9 +222,14 @@ export function shadowPass(renderer) {
       if (!onFlight && !planes.some(([plane]) => plane.visible)) return
       origin.value.set(...world(pos))
       scale.value = room.playerScale
-      if (onFlight) slope.value.set(-0.22, 0.37)
-      else slope.value.copy(key.direction)
-      strength.value = (onFlight ? 0.43 : key.density) * transition
+      if (name === 'greenhouse') {
+        slope.value.set(gardenRay.x, gardenRay.z)
+        strength.value = (onFlight ? 0.63 : Math.max(key.density, 0.52)) * transition
+      } else {
+        if (onFlight) slope.value.set(-0.22, 0.37)
+        else slope.value.copy(key.direction)
+        strength.value = (onFlight ? 0.43 : key.density) * transition
+      }
       if (name === 'beach') shoreShadow(pos, slope.value)
       if (name === 'promenade') strength.value = archShadow(pos, slope.value, strength.value)
       // Blend into the direction of the tall window as he crosses

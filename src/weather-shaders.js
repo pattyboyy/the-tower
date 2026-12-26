@@ -1,3 +1,4 @@
+import { gardenFloor, gardenLight } from './glasshouse.js'
 import { vaultWax } from './lantern.js'
 import { evidence } from './evidence-wall.js'
 import { galleryRunner, galleryDust } from './gallery-runner.js'
@@ -884,6 +885,7 @@ const fragments = {
   `,
   // From the mossy finial to the garden pool. Each ribbon follows the
   // painted lip and breaks up as it accelerates towards the next bowl.
+  gardenFloor,
   gardenFountain: `
     float shine=0., dark=0., wash=0.;
     vec2 drift=vec2(0.);
@@ -1181,5 +1183,6 @@ export function fragmentShader(kind) {
   const board = kind === 'evidence' ? 'uniform sampler2D sheet, sequenceMap;\n' : ''
   const platform = kind === 'guardTrace' ? guardProjection : ''
   const table = kind === 'tableGlass' ? 'uniform vec3 stage;\n' : ''
-  return table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const garden = kind === 'gardenFloor' ? gardenLight : ''
+  return garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

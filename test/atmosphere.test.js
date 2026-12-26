@@ -6,7 +6,8 @@ import { playCues } from '../src/cues.js'
 import { atmosphere } from '../src/atmosphere.js'
 import { environments, wetFloor } from '../src/environments.js'
 import { locations } from '../src/locations.js'
-import { surfaces, receiver } from '../src/receivers.js'
+import { gardenLight, gardenRay } from '../src/glasshouse.js'
+import { surfaces, receiver, shadowPass } from '../src/receivers.js'
 import { sin, cos, world } from '../src/navigation.js'
 
 test('Shadow and reflection receivers project onto the authored floor at each elevation', () => {
@@ -760,6 +761,52 @@ test('Clothes track the ice spot and each actor’s own pose independently of pl
   assert.equal(a.headCenter.value.x, 100)
   assert.equal(field[slot], 522)
   assert.equal(a.sources.value, field)
+})
+
+test('The greenhouse path and coat share the same leaves, roof bars and paused clock', () => {
+  const scene = new T.Scene()
+  const coat = new T.MeshBasicMaterial()
+  coat.userData.actorFinish = 'porter'
+  scene.add(new T.Mesh(new T.BoxGeometry(), coat))
+  const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+  coat.onBeforeCompile(shader)
+  const floor = scene.getObjectByName('Atmosphere • gardenFloor').material
+  const { time, speed, phase } = floor.uniforms
+  assert.equal(floor.stencilFuncMask, 1)
+  assert.equal(floor.stencilRef, 0)
+  assert.equal(floor.stencilWriteMask, 0)
+  assert.equal(shader.uniforms.gardenTime, time)
+  assert.equal(speed.value, 1)
+  assert.equal(phase.value, 0)
+  assert.ok(shader.fragmentShader.includes(gardenLight))
+  assert.ok(floor.fragmentShader.includes(gardenLight))
+  const frame = (t, still) => draw(t, { x: 457, y: 563, h: 0 }, { illuminate() {} }, 1, still)
+  frame(3.67, false)
+  frame(5.51, true)
+  assert.equal(time.value, 3.67)
+  frame(7.21, false)
+  assert.equal(time.value, 7.21)
+})
+
+test('The shadow follows the greenhouse stairs between both landings', () => {
+  const scene = new T.Scene()
+  const room = locations.greenhouse
+  const cast = shadowPass({
+    getClearAlpha: () => 1, setClearAlpha() {}, setRenderTarget() {}, render() {},
+  })(scene, room, 'greenhouse')
+  const flight = scene.getObjectByName('Shadow on the flight')
+  const { strength, slope } = flight.material.uniforms
+  const key = { direction: new T.Vector2(0.4, 0.3), density: 0.4 }
+  const points = room.navigation.flights[0].points
+  for (const p of [...points, ...points.slice().reverse()]) {
+    cast(p, key)
+    assert.equal(flight.visible, p.h > 0 && p.h < 93)
+    if (flight.visible) assert.ok(strength.value > 0)
+    assert.deepEqual(slope.value.toArray(), [gardenRay.x, gardenRay.z])
+    assert.deepEqual(key.direction.toArray(), [0.4, 0.3])
+  }
+  assert.equal(scene.overrideMaterial, null)
 })
 
 test('The greenhouse cascade uses the scenery clock and respects the player stencil', () => {

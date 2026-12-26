@@ -741,7 +741,7 @@ export const environments = {
     shaft(467, 224, 220, 618, 87, 156, sun, 0.34, 0.5)
     shaft(511, 255, 347, 599, 22, 96, 0xf7ffb0, 0.31, 0.6)
     shaft(389, 186, 266, 481, 19, 94, sun, 0.23, 0.7)
-    patch('leaves', rect(440, 453, 315, 298), 0x16261d, 0.39, 0.78)
+    patch('gardenFloor', rect(429, 485, 288, 332), 0xffefae, 0.91, 1, 0, 0)
     scatter(401, 411, 384, 405, 41, 0xa8bc4e, 'leaf')
     scatter(355, 536, 173, 213, 13, 0xffdb68, 'leaf')
     plume(438, 607, 256, 187, 0xcceaae, 0.18, 0.56, 0.16)
