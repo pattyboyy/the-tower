@@ -25,7 +25,7 @@ function setup(visitor = { x: 446, y: 534, h: 0 }) {
       actor(t, 1 / 60, visitor, !!beat, {}, reduced, beat && { beat })
       scene.updateMatrixWorld(true)
     }
-    return { torch, hands, headset, tick }
+    return { torch, hands, headset, tick, lead: scene.getObjectByName('Headset lead') }
   } finally {
     if (original === undefined) delete globalThis.document
     else globalThis.document = original
@@ -135,4 +135,34 @@ test('Dag aims at the low screen with his free hand and settles back on the keys
   assert.deepEqual(left.matrixWorld, held)
   tick(35, true)
   assert.ok(left.position.y < 62)
+})
+
+test('The headset lead follows the right earcup and stays clipped to the shoulder', () => {
+  const { tick, lead, headset } = setup({ x: 523, y: 627, h: 0 })
+  const pos = lead.geometry.attributes.position
+  const centre = (start) => {
+    const sum = new Vector3()
+    for (let i = start; i < start + 6; i++) sum.add(new Vector3().fromBufferAttribute(pos, i))
+    return sum.divideScalar(6)
+  }
+  const clip = new Vector3(7.7, 27.2, -9.12)
+  const mid = new Vector3()
+  let bend = 0
+  for (let i = 0; i <= 2484; i += 9) {
+    tick(i / 60)
+    const socket = headset.localToWorld(new Vector3(10.2, 1.41, -1.85))
+    assert.ok(lead.localToWorld(centre(0)).distanceTo(socket) < 0.001)
+    assert.ok(centre(pos.count - 6).distanceTo(clip) < 0.001)
+    for (let vertex = 0; vertex < pos.count; vertex++) {
+      assert.ok(lead.geometry.boundingSphere.containsPoint(new Vector3().fromBufferAttribute(pos, vertex)))
+    }
+    const p = centre(6 * 7)
+    if (!i) mid.copy(p)
+    bend = Math.max(bend, mid.distanceTo(p))
+  }
+  assert.ok(bend > 1)
+  tick(6, true)
+  const quiet = pos.array.slice()
+  tick(18, true)
+  assert.deepEqual(pos.array, quiet)
 })

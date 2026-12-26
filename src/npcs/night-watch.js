@@ -1,0 +1,124 @@
+import { Sphere, Vector3 } from 'three'
+import { capVisor, stripe, ink, sin, cos, PI, sides } from './workshop.js'
+
+// Dag's peaked service cap. A little fullness on either side of the
+// headband, a crease beneath the welt and a higher crown above the bill.
+export function watchUniform(body, head, hair) {
+  capVisor(head, ink, 8.06)
+  head.loft(0x152233, [[10.51, 7.95, 8.47], [12.47, 8.13, 8.69]], 24)
+  stripe(head, 0xbb894a, 10.48, 8.12, 8.72, 0.87)
+  stripe(head, 0xffd487, 11.24, 8.16, 8.78, 0.17)
+  const crown = [
+    [11.7, 7.91, 8.58, 0, 0.59],
+    [12.57, 8.34, 8.78, 0, 0.71],
+    [14.32, 9.76, 9.64, 0.26],
+    [14.82, 9.93, 9.84, 0.36],
+    [15.19, 9.79, 9.7, 0.38],
+    [15.49, 9.23, 9.18, 0.42],
+    [15.84, 6.68, 6.9, 0.56],
+    [16.14, 3.6, 3.74, 0.49],
+    [16.22, 0.6, 0.6],
+  ]
+  function seam(a) {
+    return 1.46 * cos(a) + 0.19 * sin(3 * a + 0.52) + 0.12 * sin(7 * a)
+  }
+  head.loft(0x20364b, crown, 32, (v, a, i) => {
+    const lift = i < 2 ? i * 0.32 : Math.min(1, (8 - i) / 3)
+    v[1] += lift * seam(a) + (i > 4 ? 0.24 * sin(3 * a) * lift : 0)
+    v[3] *= 0.96 + 0.21 * cos(8 * a + i * 0.51) + 0.06 * sin(13 * a)
+  })
+  head.stroke(0x4f6474, Array.from({ length: 33 }, (_, i) => {
+    const a = PI * i / 16
+    return [9.93 * sin(a), 14.82 + seam(a), 0.36 + 9.84 * cos(a)]
+  }), 0.17, [0, 1, 0], 1, 4)
+  // Short, uneven hair below the band, silver at the temples.
+  head.loft(hair, [
+    [-0.44, 4.3, 1.9, -4.55, 0.64],
+    [1.28, 6.19, 2.9, -4.8, 0.83],
+    [4.68, 7.17, 3.55, -4.8],
+    [7.31, 7.29, 3.71, -4.7],
+    [10.34, 6.65, 3.13, -4.62, 0.67],
+  ], 24, (v, a, row) => {
+    if (!row) v[1] += 0.29 * cos(9 * a) + 0.19 * sin(5 * a)
+    v[3] *= 0.94 + 0.21 * sin(12 * a + row * 0.72)
+  })
+  for (const s of sides) {
+    for (let j = 0; j < 5; j++) {
+      const a = 0.22 + j * 0.16 + 0.047 * sin(1.8 * j)
+      head.stroke(j % 3 ? 0x443532 : 0x736456, [
+        [s * 6.9 * cos(a), 8.84 + 0.81 * cos(3 * j), -4.79 - 3.43 * sin(a), 0.15],
+        [s * 7.34 * cos(a), 7.8, -4.78 - 3.75 * sin(a)],
+        [s * 7.22 * cos(a + 0.07 + 0.04 * sin(j)), 5.8, -4.81 - 3.72 * sin(a + 0.08), 0.75],
+        [s * 6.81 * cos(a + 0.22), 3.27 + 1.64 * sin(4 * j), -4.85 - 3.36 * sin(a + 0.22), 0.06],
+      ], 0.19 + 0.07 * cos(j), [0, 0, 1], 0.79, 4)
+    }
+  }
+  // Raised back collar. A glimpse of the shirt separates it from his hair.
+  body.loft(0x97a9b4, [[33, 5.52, 5.47], [37, 4.97, 4.92, 0.56]], 18)
+  body.loft(0x1b2c3e, [
+    [31.55, 9.8, 7.67, 0, 0.57], [32.4, 9.16, 7.39],
+    [36.23, 6.24, 6.21, 0.31], [36.13, 5.49, 5.31, 0.42],
+  ], 20, (v, a, i) => {
+    if (i > 1) v[1] -= 4.51 * Math.max(0, cos(a)) ** 4
+  })
+  body.stroke(0x455f76, Array.from({ length: 17 }, (_, j) => {
+    const a = PI * (0.46 + j * 0.0675)
+    return [6.8 * sin(a), 35.58, 0.31 + 6.61 * cos(a)]
+  }), 0.16, [0, 1, 0], 1, 4)
+}
+
+export function earPlates(m) {
+  for (const s of sides) {
+    m.fabric = [0.41, 0.48, 0.08]
+    // A single stamped shell, with the same cushioned rim on both sides.
+    const rings = [
+      [9.97, 2.93, 0x664834], [10.34, 2.98, 0x765636],
+      [10.61, 2.76, 0xb2854a], [10.94, 2.29, 0xc28f50],
+      [11.03, 2.09, 0x775136], [11.19, 0.12, 0x785b41],
+    ]
+    m.grid(rings.length, 12, (i, j, a) => {
+      const [x, radius, tone] = rings[i]
+      return m.vertex(tone, s * x, 5 - s * radius * sin(a), 0.94 * radius * cos(a))
+    }, true, true)
+    for (const k of sides) {
+      m.oval(0x17151a, s * 11.23, 5 + k * 0.56, 0, 0.12, 0.22, 1.19, 0, 6)
+      m.oval(0xffdc96, s * 11.1, 5 + k * 1.68, 0, 0.24, 0.26, 0.26, 0, 7)
+    }
+    m.fabric = null
+  }
+}
+
+// Bend the lead between the moving receiver and a fixed clip on the
+// shoulder. Work in torso space so the whole run moves with his breathing.
+export function radioLead(part, body, head, receiver) {
+  receiver.stroke(0x161d22, [[10.2, 3.7, -1.53], [10.2, 1.4, -1.85]], 0.76)
+  receiver.oval(0xc9894a, 10.2, 1.61, -1.85, 0.8, 0.41, 0.83, 0, 6)
+  body.oval(ink, 7.7, 27.2, -8.35, 1.64, 2.26, 1.32, 0, 8)
+  body.oval(0xd49956, 7.7, 27.2, -9.54, 1.24, 0.63, 0.39, 0, 6)
+  const cord = part(body, 'Headset lead')
+  const n = 14
+  cord.grid(n + 1, 6, () => cord.vertex(0x141925, 0, 0, 0))
+  // Enclose the full head turn, including the bowed middle of the cord.
+  cord.geometry.boundingSphere = new Sphere(new Vector3(7, 34, 0), 24)
+  const start = new Vector3()
+  const last = new Vector3()
+  const end = new Vector3(7.7, 27.2, -9.12)
+  return () => {
+    start.set(10.2, 1.41, -1.85).multiply(head.scale).applyQuaternion(head.quaternion).add(head.position)
+    if (last.equals(start)) return
+    last.copy(start)
+    const pos = cord.geometry.attributes.position
+    for (let i = 0; i <= n; i++) {
+      const f = i / n, t = 1 - f
+      const x = start.x * t + end.x * f + 4 * t * f * (3.62 + t)
+      const y = start.y * t + end.y * f - 3.72 * t * f
+      const z = start.z * t + end.z * f - 12 * t * f
+      for (let j = 0; j < 6; j++) {
+        const a = PI * j / 3
+        pos.setXYZ(i * 6 + j, x + 0.41 * sin(a), y, z + 0.41 * cos(a))
+      }
+    }
+    pos.needsUpdate = true
+    cord.geometry.computeVertexNormals()
+  }
+}

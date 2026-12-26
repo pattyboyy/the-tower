@@ -1,3 +1,4 @@
+import { watchUniform, earPlates, radioLead } from './night-watch.js'
 import { silkMoth } from './silk-moth.js'
 import { Quaternion, Vector3 } from 'three'
 import { point, world } from '../navigation.js'
@@ -19,7 +20,6 @@ import {
   earring,
   stripe,
   hairline,
-  cap,
   lapels,
   spectacles,
   windowed,
@@ -562,9 +562,7 @@ export function dell(scene, p, scale) {
   // lies on a pale shirt between the lapels.
   lapels(body, 0x35506a, 0xcfd9de)
   tie(body, ink)
-  cap(head, 0x1d2f40, ink, 8.06)
-  stripe(head, 0xb99854, 10.26, 8.12, 8.74, 0.61)
-  head.oval(hair, 0, 6, -5.15, 7.53, 5.72, 3.42)
+  watchUniform(body, head, hair)
   for (const { upper, s } of limbs) {
     // The woven shield is sewn round the curved upper sleeve.
     const badge = (x, y, z) => [s * (5.73 + x - 0.091 * z * z - 0.017 * (y + 5) ** 2), y, z]
@@ -608,11 +606,11 @@ export function dell(scene, p, scale) {
     0x24262b,
     [
       [-8.6, 7, 0],
-      [-8.8, 12, 0],
-      [-5.5, 16.4, 0],
-      [0, 17.6, 0],
-      [5.5, 16.4, 0],
-      [8.8, 12, 0],
+      [-10.42, 14.81, 0],
+      [-9.21, 16.08, 0],
+      [0, 16.92, 0],
+      [9.21, 16.08, 0],
+      [10.42, 14.81, 0],
       [8.6, 7, 0],
     ],
     0.55,
@@ -623,7 +621,6 @@ export function dell(scene, p, scale) {
   for (const s of sides) {
     receiver.oval(0x30353c, s * 8, 5, 0, 1.5, 4.6, 4.3)
     receiver.oval(ink, s * 9.2, 5, 0, 1.6, 4, 3.7)
-    receiver.oval(0xb99854, s * 10.7, 5, 0, 0.25, 1.3, 1.3)
     for (const f of sides)
       receiver.stroke(
         0x878d92,
@@ -651,6 +648,8 @@ export function dell(scene, p, scale) {
   )
   receiver.oval(0x878d92, 5.9, 1.05, 9.95, 0.5, 0.62, 0.62)
   receiver.oval(0x23262b, 4, 1, 10, 2, 1.3, 1.3)
+  earPlates(receiver)
+  const lead = radioLead(part, body, head, receiver)
   const torch = part(root, 'Inspection torch')
   // A ribbed black barrel with a brass tail ring and a red slide switch,
   // flaring to a brass head round the lens.
@@ -734,6 +733,7 @@ export function dell(scene, p, scale) {
     head.rotation.x = lerp(head.rotation.x, -0.56, look)
     head.rotation.y = lerp(head.rotation.y, -0.04, look)
     settleBody()
+    lead()
     const cup = grip(body, ...grip(head, 12.54, 4.46, -1.68))
     const tap = (offset) => {
       const beat = (u + offset) % 4.6
