@@ -48,6 +48,32 @@ test('All porter sections have complete, finite geometry and use one shared surf
   assert.equal(materials.size, 1)
 })
 
+test('The shoulder buttons sit above the tabs and the belt shows through the brass slider', (t) => {
+  const { scene } = model(t, 1)
+  const coat = scene.getObjectByName('Overcoat')
+  const finish = coat.geometry.attributes.finishKind
+  const hit = (origin, direction) => {
+    const ray = new T.Raycaster(new T.Vector3(...origin), new T.Vector3(...direction))
+    const { point, face } = ray.intersectObject(coat, false)[0]
+    return { point, metal: finish.getY(face.a), wool: finish.getZ(face.a) }
+  }
+  const back = (x) => hit([x, 4, -20], [0, 0, 1])
+  const top = (x) => hit([x, 48, 0.2], [0, -1, 0])
+  const bar = back(0)
+  assert.ok(bar.metal > 0.5)
+  for (const s of [-1, 1]) {
+    const button = top(s * 10.8)
+    const tab = top(s * 12.7)
+    assert.ok(button.metal > 0.5 && tab.wool === 1)
+    assert.ok(button.point.y > tab.point.y + 0.5)
+    const strap = back(s * 1.4)
+    const rim = back(s * 2.7)
+    assert.equal(strap.metal + strap.wool, 0)
+    assert.ok(rim.metal > 0.5)
+    assert.ok(Math.max(rim.point.z, bar.point.z) < strap.point.z - 0.2)
+  }
+})
+
 test('Lapel fittings change on the same coat, clear its surface and come off cleanly', (t) => {
   const { scene, player } = model(t, 1)
   const coat = scene.getObjectByName('Overcoat')

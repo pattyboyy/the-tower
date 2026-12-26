@@ -174,8 +174,17 @@ export function overcoat(body) {
     0.38,
   )
   // Popped collar flares away from the jaw, with a darker felt underside.
+  const collar = [
+    // Height, radius, rise at the front, drop at the corners, dye, shade.
+    [30, 8.4, 0, 0, edge, 0.61],
+    [33.8, 8.84, 0, 0, 0x713329, 0.73],
+    [39, 9.47, 1.3, 0.3, 0x91412e, 1],
+    [41.46, 10.03, 0.86, 1.55, 0x522723, 0.81],
+    [41.78, 10.32, 0.8, 1.72, 0xeab265, 1.2],
+    [42.7, 10.42, 0.6, 2.2, 0xd4924f, 1.15],
+  ]
   body.grid(
-    4,
+    collar.length,
     38,
     (r, i) => {
       const a = 0.87 + ((Math.PI * 2 - 1.74) * i) / 37
@@ -183,15 +192,9 @@ export function overcoat(body) {
       // The top edge rounds down to the front corners. Left square, each
       // corner stood up beside the neck as a thin spike seen from behind.
       const corner = Math.max(0, 1 - Math.min(i, 37 - i) / 4) ** 2
-      const y = [30, 33.8, 39, 42.7][r] + f * [0, 0, 1.3, 0.6][r] - [0, 0, 0.3, 2.2][r] * corner
-      const radius = [8.4, 8.84, 9.47, 10.42][r]
-      return body.vertex(
-        [edge, fold, ochre, 0xe6ac61][r],
-        radius * Math.sin(a),
-        y,
-        2.61 + radius * f,
-        [0.61, 0.73, 1, 1.15][r],
-      )
+      const [height, radius, rise, drop, dye, shade] = collar[r]
+      const y = height + f * rise - drop * corner
+      return body.vertex(dye, radius * Math.sin(a), y, 2.61 + radius * f, shade)
     },
     false,
   )
@@ -298,13 +301,13 @@ export function overcoat(body) {
         [14.42, 24.56, -3.51, 0.78],
       ],
       [
-        [0, 29.4, -9.25, 1.02],
-        [8.87, 30, -7.87],
+        [0, 29.4, -9.25, 0.66],
+        [8.87, 30, -7.87, 1.19],
         [14.74, 31.6, -4.09, 0.7],
       ],
       [
-        [0, 35, -6.07, 0.68],
-        [6.74, 35, -5.3, 0.88],
+        [0, 35, -6.07, 0.32],
+        [6.74, 35, -5.3, 0.56],
         [13.42, 34, -3.05, 0.53],
       ],
     ])
@@ -332,21 +335,25 @@ export function overcoat(body) {
       ],
       0.23,
     )
+    // The shoulder tab folds over the sleeve head. A piped edge and
+    // a dished button keep it distinct from the shoulder underneath.
     flap(0xd5934a, [
-      [
-        [8.7, 36.3, -2.6],
-        [8.7, 36.7, 2.6],
-      ],
-      [
-        [12, 35.47, -2.66],
-        [12, 35.94, 2.54],
-      ],
-      [
-        [15, 33, -2],
-        [15, 33.53, 2],
-      ],
+      [[8.33, 36.56, -1.1], [8.26, 37.04, 0.3], [8.33, 36.81, 1.75]],
+      [[10, 36.27, -2.91], [10, 36.99, 0.2], [10, 36.75, 3.02]],
+      [[12.7, 35.21, -2.71], [12.7, 35.93, 0.17], [12.7, 35.61, 2.71]],
+      [[15.56, 33.01, -2.13], [15.63, 33.75, 0.2], [15.56, 33.45, 2.25]],
     ])
-    body.oval(gold, 10.57 * s, 36.17, 0.38, 0.87, 0.37, 0.87)
+    for (const side of [-1, 1]) {
+      line(seam, [
+        [8.33, 36.6, 1.4 * side + 0.32, 0.42],
+        [10, 36.5 + 0.24 * side, 2.98 * side],
+        [12.7, 35.4 + 0.2 * side, 2.71 * side],
+        [15.56, 33.24 + 0.22 * side, 2.21 * side, 0.5],
+      ], 0.29)
+    }
+    body.oval(0x452825, 10.85 * s, 36.66, 0.31, 1.42, 0.46, 1.44, 0, 10)
+    body.oval(0x96653b, 10.85 * s, 36.96, 0.31, 1.15, 0.52, 1.18, 0, 10)
+    body.oval(gold, 10.78 * s, 37.32, 0.13, 0.86, 0.29, 0.75, 0, 10)
     for (let j = 0; j < 3; j++) {
       const y = 10.48 + j * 5.92,
         z = [7.42, 8.28, 9.84][j]
@@ -386,7 +393,7 @@ export function overcoat(body) {
   body.oval(gold, -0.21, 22.58, -10.74, 0.47, 0.22, 0.13)
   // Leather waist belt, keepers, prong and rolled brass buckle.
   body.loft(
-    seam,
+    0x492b23,
     [
       [2.1, 12.12, 8.79, -0.27, 0.6],
       [2.66, 12.17, 8.95, -0.27],
@@ -395,6 +402,18 @@ export function overcoat(body) {
     ],
     40,
   )
+  // A brass slider on the back of the belt. Curve the two uprights
+  // with the strap so the leather stays visible through the frame.
+  for (const s of [-1, 1]) {
+    body.stroke(0x452825, [[s * 2.61, 1.86, -9.12], [s * 2.61, 6.22, -8.82]], 0.51)
+    body.stroke(0x96653b, [
+      [0, 1.93, -9.43], [s * 2.43, 1.93, -9.29],
+      [s * 2.71, 2.34, -9.29], [s * 2.71, 5.82, -9.02],
+      [s * 2.36, 6.17, -8.99], [0, 6.17, -9.15],
+    ], 0.39)
+    body.stroke(gold, [[0, 6.3, -9.32], [s * 2.35, 6.29, -9.22], [s * 2.74, 5.58, -9.24, 0.14]], 0.2)
+  }
+  body.stroke(0xedb86a, [[0, 2.02, -9.59], [0, 4.11, -9.58], [0, 6.09, -9.35]], 0.32)
   body.stroke(
     gold,
     [
