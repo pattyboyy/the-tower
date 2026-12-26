@@ -85,6 +85,40 @@ test('Only an attempted catch brings the porter’s hand under the cup', () => {
     }
   }
 })
+test('Tea spreads at impact as four pieces and the handle tumble, then clears with the decision', () => {
+  for (const outcome of ['let', 'broken', 'caught']) {
+    const { tick, scene, pile } = fixture()
+    const spill = scene.getObjectByName('Spilled tea')
+    const pool = spill.getObjectByName('Window in the tea')
+    const spray = spill.getObjectByName('Splash')
+    tick(0.1)
+    tick(0.52, outcome)
+    assert.equal(spill.visible, false)
+    tick(0.07, outcome)
+    if (outcome === 'caught') {
+      assert.equal(spill.visible, false)
+      continue
+    }
+    assert.ok(spill.visible && spray.visible)
+    assert.deepEqual(spill.position, pile.position)
+    assert.equal(pile.getObjectsByProperty('name', 'Rim fragment').length, 3)
+    assert.ok(pile.children.every((piece) => Math.abs(piece.rotation.x) > 0.1))
+    const wet = pool.scale.x
+    tick(0.12, outcome)
+    assert.ok(pool.scale.x > wet && pool.scale.x < 1)
+    tick(0.5, outcome)
+    assert.equal(spray.visible, false)
+    assert.equal(pool.scale.x, 1)
+    assert.ok(pile.children.every((piece) => piece.rotation.x === 0))
+    const still = fixture()
+    still.tick(0.1)
+    still.tick(0.1, outcome, true, true)
+    assert.deepEqual(pose(still.scene.getObjectByName('Spilled tea')), pose(spill))
+    assert.deepEqual(pose(still.pile), pose(pile))
+    tick(0.1, outcome, false)
+    assert.equal(spill.visible, false)
+  }
+})
 test('The resolved kitchen restores the same saucer or swept pieces without replaying the decision', () => {
   for (const minute of ['broken', 'let', 'caught']) {
     const live = fixture(),

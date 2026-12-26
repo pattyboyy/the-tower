@@ -631,42 +631,57 @@ export function spareMinute(scene, scale) {
   const clean = china(table, 0, 7.94, 0)
   clean.rotation.x = PI
   const floor = fixture([547, 368, -0.7], 'Four pieces and a handle')
-  const pieces = part(floor, 'Broken stoneware', 0, 0, 0)
-  for (let i = 0; i < 4; i++) {
-    const shard = part(floor, 'Piece ' + i, (i % 2) * 6 - 3, 0.5, Math.floor(i / 2) * 6 - 3)
-    shard.rotation.y = 1.7 * i
-    shard.rotation.z = (i % 2 ? 1 : -1) * 0.24
-    shard.panel(cream, [
-      [
-        [-2.65, 0.72, -1],
-        [1.4, 0.42, -1.92],
-        [2.73, 0.5, -0.71],
-      ],
-      [
-        [-2.71, 1.54, 1.8],
-        [0.4, 0.77, 2.03],
-        [1.9, 0.38, 1.31],
-      ],
-    ])
-    shard.stroke(
-      bottle,
-      [
-        [-2.65, 1.31, 0.91],
-        [0.49, 0.71, 1.07],
-        [2.15, 0.54, 0.83],
-      ],
-      0.17,
-      [0, 1, 0],
-    )
-  }
-  pieces.stroke(
+  const handle = part(floor, 'Broken stoneware', 9.3, 0.59, 2.35)
+  handle.stroke(
     cream,
-    Array.from({ length: 19 }, (_, i) => [7 + 2.2 * sin(i * 0.19), 0.61, 1 + 2.3 * cos(i * 0.19)]),
+    Array.from({ length: 16 }, (_, i) => [2 * sin(i * 0.24), 0, 2.56 * cos(i * 0.24)]),
     0.58,
     [0, 1, 0],
     1,
     9,
   )
+  const foot = part(floor, 'Foot ring', -4.8, 0, 4.4)
+  foot.loft(cream, [[0, 3.3, 3.1], [0.63, 3.6, 3.4], [1.28, 2.8, 2.8], [1.8, 2.76, 2.76]], 18)
+  stripe(foot, bottle, 1.27, 2.83, 2.83, 0.35)
+  foot.oval(0xe7decd, 0, 1.82, 0, 1.97, 0.05, 1.97)
+
+  // Unequal arcs from the same flared wall. The gold lip and green
+  // band continue round the curve, ending at each fractured edge.
+  for (const [x, z, angle, span, skew] of [
+    [-5.4, -3.6, -0.31, 3.75, -0.7],
+    [3.4, -4.8, 1.98, 3.04, 0.97],
+    [2.5, 4.1, -0.16, 3.74, 0.6],
+  ]) {
+    const shard = part(floor, 'Rim fragment', x, 0.18, z)
+    shard.rotation.y = angle
+    const row = (at, lift = 0) => Array.from({ length: 9 }, (_, i) => {
+      const u = (i - 4) / 4
+      const w = span * u * (0.67 + at * 0.33) + skew * (1 - at)
+      const y = 0.13 * w * w + 0.61 * (1 - at) ** 2 + lift
+      return [w, y, 2.68 - (1 - at) * (5.25 + 0.8 * sin(i * 2.3 + angle))]
+    })
+    shard.panel(cream, [0, 0.37, 0.74, 1].map((t) => row(t)))
+    shard.panel(0xd3bc95, [row(0, -0.16), row(0)])
+    shard.stroke(bottle, row(0.73, 0.05), 0.41, [0, 1, 0], 0.21, 6, 10)
+    shard.stroke(gilt, row(1), 0.21, [0, 1, 0], 1, 6, 9)
+  }
+
+  // Tea runs out across the floor while the pieces are still in flight.
+  const spill = fixture([547, 368, -0.7], 'Spilled tea')
+  const pool = part(spill, 'Window in the tea', 0, 0, 0)
+  const spray = part(spill, 'Splash', 0, 0, 0)
+  pool.oval(0x391a0c, 0, 0.14, 0, 11, 0.12, 8.7, 0, 28)
+  pool.oval(0x62310b, -1, 0.22, 0, 9, 0.11, 7.3, 0, 22)
+  pool.oval(0xffefba, -2, 0.33, -3.4, 4.1, 0.05, 0.73)
+  for (let i = 0; i < 9; i++) {
+    const angle = i * 2.4
+    const x = cos(angle), z = sin(angle)
+    const reach = 11.5 + (i % 4) * 1.65
+    const r = 0.48 + (i % 3) * 0.22
+    pool.oval(0x692907, x * 9, 0.13, z * 7.6, r * 3.6, 0.09, r * 3, 0, 9)
+    pool.oval(0x853804, x * reach, 0.13, z * reach, r, 0.09, r, 0, 7)
+    spray.oval(0xda9027, x * reach, 5 + 2 * (i % 5), z * reach, r, 1.72 * r, r, -x * 0.8, 7)
+  }
   let stand = 0,
     withdraw = 0
   const hold = finish((t, g, r) => {
@@ -709,6 +724,7 @@ export function spareMinute(scene, scale) {
     if (end) elapsed = reduced || !held ? 3 : Math.min(3, elapsed + dt)
     ring(end ? elapsed : 0)
     const caught = end === 'caught'
+    spill.visible = false
     root.visible = held
     table.visible = !held && caught
     floor.visible = !held && (end === 'broken' || end === 'let')
@@ -716,7 +732,7 @@ export function spareMinute(scene, scale) {
       floor.position.copy(swept)
       for (const { piece, origin, angle } of fragments) {
         piece.position.copy(origin)
-        piece.rotation.y = angle
+        piece.rotation.set(0, angle, 0)
       }
       return
     }
@@ -751,13 +767,22 @@ export function spareMinute(scene, scale) {
       if (!caught && u >= hit) {
         floor.visible = true
         floor.position.copy(impact)
-        const scatter = ease(u, hit, hit + 0.39)
+        spill.visible = true
+        spill.position.copy(impact)
+        const splash = Math.min(1, (u - hit) / 0.32)
+        const spread = 1 - 0.79 * (1 - splash) ** 3
+        pool.scale.set(spread, 1, spread)
+        spray.visible = splash > 0 && splash < 1
+        const radius = 0.21 + 0.79 * splash
+        spray.scale.set(radius, 4 * splash * (1 - splash), radius)
+        const scatter = 1 - (1 - Math.min(1, (u - hit) / 0.39)) ** 2
         for (const [i, { piece, origin, angle }] of fragments.entries()) {
           const arc = Math.min(1, (u - hit) / (0.21 + 0.034 * i))
           const rebound = Math.max(0, Math.min(1, (u - hit - 0.21 - 0.034 * i) / 0.134))
           const bounce = (3 + i * 0.62) * 4 * arc * (1 - arc) + 2.44 * rebound * (1 - rebound)
-          piece.position.set(origin.x * (1 + 1.23 * scatter), origin.y + bounce, origin.z * (1 + 1.5 * scatter))
+          piece.position.set(origin.x * (0.54 + 1.28 * scatter), origin.y + bounce, origin.z * (0.54 + 1.43 * scatter))
           piece.rotation.y = angle + (i - 2) * scatter
+          piece.rotation.x = (i % 2 ? 1 : -1) * 1.35 * 4 * arc * (1 - arc)
         }
       }
     }
