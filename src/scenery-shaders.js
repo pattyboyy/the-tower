@@ -98,6 +98,27 @@ export const scenery = {
     rgb=mix(vec3(.025,.1,.12),vec3(.84,1.,1.),clamp(.38*edgeLight+.47*bead.y+glint+.24+thread,0.,1.));
     a=max(.61*thread,.95*(1.-smoothstep(.66,1.24,mass)))*smoothstep(.0,.36,age);
   `,
+  cornetGlass: `
+    // Unroll the curved front pane of the ice cream cart. The canopy
+    // bends at the top, while the bulbs reflect in the lower lip.
+    vec2 d=q-vec2(510.45,348.68);
+    float h=(d.y-.573*d.x)/17.99;
+    float x=(d.x+4.68*h+2.27*sin(3.14159*h))/30.25;
+    float rim=smoothstep(.0,.036,min(edge(x),edge(h)));
+    float sun=.5+.5*sin(t*3.4);
+    float stripe=x*5.3+.58*h+.51*sin(h*3.14159);
+    float fold=sin(stripe*6.28318);
+    float sheen=bell((h-.27)*4.6);
+    float bulb=x*9.;
+    vec2 b=vec2(fract(bulb)-.5,(h-.62-.1*x)*3.5);
+    float wave=.5+.5*cos(floor(bulb)*.92-3.4*t);
+    float glow=(.11+.89*wave*wave*wave)*(bell(length(b)*10.)+.25*bell(length(b)*3.2));
+    vec3 base=paint(q);
+    vec3 cloth=mix(vec3(1.,.38,.12),vec3(1.,.93,.72),smoothstep(-.29,.29,fold));
+    rgb=expose(base,cloth,sheen*(.37+.25*sun),.44);
+    rgb=expose(rgb,tint,glow*2.85,.67);
+    a=rim*(.76+.23*noiseAt(q*vec2(1.8,3.4)));
+  `,
   boardingPool: `
     // Distances along the platform and out from its sloping edge.
     bool rear=q.x>599.;

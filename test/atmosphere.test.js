@@ -205,6 +205,37 @@ test('Hotel moths share the dust draw, actor mask and paused wake as the camera 
   }
 })
 
+test('The cart glass follows the shop bulbs and freezes with them behind the porter', () => {
+  const scene = new T.Scene()
+  const room = locations.promenade
+  const draw = atmosphere(scene, new T.Texture(), 'promenade', room)
+  const glass = scene.getObjectByName('Atmosphere • cornetGlass')
+  const lamps = scene.getObjectByName('Atmosphere • lamps')
+  const { material, geometry } = glass
+  const { time, speed, phase } = material.uniforms
+  assert.equal(time, lamps.material.uniforms.time)
+  assert.equal(speed.value, lamps.material.uniforms.speed.value)
+  assert.equal(phase.value, lamps.material.uniforms.phase.value)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const corners = geometry.attributes.position
+  assert.equal(corners.count, 4)
+  // Both glass uprights have to fit within the sloping patch.
+  for (const [x, y] of [[510.5, 348.7], [540.7, 366], [506, 364], [536, 381]]) {
+    const u = (x - 512 - corners.getX(0)) / (corners.getX(1) - corners.getX(0))
+    const top = 700 + sin * ((1 - u) * corners.getZ(0) + u * corners.getZ(1))
+    assert.ok(u > 0 && u < 1 && y > top && y < top + sin * (corners.getZ(3) - corners.getZ(0)))
+  }
+  const sample = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    return time.value
+  }
+  assert.equal(sample(8, false), 8)
+  assert.equal(sample(9, true), 8)
+  assert.equal(sample(10, false), 10)
+})
+
 test('Harvest Exchange keeps both lamp rims aligned and stops the moth under reduced motion', () => {
   const scene = new T.Scene()
   const room = locations.harvest

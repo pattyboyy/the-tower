@@ -480,6 +480,8 @@ export function atmosphere(scene, map, name, room) {
     blendSrcAlpha: T.ZeroFactor,
     blendDstAlpha: T.OneFactor,
   })
+  // Add the reflection after the shop lights to keep their phases intact.
+  if (name === 'promenade') patch('cornetGlass', rect(523, 365, 41, 21, 11.75), 0xffce83, 0.92, 1, 0, 0)
   const departing = name === 'gondola' ? departureLights(fx) : null
   const updateDust = particles(scene, clouds, room.playerScale, map, dimensions)
   const bees = beeLadder(scene, name, room.playerScale, map, dimensions)
