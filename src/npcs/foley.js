@@ -87,14 +87,53 @@ function coconut(shell, side) {
     [-3.9, 5.82, husk], [-2.3, 5.92, husk], [-0.4, 5.34, husk],
     [1.42, 3.86, husk], [2.53, 2, husk], [2.98, 0.1, husk],
   ]
-  shell.grid(rows.length, 48, (i, j, a) => {
-    const [y, radius, tint] = rows[i]
-    const grain = sin(19 * a + 0.22 * i + side) + 0.6 * cos(8 * a - 0.18 * i)
-    const r = radius * (1 + 0.036 * sin(3 * a + side) + 0.018 * grain)
+  // Split coir follows the curve from the crown, ending above the cut.
+  // The contact ring, finger positions and shell dimensions stay fixed.
+  const ridges = (i, a) => sin(19 * a + 0.22 * i + side) + 0.6 * cos(8 * a - 0.18 * i)
+  const surface = (i, a, extra = 0) => {
+    const [y, radius] = rows[i]
+    const grain = ridges(i, a)
+    const r = radius * (1 + 0.036 * sin(3 * a + side) + 0.018 * grain) + extra
     const nick = (0.21 * sin(5 * a + side) + 0.11 * grain) * (1 - ease(i, 4, 8))
-    const value = i < 5 ? 1 + 0.09 * grain : 0.92 + 0.36 * grain + 0.16 * sin(4 * a - side)
-    return shell.vertex(tint, r * sin(a), y + nick, r * cos(a) * (1 + 0.046 * side), value)
+    return [r * sin(a), y + nick, r * cos(a) * (1 + 0.046 * side)]
+  }
+  shell.grid(rows.length, 48, (i, j, a) => {
+    const fleck = sin(j * 71 + side + i * 3.1)
+    const grain = ridges(i, a)
+    const value = i < 5 ? 1 + 0.09 * grain : 0.74 + 0.15 * grain + 0.19 * sin(3 * a - side) + 0.15 * fleck
+    return shell.vertex(rows[i][2], ...surface(i, a), value)
   }, true, true)
+  for (let k = 0; k < 56; k++) {
+    const angle = k * 2.39996 + side
+    const tint = [0xc38549, 0x3f2018, 0xe3ae70, 0x602818, 0x341917][k % 5]
+    const bottom = 5 + k % 3, end = 8 + k % 2
+    const spread = 0.033 + 0.018 * cos(angle * 3)
+    shell.grid(end - bottom + 1, 2, (j, i) => {
+      const row = j + bottom
+      const u = j / (end - bottom)
+      const a = angle + 0.16 * sin(j * 0.63 + angle * 3) + i * spread * (1.2 - u)
+      return shell.vertex(tint, ...surface(row, a, 0.055 + 0.09 * (1 - u)), 0.92 - u * 0.3)
+    }, false)
+  }
+  // Only one half has the three eyes. Nest their worn bevels
+  // against the shoulder between the two outer rings of the husk.
+  if (side < 0) {
+    const edge = [0.04, 0.52, 0.71, 0.86, 1]
+    const colors = [0x130e0d, 0x241310, 0x4a2413, 0x9a5c2a, 0x68371c]
+    for (const [angle, height, radius] of [[-1.53, 0.97, 0.57], [-1.23, 0.34, 0.69], [-1.59, -0.61, 0.51]]) {
+      shell.grid(edge.length, 12, (j, i, a) => {
+        const r = edge[j] * radius * (1 + 0.06 * cos(3 * a))
+        const y = height + 0.7 * r * cos(a)
+        const u = angle + r * sin(a) / 4.9
+        const row = y < -0.4 ? 7 : 8
+        const f = (y - rows[row][0]) / (rows[row + 1][0] - rows[row][0])
+        const rise = j === 3 ? 0.23 : 0.14
+        const [x, , z] = surface(row, u, rise)
+        const [px, , pz] = surface(row + 1, u, rise)
+        return shell.vertex(colors[j], x + f * (px - x), y, z + f * (pz - z), 0.92 - 0.22 * cos(a))
+      })
+    }
+  }
 }
 
 export function ada(scene, p, scale) {

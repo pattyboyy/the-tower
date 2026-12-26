@@ -409,6 +409,29 @@ test('Ada’s gravel follows each hand separately, settles between takes and hol
   assert.deepEqual(still.array, rest)
 })
 
+test('Ada’s shell halves keep a bare cut edge and carry the three eyes on one husk only', () => {
+  const foley = room()
+  const tray = foley.part(0, 'Gravel tray')
+  const halves = tray.parent.getObjectsByProperty('name', 'Coconut half')
+  assert.equal(halves.length, 2)
+  const eyes = halves.map(({ geometry }) => {
+    const { position, color, normal } = geometry.attributes
+    const pits = []
+    let lip = 0
+    for (let i = 0; i < position.count; i++) {
+      const p = new Vector3().fromBufferAttribute(position, i)
+      assert.ok(Number.isFinite(p.lengthSq() + normal.getX(i) + normal.getY(i) + normal.getZ(i)))
+      if (p.y < -5.25 && color.getX(i) > 0.8) lip++
+      if (color.getX(i) > 0.009) continue
+      assert.ok(p.y > -1 && p.y < 1.2 && Math.hypot(p.x, p.z) > 4)
+      if (!pits.some((q) => q.distanceTo(p) < 0.5)) pits.push(p)
+    }
+    assert.ok(lip > 48)
+    return pits.length
+  })
+  assert.deepEqual(eyes.sort(), [0, 3])
+})
+
 test('Ada cups each shell over the gravel and the microphone stays clear as the rhythm changes', () => {
   const foley = room()
   const tray = foley.part(0, 'Gravel tray')
