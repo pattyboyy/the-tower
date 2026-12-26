@@ -248,34 +248,34 @@ export function swan(trace) {
 
 // Ease in the diameter while the leading edge falls, then let the tail
 // fall free as the jug tips upright. The origin is the actual pouring lip.
-export function thread(mesh, phase, start, stop, duration, length) {
+export function thread(mesh, phase, start, stop, duration, length, reach = 0) {
   const head = T.MathUtils.clamp((phase - start) / duration, 0, 1)
   const tail = T.MathUtils.clamp((phase - stop) / duration, 0, 1)
   mesh.visible = head > tail
   if (!mesh.visible) return
+  // Milk leaves the spout with a little outward speed. Travel along the
+  // counter grows linearly while the drop grows with elapsed time squared.
+  const drop = length * (head * head - tail * tail)
+  const run = reach * (head - tail)
+  mesh.position.x -= reach * tail
   mesh.position.y -= length * tail * tail
+  mesh.rotation.z = -Math.atan2(run, drop)
   const width = (0.28 + 0.72 * smoothstep(head, 0, 1)) * (1 - 0.8 * tail)
-  mesh.scale.set(width, length * (head * head - tail * tail), width)
+  mesh.scale.set(width, Math.hypot(drop, run), width)
 }
 
 export function crema(foam) {
   foam.fabric = [0.32, 0, 0.14]
-  foam.oval(0xd7a677, 0, 0, 0, 2.5, 0.117, 2.34, 0, 16)
-  // A tapered spiral breaks through the brown edge of the drink.
-  foam.stroke(
+  // Repeat the transfer on the stoneware, leaving cocoa between the strokes.
+  swan((path, width) => foam.stroke(
     cream,
-    Array.from({ length: 19 }, (_, i) => {
-      const r = 3.45 - i * 0.172
-      return [r * cos(i * 0.61), 0.12, r * sin(i * 0.61), 0.22 + i * 0.042]
-    }),
-    0.49,
-    [0, 1, 0],
-    0.25,
-  )
-  for (let i = 0; i < 7; i++) {
+    path.map(([x, y, weight = 1]) => [1.27 * x, 0.09, -1.29 * y, weight]),
+    width * 1.54, [0, 1, 0], 0.19,
+  ))
+  for (let i = 0; i < 10; i++) {
     const a = i * 2.36
-    const r = 0.16 + 0.18 * sin(1.7 * i) ** 2
-    foam.oval(cream, 3.46 * sin(a), -0.01, 3.42 * cos(a), r, 0.1, r, 0, 5)
+    const r = 0.09 + 0.13 * sin(1.7 * i) ** 2
+    foam.oval(i % 3 ? 0xd7a677 : cream, 3.68 * sin(a), 0, 3.61 * cos(a), r, 0.1, r, 0, 5)
   }
 }
 

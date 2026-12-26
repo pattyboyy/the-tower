@@ -560,7 +560,30 @@ export function sora(scene, p, scale) {
   )
   const milk = part(root, 'Milk stream')
   milk.fabric = [0.23, 0, 0.12]
-  milk.loft(ivory, [[-1, 0.54, 0.54], [-0.94, 0.42, 0.42], [-0.36, 0.52, 0.52], [0, 0.65, 0.65]], 9)
+  // The column narrows as it accelerates, then flares into a small foot.
+  milk.loft(ivory, [
+    [-1, 0.68, 0.68], [-0.94, 0.36, 0.36, 0, 0.83, -0.03],
+    [-0.61, 0.39, 0.39, 0, 1, -0.15], [-0.28, 0.48, 0.48, 0, 1, -0.23],
+    [-0.09, 0.56, 0.56, 0, 1, -0.18], [0, 0.71, 0.71],
+  ], 9)
+  const eddy = part(mug, 'Milk eddy')
+  eddy.fabric = milk.fabric
+  eddy.loft(0xeab988, [
+    [-0.07, 1.56, 1.56], [0.18, 1.21, 1.21], [0.29, 0.91, 0.91], [0, 0.61, 0.61],
+  ], 16, (v, a) => {
+    v[1] *= 1 + 0.63 * sin(5 * a)
+  })
+  for (let i = 0; i < 5; i++) {
+    const a = 1.27 * i
+    eddy.oval(ivory, 1.56 * sin(a), 0.16, 1.56 * cos(a), 0.19, 0.16, 0.19, 0, 5)
+  }
+  const stop = 4.15
+  const pitch = (u) => 1.53 * windowed(u, 1.37, 2.34, 4.12, 4.82)
+  const spout = new T.Vector3(-7.1, 7.4, 0)
+  // At release the jug is still at full height. Keep the falling tail
+  // and the eddy independent of her wrist as she brings the jug back.
+  const lastDrop = spout.clone().applyAxisAngle(new T.Vector3(0, 0, 1), pitch(stop))
+  lastDrop.add(new T.Vector3(3, 69, 23))
   const lip = new T.Vector3()
   // Keep the whole trip on the straight stretch between the two counters.
   // Serve just beyond the cutlery, pour before the pastry tray, and turn
@@ -610,11 +633,24 @@ export function sora(scene, p, scale) {
       55 + 14 * pour + 4.36 * sin(PI * pour) + travel * 4 + fill * 1.4,
       14 + 9 * pour - 2 * sweep + 14 * fill,
     )
+    // A small wrist movement fans out the milk while she pours.
+    jug.position.x += windowed(u, 2.04, 2.41, 3.82, 4.13) * (-0.43 + 0.65 * sin(u * 11.4))
     jug.rotation.y = -0.13 * leadTurn
-    jug.rotation.z = 1.53 * windowed(u, 1.37, 2.34, 4.12, 4.82)
-    lip.set(-7.1, 7.4, 0).applyQuaternion(jug.quaternion).add(jug.position)
+    jug.rotation.z = pitch(u)
+    if (u > stop) lip.copy(lastDrop)
+    else lip.copy(spout).applyQuaternion(jug.quaternion).add(jug.position)
     milk.position.copy(lip)
-    thread(milk, u, 2.09, 4.15, 0.18, lip.y - mug.position.y - 4.39)
+    // Follow the falling thread in cup space. The foam only breaks the
+    // surface once the leading edge has crossed the gap.
+    const reach = 0.94
+    thread(milk, u, 2.09, stop, 0.18, lip.y - mug.position.y - 4.39, reach)
+    const splash = windowed(u, 2.27, 2.42, 4.31, 4.58)
+    eddy.visible = splash > 0
+    if (eddy.visible) {
+      eddy.position.set(lip.x - reach - mug.position.x, 4.51, lip.z - mug.position.z)
+      eddy.rotation.y = -4.9 * u
+      eddy.scale.setScalar(splash * (0.93 + 0.12 * sin(u * 21)))
+    }
     refill.position.set(0, 2, -13)
     thread(refill, at(2), 0.93, 2.36, 0.13, 5.1)
     // The foam subsides on the way back to the pouring mark.
@@ -622,8 +658,8 @@ export function sora(scene, p, scale) {
       : u < 0 ? 1 : T.MathUtils.smoothstep(u, 2.27, 3.95)
     const froth = 0.05 + 0.95 * spread
     foam.scale.set(froth, 1, froth)
-    foam.position.x = 1.22 * (1 - spread)
-    foam.rotation.y = 3.6 * spread
+    foam.position.x = 0.35 * (1 - spread)
+    foam.rotation.y = 1.58 * (1 - spread) - 0.08
     steam(t, sweep, travel)
     r.focus = 1 - 0.87 * pour - 0.83 * check - 0.76 * fill
     pose(1, foot(1), grip(jug, 9.58, 0.73, 0), [1, -1, -0.41], -0.68 * pour)

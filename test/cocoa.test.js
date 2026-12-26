@@ -23,6 +23,7 @@ function service() {
       jug: get('Enamel milk jug'),
       tap: get('Milk tap'),
       milk: get('Milk stream'),
+      eddy: get('Milk eddy'),
       foam: get('Milk foam'),
       steam: get('Cocoa steam'),
       pose(t, quiet = false) {
@@ -133,4 +134,30 @@ test('Sara’s apron drapes with her stance and resets with the shoulders in red
     pose(t, true)
     assert.deepEqual(position.array, rest)
   }
+})
+
+test('The milk eddy follows the wrist, then stays under the last drop as the jug lifts', () => {
+  const { pose, milk, cup, foam, eddy } = service()
+  const hit = new Vector3()
+  let left = Infinity, right = -Infinity
+  for (let frame = 137; frame < 260; frame++) {
+    pose(frame / 60)
+    cup.worldToLocal(milk.localToWorld(hit.set(0, -1, 0)))
+    assert.ok(eddy.visible && milk.visible)
+    assert.ok(Math.hypot(hit.x - eddy.position.x, hit.z - eddy.position.z) < 0.001)
+    assert.ok(Math.hypot(hit.x, hit.z) + 1.8 * eddy.scale.x < 4.45)
+    left = Math.min(left, hit.x)
+    right = Math.max(right, hit.x)
+  }
+  assert.ok(right - left > 1)
+  const release = eddy.position.clone()
+  pose(4.44)
+  assert.ok(!milk.visible && eddy.visible)
+  assert.ok(release.distanceTo(eddy.position) < 0.001)
+  pose(4.6)
+  assert.ok(!eddy.visible && foam.scale.x > 0.95)
+  pose(3)
+  assert.ok(eddy.visible)
+  pose(3, true)
+  assert.ok(!eddy.visible)
 })
