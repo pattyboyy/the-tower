@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4, Scene, Vector3 } from 'three'
+import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { cast } from '../src/npcs/index.js'
 import { locations } from '../src/locations.js'
 
@@ -32,6 +32,46 @@ function restaurant() {
   const head = root.getObjectByName('Eyelids').parent
   return { sample, tray, linen, palm, free, cuff, head }
 }
+
+test('Looking into the two cups at table nine reveals the dregs and the surface of the cold tea', () => {
+  const { sample, tray } = restaurant()
+  const ray = new Raycaster()
+  for (const t of [0, 5, 12, 19]) {
+    sample(t)
+    for (const x of [-6, 6]) {
+      const from = tray.localToWorld(new Vector3(x, 15, 1))
+      ray.set(from, new Vector3(0, -1, 0).transformDirection(tray.matrixWorld))
+      const level = tray.worldToLocal(ray.intersectObject(tray)[0].point).y
+      if (x < 0) assert.ok(level > 4 && level < 4.5)
+      else assert.ok(level > 7.5 && level < 8)
+    }
+  }
+})
+
+test('The silver catches the room as Rolf turns, with both cups and their contents rigid', () => {
+  const { sample, tray } = restaurant()
+  const { position, color } = tray.geometry.attributes
+  const initial = position.array.slice()
+  sample(0)
+  const start = color.array.slice()
+  let changed = 0
+  for (const t of [1, 3, 5, 8, 11, 14, 20, 26, 29]) {
+    sample(t)
+    assert.deepEqual(position.array, initial)
+    for (let i = 0; i < position.count; i++) {
+      if (start[3 * i] === color.getX(i)) continue
+      assert.ok(Math.hypot(position.getX(i), position.getZ(i)) >= 13.99)
+      assert.ok(position.getY(i) < 2.5)
+      changed++
+    }
+  }
+  assert.ok(changed > 100)
+  sample(17, true)
+  const still = color.array.slice()
+  sample(23)
+  sample(34, true)
+  assert.deepEqual(color.array, still)
+})
 
 test('The tray stays on the supporting hand through service and both sleeves clear the china', () => {
   const { sample, tray, linen, palm, free, cuff } = restaurant()

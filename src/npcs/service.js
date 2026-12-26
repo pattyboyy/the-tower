@@ -102,6 +102,65 @@ function dinnerBow(body) {
   body.fabric = null
 }
 
+// The central well stays dark under the china. Two narrow reflections
+// travel around the rolled edge as Rolf turns between the tables.
+function silverRim(tray) {
+  const roll = [
+    [14.15, 0.32, 0.16], [14.93, 0.76, 0.32], [15.19, 1.59, 0.55],
+    [15.14, 2.11, 1.05], [14.67, 2.41, 1.28], [14.28, 2.26, 0.43], [14, 1.75, 0.2],
+  ]
+  const first = tray.vertices.length / 3
+  const count = 64
+  tray.fabric = [0.25, 0.51, 0.06]
+  tray.grid(roll.length, count, (i, j, a) => {
+    const [radius, y] = roll[i]
+    return tray.vertex(0x98a3a9, radius * sin(a), y, radius * cos(a))
+  })
+  tray.fabric = null
+  let last
+  return (yaw) => {
+    if (yaw === last) return
+    last = yaw
+    const { color } = tray.geometry.attributes
+    for (let j = 0; j < count; j++) {
+      const angle = yaw + j * 2 * PI / count
+      const skylight = 1 / (1 + 48 * (1 - cos(angle + 0.91)))
+      const lamp = 1 / (1 + 95 * (1 - cos(angle - 0.58)))
+      const sheen = 0.23 + 0.14 * sin(4 * angle) + 0.07 * cos(7 * angle)
+      for (let i = 0; i < roll.length; i++) {
+        const k = roll[i][2]
+        color.setXYZ(first + i * count + j,
+          k * (sheen + 0.76 * skylight + 1.58 * lamp),
+          k * (sheen + 0.09 + 1.27 * skylight + 0.83 * lamp),
+          k * (sheen + 0.12 + 1.51 * skylight + 0.21 * lamp))
+      }
+    }
+    color.clearUpdateRanges()
+    color.addUpdateRange(3 * first, 3 * roll.length * count)
+    color.needsUpdate = true
+  }
+}
+
+// A shallow pressed bowl and a flared handle, laid clear of the saucers.
+function teaspoon(tray, side) {
+  const z = side > 0 ? 9.35 : -7.84
+  const x = side * 4.77
+  const silver = 0xd2e4e0
+  const shadow = 0x30434b
+  tray.oval(shadow, x + 0.19, 1.82, z + 0.28, 2.66, 0.05, 1.61, 0, 9)
+  tray.stroke(shadow, [[x, 1.84, z + 0.27], [-6.71 * side, 1.84, z + 0.27]], 0.54, [0, 1, 0], 0.11)
+  tray.fabric = [0.21, 0.52, 0.08]
+  tray.grid(4, 14, (i, j, a) => {
+    const r = [0.03, 0.61, 0.91, 1][i]
+    const c = i === 3 ? 0xffeace : cos(a) > 0 ? 0x62747b : silver
+    return tray.vertex(c, x + 2.43 * r * sin(a), 1.88 + 0.64 * r * r, z + 1.48 * r * cos(a))
+  })
+  tray.stroke(silver, [[2.5 * side, 2.36, z], [-3.42 * side, 2.08, z, 0.77],
+    [-6.11 * side, 2.22, z, 1.61], [-6.83 * side, 2.18, z, 0.22]], 0.47, [0, 1, 0], 0.44)
+  tray.oval(gold, -5.81 * side, 2.54, z, 0.59, 0.11, 0.41, 0, 6)
+  tray.fabric = null
+}
+
 export function raoul(scene, p, scale) {
   const shirt = 0xeee1c4,
     hair = 0x302524
@@ -154,9 +213,9 @@ export function raoul(scene, p, scale) {
     }), wire, [0, 1, 0], 1, 4)
   }
   stripe(tray, 0x415056, 0, 14.6, 14.6, 1)
-  stripe(tray, 0x799393, 1, 15, 15, 0.77)
-  rim(0xded4b8, 0, 1.9, 0, 14.65, 0.54)
-  rim(0xfff5d4, 0, 2.14, 0, 14.89, 0.34, -1.08, 1.22)
+  stripe(tray, 0x5e7c83, 1, 14.6, 14.6, 0.77)
+  const reflect = silverRim(tray)
+  for (const side of sides) teaspoon(tray, side)
   rim(0x465e68, 0, 1.81, 0, 13.34, 0.23)
   for (const x of [-6, 6]) {
     tray.loft(0x33494c, [[1.8, 5.87, 5.96, 1.36, 1, x + 0.24], [2, 5.54, 5.6, 1.36, 1, x + 0.24]], 15)
@@ -173,7 +232,27 @@ export function raoul(scene, p, scale) {
       [7.35, 3.69, 3.69, 1, 0.92, x],
       [4.2, 2.52, 2.52, 1, 0.62, x],
     ])
-    rim(0x285461, x, 6.8, 1, 3.96, 0.28)
+    // A narrow enamel band and gilded lozenges repeat on both cups.
+    tray.fabric = [0.32, 0.07, 0.1]
+    // Leave the band open so it never closes the empty cup.
+    tray.grid(2, 32, (i, j, a) => {
+      const r = i ? 4.12 : 3.72
+      return tray.vertex(0x244b58, x + r * sin(a), i ? 6.87 : 5.45, 1 + r * cos(a))
+    })
+    for (let j = 0; j < 9; j++) {
+      const a = 2 * PI * j / 9
+      const dot = (angle, y) => {
+        const r = 4.01 + 0.26 * (y - 6)
+        return [x + r * sin(angle), y, 1 + r * cos(angle)]
+      }
+      tray.panel(gold, [
+        [dot(a - 0.15, 6.15), dot(a, 5.63)],
+        [dot(a, 6.63), dot(a + 0.15, 6.15)],
+      ])
+    }
+    tray.fabric = null
+    rim(0xe1ad59, x, 6.95, 1, 4.02, 0.15)
+    rim(0xb37b37, x, 5.45, 1, 3.72, 0.14)
     rim(0xcf9847, x, 8, 1, 4.03, 0.2)
     if (x < 0) {
       rim(0x995328, x, 7.17, 1, 3.63, 0.16, -2.2, 3.1)
@@ -234,6 +313,7 @@ export function raoul(scene, p, scale) {
       20 + 13 * serve + 1.54 * lag + 10 * reset + 3 * bow,
     )
     tray.rotation.set(-0.013 * sweep, -0.26 * leadTurn + 0.054 * lag, 0.007 * shift)
+    reflect(root.rotation.y + tray.rotation.y)
     const depth = 3.64 + 1.45 * serve
     pose(
       -1,
