@@ -8,6 +8,7 @@ import { bulbDocket } from './bulb-docket.js'
 import { pegLabel } from './peg-label.js'
 import { arborLink } from './arbor-link.js'
 import { hireLine } from './hire-line.js'
+import { clockRack } from './clock-rack.js'
 import { fifthPrint } from './fifth-print.js'
 import { claimTicket } from './claim-ticket.js'
 import { tenantDirectory } from './directory.js'
@@ -740,6 +741,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'pegs') passages[0].inset = pegLabel(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'arbor') passages[0].inset = arborLink(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'hirebook' && seen(obj)) passages[0].inset = hireLine(past.length > 0 && !reduced())
+      if (obj.id === 'punchclock') passages[0].inset = clockRack(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'lightbox') passages[0].inset = fifthPrint(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'trunk') {
         passages[0].inset = claimTicket(seen(obj), s.has('luggage-tag'), past.length > 0 && !reduced())
