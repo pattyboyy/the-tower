@@ -15,7 +15,6 @@ import {
   ink,
   ivory,
   gold,
-  hairline,
   curls,
   lapels,
   box,
@@ -323,10 +322,11 @@ export function kat(scene, p, scale) {
   })
   jacket(body, shirt, -11)
   postalCoat(body)
-  hairline(head, hair, 5)
   const plait = postalBraid(body, head, part, hair)
+  const band = head.vertices.length / 3
   feltBeret(head)
-  clerkDetails(head)
+  head.userData.headband = [band, head.vertices.length / 3]
+  clerkDetails(head, hair)
   const stamp = part(root, 'Cancellation stamp')
   // An inked rubber die on a black mount with a brass date band, a
   // brass ferrule and a turned handle under the red knob.

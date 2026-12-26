@@ -80,3 +80,33 @@ test('The scarf stays outside the collar and the letter stays against the coat t
   assert.equal(drawer.position.x, 0)
   assert.equal(pad.visible, false)
 })
+
+test('The felt covers the crown while the two loose curls trail the turn', () => {
+  const { head, step } = counter()
+  const { headband: [first, end], tendrils } = head.userData
+  const { position } = head.geometry.attributes
+  for (const t of [5.1, 8.54, 13.99, 15.3]) {
+    step(t)
+    // Look in from the braid side, where the old straight locks
+    // poked through the slope of the beret as she adjusted her glasses.
+    for (const y of [11.5, 12.8, 14]) {
+      for (const z of [-4, -2, 0, 2]) {
+        const eye = head.localToWorld(new Vector3(22, y, z))
+        const ray = new Vector3(-1, 0, 0).transformDirection(head.matrixWorld)
+        const [hit] = new Raycaster(eye, ray).intersectObject(head, false)
+        assert.ok(hit && hit.face.a >= first && hit.face.a < end)
+      }
+    }
+  }
+  const sway = head.geometry.morphAttributes.position[head.morphTargetDictionary.sway]
+  for (let i = first; i < end; i++) assert.equal(sway.getX(i), 0)
+  assert.equal(tendrils.length, 2)
+  for (const [start, stop] of tendrils) {
+    let tip = 0
+    for (let i = start; i < stop; i++) {
+      if (position.getY(i) < 4.5) tip = Math.max(tip, sway.getX(i))
+      if (position.getY(i) > 9) assert.ok(sway.getX(i) < 0.1)
+    }
+    assert.ok(tip > 0.45)
+  }
+})

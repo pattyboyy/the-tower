@@ -119,67 +119,67 @@ function readingGlasses(head) {
   )
 }
 
-export function clerkDetails(head) {
+// The beret sits low on the forehead. Fit the roots to its lining and
+// gather the broader waves towards the off-centre start of the plait.
+function counterWaves(head, hair) {
+  const { sin, cos } = Math
+  head.fabric = [0.57, 0, 0.53]
+  head.grid(8, 36, (row, i, a) => {
+    const t = row / 7, front = cos(a)
+    const edge = 5.9 + 3.15 * front - 0.68 * sin(a) ** 2
+    const r = 0.98 + 0.06 * sin(Math.PI * t) - 0.14 * (1 - t) ** 4
+    return head.vertex(hair, 7.04 * r * sin(a), edge + (10.34 - edge) * t,
+      7.62 * r * front - 0.31, 0.64 + 0.14 * sin(6 * a + 4 * t))
+  }, true, true)
+
+  const wave = (path, size, colour, axis) => {
+    head.stroke(colour, path, size, axis, 0.78, 8)
+    // Let a thin copper edge disappear into the next lock at each end.
+    const glint = path.map(([x, y, z, w], i) => {
+      const f = size * w * sin(Math.PI * i / (path.length - 1))
+      return [x + 0.086 * x * f, y + 0.39 * f, z + 0.087 * z * f, w]
+    })
+    head.stroke(0xa45429, glint, 0.086 * size, undefined, 1, 4)
+  }
+  wave([[-5.8, 9.91, 4.3, 0.24], [-3.54, 9.34, 6.87, 1], [-1.96, 9.44, 7.32, 1.12],
+    [0.2, 8.85, 7.83, 0.83], [2.64, 9.29, 7.09, 1.09], [4.86, 8.67, 6.01, 0.21]],
+    1.03, 0x76361d, [0, 0, 1])
+  head.userData.tendrils = []
+  for (const s of sides) {
+    const lock = (points, size, colour) => wave(
+      points.map(([x, y, z, w]) => [s * x, y, z, w]), size, colour, [s, 0.3, 0.1])
+    // Overlapping rolls above and behind the ear.
+    lock([[3.56, 9.33, 6.66, 0.38], [5.37, 8.31, 6.26, 0.93], [7.08, 8.94, 4.39, 0.65],
+      [7.79, 8.06, 2.23, 1.19], [7.41, 8.79, -0.89, 0.8], [6.88, 7.56, -3.88, 0.08]],
+      1.17, 0x662a18)
+    lock([[6.71, 9.6, -1.18, 0.27], [7.14, 8.15, -2.45, 0.85], [6.56, 8.13, -4.39, 1.11],
+      [5.19, 7.13, -6.5, 1.12], [3.21, 7.51, -7.52, 0.94], [0, 6.43, -7.45, 0.32]],
+      1.69, 0x522015)
+    lock([[7.05, 8.54, 0.67, 0.16], [7.74, 7.2, -1.1, 0.72], [7.38, 6.78, -3.22, 1.08],
+      [6.4, 5.29, -4.71, 1], [5.72, 5.38, -6.04, 1.04], [3.18, 4.71, -7.06, 0.75],
+      [0.85, 4.53, -6.42, 0.19]], 1.56, hair)
+    lock([[6.66, 6.07, -2.39, 0.28], [7.44, 4.51, -3.17, 0.88], [6.27, 3.83, -4.79, 1],
+      [5.01, 3.03, -5.78, 0.81], [3.11, 3.86, -6.68, 0.25]], 1.29, 0x75341c)
+    lock([[4.7, 9.45, 6.6, 0.6], [6.24, 8.91, 6.4, 0.87], [7.35, 9.41, 5.21, 0.66],
+      [8.42, 8.87, 4.08, 0.6], [8.63, 9.31, 2.51, 0.07]], 0.67, 0x8d4424)
+    const start = head.vertices.length / 3
+    lock([[5.36, 9.4, 6.19, 0.77], [6.32, 8.13, 5.92, 1], [7.94, 7.94, 5.46, 0.85],
+      [8.27, 6.92, 4.11, 0.64], [7.95, 5.38, 3.68, 0.51], [7.08, 4.79, 4.16, 0.38],
+      [7.42, 3.61, 4.18, 0.07]], 0.73, 0x642814)
+    lock([[6.67, 8.12, -2.12, 0.55], [8.12, 7.1, -2.4, 1], [9.2, 5.96, -3.67, 0.79],
+      [8.71, 4.78, -4.48, 0.68], [7.48, 3.41, -4.5, 0.4], [8.24, 3.09, -4.45, 0.04]],
+      0.76, 0x823c20)
+    head.userData.tendrils.push([start, head.vertices.length / 3])
+  }
+  head.fabric = null
+}
+
+export function clerkDetails(head, hair) {
   postHorn(head)
   readingGlasses(head)
   head.oval(0x71371f, -4.12, 3.07, 5.38, 0.23, 0.23, 0.16, 0, 7)
-  // Coiled wisps meet the plait behind each ear, clear of the hinges.
-  const wave = (path, shade = 0x74321b) => {
-    head.stroke(shade, path, 0.9, [0, 0, 1], 0.74, 6)
-    head.stroke(
-      0xba6932,
-      path.map(([x, y, z, w]) => [x, y + 0.28 * w, z + 0.66 * w, w]),
-      0.13,
-      undefined,
-      1,
-      3,
-    )
-  }
-  wave([
-    [-5.6, 10.4, 5.7, 0.28],
-    [-4.6, 9.23, 6.65, 1.21],
-    [-3.1, 9.03, 7.28, 1.12],
-    [-1.1, 9.68, 7.66, 0.92],
-    [1.32, 9.82, 7.8, 1.19],
-    [3.11, 9.07, 7.43, 1.14],
-    [5, 8.43, 6.44, 0.9],
-    [6.65, 8.89, 4.5, 0.33],
-  ])
+  counterWaves(head, hair)
   for (const s of sides) {
-    const lock = (points) => wave(points.map(([x, y, z, r]) => [s * x, y, z, r]))
-    lock([
-      [4.74, 9.64, 6.38, 0.43],
-      [6.52, 9.02, 5.16, 1.18],
-      [7.32, 8.01, 3.75, 1.25],
-      [7.45, 7.47, 2.46, 0.78],
-      [7.07, 6.73, 0.67, 0.33],
-    ])
-    lock([
-      [6.23, 7.75, 4.72, 0.33],
-      [6.78, 7.34, 4.17, 0.58],
-      [6.83, 6.59, 3.77, 0.45],
-      [6.28, 5.5, 3.85, 0.33],
-      [6.27, 4.82, 4.14, 0.27],
-      [6.58, 4.4, 4.03, 0.07],
-    ])
-    lock([
-      [6.72, 8.11, -0.91, 0.51],
-      [7.28, 6.86, -2.45, 1.32],
-      [7.01, 4.61, -3.66, 1.24],
-      [6.18, 3.3, -4.89, 1.28],
-      [4.06, 3.31, -6.37, 0.52],
-    ])
-    wave(
-      [
-        [s * 5.7, 10.27, 4.68, 0.24],
-        [s * 7.06, 9.63, 3.65, 1.04],
-        [s * 7.92, 9.1, 1.22, 1.13],
-        [s * 7.87, 8.24, -0.25, 1.27],
-        [s * 7.24, 7.91, -2.43, 1.01],
-        [s * 6.29, 6.11, -4.28, 0.19],
-      ],
-      0x4e2114,
-    )
     head.stroke(
       0xd99442,
       Array.from({ length: 9 }, (_, i) => {
