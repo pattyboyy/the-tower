@@ -1,5 +1,5 @@
 import { discoveredPassage, shutDoor } from './door-panel.js'
-import { portraits } from './speakers.js'
+import { portraits, preparePortraits } from './speakers.js'
 import { emptyRack, pigeonholes, thoughtHeading } from './mind.js'
 import { waybook } from './waybook.js'
 import { committeeSlate } from './committee-slate.js'
@@ -320,6 +320,8 @@ export function gameUI(view, walk, callCat) {
     btn.setAttribute('aria-label', named ? 'Shortcut to ' + door.label : 'Investigate ' + door.link.title)
   }
   const contacts = new Map()
+  // A contact button lives only while its speaker is present.
+  const paintings = new WeakMap()
   const tags = contactLabels(el('game'))
   const catLabel = document.createElement('button')
   catLabel.className = 'cat-hint'
@@ -379,6 +381,7 @@ export function gameUI(view, walk, callCat) {
       '</span>'
     btn.onclick = (e) => walk(person.stand || person.spot, person, e)
     contacts.set(person, btn)
+    paintings.set(btn, preparePortraits(person))
     // The first door is the last of them in the page, so a name lies over them all.
     buttons[0].after(btn)
     tags.add(btn)
@@ -677,6 +680,7 @@ export function gameUI(view, walk, callCat) {
     el('game').classList.add('talking')
     panel.classList.add('conversation')
     startConversation(person, {
+      prepared: paintings.get(contacts.get(person)),
       progress,
       open,
       close,

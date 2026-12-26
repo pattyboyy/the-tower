@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { cast, rides } from '../src/npcs/index.js'
 import { residents, visits } from '../src/npcs/residents.js'
-import { portraits, speakerPortrait } from '../src/speakers.js'
+import { portraits, preparePortraits, speakerPortrait } from '../src/speakers.js'
 
 test('Every resident has a painting, including the other half of the ballroom conversation', () => {
   for (const person of [...cast, ...residents, ...rides, ...visits]) {
@@ -39,4 +39,33 @@ test('The portrait follows the latest speaker through an exchange, never the nex
   assert.equal(speakerPortrait([npc('A man with a lantern')], 1), undefined)
   for (const name of ['Ida Vale', 'The purser', 'The man at the hut', 'Your father'])
     assert.ok(speakerPortrait([npc(name)], 1), name)
+})
+
+test('First meetings prepare just the current contact and release failed images for a retry', async (t) => {
+  const original = { Image: globalThis.Image, window: globalThis.window }
+  t.after(() => {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete globalThis[key]
+      else globalThis[key] = value
+    }
+  })
+  const decoded = []
+  globalThis.Image = class {
+    async decode() {
+      decoded.push(this.src)
+      if (this.src.endsWith('ludvig.webp')) {
+        throw new Error('unavailable')
+      }
+    }
+  }
+  globalThis.window = {}
+  const signe = preparePortraits({ name: 'Signe Lindholm' })
+  assert.deepEqual([...signe.keys()], ['/signe.png'])
+  assert.equal(preparePortraits({ name: 'A woman in a ferry cap' }).size, 0)
+  window.roomArt = (src) => 'offline:' + src
+  const pair = preparePortraits(cast.find((person) => person.partner))
+  await Promise.resolve()
+  assert.deepEqual(decoded, ['/signe.png', 'offline:/portraits/alva.webp', 'offline:/portraits/ludvig.webp'])
+  assert.equal(pair.get('/portraits/alva.webp').src, 'offline:/portraits/alva.webp')
+  assert.equal(pair.has('/portraits/ludvig.webp'), false)
 })

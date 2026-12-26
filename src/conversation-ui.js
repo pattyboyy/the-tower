@@ -70,7 +70,7 @@ function tip() {
 // One page of the log, for a person or for a thing: the passages come one
 // speaker at a time, and the replies wait for the last of them.
 // `cards` runs beside `replies`: the odds card of each reply that is a check.
-export function turn({ open, heading, illustration = '', past, passages, notices, replies, cards = [], spoken, reached }) {
+export function turn({ open, heading, illustration = '', past, passages, notices, replies, cards = [], spoken, reached, prepared }) {
   // How many passages are on the page. The rest wait for Continue.
   const first = Math.max(1, passages.findIndex((p) => !p.lead) + 1)
   let shown = first
@@ -111,13 +111,13 @@ export function turn({ open, heading, illustration = '', past, passages, notices
       // Keep the offline data URL out of the transcript and reuse the
       // decoded image until the other person takes over.
       if (previous !== portrait) {
-        image = new Image()
+        image = prepared?.get(portrait) ?? new Image()
         image.alt = ''
         image.style.aspectRatio = '1'
         // A progressive image can expose half a face. Keep the decorative
         // plate in the same slot until the entire painting is ready. Each
         // callback owns its image, even after a change of speaker.
-        image.src = window.roomArt ? window.roomArt(portrait) : portrait
+        if (!image.src) image.src = window.roomArt ? window.roomArt(portrait) : portrait
         if (!image.complete || !image.naturalWidth) {
           image.classList.add('unpainted')
           image.addEventListener('load', (e) => e.currentTarget.classList.remove('unpainted'), { once: true })
@@ -262,7 +262,7 @@ function knuckles(at = 0, { glove = false, level = 1 } = {}) {
     if (glove && long) tone(934, at + delay, 0.05, level * 0.034)
   }
 }
-export function startConversation(person, { progress, open, close, sync, voice, watch, knock, tasks }) {
+export function startConversation(person, { progress, open, close, sync, voice, watch, knock, tasks, prepared }) {
   const entryBefore = progress.people[person.id]?.entry
   const chat = conversation(person, progress)
   let entry = entryBefore
@@ -364,6 +364,7 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     const aloud = (line.match(/“[^”]*”/g) ?? []).join('').length
     turn({
       open,
+      prepared,
       heading: { name: person.name, role: person.role, title: person.title },
       past,
       passages,

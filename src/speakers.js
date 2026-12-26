@@ -25,3 +25,20 @@ export function speakerPortrait(passages, shown) {
     return undefined
   }
 }
+
+// Only prepare people with a contact in this room. The ballroom pair share
+// one contact, but the second face still waits for the second speaker.
+export function preparePortraits({ name, partner }) {
+  const images = new Map()
+  for (const who of [name, partner]) {
+    const src = portraits.get(who)
+    if (!src) continue
+    const image = new Image()
+    images.set(src, image)
+    image.fetchPriority = 'low'
+    image.src = window.roomArt ? window.roomArt(src) : src
+    // Let the walk to the speaker cover decoding. Failure must never block a turn.
+    image.decode?.().catch(() => images.delete(src))
+  }
+  return images
+}
