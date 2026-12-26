@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { point, world } from './navigation.js'
+import { point, world, sin, cos } from './navigation.js'
 
 // Positions are measured on the plate. The rightmost pin is struck by a
 // neighbour at the second sound. Delay, heading, kick, flight duration.
@@ -177,6 +177,9 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
   const age = { value: 5 }
   screens.material.uniforms.param = age
   const ball = scene.getObjectByName('Sea glass • drilled resin')
+  const lane = scene.getObjectByName('Atmosphere • mapleLane')
+  const delivery = new T.Vector3()
+  if (lane) Object.assign(lane.material.uniforms, { delivery: { value: delivery }, age })
   if (!ball) return
   const inPit = lacquer(ball)
   const deck = patch('pinDeck', rect(275, 424, 77, 76), 0xffffff, 1, 1, 0, 0)
@@ -198,6 +201,12 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
   const ease = T.MathUtils.smoothstep
   return () => {
     const a = (ball.userData.deliveryTime ?? 8) - 3
+    // Use the live sphere so the hook, release and a stopped game all agree.
+    if (lane && ball.visible && a < 0) {
+      ball.getWorldPosition(delivery)
+      const { x, y, z } = delivery
+      delivery.set(x + 512, 700 + z * sin + y * cos, 1 - ease(y, 7, 17))
+    } else delivery.z = 0
     inPit(a)
     age.value = a
     deck.visible = a > -1.2 && a < 1.86
@@ -247,6 +256,34 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
 export const deckUniforms =
   'uniform float age,gain; uniform vec2 center; uniform vec3 feet[10]; uniform vec2 ends[10];\n' + fascia
 export const deckFragments = {
+  mapleLane: `
+    // Cross-grain distance and distance along the boards. The overhead
+    // tubes break into streaks where oil catches on the grain.
+    float crossBoard=q.y-474.-.516*(q.x-400.);
+    vec2 board=vec2(q.x+crossBoard*.95,crossBoard);
+    float grainLine=noiseAt(board*vec2(.26,3.6))-.5;
+    float wear=noiseAt(board*vec2(.07,.93))-.5;
+    vec3 wood=paint(q);
+    float fleck=clamp(1.+2.23*grainLine+1.34*wear+7.*(lum(wood)-lum(blurPaint(q,2.))),.07,2.14);
+    float s=board.x+5.*wear+2.*grainLine;
+    float blue=bell((s-389.)*.034)*(.38+.62*bell((board.y-18.)*.078));
+    float tube=bell((s-384.)*.19)+.7*bell((s-398.)*.25);
+    float lamp=bell((s-316.)*.047)*bell((board.y-12.)*.081);
+    // Occlusion from the sweep bar briefly cuts the amber return.
+    float sweep=smoothstep(.18,.51,age)*(1.-smoothstep(1.37,1.81,age));
+    vec3 light=vec3(.39,.82,1.)*(.82*blue+.76*tube)+vec3(1.,.58,.28)*(.68-.49*sweep)*lamp;
+    rgb=expose(wood,light*fleck,.94,.19);
+
+    // The room and ball are already on the same orthographic projection.
+    // Blur the inverted turquoise underside where it meets the varnish.
+    vec2 d=q-delivery.xy;
+    d.y+=grainLine*1.25;
+    float footprint=delivery.z*bell(length(d*vec2(.121,.10)));
+    float core=delivery.z*(1.-smoothstep(3.,8.,length(d)));
+    rgb=mix(rgb,vec3(.012,.23,.29),.54*footprint+.38*core);
+    rgb+=vec3(.21,.65,.8)*core*(.43+.34*grainLine)*bell((d.x+.32*d.y-1.9)*.61);
+    a=smoothstep(0.,.05,min(edge(p.x),edge(p.y)))*smoothstep(.085,.27,lum(wood));
+  `,
   laneScore: `
     // Three bowed score tubes. The outside two still carry the painted
     // score cards. The middle one takes its signal from the pinsetter.

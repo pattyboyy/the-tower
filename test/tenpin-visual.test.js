@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Scene, Texture, Vector3 } from 'three'
+import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
 import { atmosphere } from '../src/atmosphere.js'
@@ -31,6 +32,7 @@ function alley() {
       card: get('Lane four • score card'),
       pencil: get('Scoring pencil'),
       ball: get('Sea glass • drilled resin'),
+      lane: get('Atmosphere • mapleLane'),
       pit: get('Ball in pit'),
       pins: get('Maple pins'),
       screens: get('Atmosphere • laneScore'),
@@ -103,6 +105,32 @@ test('Two fingers stay in the holes, the other hand supports the ball and the ro
       }
     }
   }
+})
+
+test('The maple reflects the rolling ball through its hook and clears when the ball enters the pit', () => {
+  const { step, lane, ball, bar } = alley()
+  const { delivery, age } = lane.material.uniforms
+  assert.equal(age, bar.material.uniforms.age)
+  assert.equal(lane.material.stencilRef, 0)
+  assert.equal(lane.material.stencilFuncMask, 1)
+  const center = new Vector3()
+  for (let frame = 0; frame < 180; frame += 3) {
+    step(frame / 60)
+    ball.getWorldPosition(center)
+    center.y *= -1
+    const reflected = ground(center)
+    assert.ok(Math.abs(delivery.value.x - reflected.x) < 1e-5)
+    assert.ok(Math.abs(delivery.value.y - reflected.y) < 1e-5)
+    assert.ok(delivery.value.z > 0.9)
+  }
+  for (const t of [3, 3.08, 4.7, 5.55, 8.16, 11.96]) {
+    step(t)
+    assert.equal(delivery.value.z, 0)
+  }
+  step(12.5)
+  assert.ok(delivery.value.z > 0.9)
+  step(19, {}, true)
+  assert.equal(delivery.value.z, 0)
 })
 
 test('The three score tubes share one mesh and follow the live rack through the sweep and reset', () => {
