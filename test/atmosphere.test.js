@@ -95,6 +95,40 @@ test('All locations have moving scenery and can pause it independently of the pl
   }
 })
 
+test('The restaurant aquarium folds at the painted corner and holds both panes together', () => {
+  const scene = new T.Scene()
+  const room = locations.restaurant
+  const draw = atmosphere(scene, new T.Texture(), 'restaurant', room)
+  const panes = scene.children.filter((m) => m.name === 'Atmosphere • aquarium')
+  assert.equal(panes.length, 1)
+  const { geometry, material } = panes[0]
+  const { position, uv } = geometry.attributes
+  const front = new Set(), side = new Set()
+  for (let i = 0; i < geometry.index.count; i += 3) {
+    const indices = Array.from(geometry.index.array.slice(i, i + 3))
+    const pane = indices.every((n) => uv.getX(n) <= 1) ? front : side
+    if (pane === side) assert.ok(indices.every((n) => uv.getX(n) >= 1))
+    indices.forEach((n) => pane.add(n))
+  }
+  assert.equal(front.size, 4)
+  assert.equal(side.size, 4)
+  const seam = [...front].filter((n) => side.has(n))
+  assert.equal(seam.length, 2)
+  for (const n of seam) {
+    assert.equal(uv.getX(n), 1)
+    assert.equal(position.getX(n) + 512, 716)
+    assert.ok(Math.abs(position.getZ(n) * sin + 700 - (284 + 23 * uv.getY(n))) < 0.001)
+  }
+  const time = material.uniforms.time
+  function sample(t, reduced) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    return time.value
+  }
+  assert.equal(sample(2.14, false), 2.14)
+  assert.equal(sample(7.2, true), 2.14)
+  assert.equal(sample(8, false), 8)
+})
+
 test('The side door keeps its boards until he has taken them off', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'lobby', locations.lobby)

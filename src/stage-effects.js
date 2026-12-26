@@ -196,13 +196,17 @@ export function stageEffects(name, fx) {
       patch('haze', rect(320, 233, 273, 80, 39), blue, 0.2, 0.73)
       break
     }
-    case 'restaurant':
+    case 'restaurant': {
       fx.panorama = panorama(patch)
-      patch('aquarium', [679, 268, 716, 284, 716, 307, 679, 289], 0xff8615, 0.98)
+      // Share the painted corner and the swim clock across both panes.
+      const tank = patch('aquarium', [679, 268, 716, 284, 734, 277, 734, 299, 716, 307, 679, 289], 0xff8615, 0.98)
+      tank.geometry.attributes.uv.array.set([0, 0, 1, 0, 1.55, 0, 1.55, 1, 1, 1, 0, 1])
+      tank.geometry.setIndex([0, 1, 4, 0, 4, 5, 1, 2, 3, 1, 3, 4])
       patch('caustics', rect(704, 250, 80, 159, 19), blue, 0.4, 0.9)
       patch('caustics', rect(362, 243, 262, 99, -39), blue, 0.14, 0.7)
       spill(446, 103, 173, 101, amber, (t) => 0.12 + 0.1 * Math.sin(0.64 * t))
       break
+    }
     case 'radio':
       for (const pane of [
         [330, 122, 391, 142, 391, 181, 330, 163],

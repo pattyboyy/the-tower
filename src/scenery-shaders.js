@@ -286,30 +286,75 @@ export const scenery = {
   ferry: crossing,
   aquarium: `
     vec3 water=paint(q);
+    // A compressed, cooler reflection continues across the short pane.
+    bool reflected=p.x>1.;
+    vec2 tank=vec2(reflected?2.-p.x:p.x,p.y);
+    float seam=smoothstep(0.,.031,abs(p.x-1.));
     a=0.;
+    // The glass is oblique. Keep the fish horizontal in room space,
+    // turning about a broad head while the fan follows a beat behind.
     for(int i=0;i<3;i++){
       float k=float(i);
-      float s=t*(.79-.11*k)+k*2.36;
+      float s=t*(.69-.094*k)+k*2.36;
       float dir=cos(s);
-      vec2 center=vec2(.5+.33*sin(s),.26+.19*k+.094*sin(s*2.3+k));
-      vec2 uv=(p-center)*vec2(7.,9.);
-      uv.x*=dir<0.?-1.:1.;
-      uv.x/=.27+.73*abs(dir);
-      uv.y+=.19*uv.x+.12*sin(uv.x*3.-t*8.)*max(0.,-uv.x);
-      float body=1.-smoothstep(.9,1.05,length(uv*vec2(1.52,2.6)));
-      float tail=smoothstep(-1.08,-.9,uv.x)*(1.-smoothstep(-.51,-.38,uv.x))*
-        (1.-smoothstep(-.055,.055,abs(uv.y)+.76*uv.x+.31));
-      float eye=bell(14.*length(uv-vec2(.35,-.09)));
-      vec3 scale=mix(tint,vec3(.9,.94,.75),step(.9,k))*(.85-.64*uv.y-.78*eye);
-      float glitter=bell((uv.y-.091*uv.x)*13.)*.21;
-      scale=scale*(.81+.19*noiseAt(q*1.7))+.13*water+glitter;
-      rgb=mix(rgb,scale,max(body,.67*tail));
-      a=max(a,max(body,tail));
+      float broad=sqrt(.15+.85*dir*dir);
+      float side=dir/broad;
+      float fin=sin(t*7.3+k*2.4);
+      vec2 center=vec2(.5+.31*sin(s),.27+.20*k+.058*sin(s*2.3+k));
+      vec2 uv=(tank-center)*vec2(6.7,5.23)*(1.+.093*k);
+      uv.y+=uv.x*(.44-.13*cos(2.3*s+k));
+      if(abs(uv.y)>.85||abs(uv.x)>1.33)continue;
+      uv.x/=broad;
+      // Project both fins in the body's frame. Scaling their coordinates
+      // by cos(s) instead would send the tail away as the head turns.
+      float x=dir<0.?-uv.x:uv.x;
+      float profile=smoothstep(.04,.63,abs(side));
+      float y=uv.y+.087*sin(4.*x-7.3*t-k*2.4)*max(0.,-x)*profile;
+      float body=1.-smoothstep(.91,1.07,length(vec2(1.41*uv.x,y*(2.36-.49*x*profile))));
+      float trail=clamp((-x-.42)*1.66,0.,1.);
+      float tail=smoothstep(-1.18,-1.04,x-.14*bell(y*4.))*(1.-smoothstep(-.57,-.36,x))*
+        (1.-smoothstep(.0,.09,abs(y-.08*trail*fin)-.08-trail*.37))*profile;
+      float dorsal=profile*(1.-smoothstep(.9,1.1,length(vec2((x+.19+.45*(-y-.37))*2.42,(y+.34)*4.8))));
+      vec3 pigment=i==0?tint*vec3(1.23,.79,.36):i==1?vec3(.97,.86,.52):vec3(.52,.91,.9);
+      vec3 scales=mix(pigment,vec3(.99,.95,.79),smoothstep(-.04,.41,y));
+      float bars=bell((x+.12-.31*y)*7.)+bell((x+.46-.41*y)*11.);
+      scales*=1.-.54*bars*abs(side)*(1.-smoothstep(-.16,.31,y));
+      scales*=.87+.17*noiseAt(q*3.)-.45*abs(y);
+      scales+=vec3(.32,.26,.18)*bell((y+.21-.3*x*x)*11.);
+      // Fan the paired fins while braking. At a turn the far eye
+      // disappears behind the cheek before the near eye reaches profile.
+      float front=1.-smoothstep(.02,.83,abs(side));
+      float fan=abs(uv.x)-.61;
+      float paddle=front*(1.-smoothstep(.8,1.12,length(vec2((fan-.16)*3.1,
+        (y-.075-fan*(.48+.25*fin))*10.))));
+      float cheek=bell(23.*(x-.254-.81*y*y))*profile;
+      scales*=1.-.23*cheek;
+      vec2 eye=vec2(abs(x-.138*abs(side))-.326,(y+.07)*.84);
+      float facing=x>.138*abs(side)?1.:1.-smoothstep(.05,.56,abs(side));
+      scales*=1.-.71*front*bell(13.*uv.x)*bell(29.*(y-.14));
+      scales=mix(scales,vec3(.07,.12,.14),(1.-smoothstep(.059,.12,length(eye)))*facing);
+      scales+=bell(28.*length(eye-vec2(.019,-.044)))*.94*facing;
+      float finMask=max(.63*paddle,max(.77*tail,.62*dorsal));
+      vec3 ink=mix(.84*pigment+.09*sin(31.*y+fin),scales,body);
+      float coverage=max(finMask,body);
+      rgb=mix(rgb,mix(ink,water,.077+.048*k),smoothstep(.01,.62,coverage));
+      a=max(a,coverage);
     }
-    vec2 air=vec2(.067*sin(t*2.+q.y*.21)+.79-p.x,fract(p.y+t*.58)-.5);
-    float bubble=bell((length(air)-.031)*66.);
-    rgb=mix(rgb,vec3(1.),bubble)+.13*water;
-    a=fade*(.84*a+.49*bubble)*(1.-.58*smoothstep(.56,.91,lum(water)));
+    for(int j=0;j<5;j++){
+      float k=float(j);
+      float h=fract(t*(.32+.014*k)+k*.213);
+      vec2 d=vec2(tank.x-(.77+.025*sin(17.*h+2.71*k)+.009*k),tank.y-(.85-.85*h));
+      d.y=d.y*.63+.4*d.x;
+      float ring=bell((length(d)-.009-.002*k)*132.)*smoothstep(.0,.23,h);
+      rgb=mix(rgb,vec3(.77,.98,1.),ring*(1.-.86*a));
+      a=max(a,ring*.47);
+    }
+    if(reflected){
+      rgb=mix(rgb*vec3(.82,.97,1.16),water,.36);
+      a*=.64*(1.-smoothstep(1.31,1.55,p.x));
+    }
+    a*=seam*smoothstep(0.,.12,min(edge(tank.x),edge(tank.y)))
+      *.96*(1.-.48*smoothstep(.58,.95,lum(water)));
   `,
   // Shadows of long leaves cast down onto the promenade.
   fronds: `
