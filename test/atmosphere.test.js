@@ -44,8 +44,8 @@ test('All locations have moving scenery and can pause it independently of the pl
     assert.equal(dust.material.stencilWriteMask, 0, name)
     const surface = scene.children.find((m) => m.isMesh && !/• (lamp|halation)$/.test(m.name))
     assert.ok(surface, name)
-    // Check the articulated props separately from the flat shader layers.
-    const props = { hall: 'Apartment 4B door plate', daycare: 'Over the slide' }
+    // Check the modelled props separately from the flat shader layers.
+    const props = { hall: 'Apartment 4B door plate', daycare: 'Over the slide', postal: 'On the postal scales' }
     const prop = props[name] && scene.getObjectByName(props[name])
     if (props[name]) {
       assert.ok(prop?.isGroup, name)
@@ -1133,6 +1133,38 @@ test('Platform Nine lights each coat from the moving hand lamp independently of 
   frame(360, true)
   assert.equal(lamp(b)[4], 0)
   assert.ok(scene.getObjectByName('Atmosphere • ferryGlass').visible)
+})
+
+test('The two loads rest on the postal pans behind the porter and leave the slot free', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const mail = scene.getObjectByName('Letters and parcel')
+  const shadow = scene.getObjectByName('Contact on the scale pans')
+  assert.equal(shadow.material.depthWrite, false)
+  assert.equal(shadow.geometry.attributes.color.itemSize, 4)
+  const { position } = mail.geometry.attributes
+  const planes = [
+    { x: 149.37, y: 79.23, h: 10, halfWidth: 10, height: 8 },
+    { x: 184, y: 91.6, h: 8, halfWidth: 14, height: 14 },
+  ]
+  const bottom = [Infinity, Infinity]
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) + 512, y = position.getZ(i) * sin + 700
+    const j = x < 166 ? 0 : 1
+    const pan = planes[j]
+    const h = position.getY(i) - pan.h
+    assert.ok(Math.abs(x - pan.x) < pan.halfWidth)
+    assert.ok(Math.abs(y - pan.h * cos - pan.y) < 8.5)
+    assert.ok(h < pan.height)
+    bottom[j] = Math.min(bottom[j], h)
+  }
+  for (const h of bottom) assert.ok(Math.abs(h) < .35)
+  const pose = mail.matrixWorld.clone()
+  for (const reduced of [false, true]) {
+    draw(8.7, { x: 184, y: 153, h: 0 }, { illuminate() {} }, 2, reduced)
+    scene.updateMatrixWorld(true)
+    assert.deepEqual(mail.matrixWorld, pose)
+  }
 })
 
 test('The Daycare biplane swings between the ladder and mural with its hook fixed', () => {

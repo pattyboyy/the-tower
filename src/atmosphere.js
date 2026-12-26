@@ -1,3 +1,4 @@
+import { outgoingMail } from './postal-scales.js'
 import { biplane } from './biplane.js'
 import { hireCounter } from './hire-counter.js'
 import { tankSky } from './tank-sky.js'
@@ -400,6 +401,7 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'gondola') cabinLights(fx)
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
+  if (name === 'postal') outgoingMail(scene)
   const plane = name === 'daycare' ? biplane(scene) : null
   const loft = name === 'organ' ? loftLight(scene, fx) : null
   const hire = name === 'skates' ? hireCounter(scene, patch) : null
