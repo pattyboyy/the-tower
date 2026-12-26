@@ -90,6 +90,118 @@ export const tankReflection = `
 
 export const tankFragments = {
   tankSky: skyCurtain,
+  winch: `
+    // Cast-iron stand sits on the near edge of the tiled tank.
+    vec2 local=q-vec2(412.7,279.51);
+    vec2 d=vec2(local.x,local.y-.315*local.x);
+    float aa=max(.095,.58*fwidth(d.y));
+    float grainY=noiseAt(q*3.1)-.5;
+    vec3 iron=vec3(.081,.101,.096);
+    vec3 rim=vec3(.54,.37,.206);
+    vec3 key=vec3(.95,.8,.55);
+    vec3 ink=vec3(.059,.048,.045);
+    float lit=.70+phase*.41-param*.14;
+    float shadow=bell((d.x-2.)*.074)*bell((d.y-.8)*.28);
+    float gate=0.;
+    rgb=paint(q)*(.99-.72*shadow);
+    a=shadow*fade;
+    // Cast guide and the wire descending into the apron.
+    vec2 lug=d+vec2(14.8,.7);
+    float post=max(abs(lug.x)-2.63,abs(lug.y)-1.12);
+    float cable=max(abs(lug.x+.34*lug.y)-.28,abs(lug.y+6.1)-6.1);
+    gate=1.-smoothstep(-aa,aa,min(post,cable));
+    rgb=mix(rgb,iron+vec3(.29)*bell((lug.y+1.)*3.)+vec3(.21)*bell((lug.x+.34*lug.y-.22)*5.),gate);
+    a=max(a,gate);
+    // Two feet, with bright rims and a wide, flared heel.
+    for(int j=-1;j<2;j+=2){
+      float x=d.x-float(j)*9.1;
+      float wid=1.4+1.74*smoothstep(-9.,-.3,d.y);
+      float leg=max(abs(x)-wid,abs(d.y+8.9)-9.);
+      gate=1.-smoothstep(-aa,aa,leg);
+      vec3 metal=iron*(1.+.43*x)+vec3(.26,.24,.175)*bell((x+wid-.64)*2.2);
+      metal*=1.-.58*smoothstep(-6.,-1.,d.y);
+      rgb=mix(rgb,metal,gate);
+      a=max(a,gate);
+      float shoe=max(abs(x)-3.85,abs(d.y)-.97);
+      gate=1.-smoothstep(-aa,aa,shoe);
+      rgb=mix(rgb,ink+vec3(.24)*bell((d.y+.61)*2.9),gate);
+      a=max(a,gate);
+      rgb+=vec3(.52,.43,.31)*bell((abs(x)-2.54)*2.35)*bell((d.y+.84)*3.);
+    }
+    // Drum, end plates and several turns of wire rope.
+    vec2 drum=d+vec2(0.,14.6);
+    float axle=max(abs(drum.x)-11.7,abs(drum.y)-4.3);
+    float grooves=.75+.25*(1.-smoothstep(.26,.7,fwidth(drum.x)))*cos(6.1*drum.x+.24*drum.y+param*15.);
+    gate=1.-smoothstep(-aa,aa,axle);
+    float gleam=.31*bell((drum.y+2.2)*.6)+.14*bell((drum.y+3.66)*3.4);
+    vec3 shell=(iron+gleam)*grooves;
+    shell=mix(shell,rim*(.35+gleam*4.),smoothstep(8.6,9.,abs(drum.x)));
+    rgb=mix(rgb,shell,gate);
+    a=max(a,gate);
+    // The hand wheel turns as the shutters open.
+    vec2 wheel=local-vec2(12.55,-11.);
+    wheel=vec2(wheel.x*1.32,wheel.y+.33*wheel.x);
+    float r=length(wheel);
+    float theta=atan(wheel.y,wheel.x+.0001);
+    float spin=smoothstep(.02,.96,param)*10.48-.9;
+    float arms=abs(sin(2.5*(theta-spin)))*r*.4;
+    float circle=min(abs(r-9.1)-.98,min(r-2.34,max(arms-.64,r-8.86)));
+    gate=1.-smoothstep(-aa,aa,circle);
+    float bright=.48-.25*sin(theta)-.2*cos(theta);
+    vec3 hub=mix(iron*.72,rim,bright*.77)+key*(.63*bell((r-8.61)*2.67)*bright+.65*bell((r-1.41)*3.));
+    rgb=mix(rgb,hub,gate);
+    a=max(a,gate);
+    vec2 handle=wheel-9.*vec2(cos(spin),sin(spin));
+    handle.x-=clamp(handle.x,0.,3.41);
+    float knob=length(handle);
+    gate=1.-smoothstep(1.24-aa,1.24+aa,knob);
+    rgb=mix(rgb,vec3(.26,.111,.06)+.43*key*bell((handle.y+.59)*2.21),gate);
+    a=max(a,gate);
+    // Brass document holder over the winding drum.
+    vec2 card=(d+vec2(3.61,24.47))*vec2(1.15,1.22);
+    vec2 corners=abs(card)-vec2(10.54,7.18);
+    float edgeD=max(corners.x,corners.y);
+    float bevel=max(abs(card.x-1.1)-10.6,abs(card.y+.66)-7.34);
+    gate=1.-smoothstep(-aa,aa,bevel);
+    rgb=mix(rgb,mix(ink,vec3(.43,.39,.31),smoothstep(6.1,8.3,-card.y)),gate);
+    a=max(a,gate);
+    float border=1.-smoothstep(-aa,aa,edgeD);
+    vec3 metal=rim*(.72-.034*card.x-.026*card.y)+key*.55*bell((edgeD+.58)*3.2);
+    vec3 paper=vec3(.86,.74,.52)*(.91-.012*card.x-.009*card.y-.06*bell((card.y+5.3)*1.5));
+    vec2 lines=abs(card-vec2(0.,-.62));
+    float stroke=1.-smoothstep(-aa,aa,max(lines.x-6.7+.96*sin(floor((card.y+.72)*.7)),lines.y-3.19));
+    float rows=bell(sin(card.y*2.2)*1.9);
+    paper=mix(paper,ink,stroke*rows*(.14+.61*noiseAt(q*3.56)));
+    paper=mix(paper,vec3(.36,.11,.051),.89*bell((card.y+4.1)*2.1)*step(abs(card.x),6.8));
+    float pen=card.y-3.25+.59*sin(card.x*4.47+sin(card.x*2.36))+.19*card.x+.55*sin(card.x*1.61);
+    paper=mix(paper,ink,.79*bell(pen*2.9)*smoothstep(-.1,2.,card.x)*(1.-smoothstep(6.,8.,card.x)));
+    metal=mix(metal,paper,1.-smoothstep(-1.8,-1.3,edgeD));
+    vec2 stud=abs(card)-vec2(9.49,6.28);
+    metal=mix(metal,ink,1.-smoothstep(.31,.69,length(stud)));
+    metal+=.82*key*bell(length(stud+vec2(.1,.2))*4.);
+    // Rolled clip on the top edge.
+    metal=mix(metal,vec3(.29,.14,.09),1.-smoothstep(-aa,aa,max(abs(card.x)-2.34,abs(card.y+6.19)-.86)));
+    metal+=.55*key*bell((card.y+6.68)*3.)*step(abs(card.x),2.3);
+    rgb=mix(rgb,metal,border);
+    a=max(a,border);
+    // Pencil tethered to the frame, swinging only as the wheel turns.
+    vec2 peg=d-vec2(6.81,-29.55);
+    gate=1.-smoothstep(-aa,aa,max(abs(peg.x+1.18)-2.31,abs(peg.y)-.44));
+    rgb=mix(rgb,rim,gate);
+    a=max(a,gate);
+    float lean=.076+.34*sin(param*22.)*sin(3.14159*param)*(1.-param);
+    vec2 pencil=mat2(cos(lean),-sin(lean),sin(lean),cos(lean))*peg;
+    float thread=max(abs(pencil.x)-.19,abs(pencil.y-1.81)-1.81);
+    gate=1.-smoothstep(-aa,aa,thread);
+    rgb=mix(rgb,key*.7,gate);
+    a=max(a,gate);
+    pencil.y-=8.65;
+    gate=1.-smoothstep(-aa,aa,max(abs(pencil.x)-.58*(1.-smoothstep(3.76,5.31,pencil.y)),abs(pencil.y)-5.11));
+    rgb=mix(rgb,mix(vec3(.82,.17,.07),key,smoothstep(3.96,4.88,abs(pencil.y)))+.23*bell((pencil.x+.32)*4.),gate);
+    a=max(a,gate);
+    rgb*=vec3(.93,.99,1.04)*(lit+grainY*.15+.07*(noiseAt(q*.94)-.5));
+    rgb+=vec3(.038,.077,.088)*smoothstep(.17,.65,lum(rgb));
+  `,
   islandGlass: `
     vec2 d=q-vec2(359.7,126.95);
     vec3 stock=paint(q);

@@ -103,7 +103,8 @@ function stage() {
   const sky = water.material.uniforms.tankSky.value
   const frame = (time, sunrise, reduced = false, fifth = false) =>
     draw(time, point(470, 320), { illuminate() {} }, 1, reduced, { sunrise, fifth })
-  return { cloth, sky, frame, uniforms: cloth.material.uniforms }
+  const winch = scene.getObjectByName('Atmosphere \u2022 winch').material.uniforms
+  return { cloth, sky, frame, uniforms: cloth.material.uniforms, winch }
 }
 
 test('Order 1001 leaves the original cloth in place until the notice or the strike', () => {
@@ -144,4 +145,28 @@ test('A saved sky and reduced motion go directly to the final exposure without r
     frame(3.3, order)
     assert.deepEqual(sky, final)
   }
+})
+
+test('The winch only winds on the strike and holds its final position on return or reduced motion', () => {
+  const { winch, frame, uniforms } = stage()
+  frame(1)
+  frame(2, 'kept')
+  assert.equal(winch.param.value, 0)
+  frame(3, 'notice')
+  frame(5, 'notice')
+  assert.equal(winch.param.value, 0)
+  assert.ok(winch.phase.value > 0 && winch.phase.value < 1)
+  frame(7)
+  frame(8, 'struck')
+  frame(9, 'struck')
+  assert.equal(winch.phase.value, 0)
+  assert.equal(winch.param.value, uniforms.param.value)
+  assert.ok(winch.param.value > 0 && winch.param.value < 1)
+  frame(9.1, 'struck', true)
+  assert.equal(winch.param.value, 1)
+  frame(9.2, 'struck')
+  assert.equal(winch.param.value, 1)
+  const saved = stage()
+  saved.frame(0, 'struck')
+  assert.equal(saved.winch.param.value, 1)
 })

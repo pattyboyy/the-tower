@@ -4,6 +4,7 @@ import { MathUtils } from 'three'
 // Stage the cue once when the order is signed. A saved visit, including
 // one in reduced motion, starts on the final exposure.
 export function tankSky(patch, state, lamp, lantern) {
+  const winch = patch('winch', [391, 241, 440, 241, 440, 295, 391, 295], 0xffffff, 1, 1, 0, 0)
   const cloth = patch('tankSky', [264.7, 35.6, 607, 146.8, 607, 236, 264.7, 128.5], 0xffffff, 1, 1, 0, 0)
   cloth.renderOrder = lantern.renderOrder - 0.5
   cloth.visible = false
@@ -18,6 +19,10 @@ export function tankSky(patch, state, lamp, lantern) {
     const duration = mode > 0 ? 3.1 : 2.65
     const progress = start === undefined ? 1 : MathUtils.clamp((time - start) / duration, 0, 1)
     if (progress === 1) start = undefined
+    // Only the open shutters pull the cable. The arc lamp changes the
+    // light on the brass without winding the drum.
+    winch.material.uniforms.param.value = mode < 0 ? progress : 0
+    winch.material.uniforms.phase.value = mode > 0 ? progress : 0
     cloth.visible = !!mode && progress > 0
     uniforms.param.value = progress
     uniforms.phase.value = mode
