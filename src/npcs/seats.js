@@ -694,7 +694,7 @@ export function dell(scene, p, scale) {
   const wrists = sides.map((s) =>
     new Quaternion()
       .setFromAxisAngle(axisY, -0.14 * s)
-      .multiply(new Quaternion().setFromAxisAngle(axisX, -1.44))
+      .multiply(new Quaternion().setFromAxisAngle(axisX, -1.65))
       .multiply(new Quaternion().setFromAxisAngle(axisY, (-s * PI) / 2)),
   )
   const up = new Quaternion().setFromAxisAngle(axisX, -2.96)
@@ -706,6 +706,27 @@ export function dell(scene, p, scale) {
   // Use the other hand to pick out the low screen above the keyboard.
   const aim = new Quaternion().setFromAxisAngle(axisY, 0.22)
     .multiply(new Quaternion().setFromAxisAngle(axisX, -2.21))
+  // Two short entries, a pause to read the screen, then a correction.
+  // Move between key groups only with the fingers off the keyboard.
+  const type = (t, x, z) => {
+    const beat = t % 4.6
+    const across = windowed(beat, 0.89, 1.29, 2.37, 2.78)
+    const back = windowed(beat, 2.45, 2.86, 3.92, 4.51)
+    const skip = sin(PI * across) + sin(PI * back)
+    const press = (at) => windowed(beat, at - 0.09, at, at + 0.045, at + 0.18)
+    const index = press(0.25) + press(0.74) + press(1.51) + press(2.21) + press(3.66)
+    const middle = press(0.48) + press(1.88) + press(3.29)
+    const down = index + middle
+    return {
+      palm: [x + 2.42 * (across - back), 63.56 + 1.29 * skip - 0.76 * down, z + 1.6 * across - 0.76 * back],
+      index,
+      middle,
+    }
+  }
+  const taps = ({ index, middle }, weight) => [
+    0, 0, weight * (0.34 * middle - 0.12), weight * (0.43 * index - 0.13),
+  ]
+  let resting = false
   let indicate = 0
   const update = finish((t, g, r) => {
     const point = ease(indicate, 0.13, 0.93)
@@ -725,15 +746,16 @@ export function dell(scene, p, scale) {
     // His eyes find the switch, then lead the beam to the second set.
     const follow = windowed(phase, 16.36, 18.31, 19.06, 21.1)
     const down = reach - lift
+    const lean = resting ? 0 : (1 - reach) * (1 - radio) * (1 - flag)
     body.rotation.set(
-      0.23 - 0.22 * radio + 0.16 * flag + 0.085 * down - 0.064 * lift,
+      0.23 + 0.166 * lean - 0.22 * radio + 0.16 * flag + 0.085 * down - 0.064 * lift,
       0.17 * scan + 0.14 * follow - 0.18 * down,
       -0.047 * down,
     )
     body.rotation.x = lerp(body.rotation.x, 0.33, look)
     body.rotation.y = lerp(body.rotation.y, 0.16, look)
     head.rotation.set(
-      -0.41 + 0.63 * radio + 0.54 * down + 0.14 * lift,
+      -0.41 - 0.134 * lean + 0.63 * radio + 0.54 * down + 0.14 * lift,
       0.39 * scan * (1 - reach) + 0.48 * follow - 0.19 * lift + 0.26 * down,
       0.13 * radio - 0.04 * follow,
     )
@@ -742,14 +764,12 @@ export function dell(scene, p, scale) {
     settleBody()
     lead()
     const cup = grip(body, ...grip(head, 12.54, 4.46, -1.68))
-    const tap = (offset) => {
-      const beat = (u + offset) % 4.6
-      return windowed(beat, 0.03, 0.28, 1.24, 1.48) + windowed(beat, 2.1, 2.37, 3.86, 4.19)
-    }
-    const left = tap(0),
-      right = tap(1.14)
-    const other = [-12 + 3 * sin(1.8 * t), 60.67 + 0.34 * left * sin(14 * t), 41.5 + 1.1 * left]
-    const finger = blend(other, [-4, 81, 42], flag)
+    const left = type(u, -14.85, 49.6)
+    const right = type(u + 1.1, 1.3, 48.75)
+    // Park the free hand on the case as he sits back to listen or lifts the torch.
+    const pause = resting ? 1 : Math.max(reach, radio, salute)
+    const restHand = blend(left.palm, [-13, 60.45, 40.8], pause)
+    const finger = blend(restHand, [-4, 81, 42], flag)
     if (point) {
       finger[0] = lerp(finger[0], 0.8, point)
       finger[1] = lerp(finger[1], 84, point)
@@ -757,7 +777,6 @@ export function dell(scene, p, scale) {
     }
     finger[1] += 3.2 * sin(PI * point) * (1 - flag)
     pose(-1, [-9, 6, 23], finger)
-    const typing = [6.4 + 2.7 * sin(2.45 * t), 60.72 + 0.39 * right * sin(16 * t), 42.1 + right]
     const travel = sin(PI * lift)
     const lamp = blend(rest, [6 + 17 * sweep, 68 + 0.45 * sin(4 * sweep), 32], lift)
     lamp[1] += 3.3 * travel
@@ -768,7 +787,9 @@ export function dell(scene, p, scale) {
     torch.userData.lift = lift
     swingLoop(lift, phase, sweep)
     const hold = grip(torch, 3.56, -0.85, -3.65)
-    const hand = blend(blend(blend(typing, cup, radio), [10, 79, 13], salute), hold, reach)
+    const showing = resting ? 1 : Math.max(flag, point)
+    const keyboard = blend(right.palm, [5, 60.9, 42], showing)
+    const hand = blend(blend(blend(keyboard, cup, radio), [10, 79, 13], salute), hold, reach)
     hand[1] += 3.6 * sin(PI * reach) + 2.4 * sin(PI * radio)
     hand[0] += 3 * sin(PI * radio)
     pose(1, [6, 5.6, 25], hand, [1, -1, 0.16])
@@ -777,7 +798,7 @@ export function dell(scene, p, scale) {
     // Both gestures share a wrist target, even if he was already
     // pointing when the porter spoke. The elbow can pass vertical.
     limbs[0].hand.quaternion.copy(wrists[0]).slerp(aim, lerp(flag, 1, point))
-    const typingWeight = (1 - salute) * (1 - reach) * (1 - radio)
+    const typingWeight = (1 - showing) * (1 - salute) * (1 - reach) * (1 - radio)
     const wrist = limbs[1].hand.quaternion
     wrist.copy(wrists[1])
     if (radio) wrist.slerp(turn.copy(body.quaternion).multiply(head.quaternion).multiply(up), radio)
@@ -794,19 +815,20 @@ export function dell(scene, p, scale) {
       {
         curl: 0.25 + 0.27 * point,
         point: lerp(flag, 1, ease(indicate, 0.45, 0.94)),
-        notes: [0, 0, 0.145 * left * sin(13 * t), -0.13 * left * sin(13 * t)],
+        notes: taps(left, (1 - pause) * (1 - flag) * (1 - point)),
       },
       {
         curl: 0.25 + 0.17 * radio - 0.22 * salute + 0.64 * grasp,
         spread: 0.44 * salute + 0.13 * radio,
         pinch: 0.27 * grasp,
         roll: 0.16 * salute,
-        notes: [0, 0, 0.13 * right * sin(16 * t) * typingWeight, -0.13 * right * sin(16 * t) * typingWeight],
+        notes: taps(right, typingWeight),
       },
     ]
   })
   return (t, dt, player, active, facts, reduced, speech) => {
     const show = active && speech?.beat === 'hello'
+    resting = reduced
     indicate = reduced ? Number(show) : Math.max(0, Math.min(1, indicate + (show ? dt / 0.84 : -dt / 0.64)))
     return update(t, dt, player, active, facts, reduced)
   }

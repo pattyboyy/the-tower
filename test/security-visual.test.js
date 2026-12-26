@@ -64,6 +64,41 @@ test('The guard returns the same torch to its mark, without snapping either wris
   assert.ok(on)
 })
 
+test('Dag alternates fingers over the painted key rows and rests between entries', () => {
+  const { tick, hands } = setup({ x: 523, y: 627, h: 0 })
+  const tip = (hand, digit) => {
+    const start = hand.userData.tips[digit]
+    const p = new Vector3()
+    for (let i = start; i < start + 9; i++)
+      p.add(new Vector3().fromBufferAttribute(hand.geometry.attributes.position, i))
+    return ground(hand.localToWorld(p.divideScalar(9)))
+  }
+  for (const [side, t, digit] of [
+    [0, 0.25, 3], [0, 0.48, 2], [0, 1.88, 2], [0, 3.66, 3],
+    [1, 0.41, 3], [1, 0.78, 2], [1, 2.19, 2], [1, 2.56, 3],
+  ]) {
+    const hand = hands[side]
+    tick(t - 0.12)
+    const ready = tip(hand, digit)
+    tick(t)
+    const key = tip(hand, digit)
+    assert.ok(ready.h - key.h > 1.5)
+    assert.ok(tip(hand, 5 - digit).h - key.h > 1.1)
+    // The rows slope uphill to the right in the security painting.
+    assert.ok(key.x > 303 && key.x < 331)
+    const row = key.y + 0.38 * key.x
+    assert.ok(row > 501 && row < 506)
+  }
+  tick(6.4)
+  const rest = hands[0].position.clone()
+  tick(7.3)
+  assert.deepEqual(hands[0].position, rest)
+  tick(8, true)
+  const held = hands.map(h => h.matrixWorld.clone())
+  tick(22, true)
+  assert.deepEqual(hands.map(h => h.matrixWorld), held)
+})
+
 test('Dag cups the receiver while his head turns', () => {
   // A nearby visitor prompts a salute with the same hand. Stay at the door for this check.
   const { hands, headset, tick } = setup({ x: 523, y: 627, h: 0 })
