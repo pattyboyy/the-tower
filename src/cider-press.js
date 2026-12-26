@@ -17,9 +17,54 @@ export function ciderPress({ patch, rect, plume, glint, shaft }) {
   const floor = patch('orchardSun', rect(320, 333, 286, 137, 75), light, 0.95)
   Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
   shaft(202, 203, 333, 294, 66, 110, 0xffefcc, 0.32, 0.52)
+  press('demijohns', rect(500, 240, 82, 52, 23))
 }
 
 export const ciderFragments = {
+  demijohns: `
+    // Read front to back, following the overlapping shoulders on the shelf.
+    // Each bottle has a different fill height. One ripple per press stroke.
+    a=0.;
+    for(int i=3;i>=0;--i){
+      float n=float(i);
+      vec2 d=q-(i==3?vec2(526.35,249.65):i==2?vec2(508.,240.5):
+                 i==1?vec2(490.75,230.35):vec2(473.,219.6));
+      float u=d.x/(11.95-.089*max(0.,d.y));
+      float edge=1.-u*u;
+      float wall=length(vec2(u,min(d.y,0.)*.088));
+      float base=17.4+4.1*sqrt(max(0.,edge));
+      if(wall>=1.||d.y>=base)continue;
+      float mask=(1.-smoothstep(.83,1.,wall))*smoothstep(0.,2.7,base-d.y);
+      // The fruit crate hides the last bottle below its top rail.
+      if(i==3)mask*=1.-smoothstep(15.7,16.8,d.y+.62*d.x-6.*(1.-smoothstep(.2,1.5,d.x)));
+      float beat=t-.13*n;
+      float wave=.34*sin(beat*6.283+u*2.6)*(.53+.47*cos(beat*6.283));
+      float level=(i==3?8.:i==2?1.:i==1?6.:3.)+wave;
+      float y=d.y-level;
+      float lip=y-3.5*sqrt(edge);
+      float fill=smoothstep(-.68,.49,lip);
+      float pool=1.-smoothstep(2.9,3.72,length(vec2(3.5*u,y)));
+      float light=softNoise(vec2(.31*d.x+.6*n,.18*d.y-.34*time));
+      float sun=(.35+.65*light)*(.54+.19*n);
+      float focus=bell((u+.36+.1*light)*2.)+.64*bell((u-.52)*4.);
+      float heel=bell((base-d.y-3.)*.56);
+      float glint=bell(lip*2.28)*(.09+.49*light)+.086*bell((y+2.8*sqrt(edge))*2.);
+      glint*=.43+bell((u+.43-.28*light)*4.)+.69*bell((u-.62)*5.);
+      float bubbles=0.;
+      for(int j=0;j<5;j++){
+        float id=13.*n+float(j);
+        float age=fract(time*(.32+.41*hash(id+2.))+.27*id);
+        float x=13.*(hash(id+7.)-.5)+.44*sin(10.*age+id);
+        float rise=mix(17.,level+2.8,age*(.65+.35*age));
+        bubbles+=bell(length(d-vec2(x,rise))*2.68)*sin(3.14159*age);
+      }
+      vec3 through=expose(paint(q),vec3(1.,.51,.076),sun*(fill*(focus+.23)+.25*pool+.44*heel),.32);
+      float frame=bell((u+.68+.09*light)*15.)+.44*bell((u+.54)*23.);
+      rgb=expose(through,vec3(.97,1.,.62),glint+.55*frame*light+1.08*fill*bubbles,.44);
+      a=mask;
+      break;
+    }
+  `,
   flywheel: `
     // Five cast vanes bow out from the axle. Solve in wheel space, with
     // the bearing and the dark timbers visible between the vanes at rest.
