@@ -36,7 +36,17 @@ export const newsprint = `
     float lifted=abs(fold.x);
     float activeFold=smoothstep(.02,.9,lifted);
     float margin=bell((p.y-.986)*68.);
-    if(param>=2. && fold.x<0.){
+    if(param>=4.){
+      vec3 ink = paint(q);
+      if(fold.x<0.){
+        // The page underneath is shaded at the crease.
+        rgb = mix(ink,paint(q+vec2(1.6,-2.)),.66)*(.34+.49*p.y);
+      }else{
+        vec3 light = param<5. ? vec3(.58,.84,1.) : vec3(1.,.73,.46);
+        float roll = clamp(-fold.y,0.,1.);
+        rgb = expose(ink,light,1.21*roll,.09)+.084*margin*light;
+      }
+    }else if(param>=2. && fold.x<0.){
       vec3 glue=paint(q+vec2(-4.,2.));
       rgb=glue*(.28+.38*p.y);
     }else if(fold.x<0.){
@@ -75,7 +85,7 @@ function paperMesh(patch, outline, index) {
         const f = i / rows, k = base + i * stride + j
         const px = T.MathUtils.lerp(x, u, f), py = T.MathUtils.lerp(y, v, f)
         // Rows descend vertically on the partition and almost flat on the table.
-        const height = index >= 2 ? 122 - (py - y) / cos : 49 - (py - y) * (index ? .12 : .58)
+        const height = index >= 4 ? 0 : index >= 2 ? 122 - (py - y) / cos : 49 - (py - y) * (index ? .12 : .58)
         positions.setXYZ(k, ...world(point(px, py, height)))
         uv.setXY(k, j / cols, f)
         print.setXY(k, px, py)
@@ -199,5 +209,64 @@ export function foldingTable({ patch }) {
     last = time
     pages[first](time, wake, reduced)
     pages[1 - first](time, wake + .36, reduced)
+  }
+}
+
+// The hallway papers lie on the parquet. The east sheet curls towards
+// the window, the other pivots on the far edge of the western pile.
+export function hallPapers({ patch }) {
+  const stacks = [
+    [[795.5, 224.4, 776, 235.25], [802.4, 227.45, 782.6, 238.16],
+      [809.3, 230.54, 789.8, 241.1], [816.1, 233.33, 796.3, 243.74], [822.72, 236.35, 803.42, 246.52]],
+    [[102.6, 558.54, 92.29, 579.4], [109.85, 559.38, 98.69, 580.5],
+      [116.9, 560.32, 105.11, 581.04], [124.34, 561.41, 111.74, 581.98], [131.7, 562.45, 117.88, 582.6]],
+  ]
+  const sheets = stacks.map((outline, index) => {
+    const { mesh, rows, cols, stride, count, positions, rise } = paperMesh(patch, outline, 4 + index)
+    const x = index ? 116 : 803, y = index ? 572 : 236
+    const curl = index ? 1.14 : 1.62
+    let near = false, wake = -10, last
+    return (time, p, reduced) => {
+      const distance = Math.hypot(p.x - x, (p.y - y) / sin)
+      if (reduced || time < last) wake = -10
+      else if (!near && distance < 79 && time > last && time - last < 1) wake = time
+      near = distance < (near ? 93 : 79)
+      last = time
+      const gust = .87 + .13 * Math.cos(2.38 * Math.floor(time / 10.5))
+      const clearance = T.MathUtils.smoothstep(distance, 23, 53)
+      const age = time % 10.5 - (index ? 1.54 : .32)
+      const passing = time - wake
+      mesh.visible = !reduced && clearance > 0 && ((age >= 0 && age < 3.46) || (passing >= 0 && passing < 1.85))
+      if (!mesh.visible) return
+      for (let j = 0; j <= cols; j++) {
+        const end = index ? j / cols : 1 - j / cols
+        const exposure = .08 + .92 * T.MathUtils.smoothstep(end, .06, 1)
+        for (let i = 1; i <= rows; i++) {
+          const k = i * stride + j, prev = k - stride, f = i / rows
+          const delay = .18 * f + .16 * (1 - end)
+          const t = T.MathUtils.clamp(age - delay, 0, 3.1)
+          const breeze = gust * .79 * Math.sin(t * 2.35) ** 2 * Math.exp(-.87 * t)
+            * (1 - T.MathUtils.smoothstep(t, 2.41, 3.1))
+          const w = T.MathUtils.clamp((passing - delay) / 1.5, 0, 1)
+          const foot = .41 * Math.sin(w * Math.PI) ** 2
+          const angle = exposure * (breeze + foot * (1 - 1.8 * breeze)) * f * curl * clearance
+          // Roll each strip out from its pinned edge, preserving the
+          // distance between successive samples of the printed columns.
+          const dx = positions.getX(k) - positions.getX(prev)
+          const dz = positions.getZ(k) - positions.getZ(prev)
+          const c = Math.cos(angle)
+          const height = positions.getY(count + prev) + Math.hypot(dx, dz) * Math.sin(angle)
+          positions.setXYZ(count + k, positions.getX(count + prev) + dx * c, height,
+            positions.getZ(count + prev) + dz * c)
+          rise.setX(k, -height)
+          rise.setX(count + k, height)
+        }
+      }
+      positions.needsUpdate = rise.needsUpdate = true
+      mesh.geometry.computeVertexNormals()
+    }
+  })
+  return (time, p, reduced) => {
+    for (const sheet of sheets) sheet(time, p, reduced)
   }
 }

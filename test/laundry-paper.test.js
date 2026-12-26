@@ -28,6 +28,30 @@ test('The pasted clippings lift on the draught while the top edges stay on the p
   assert.ok(pages.every((page) => !page.visible))
 })
 
+test('The hallway piles keep the painted creases pinned as the corner of each page rises', () => {
+  checkFolds('hall')
+})
+
+test('Each end of the hall responds to nearby steps, settles under a boot and honours reduced motion', () => {
+  for (const [index, x, y, direction] of [[0, 803, 236, -1], [1, 116, 572, 1]]) {
+    const { pages, step } = table('hall')
+    const here = point(x + direction * 65, y)
+    step(6)
+    step(6.2, here)
+    step(6.92, here)
+    const page = pages[index]
+    assert.ok(page.visible && !pages[1 - index].visible)
+    const { rise } = page.geometry.attributes
+    assert.ok(Math.max(...rise.array) > 5)
+    step(7, point(x, y))
+    assert.ok(!page.visible)
+    step(7.2, here, true)
+    assert.ok(pages.every(m => !m.visible))
+    step(7.3, here)
+    assert.ok(!page.visible)
+  }
+})
+
 function checkFolds(room) {
   const { pages, step } = table(room)
   const a = new Vector3(), b = new Vector3()

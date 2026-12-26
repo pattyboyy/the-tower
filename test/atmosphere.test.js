@@ -86,8 +86,8 @@ test('All locations have moving scenery and can pause it independently of the pl
             : geometry.attributes.position.count - 2 * polygons
         // Each newspaper batches a fixed sheet and a curling one. Both
         // sheets have twelve rows, with a narrower grid at the far end.
-        if (['laundry', 'collector'].includes(name) && m.name === 'Atmosphere • newsprint') {
-          const columns = name === 'collector' ? 9 : m.material.uniforms.param.value === 0 ? 24 : 18
+        if (['laundry', 'collector', 'hall'].includes(name) && m.name === 'Atmosphere • newsprint') {
+          const columns = { collector: 9, hall: 12 }[name] ?? (m.material.uniforms.param.value === 0 ? 24 : 18)
           assert.equal(geometry.attributes.position.count, 2 * 13 * (columns + 1))
           triangles = 2 * 12 * columns * 2
         }

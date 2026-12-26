@@ -14,6 +14,7 @@ import { poolDirection, poolLight } from './pool-light.js'
 import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
+import { hallPapers } from './laundry-paper.js'
 import { landingFixtures } from './landing.js'
 import { cloakroom, cloakLamp } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
@@ -556,6 +557,7 @@ export function atmosphere(scene, map, name, room) {
     flash,
     lantern: signals?.lamp ?? lantern,
   })
+  const papers = name === 'hall' ? hallPapers(fx) : null
   const breath = name === 'apartment' ? windowClue(patch, optics) : null
   if (name === 'apartment') patch('washstand', rect(579, 284, 54, 31), 0xffe6ad, 1, 1, 0, 0)
   const color = new T.Color()
@@ -568,6 +570,7 @@ export function atmosphere(scene, map, name, room) {
     fx.dinner?.(dressed.tableRead, t, reduced)
     fx.recital?.(dressed.tvRead, clock.value, reduced, p)
     landing?.(clock.value, p, reduced)
+    papers?.(clock.value, p, reduced)
     filigree?.(p)
     rack?.(!!dressed.scarf, reduced, clock.value)
     if (vent) {
