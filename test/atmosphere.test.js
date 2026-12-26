@@ -1361,13 +1361,17 @@ test('The Jazz Bar mirror and its pools turn together and obey the actor and flo
   assert.equal(mirror.time.value, 17)
 })
 
-test('The Service Tunnel runoff and splash share a clock and stop with reduced motion', () => {
+test('Steam, runoff and splashes in the Service Tunnel share a clock and stop with reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
   const fall = scene.getObjectByName('Atmosphere • pipeFall')
   const pool = scene.getObjectByName('Atmosphere • pipeSplash')
+  const jets = scene.getObjectByName('Atmosphere • steamJets')
+  const bank = scene.getObjectByName('Atmosphere • steamBank')
   const clock = fall.material.uniforms.time
-  for (const m of [fall, pool]) {
+  assert.ok(bank.renderOrder > jets.renderOrder)
+  assert.equal(scene.getObjectsByProperty('name', 'Atmosphere • vapor').length, 1)
+  for (const m of [fall, pool, jets, bank]) {
     const { uniforms } = m.material
     assert.equal(uniforms.time, clock)
     assert.equal(uniforms.phase.value, 0)

@@ -791,8 +791,9 @@ export const environments = {
     lamp(489, 412, 205, 0xffe8cb, 0.31, (t) => 0.18 + 1.37 * beacon(t))
   },
   tunnel({ plume, glint, lamp, shaft, patch, rect }) {
-    plume(316, 277, 96, 153, 0xe2eddf, 0.63, 1.8, 0.32)
-    plume(332, 268, 64, 90, ice, 0.37, 2.3, -0.21)
+    // Three vents in the print feed a shared cloud below the overhead pipe.
+    patch('steamJets', rect(315, 233, 94, 112), ice, 1, 1, 0, 0)
+    patch('steamBank', rect(329, 187, 120, 107), 0xffedd3, 1, 1, 0, 0)
     plume(511, 216, 123, 67, sun, 0.36, 1.45, 0.3)
     shaft(428, 164, 492, 250, 31, 111, gold, 0.26)
     glint(438, 238, 158, 51, sun, 0.3, 0.81, -34)

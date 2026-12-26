@@ -130,3 +130,48 @@ export const pipeSplash = `
   rgb=mix(pool,vec3(.87,1.,.95),clamp(white*1.34,0.,1.));
   a=fade*max(.78*wet,white);
 `
+
+// Each jet starts on a pipe collar. Transport the pressure pulse up the
+// pipe wall with the vapour so the whole column never flashes in unison.
+export const steamJets = `
+  float mist=0.;
+  for(int i=0;i<3;i++){
+    vec2 source=i==0 ? vec2(295.,283.5) : i==1 ? vec2(313.5,277.) : vec2(326.3,272.);
+    float h=source.y-q.y;
+    float dx=q.x-source.x;
+    if(h<0. || h>98. || abs(dx)>7.+.52*h) continue;
+    float age=h/(66.-.22*h);
+    float seed=8.7*float(i);
+    float pulse=sin((2.6+.38*float(i))*(t-age)+seed+.83*sin(1.5*(t-age)+seed));
+    float wind=.08+.085*sin(.81*t+seed-.022*h);
+    vec2 flow=vec2(.14*dx+seed,(t-age)*2.91);
+    vec2 curl=vec2(cloud(flow),cloud(flow.yx+14.7))-.5;
+    float radius=.98+h*(.118+.023*pulse);
+    float axis=dx-h*wind-(.52+.39*h)*curl.x;
+    float ridge=axis/radius;
+    float density=cloud(1.82*flow+curl*3.6);
+    float core=bell(ridge*1.36);
+    float wisp=bell(2.3*(ridge+.68*sin(4.*density+flow.y*1.32)));
+    float edge=smoothstep(.21,.78,density+.19*curl.y);
+    float fall=smoothstep(0.,2.,h)*(1.-smoothstep(13.,95.,h));
+    mist+=(core*(.26+.7*edge)+.51*wisp*edge)*fall*(.65+.26*pulse);
+  }
+  rgb=mix(tint,vec3(1.,.94,.82),smoothstep(200.,285.,q.y));
+  // The iron hand wheels stand forward of the vents. Keep their spokes.
+  vec3 iron=paint(q);
+  float wheel=smoothstep(.044,.116,iron.r-iron.g);
+  a=fade*(1.-exp(-.71*mist))*(1.-.78*wheel);
+`
+
+export const steamBank = `
+  float rise=234.-q.y;
+  float wind=rise*(.29+.12*sin(.85*t));
+  vec2 flow=vec2((q.x-316.-wind)*.054,.064*q.y+1.56*t);
+  vec2 roll=vec2(cloud(flow),cloud(flow.yx+5.6))-.5;
+  float puff=cloud(1.65*flow+3.9*roll);
+  float height=smoothstep(-4.,34.,rise)*(1.-smoothstep(49.,95.,rise));
+  float plume=bell((q.x-316.-wind+31.*roll.x)/(13.+.25*rise));
+  float density=plume*height*smoothstep(.24,.81,puff);
+  rgb=mix(vec3(.72,.78,.78),tint,smoothstep(176.,239.,q.y));
+  a=fade*density*.39;
+`
