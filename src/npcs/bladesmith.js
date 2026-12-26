@@ -202,7 +202,7 @@ export function shopBoot(foot, s) {
 
 // The teeth occupy z=5.9..20.7 on the file. Travel along the middle of
 // that face, compensating for its rake at the fixed height of the steel.
-export function filePass(file, t, u, action, sight, test) {
+export function filePass(file, t, u, action, sight, test, shave) {
   const phase = 9.4 * t + 0.37 * sin(4 * t)
   // Clear the tip before either inspection starts. The file approaches
   // from above after the edge is horizontal again.
@@ -211,6 +211,7 @@ export function filePass(file, t, u, action, sight, test) {
     Math.floor(t / 8.44) % 3 === 2 ? windowed(u, 1.86, 2.32, 4.19, 4.65) : 0,
   )
   const load = action * (1 - aside)
+  shave(phase, load)
   const stroke = sin(phase) * load
   const rise = smoothstep(-cos(phase), 0, 0.87)
   const z = 15 + 2.52 * load + 4.85 * stroke

@@ -510,11 +510,47 @@ export function otto(scene, p, scale) {
           0.06, undefined, 1, 6, 1,
         )
     }
+  // Fine cold chips leave the runner on the working stroke. Keep them
+  // together in one mesh and collapse each curl as it leaves the light.
+  const filings = part(root, 'Steel filings', 3, 51.48, 31)
+  const cuts = []
+  for (let i = 0; i < 7; i++) {
+    const first = filings.vertices.length / 3
+    filings.stroke(i % 2 ? 0xc5e3f5 : 0xfff5da, [
+      [-0.26, 0.67, 0, 0.4], [0, 0, 0.11], [0.16, -0.71, 0, 0.47],
+    ], 0.29, [0, 0, 1], 0.78, 4, 3)
+    cuts.push([first, filings.vertices.length / 3])
+  }
+  const curls = new Float32Array(filings.vertices)
+  function shave(phase, load) {
+    const turn = (phase + 1) % (2 * PI)
+    filings.visible = load > 0.96 && turn < 4.35
+    if (!filings.visible) return
+    const strength = ease(load, 0.96, 1)
+    const points = filings.geometry.attributes.position
+    for (let i = 0; i < cuts.length; i++) {
+      const [first, end] = cuts[i]
+      const age = clamp((turn - 0.27 * i) / 9.4, 0, 0.28)
+      const size = strength * ease(age, 0, 0.025) * (1 - ease(age, 0.16, 0.28))
+      const spin = 30 * age + i
+      const c = cos(spin), s = sin(spin)
+      const x = 23 * age * sin(i * 7.5)
+      const y = age * (8 * sin(i * 5) - 281 * age)
+      const z = 0.56 + (31 + 11 * cos(i * 4)) * age
+      for (let j = first; j < end; j++) {
+        const a = curls[3 * j] * size, b = curls[3 * j + 1] * size
+        points.setXYZ(j, x + a, y + b * c, z + b * s + curls[3 * j + 2] * size)
+      }
+    }
+    points.needsUpdate = true
+    filings.geometry.computeVertexNormals()
+    filings.geometry.computeBoundingSphere()
+  }
   // He holds the skate's runner edge up: a flat steel strip whose toe
   // curls back toward the two stanchions and their sole plates.
   const blade = part(root, 'Steel runner', -4, 50, 31)
   blade.stroke(
-    0xdce1df,
+    0x657e94,
     [
       [-14.6, -3.4, 0, 0.45],
       [-14, -1.2, 0, 0.8],
@@ -536,7 +572,7 @@ export function otto(scene, p, scale) {
       [13.06, -0.47 + height, s * depth * 0.75, 0.25],
     ]
     blade.stroke(0x647a82, bevel(-0.42, 0.46), 0.33)
-    blade.stroke(0xe2f7fd, bevel(0.92, 0.36), 0.22)
+    blade.stroke(0xe2f7fd, bevel(0.92, 0.36), 0.32)
   }
   blade.stroke(
     0x8f9495,
@@ -550,7 +586,7 @@ export function otto(scene, p, scale) {
     [-8, 6.4],
     [7, 4.6],
   ]) {
-    box(blade, 0x959899, x, -3.3, 0, 1.7, 4.2, 1.1)
+    box(blade, 0x536374, x, -3.3, 0, 1.7, 4.2, 1.1)
     box(blade, 0xb1b7b7, x, -5.7, 0, w, 0.6, 3.6)
     for (const k of [-1, 1]) blade.oval(0x6d7374, x + k * (w / 2 - 0.9), -6.05, 0, 0.42, 0.2, 0.42, 0, 6)
   }
@@ -561,7 +597,7 @@ export function otto(scene, p, scale) {
     const sight = windowed(t % 25.32, 9, 10.73, 12.09, 13.89)
     // Pause between filing passes and tip the steel into the light.
     const test = Math.floor(t / 8.44) % 3 === 2 ? windowed(u, 2.32, 2.96, 3.51, 4.19) : 0
-    const stroke = filePass(file, t, u, action, sight, test)
+    const stroke = filePass(file, t, u, action, sight, test, shave)
     r.focus = 1 - 0.84 * Math.max(action, verify, sight)
     // Face the bench for the cut. Turn at the waist to look along the
     // steel under the lamp, leaving both boot soles at their marks.

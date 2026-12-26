@@ -35,6 +35,32 @@ function shop() {
   }
 }
 
+test('Otto sheds steel at the bench but never while lifting or inspecting the runner', () => {
+  const { pose, file } = shop()
+  const filings = file.parent.getObjectByName('Steel filings')
+  const points = filings.geometry.attributes.position
+  const chip = new Vector3()
+  let dropped = false
+  for (let i = 0; i <= 25.32 * 24; i++) {
+    const t = i / 24
+    pose(t)
+    if (!filings.visible) continue
+    assert.ok(Math.abs(file.position.x - 3) < 0.55, 'over the edge at ' + t)
+    for (let j = 0; j < points.count; j++) {
+      chip.fromBufferAttribute(points, j).applyMatrix4(filings.matrix)
+      assert.ok(chip.y < 53 && chip.y > 0)
+      if (chip.y < 44 && chip.z > 34) dropped = true
+    }
+  }
+  assert.ok(dropped)
+  for (const t of [0, 6.9, 10.9, 20.1]) {
+    pose(t)
+    assert.equal(filings.visible, false)
+  }
+  pose(2, true)
+  assert.equal(filings.visible, false)
+})
+
 test('The bristles of Otto’s moustache lift with both cheeks, clear of the lenses', () => {
   const { head } = shop()
   const { position, finishKind } = head.geometry.attributes
