@@ -65,6 +65,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
+        if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
@@ -926,6 +927,38 @@ test('The storage beacon drives the glass, coat and flooded aisle from one held 
   assert.equal(frame(period, true), low)
   assert.equal(frame(2 * period, true), low)
   assert.equal(frame(2 * period), peak)
+})
+
+test('Damp soles land once, turn with the boot and dry without crossing onto the rug or gallery', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'pool', locations.pool)
+  const marks = scene.getObjectByName('Atmosphere • poolPrint')
+  const slots = marks.material.uniforms.impressions.value
+  const { position } = marks.geometry.attributes
+  assert.equal(marks.material.stencilFuncMask, 7)
+  assert.equal(marks.material.stencilRef, 4)
+  assert.equal(slots.length, 12)
+  const step = (t, contact, reduced = false) => {
+    draw(t, contact, { footfall: contact, illuminate() {} }, 1, reduced)
+    return marks.visible
+  }
+  const sole = { x: 470, y: 548, h: 0, yaw: Math.PI / 2 }
+  assert.equal(step(1, { ...sole, h: 170 }), false)
+  assert.equal(step(2, { ...sole, x: 734, y: 568 }), false)
+  assert.equal(step(3, sole), true)
+  const scale = locations.pool.playerScale
+  assert.ok(Math.abs(position.getX(0) - (sole.x - 512 - 10 * scale)) < 1e-4)
+  assert.ok(Math.abs(position.getX(3) - position.getX(0) - 24 * scale) < 1e-4)
+  assert.equal(step(4, sole), true)
+  assert.equal(slots[0].x, 3)
+  assert.equal(slots[1].y, 0)
+  assert.equal(step(8, sole), false)
+  for (let i = 0; i < 13; i++) step(9 + i * 0.2, { ...sole, x: 469 + i })
+  assert.equal(slots[1].x, 11.4)
+  const stopped = { ...sole }
+  assert.equal(step(12, stopped, true), false)
+  assert.equal(step(12.1, stopped), false)
+  assert.ok(slots.every((mark) => mark.y === 0))
 })
 
 test('The pool taper bends with the walker, spares the gallery and holds its light on pause', () => {

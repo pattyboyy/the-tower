@@ -1,5 +1,5 @@
-import { CustomBlending, OneFactor, OneMinusSrcColorFactor, ZeroFactor, Vector3, MathUtils } from 'three'
-import { sin } from './navigation.js'
+import { Vector2, DynamicDrawUsage, CustomBlending, OneFactor, OneMinusSrcColorFactor, ZeroFactor, Vector3, MathUtils } from 'three'
+import { depth, inside, sin } from './navigation.js'
 
 // Each pair runs from the waterline to the limit of the reflected light.
 // The changing width follows the wet tiles and stops short of the beds.
@@ -111,7 +111,8 @@ export const poolCandle = `
   }
 `
 
-export function poolLight(patch, clock, lamp) {
+export function poolLight(fx, clock, lamp, scale) {
+  const { patch } = fx
   // Slide along each strip in matched pairs. UV.x is distance from the
   // edge, UV.y is height on the two faces of the pillar at the ladders.
   function strip(rows, height) {
@@ -142,7 +143,12 @@ export function poolLight(patch, clock, lamp) {
     [568, 576, 568, 480],
     [589, 565, 589, 469],
   ], 96)
-  return { clock, direction: { value: new Vector3() }, candle: tableCandle(patch, lamp, clock) }
+  return {
+    clock,
+    direction: { value: new Vector3() },
+    candle: tableCandle(patch, lamp, clock),
+    prints: deckPrints(fx, scale),
+  }
 }
 
 // Reuse the same wave phases above and below the waterline. The reflected
@@ -180,3 +186,81 @@ export const poolReturn = `
   float gain=p.y>0.? .68 : .43+.15*lip;
   rgb=tint*reach*wet*gain*wave;
 `
+
+// The contact recorded by the walk is two units forward of the ankle.
+// Centre both pads on that same contact, using the dimensions of the boot.
+const printCount = 12
+const lifetime = 4.6
+export const printUniforms = `uniform vec2 impressions[${printCount}];\n`
+export const poolPrint = `
+  float slot=floor(p.x*.5+.25);
+  vec2 mark=impressions[int(slot)];
+  float age=time-mark.x;
+  if(age<0.||age>=${lifetime})discard;
+  vec2 boot=vec2(p.x-2.*slot,p.y)*vec2(12.,24.)-vec2(6.,10.);
+  // Water bridges the two pads at the arch, with a squarer heel
+  // and a narrow highlight along one side of the welt.
+  vec2 tip=abs(boot-vec2(0.,6.14))-vec2(.74,1.53);
+  vec2 back=abs(boot+vec2(0.,3.71))-vec2(1.54,1.84);
+  float toe=length(max(vec2(0.),tip))/3.69;
+  float heel=length(max(vec2(0.),back))/2.47;
+  float grit=noiseAt(q*1.84);
+  float arch=length((boot-vec2(0.,.76))/vec2(3.12,3.85));
+  float edge=min(min(toe,heel),arch)+.16*(grit-.5);
+  float film=1.-smoothstep(.8,1.12,edge);
+  float ridges=.5+.5*cos(3.14*(boot.y+.46*abs(boot.x)));
+  float rim=bell((edge-1.)*6.);
+  vec3 tile=paint(q);
+  float wet=mark.y*(1.-smoothstep(.56,${lifetime},age));
+  float tread=smoothstep(.15,1.04,abs(boot.y-.77));
+  float glint=(.09+.39*grit)*smoothstep(-2.8,4.4,boot.x-.26*boot.y);
+  rgb=tile*(.82-tread*(.61-.19*grit-.28*ridges))+tint*rim*glint;
+  a=wet*max(film,.81*rim);
+`
+
+// Reuse one batch on the wet deck. The actor, water and exposed edges
+// of the cutaway are excluded by the combined floor and water stencil.
+function deckPrints({ quadBatch, rect }, scale) {
+  const mesh = quadBatch('poolPrint', Array(printCount).fill(rect(512, 700, 1, 1)), 0x9beaff, 1)
+  mesh.frustumCulled = false
+  mesh.material.stencilFuncMask = 7
+  mesh.material.stencilRef = 4
+  const { position, uv } = mesh.geometry.attributes
+  position.setUsage(DynamicDrawUsage)
+  const impressions = Array.from({ length: printCount }, () => new Vector2(-100, 0))
+  mesh.material.uniforms.impressions = { value: impressions }
+  // Each quad occupies a separate unit interval with a gap between slots.
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 2 * Math.floor(i / 4))
+  const ray = new Vector3()
+  let last,
+    next = 0,
+    until = 0
+  mesh.visible = false
+  return (t, contact, reduced) => {
+    if (reduced && mesh.visible) {
+      for (const mark of impressions) mark.y = 0
+      until = 0
+    }
+    mesh.visible = t < until
+    if (!contact || contact === last) return
+    last = contact
+    if (reduced || contact.h !== 0) return
+    poolDirection(contact, ray)
+    const wet = ray.length()
+    if (wet < 0.08 || inside(poolRug, contact.x, contact.y)) return
+    const c = Math.cos(contact.yaw ?? 0),
+      s = Math.sin(contact.yaw ?? 0)
+    const z = depth(contact)
+    for (let j = 0; j < 4; j++) {
+      const u = (j === 1 || j === 2 ? 6 : -6) * scale
+      const v = (j > 1 ? 14 : -10) * scale
+      position.setXYZ(next * 4 + j, contact.x - 512 + c * u + s * v, 0, z + c * v - s * u)
+    }
+    position.needsUpdate = true
+    impressions[next].set(t, Math.sqrt(wet))
+    next = (next + 1) % printCount
+    until = t + lifetime
+    mesh.visible = true
+  }
+}
+const poolRug = [647, 515, 695, 495, 799, 562, 734, 590]
