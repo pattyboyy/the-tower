@@ -385,9 +385,42 @@ function arm(m, s, shoulder, sideLead, flourish) {
 function iceCuts(root, sample, lasts, period, name) {
   const positions = [],
     uv = [],
+    flight = [],
     indices = []
   const rate = 60
+  // Shavings fly away from the centre of a turn, then fall back to the
+  // surface. Shoot them from the loaded blade, never from the free skate.
+  // Bake their starts in the same strip batch as the groove.
+  let seed = 7321
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  function spray(m, t, x, z, pressure) {
+    const braking = m.check ?? windowed(m.t, 7.08, 7.29, 7.5, 7.82)
+    const force = Math.max(Math.abs(m.bank) * 0.83, braking)
+    if (force < 0.18 || pressure < 0.22) return
+    const side = m.bank * cos(m.turn ?? 0) < 0 ? 1 : -1
+    const yaw = m.yaw - (m.turn ?? 0)
+    const count = Math.floor(random() + force * pressure * 4.5)
+    for (let j = 0; j < count; j++) {
+      const lift = (38 + 108 * random() ** 2) * force
+      const scatter = side * (22 + 74 * random()) * force
+      const drift = (random() - 0.47) * m.speed * 0.42
+      const vx = scatter * cos(yaw) + drift * sin(yaw)
+      const vz = -scatter * sin(yaw) + drift * cos(yaw)
+      const base = positions.length / 3
+      const size = 0.42 + random() ** 2 * 0.83
+      const birth = t + random() / rate
+      for (const u of sides) {
+        for (const v of sides) {
+          positions.push(x, 0.42, z)
+          uv.push(birth, u, v)
+          flight.push(vx, lift, vz, size)
+        }
+      }
+      indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3)
+    }
+  }
   for (const s of sides) {
+    let previous
     for (let i = 0; i <= rate * lasts; i++) {
       const t = i / rate,
         m = sample(t)
@@ -396,20 +429,28 @@ function iceCuts(root, sample, lasts, period, name) {
       const pressure = contact * (0.64 + 0.18 * m.bank - 0.21 * s * m.weight) * (1 - m.spin)
       const base = positions.length / 3
       for (const k of sides) {
-        const offset = x + k * 0.72
+        const offset = x + k * 1.85
         positions.push(
           m.x + offset * cos(m.yaw) + z * sin(m.yaw),
           0.31,
           m.z - offset * sin(m.yaw) + z * cos(m.yaw),
         )
         uv.push(t, k, pressure)
+        flight.push(0, 0, 0, 0)
       }
-      if (i) indices.push(base - 2, base - 1, base, base, base - 1, base + 1)
+      if (i) indices.push(previous, previous + 1, base, base, previous + 1, base + 1)
+      previous = base
+      if (i < rate * lasts) {
+        const px = m.x + x * cos(m.yaw) + z * sin(m.yaw)
+        const pz = m.z - x * sin(m.yaw) + z * cos(m.yaw)
+        spray(m, t, px, pz, pressure)
+      }
     }
   }
   const geo = new BufferGeometry()
   geo.setAttribute('position', new Float32BufferAttribute(positions, 3))
   geo.setAttribute('cut', new Float32BufferAttribute(uv, 3))
+  geo.setAttribute('flight', new Float32BufferAttribute(flight, 4))
   geo.setIndex(indices)
   const clock = { value: 0 }
   const material = new ShaderMaterial({
@@ -420,19 +461,52 @@ function iceCuts(root, sample, lasts, period, name) {
     uniforms: { clock, period: { value: period } },
     vertexShader: `
       attribute vec3 cut;
+      attribute vec4 flight;
+      uniform float clock,period;
       varying vec3 vCut;
+      varying float flake;
       void main(){
+        flake=-1.;
         vCut=cut;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        if(flight.w>0.){
+          float t=mod(clock-cut.x,period);
+          float land=flight.y/349.;
+          if(t>land+.22){
+            gl_Position=vec4(2.,2.,2.,1.);
+            return;
+          }
+          float s=min(t,land);
+          vec3 p=position+flight.xyz*s;
+          p.y-=349.*s*s;
+          vec4 view=modelViewMatrix*vec4(p,1.);
+          vec3 velocity=flight.xyz-vec3(0.,698.*s,0.);
+          vec2 arc=(mat3(modelViewMatrix)*velocity).xy;
+          vec2 dir=arc/max(length(arc),.001);
+          vec2 shard=dir*cut.y*(1.43-.59*step(land,t))+vec2(-dir.y,dir.x)*cut.z*.66;
+          view.xy+=shard*flight.w*length(modelViewMatrix[0].xyz);
+          gl_Position=projectionMatrix*view;
+          flake=1.-smoothstep(land,land+.22,t);
+        }else{
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }
       }`,
     fragmentShader: `
       varying vec3 vCut;
+      varying float flake;
       uniform float clock,period;
       void main(){
-        float age=mod(clock-vCut.x,period);
-        float edge=1.-smoothstep(.03,1.,abs(vCut.y));
-        float fresh=smoothstep(.0,.06,age)*(1.-smoothstep(.12,2.42,age));
-        gl_FragColor=vec4(.57,.78,.92,.51*vCut.z*fresh*edge);
+        if(flake>=0.){
+          float grain=1.-smoothstep(.28,1.,abs(vCut.y)*.84+abs(vCut.z));
+          gl_FragColor=vec4(.77,.91,1.,grain*flake);
+        }else{
+          float age=mod(clock-vCut.x,period);
+          float edge=1.-smoothstep(.0,.76,abs(vCut.y));
+          float lip=1.-smoothstep(.0,.42,abs(vCut.y-.34));
+          float fresh=smoothstep(0.,.04,age)*(1.-smoothstep(.18,2.42,age));
+          float glint=.8+.2*sin(vCut.x*88.);
+          vec3 ink=mix(vec3(.021,.085,.14),vec3(.68,.89,1.),lip);
+          gl_FragColor=vec4(ink,glint*vCut.z*fresh*(.64*edge+.62*lip));
+        }
         #include <colorspace_fragment>
       }`,
   })

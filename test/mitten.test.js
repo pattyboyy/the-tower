@@ -517,6 +517,47 @@ test('Liv Åström goes through the mark, and the line she cuts stays in the ice
   assert.ok(heard() > 0)
 })
 
+test('Shavings come from loaded edges, settle before the spin and leave no spray in reduced motion', () => {
+  const room = studio('rink', 'liv')
+  const round = room.find('Blade tracings')
+  const ending = room.find('The end of the figure')
+  for (const mesh of [round, ending]) {
+    const { position, cut, flight } = mesh.geometry.attributes
+    assert.equal(position.count, flight.count)
+    assert.equal(cut.count, flight.count)
+    assert.ok(flight.array.every(Number.isFinite))
+    let edge, grains = 0
+    for (let i = 0; i < flight.count;) {
+      if (flight.getW(i) === 0) {
+        edge = i
+        i += 2
+        continue
+      }
+      assert.ok(cut.getZ(edge) > 0)
+      const born = cut.getX(i)
+      assert.ok(Math.abs(born - cut.getX(edge)) <= 1 / 60 + 1e-6)
+      const mid = new Vector3().fromBufferAttribute(position, edge)
+        .lerp(new Vector3().fromBufferAttribute(position, edge + 1), 0.5)
+      assert.ok(Math.abs(mid.x - position.getX(i)) < 0.0001)
+      assert.ok(Math.abs(mid.z - position.getZ(i)) < 0.0001)
+      if (mesh === round) assert.ok(born < 7.85 || born > 10.15)
+      grains++
+      i += 4
+    }
+    assert.ok(grains > 0)
+    // Every triangle is either a patch of frost or part of a flying chip.
+    const index = mesh.geometry.index.array
+    for (let i = 0; i < index.length; i += 3) {
+      const size = flight.getW(index[i])
+      assert.equal(flight.getW(index[i + 1]), size)
+      assert.equal(flight.getW(index[i + 2]), size)
+    }
+  }
+  room.run(0.1, { figure: 'finished' }, undefined, { reduced: true })
+  assert.ok(!round.visible && !ending.visible)
+  assert.ok(room.find('The rest of the figure').visible)
+})
+
 test('The ice follows both skates and rests with Liv under reduced motion', () => {
   const room = studio('rink', 'liv')
   const image = room.find('Skater reflection')
