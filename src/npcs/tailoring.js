@@ -32,6 +32,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     name = (relative ? upper.parent.parent : upper.parent).userData.profile
   const style = cuts[name][3]
   const stripe = !leg && sleeveStripes[name]
+  const swim = !leg && name === 'Maris'
   const facing = !leg && name === 'Ada'
   const legTape =
     leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
@@ -138,6 +139,13 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const leather = leg && style === 'boot' && distance > 12.7
       const trim = stripe && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
       let cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : colour
+      // Pair the ivory stripes on the tracksuit sleeve. Keep the
+      // blue seam between them as the elbow bends to bring up the goggles.
+      if (swim && distance < 14) {
+        const channel = Math.abs(j - (side < 0 ? 21 : 7))
+        if (channel === 1) cloth = 0xffefcb
+        if (channel === 2) cloth = 0xc9ba9c
+      }
       if (facing) cloth = adaSleeve(cloth, distance, Math.abs(j - (side < 0 ? 21 : 7)))
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)

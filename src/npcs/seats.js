@@ -852,19 +852,7 @@ export function maris(scene, p, scale) {
     trim: ivory,
   })
   jacket(body, shirt, -3)
-  for (const { s, upper, lower } of limbs) {
-    upper.stroke(
-      ivory,
-      [
-        [s * 1.61, 2, 0],
-        [s * 4.29, -4, 0],
-        [s * 4.32, -12, 0],
-        [s * 3.93, -18, 0],
-      ],
-      0.72,
-    )
-    cuff(lower)
-  }
+  for (const { lower } of limbs) cuff(lower)
   // The rubber pulls up at the temples and bunches behind the ears.
   // Cut the hem and its rolled edge on the same line around the skull.
   const crown = head.vertices.length

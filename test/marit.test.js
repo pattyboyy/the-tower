@@ -30,6 +30,34 @@ function swimmer() {
     else globalThis.document = original
   }
 }
+test('The twin stripes stay on either side of the blue sleeve seam through the goggle lift', () => {
+  const { frame, tick } = swimmer()
+  tick(0)
+  const sleeves = frame.parent.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  for (const [side, sleeve] of sleeves.entries()) {
+    const { color, position } = sleeve.geometry.attributes
+    const outside = side ? 7 : 21
+    const near = new Vector3(), far = new Vector3()
+    // Sample the forearm, crook and upper arm on the same sleeve grid.
+    for (const t of [2.1, 4.7, 5.4, 8.2, 12.7]) {
+      tick(t)
+      for (const row of [3, 8, 15]) {
+        const seam = row * 28 + outside
+        assert.ok(color.getZ(seam) > color.getX(seam))
+        for (const dir of [-1, 1]) {
+          const stripe = seam + dir
+          assert.ok(color.getX(stripe) > color.getZ(stripe))
+          near.fromBufferAttribute(position, stripe)
+          far.fromBufferAttribute(position, seam)
+          const gap = near.distanceTo(far)
+          assert.ok(gap > .35 && gap < 1.6, 'stripe spacing ' + gap)
+        }
+      }
+    }
+  }
+})
+
 test('Marit wipes the inside of a lens on her cuff and holds the bridge on the nose', () => {
   const { frame, strap, sleeve, hat, tick } = swimmer()
   const pos = new Vector3()
