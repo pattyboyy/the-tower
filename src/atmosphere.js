@@ -520,6 +520,7 @@ export function atmosphere(scene, map, name, room) {
     lantern: signals?.lamp ?? lantern,
   })
   const breath = name === 'apartment' ? windowClue(patch, optics) : null
+  if (name === 'apartment') patch('washstand', rect(579, 284, 54, 31), 0xffe6ad, 1, 1, 0, 0)
   const color = new T.Color()
   return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0, occupancy) => {
     departing?.(reduced ? 0 : departure)

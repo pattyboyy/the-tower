@@ -1788,3 +1788,24 @@ test('The lobby letters cover the pigeonhole marker behind the actors and hold w
   assert.equal(frame(5, true), 2)
   assert.equal(frame(7), 7)
 })
+
+test('The upstairs washbasin keeps one-second time and holds the bead and ripples together', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'apartment', locations.apartment)
+  const tap = scene.getObjectByName('Atmosphere • washstand')
+  const bounds = new T.Box3().setFromBufferAttribute(tap.geometry.attributes.position)
+  for (const [x, y] of [[577, 281], [579.25, 282.5], [579.25, 287.56]]) {
+    assert.ok(bounds.containsPoint(new T.Vector3(...world({ x, y, h: 0 }))))
+  }
+  assert.equal(tap.material.stencilFuncMask, 1)
+  assert.equal(tap.material.stencilRef, 0)
+  const { time, speed, phase } = tap.material.uniforms
+  const frame = (t, reduced = false) => {
+    draw(t, { x: 530, y: 396, h: 276 }, { illuminate() {} }, 1, reduced)
+    return time.value * speed.value + phase.value
+  }
+  assert.equal(frame(0.75), 0.75)
+  assert.equal(frame(1.75), 1.75)
+  assert.equal(frame(2.25, true), 1.75)
+  assert.equal(frame(3.25), 3.25)
+})

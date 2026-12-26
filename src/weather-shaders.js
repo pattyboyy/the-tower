@@ -166,6 +166,67 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  washstand: `
+    vec2 d=q-vec2(577.,281.);
+    vec3 base=paint(q);
+    vec3 shade=vec3(.22,.108,.068);
+    float age=fract(t);
+    // Keep the pool and its reflected light inside the enamel basin.
+    float u=d.y+.409*d.x;
+    float v=d.y-.46*d.x;
+    float wall=max(abs(u-6.45)-3.87,abs(v-2.9)-11.3);
+    float pool=1.-smoothstep(-.81,.27,wall);
+    vec2 water=(d-vec2(2.25,6.56))*vec2(1.,2.35);
+    float r=length(water);
+    float ring=r-16.*age;
+    float wake=(1.-smoothstep(.14,.71,age))*smoothstep(.6,1.7,r);
+    float crest=wake*(bell(ring*1.55)+.54*bell((ring+2.3)*1.59));
+    float trough=wake*bell((ring+1.)*1.7);
+    vec3 glaze=paint(q+water/max(1.,r)*.79*(crest-trough));
+    float reflection=bell((v-3.)*.26)+.57*bell((v+4.)*.8);
+    rgb=mix(base,glaze*.81+tint*(.116*reflection+.28*crest-.18*trough),pool);
+    // A hairline runs down from the fitting and catches the light at the lip.
+    float split=d.y-3.41-.57*(d.x+4.)-.27*sin(d.x*2.9)-.14*sin(5.3*d.x);
+    float lengthwise=smoothstep(-5.,-3.,d.x)*(1.-smoothstep(1.,3.,d.x));
+    rgb+=lengthwise*tint*(.103*bell((split-.21)*5.)-.21*bell(split*5.));
+    float drain=length((water-vec2(-1.25,.64))*vec2(.59,.62));
+    rgb=mix(rgb,shade+tint*(.075+.47*bell((drain-.78)*6.)+.052*water.y),1.-smoothstep(.88,1.2,drain));
+    // Worn brass stem, bent spout and rolled rim at the nozzle.
+    float neck=d.x+4.42;
+    float socket=length(vec2(neck*.56,(d.y-2.71)*1.31));
+    float grain=noiseAt(q*3.41)-.5;
+    rgb=mix(rgb,shade+tint*(.18+.29*bell((socket-.56)*5.)-.07*neck),1.-smoothstep(.88,1.21,socket));
+    float stem=max(abs(neck)-.86,abs(d.y+.71)-3.27);
+    float arc=d.y+1.18-.26*d.x-.29*max(d.x,0.)*max(d.x,0.);
+    float pipe=max(abs(arc)-.7,abs(d.x+1.05)-3.54);
+    float lip=max(abs(d.x-2.25)-.86,abs(d.y-.94)-.61);
+    float metal=min(stem,min(pipe,lip));
+    float edge=stem<pipe ? neck : arc;
+    if(lip<min(stem,pipe))edge=d.x-2.25;
+    vec3 brass=shade+tint*(.14+.37*bell((edge+.26)*3.7)+.19*bell((edge-.6)*6.)+.12*grain);
+    brass*=1.-.39*smoothstep(-.12,.06,metal);
+    rgb=mix(rgb,brass,1.-smoothstep(-.13,.26,metal));
+    float spindle=length(vec2(neck*.83,(d.y+3.76)*1.15));
+    float handle=d.y+4.5-.38*neck;
+    float lever=length(vec2(max(abs(neck)-1.88,0.),handle));
+    rgb=mix(rgb,shade+tint*(.29+.38*bell((handle+.19)*4.)),1.-smoothstep(.49,.92,min(spindle,lever)));
+    float cap=length(vec2(neck-.03,(d.y+4.95)*1.63));
+    rgb=mix(rgb,tint*(.8-.16*neck+.1*grain),1.-smoothstep(.74,1.14,cap));
+    // Each second starts on impact. The next drop clings to the tap
+    // before accelerating into the pool. The room clock holds both.
+    float load=smoothstep(.21,.76,age);
+    float fall=clamp((age-.76)/.24,0.,1.);
+    float tip=1.21+.85*load;
+    vec2 drop=(d-vec2(2.25,mix(tip,6.56,fall*fall)))/vec2(.78,1.+.45*fall);
+    float body=1.-smoothstep(.59,1.22,length(drop));
+    float shine=bell(2.31*length(drop+vec2(.23,.42)));
+    float neckLight=bell((d.x-2.25)*3.)*bell((d.y-1.53)*2.)*(1.-smoothstep(.1,.47,fall));
+    float splash=bell(age*11.)*bell(r*.62);
+    vec3 bead=vec3(.33,.26,.19)+vec3(.31,.37,.39)*bell((length(drop)-.78)*4.);
+    rgb=mix(rgb,bead,body*load);
+    rgb+=tint*(load*(.65*shine+.32*neckLight)+.41*splash);
+    a=fade;
+  `,
   collectorPost: `
     // Unskew the front of the cabinet. The paper slides out towards
     // the desk at the opposite angle to the brass label rails.
