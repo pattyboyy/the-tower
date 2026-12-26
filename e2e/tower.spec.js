@@ -122,6 +122,26 @@ for (const [title, itinerary] of Object.entries(tours))
     }
   })
 
+test('The morale gauge distinguishes a capped slot from a point Elias can recover', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.addInitScript(() => {
+    localStorage.setItem('apartment-4b.v1', JSON.stringify({ morale: 3, thoughts: { 'arvids-boy': {} } }))
+  })
+  await page.goto(process.env.TEST_OFFLINE ? pathToFileURL(resolve('dist/Apartment 4B.html')).href : '/')
+  const morale = page.locator('#morale')
+  await expect(morale).toHaveAttribute('title', 'Morale 3/4')
+  for (const width of [1024, 320]) {
+    await page.setViewportSize({ width, height: 700 })
+    await expect(morale.locator('.bar i')).toHaveCount(5)
+    await expect(morale.locator('.empty:not(.shut)')).toHaveCSS('background-image', 'none')
+    await expect(morale.locator('.shut')).toHaveCSS('background-image', /repeating-linear-gradient/)
+    await expect(morale.locator('.shut')).toBeInViewport()
+  }
+  await page.locator('#character').click()
+  await expect(page.locator('.condition .shut')).toHaveCSS('background-image', /repeating-linear-gradient/)
+  await expect(page.locator('.condition')).toContainText('3 / 4')
+})
+
 test('Movement hints leave the character and action shortcuts clear', async ({ page }) => {
   test.setTimeout(90000)
   await page.goto(process.env.TEST_OFFLINE ? pathToFileURL(resolve('dist/Apartment 4B.html')).href : '/')
