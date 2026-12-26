@@ -283,8 +283,16 @@ export function gameUI(view, walk, callCat) {
   const query = new URLSearchParams(location.search)
   if (query.has('open')) progress.open = true
   const state = () => stateOf(progress)
+  const nightMinutes = (m) => 22 * 60 + 17 + m
   const hhmm = (m) =>
-    String(Math.floor((22 * 60 + 17 + m) / 60) % 24).padStart(2, '0') + ':' + String((17 + m) % 60).padStart(2, '0')
+    String(Math.floor(nightMinutes(m) / 60) % 24).padStart(2, '0') + ':' + String(nightMinutes(m) % 60).padStart(2, '0')
+  function setClock(elapsed) {
+    // The hands follow the same spent (or returned) minutes as the readout.
+    const minutes = nightMinutes(elapsed)
+    el('clock').textContent = hhmm(elapsed)
+    el('dial-hour').setAttribute('transform', 'rotate(' + (minutes % 720) / 2 + ' 16 16)')
+    el('dial-minute').setAttribute('transform', 'rotate(' + (minutes % 60) * 6 + ' 16 16)')
+  }
   const known = (link) => link.signed || progress.routes.includes(link.id)
   // Passages he has found shut. They are not on the routes page until they open.
   progress.tried ??= []
@@ -451,7 +459,7 @@ export function gameUI(view, walk, callCat) {
         '<i></i>'.repeat(v) + '<i class="empty"></i>'.repeat(most - v) + '<i class="empty shut"></i>'.repeat(5 - most)
       stat.title = id[0].toUpperCase() + id.slice(1) + ' ' + v + '/' + most
     }
-    el('clock').textContent = hhmm(progress.minutes)
+    setClock(progress.minutes)
     view.setFacts(progress.facts)
     view.dress({
       coat: progress.wearing?.coat,

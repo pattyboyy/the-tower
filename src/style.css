@@ -244,6 +244,11 @@ kbd {
   font: 500 25px var(--small);
   letter-spacing: 0.045em;
 }
+/* Keep the dial still when narrow digits give way to wide ones. */
+#clock {
+  width: 2.28em;
+  text-align: center;
+}
 .time svg {
   width: 28px;
   color: var(--gold);
@@ -1140,6 +1145,27 @@ p i {
   }
   .actions svg {
     width: 19px;
+  }
+}
+@media (max-width: 315px) {
+  .location .tower {
+    display: none;
+  }
+  /* Keep both gauges clear of the highlight button and its focus ring. */
+  #character {
+    left: 10px;
+    --portrait: 46px;
+    gap: 6px;
+  }
+  #character .bar i {
+    width: 6px;
+  }
+  #character .stat {
+    gap: 3px;
+  }
+  .actions {
+    right: 9px;
+    gap: 2px;
   }
 }
 @media (980px < width <= 1250px) and (height > 650px) {
