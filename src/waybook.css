@@ -6,7 +6,8 @@
   width: min(458px, 92vw);
   padding: 0;
   background:
-    radial-gradient(ellipse at top right, #31525270, transparent 62%),
+    repeating-linear-gradient(132deg, #90c6b503 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at top right, #3b656385, transparent 59%),
     linear-gradient(130deg, #1d3233, #10191c 68%);
   border-color: #c29b64;
 }
@@ -33,21 +34,37 @@
 }
 .route-punches {
   display: flex;
+  padding: 7px 0;
+  border-block: 1px solid #c49b5a55;
+  background: linear-gradient(90deg, #15262500, #060e123d, #15262500);
   align-items: center;
-  gap: 4px;
-  margin: 0 var(--gutter) 10px;
+  gap: clamp(2px, 0.85vw, 5px);
+  margin: 0 var(--gutter) 5px;
 }
 .route-punches i {
   flex: 1;
-  height: 7px;
-  border: 1px solid #94c2b481;
+  height: 10px;
+  position: relative;
+  background: #08181980;
+  border: 1px solid #94c2b478;
 }
 .route-punches i:nth-child(5n + 1):not(:first-child) {
-  margin-left: 6px;
+  margin-left: clamp(6px, 2.2vw, 12px);
 }
 .route-punches i.marked {
-  background: linear-gradient(#f2d297, #ce9054);
+  background: linear-gradient(145deg, #f8dda5, #cf9354);
   border-color: #eac07c;
+  box-shadow: 0 0 6px #efc0772b;
+}
+.route-punches i.marked::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #25332d;
 }
 .route-sheet {
   overflow: auto;
@@ -87,12 +104,32 @@
 .route-list summary {
   border-block: 1px solid #9ac2b85e;
   color: var(--sea);
-  background: #83cbb512;
+  background: linear-gradient(90deg, #51877e38, #83cbb509);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px;
   cursor: pointer;
   font: 600 16px var(--small);
   text-transform: uppercase;
   letter-spacing: 0.12em;
+}
+.route-list summary::-webkit-details-marker {
+  display: none;
+}
+.route-list summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border: solid var(--gold);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.route-list[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 .route-list summary:hover,
 .route-list summary:focus-visible {
@@ -102,22 +139,40 @@
 .route-row {
   padding: 10px 0 12px;
 }
-.route-row + .route-row {
-  border-top: 1px dashed #d6c09a55;
-}
 .route-row strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: #f3dfbb;
   font-weight: 500;
   font-size: 19px;
 }
+.route-row strong::before,
+.route-row strong::after {
+  content: '';
+  flex: 1 1 8px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b69b6e99);
+}
+.route-row strong::after {
+  transform: scaleX(-1);
+}
 .route-row > div {
   display: grid;
-  grid-template-columns: 1fr 25px 1fr;
+  grid-template-columns: 1fr 36px 1fr;
   align-items: center;
   margin-top: 6px;
 }
 .route-arrow {
+  width: 100%;
   color: #d8b580;
-  text-align: center;
+  stroke-width: 1.6;
+}
+.route-stop:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
 }
 .route-stop {
   display: flex;
@@ -129,7 +184,11 @@
   overflow-wrap: anywhere;
 }
 .route-stop b {
+  flex: none;
   min-width: 32px;
+  background: linear-gradient(140deg, #2b4848, #142529);
+  outline: 1px solid #080f1155;
+  outline-offset: -3px;
   padding: 3px;
   text-align: center;
   border: 1px solid #7a9b92;
@@ -139,6 +198,7 @@
 }
 .route-stop[aria-current] {
   color: #ffdda5;
+  font-weight: 600;
 }
 .route-stop[aria-current] b {
   color: #142226;
@@ -193,7 +253,7 @@
     font-size: 17px;
   }
   .route-row > div {
-    grid-template-columns: 1fr 21px 1fr;
+    grid-template-columns: 1fr 26px 1fr;
   }
   .route-stop {
     gap: 5px;
@@ -201,6 +261,18 @@
   }
   .route-stop b {
     min-width: 26px;
+  }
+}
+@media (max-height: 640px) {
+  .route-punches {
+    padding-block: 4px;
+    margin-bottom: 2px;
+  }
+  .route-row {
+    padding-block: 8px;
+  }
+  .route-note {
+    padding-block: 7px 3px;
   }
 }
 @media (max-height: 500px) {

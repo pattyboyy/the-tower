@@ -29,3 +29,17 @@ test('Each crossing identifies the current end and retains both floors and desti
     }
   }
 })
+
+test('Every signed route pairs two stops with one two-way indicator at any punch count', () => {
+  for (const n of [0, 1, 5, 6, crossings.length]) {
+    const page = waybook(crossings.slice(0, n), crossings.length, locations, 'apartment', '')
+    const rows = [...page.matchAll(/<section class="route-row">([\s\S]*?)<\/section>/g)]
+    assert.equal(rows.length, n)
+    assert.equal((page.match(/class="marked"/g) ?? []).length, n)
+    for (const [, row] of rows) {
+      const ends = row.split(/<svg class="route-arrow"[^>]*role="img" aria-label="↔">[\s\S]*?<\/svg>/)
+      assert.equal(ends.length, 2)
+      for (const end of ends) assert.equal(end.match(/class="route-stop"/g).length, 1)
+    }
+  }
+})

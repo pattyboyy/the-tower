@@ -8,11 +8,15 @@ export function waybook(signed, total, locations, room, advice) {
     const { floor, title } = locations[key]
     return `<span class="route-stop"${key === room ? ' aria-current="location"' : ''}><b>${floor}</b>${title}</span>`
   }
+  const arrow = `<svg class="route-arrow" viewBox="0 0 36 16" role="img" aria-label="↔">
+    <path d="M10 3 4 8l6 5M26 3l6 5-6 5M4 8h10m8 0h10"/>
+    <path fill="currentColor" d="m18 4 3 4-3 4-3-4Z"/>
+  </svg>`
   const rows = signed
     .map(
       ({ title, a, b }) =>
         `<section class="route-row"><strong>${title}</strong>
-      <div>${end(a)}<span class="route-arrow">↔</span>${end(b)}</div></section>`,
+      <div>${end(a)}${arrow}${end(b)}</div></section>`,
     )
     .join('')
   return `<div class="route-punches" aria-hidden="true">${punches}</div>
