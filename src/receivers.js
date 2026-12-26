@@ -146,6 +146,14 @@ export function shadowPass(renderer) {
           vec2 tile=vec2(at.x+512.,700.+at.y*.425);
           float aisle=1.-smoothstep(40.,99.,abs(origin.x+280.));
           float edge=mix(1.,tileEdge(tile),aisle*smoothstep(12.,42.,r));
+          vec2 feet=vec2(origin.x+512.,700.+origin.z*.425);
+          if(feet.x>574. && feet.x<692.){
+            // Keep contact at the shoes even under the middle stile.
+            float pane=panoramaBeam(panoramaFrame(tile));
+            vec2 frame=panoramaFrame(feet);
+            float mat=(1.-smoothstep(13.,26.,abs(frame.x)))*(1.-smoothstep(28.,42.,frame.y));
+            edge*=mix(1.,.35+.65*pane,smoothstep(5.,22.,r)*mat);
+          }
           gl_FragColor=vec4(.036,.026,.058,penumbra*strength*fade*edge);
           #else
           gl_FragColor=vec4(.019,.014,.024,penumbra*strength*fade);

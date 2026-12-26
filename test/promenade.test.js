@@ -65,3 +65,38 @@ test('The mosaic and coat share the palm movement and freeze together on reduced
   draw(7.1, false)
   assert.equal(time.value, 7.1)
 })
+
+test('Panorama doors cast down the painted diagonal and give way to the shop and bath lights', () => {
+  const key = new Vector2(0.43, -0.31)
+  const light = { direction: key.clone(), density: 0.44 }
+  const scene = new Scene()
+  let ray
+  const cast = shadowPass({
+    getClearAlpha: () => 1,
+    setClearAlpha() {},
+    setRenderTarget() {},
+    render: () => { ray = scene.overrideMaterial.uniforms.slope.value.clone() },
+  })(scene, locations.promenade, 'promenade')
+  const { strength } = scene.getObjectByName('Light-space shadow').material.uniforms
+  for (const [x, y] of [[633, 415], [649, 425]]) {
+    cast(point(x, y), light)
+    assert.ok(strength.value > 0.7)
+    assert.ok(ray.x < 0 && ray.y > 0)
+    assert.ok(Math.abs(0.75 * ray.x + sin * ray.y) < 1e-6)
+  }
+  let last = key
+  for (let x = 577; x <= 691; x += 0.25) {
+    const slope = key.clone()
+    const density = archShadow(point(x, 431), slope, light.density)
+    assert.ok(density >= light.density && density <= 0.8)
+    assert.ok(last.distanceTo(slope) < 0.08)
+    last = slope
+  }
+  assert.deepEqual(last, key)
+  for (const x of [577, 694]) {
+    cast(point(x, 431), light)
+    assert.deepEqual(ray, key)
+    assert.equal(strength.value, light.density)
+  }
+  assert.deepEqual(light.direction, key)
+})

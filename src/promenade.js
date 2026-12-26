@@ -5,7 +5,28 @@ import { sin } from './navigation.js'
 // the same ray to project the clothes into the pattern and cast the shadow.
 const dx = -0.74, dz = 0.92
 
+// Resolve the painted mat into distance along the double doors and
+// distance down the diagonal of the light. A step along a ray should
+// keep the same pane on the actor and on the shadow receiver.
+const run = 1.04, fall = 0.75, wall = 0.5
+const door = { x: 660, y: 406 }
+
+function panoramaShadow(pos, slope, strength) {
+  const x = pos.x - door.x
+  const across = (pos.y - door.y + fall * x) / (wall + fall)
+  const along = across - x
+  const reach =
+    (1 - MathUtils.smoothstep(Math.abs(across), 13, 26)) *
+    MathUtils.smoothstep(along, -8, 6) *
+    (1 - MathUtils.smoothstep(along, 28, 42))
+  slope.x += (-run - slope.x) * reach
+  slope.y += (run * fall / sin - slope.y) * reach
+  // Let the ray turn before the shadow deepens on the mat.
+  return strength + (0.78 - strength) * reach * reach
+}
+
 export function archShadow(pos, slope, strength) {
+  if (pos.x > 574) return panoramaShadow(pos, slope, strength)
   const x = pos.x - 232, y = pos.y - 284
   const across = Math.abs(x + 1.89 * y)
   const along = y - 0.45 * x
@@ -18,9 +39,19 @@ export function archShadow(pos, slope, strength) {
   return strength + (0.72 - strength) * reach
 }
 
+export const tileEdge = `
+vec2 panoramaFrame(vec2 at){
+  vec2 d=at-vec2(${door.x}.,${door.y}.);
+  float u=(d.y+${fall}*d.x)/${wall + fall};
+  return vec2(u,u-d.x);
+}
+float panoramaBeam(vec2 frame){
+  float pane=abs(frame.x);
+  float glass=smoothstep(1.4,4.9,pane)*(1.-smoothstep(12.8,17.6,pane));
+  return glass*smoothstep(3.,11.,frame.y)*(1.-smoothstep(41.,56.,frame.y));
+}
 // Along the front of the tiles the walkable polygon cuts around two signs.
 // Feather the light before those edges, retaining contact at the soles.
-export const tileEdge = `
 float tileEdge(vec2 at){
   float d=at.y-284.-.45*(at.x-232.);
   float signs=smoothstep(218.,228.,at.x)*(1.-smoothstep(251.,275.,at.x));
@@ -86,5 +117,13 @@ export const palmCoat = `
     color*=mix(vec3(1.),vec3(.72,.76,.82),aisle)*mix(vec3(1.),vec3(.62,.68,.76),sun.y);
     color+=sun.x*vec3(1.,.69,.32)*(7.52*response(n,viewRay,ray,base,finish,rim)
       +.18*base+.066*sqrt(base)+2.2*gleam*(.31+sqrt(base)));
+  } else if(floorPt.x>574. && floorPt.x<692.){
+    vec2 frame=panoramaFrame(floorPt);
+    frame.y+=actorWorld.y*${run};
+    float beam=panoramaBeam(frame);
+    vec3 lightDir=normalize(vec3(${run},1.,-${run * fall / sin}));
+    float thread=rim*smoothstep(-.47,.4,dot(n,lightDir));
+    color+=beam*vec3(1.,.53,.23)*(6.4*response(n,viewRay,lightDir,base,finish,rim)
+      +.17*base+.056*sqrt(base)+2.2*thread*(.29+sqrt(base)));
   }
 `
