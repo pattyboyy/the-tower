@@ -400,6 +400,11 @@ export function atmosphere(scene, map, name, room) {
   const signals = name === 'platform' && platformLights(scene, fx)
   if (name === 'beach') boardwalkLights(fx)
   if (name === 'gondola') cabinLights(fx)
+  // Cabin lamps sample the original print. Lay moving traffic over
+  // those pools, but under the departure tower. Keep the old order
+  // for the static street so reduced motion shows the same painting.
+  const rainOrder = fx.traffic?.renderOrder
+  const trafficOrder = -100 + sequence - 0.5
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
   if (name === 'postal') outgoingMail(scene)
@@ -562,6 +567,10 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'apartment') patch('washstand', rect(579, 284, 54, 31), 0xffe6ad, 1, 1, 0, 0)
   const color = new T.Color()
   return (t, p, player, zoom, reduced, dressed = {}, air, departure = 0, occupancy) => {
+    if (fx.traffic) {
+      fx.traffic.material.uniforms.param.value = Number(!reduced)
+      fx.traffic.renderOrder = reduced ? rainOrder : trafficOrder
+    }
     departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value, p)

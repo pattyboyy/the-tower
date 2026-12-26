@@ -34,7 +34,7 @@ import { dawnFragments } from './dawn-works.js'
 import { transmissionFragments } from './transmission.js'
 import { scenery } from './scenery-shaders.js'
 import { night, guardProjection } from './night-shaders.js'
-import { crosswind } from './crosswind-shaders.js'
+import { crosswind, streetTraffic } from './crosswind-shaders.js'
 import { filmOptics, reflectedFilm } from './cinema.js'
 import { lancetPattern, votiveFragments } from './votive.js'
 import { deckUniforms, deckFragments } from './pinsetter.js'
@@ -1750,6 +1750,8 @@ const fragments = {
     a=.94*smoothstep(0.,.054,min(edge(p.x),edge(p.y)));
   `,
 }
+
+fragments.streetRain = fragments.rain + streetTraffic
 
 export function fragmentShader(kind) {
   if (!fragments[kind]) throw new Error('Unknown atmospheric effect ' + kind)

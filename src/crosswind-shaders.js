@@ -390,3 +390,51 @@ export const crosswind = {
     a=fade*smoothstep(.018,.11,lum(base));
   `,
 }
+
+// The moving lane replaces the print under the same rain streaks.
+export const streetTraffic = `
+  a*=.62;
+  if(param>0. && q.y>205.){
+    // Two cabs seen through the rear door. Follow the bend in
+    // the street from the far parapet to the lip of the wet threshold.
+    float x=q.x-457.2+.68*(q.y-231.3);
+    float y=q.y-231.3-.26*(q.x-457.2);
+    float wet=softNoise(vec2(x*1.7,y*.37));
+    vec3 asphalt=mix(vec3(.155,.136,.142),vec3(.244,.167,.142),smoothstep(-7.,62.,y));
+    asphalt+=.046*(wet-.5)+.039*(softNoise(vec2(.32*x,.067*y))-.5);
+    asphalt+=.072*bell((x+6.1)*2.)+.12*bell((x-4.8)*2.2)*smoothstep(-.21,.24,cos(y*.36));
+    float bend=smoothstep(6.,38.,y);
+    float lane=x-1.-bend*6.;
+    vec3 road=mix(base,asphalt,1.-smoothstep(10.5,14.,abs(lane)));
+    // The leading car passes under the sill at the peak of its nine-second sweep.
+    float cycle=mod(time,9.);
+    for(int i=0;i<2;i++){
+      // Sample the two original cabs, including their pools of light.
+      bool amber=i==0;
+      vec2 source=amber?vec2(457.2,231.3):vec2(443.45,262.);
+      float h=195.+mod(cycle+(amber?3.27:5.99),9.)*12.;
+      vec2 front=vec2(457.2-.68*(h-231.3)+7.1*smoothstep(232.,268.,h),h);
+      vec2 d=q-front;
+      float across=d.x+.57*d.y;
+      float along=d.y-.25*d.x;
+      float side=abs(across);
+      float car=(1.-smoothstep(5.1,7.,side))*smoothstep(-14.8,-12.8,along)*(1.-smoothstep(2.,4.,along));
+      float beam=bell((d.x+.12*d.y)*.119)*bell((along-4.5)*.157);
+      float glow=bell((abs(d.x)-3.)*.95)*bell((d.y-5.)*.26);
+      float visible=smoothstep(204.,216.,h);
+      vec3 light=amber?vec3(1.,.87,.66):vec3(.65,.79,1.);
+      vec3 cab=paint(source+d);
+      road=mix(road,cab,visible*max(car,min(1.,beam*1.12+glow*.72)));
+      road+=visible*light*(.175*beam+.23*glow)*(.3+.99*wet);
+    }
+
+    float curb=1.-smoothstep(12.,16.,abs(lane));
+    float stepEdge=294.-.49*(q.x-426.)-q.y;
+    float bridge=smoothstep(-22.,-19.4,y);
+    road*=.36+.64*smoothstep(-22.,-11.,y);
+    float mask=curb*bridge*smoothstep(.8,2.,stepEdge)*fade;
+    road+=tint*(.56*gleam+.14*trail+.63*rain)*a;
+    rgb=mix(rgb,road,mask);
+    a=mix(a,1.,mask);
+  }
+`

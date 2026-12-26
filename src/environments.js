@@ -249,9 +249,11 @@ export const environments = {
     ripple(649, 335, 18, 0.93)
     glint(386, 254, 249, 44, blue, 0.16, 0.54, 72)
   },
-  gondola({ rain, glint, shaft }) {
+  gondola(fx) {
+    const { rain, glint, shaft, patch } = fx
     rain([118, 265, 173, 237, 173, 416, 118, 443], 0.57)
-    rain([426, 134, 485, 112, 485, 264, 426, 301], 0.62)
+    const rear = patch('streetRain', [426, 134, 485, 112, 485, 264, 426, 301], 0xc2eaff, 1)
+    fx.traffic = rear
     for (let i = 0; i < 4; i++) {
       const x = 232 + 51 * i,
         y = 208 - 24 * i
