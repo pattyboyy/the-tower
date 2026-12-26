@@ -429,6 +429,8 @@ export function atmosphere(scene, map, name, room) {
     sashPhase = { value: new T.Vector2() }
     Object.assign(light.material.uniforms, { sashPhase, contactPoint: { value: cornerFoot } })
   }
+  // Add the tap last so the floor reflection and vapour keep their phases.
+  const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -519,6 +521,13 @@ export function atmosphere(scene, map, name, room) {
     landing?.(clock.value, p, reduced)
     filigree?.(p)
     rack?.(!!dressed.scarf, reduced, clock.value)
+    if (rinseTap) {
+      // A pair of drops, then a longer wait for the spout to fill.
+      const cycle = clock.value % 8.8
+      const age = cycle - (cycle < 3.24 ? 1.3 : 4.6)
+      rinseTap.visible = !reduced && age > -1.18 && age < 1.42
+      rinseTap.material.uniforms.param.value = age
+    }
     fx.panorama?.(dressed, clock.value, reduced)
     fx.boilerWorks?.(dressed.steam, clock.value, reduced)
     skyCue?.(dressed.sunrise, dressed.fifth, t, reduced)

@@ -187,6 +187,58 @@ const fragments = {
     rgb=expose(base,tint,.64*halo+.41*beam+.79*shine,.49);
     a=fade*min(1.,5.*(halo+beam+spot));
   `,
+  rinseTap: `
+    float age=param;
+    vec2 d=q-vec2(529.94,263.1);
+    if(age<0.){
+      // Let the neck thin at the spout before the bead falls.
+      float form=smoothstep(-1.18,-.27,age);
+      float fall=clamp((age+.265)/.265,0.,1.);
+      float y=mix(-24.02,-22.38,form)+22.38*fall*fall;
+      float radius=.13+.92*form;
+      vec2 bulb=(d-vec2(0.,y))/vec2(.91*radius,radius*(1.2+.54*fall));
+      float bead=1.-smoothstep(.69,1.16,length(bulb));
+      float neck=bell(d.x/.35)*form*(1.-smoothstep(0.,.29,fall))
+                *smoothstep(-24.49,-23.91,d.y)*(1.-smoothstep(y,y+.59,d.y));
+      float glint=bell(length((bulb+vec2(.28,.33))*2.4));
+      rgb=mix(vec3(.09,.17,.19),tint,.17+.86*glint+.74*smoothstep(.46,1.,bulb.y));
+      a=max(bead,neck)*form;
+    }else{
+      // The back of the basin and the front lip cut across the
+      // reflection at slightly different slopes.
+      float depth=d.y-.426*d.x;
+      float wet=smoothstep(-3.4,-2.52,depth)*(1.-smoothstep(5.23,6.59,depth));
+      wet*=1.-smoothstep(9.52,11.27,d.y+.48*d.x);
+      vec2 plane=d*vec2(1.,2.26);
+      float dist=length(plane);
+      float front=dist-21.*age+.64*softNoise(d*.52);
+      float decay=(1.-smoothstep(.39,1.42,age))*smoothstep(0.,.064,age);
+      float wave=bell(front/.84)-.55*bell((front+1.45)/1.15)+.47*bell((front+3.8)/.82);
+      float light=.35+.33*cos(1.47*d.x+.64*plane.y)+.33*softNoise(plane*.76);
+      vec3 base=paint(q);
+      vec3 flow=paint(q+plane/(.2+dist)*wave*vec2(2.44,1.52));
+      float crest=wave*decay;
+      float hit=bell(dist/2.29)*bell((age-.063)/.086);
+      rgb=expose(mix(base,flow,decay),tint,max(0.,crest)*(.09+light*.86)+1.12*hit,.44)
+          *(1.+min(0.,crest)*.43);
+      // Two small beads kicked up from the point of impact.
+      float hop=clamp(age/.26,0.,1.);
+      vec2 spray=vec2(abs(d.x)-4.6*hop,d.y+13.6*hop*(1.-hop));
+      spray.y+=d.x>0. ? .66 : 0.;
+      float fleck=bell(length(spray/vec2(.47,.72)))*smoothstep(0.,.05,age)*(1.-smoothstep(.16,.25,age));
+      // Broken bands of reflected window light climb the enamel
+      // behind the waterline. Stop at the underside of the brass.
+      float wall=smoothstep(-12.,-9.,depth)*(1.-smoothstep(-4.6,-3.46,depth));
+      float band=depth+4.+4.3*age+.73*sin(.54*d.x+9.*age)+.37*cos(.97*d.x-5.*age);
+      float bounce=wall*decay*bell(d.x/13.)*smoothstep(0.,.24,age);
+      bounce*=.26+.68*softNoise(vec2(d.x*.87,age*4.));
+      bounce*=.49*bell(band/.79)+.29*bell((band+1.57)/.46);
+      rgb=expose(rgb,tint,bounce,.53);
+      rgb=mix(rgb,tint,fleck);
+      a=max(fleck,min(1.,6.*bounce+wet*(8.*abs(crest)+5.*hit)));
+    }
+    a*=fade;
+  `,
   hireGlass: `
     vec3 base=paint(q);
     // Resolve the two portholes in the plane of the door.

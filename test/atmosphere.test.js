@@ -364,6 +364,30 @@ test('The equipment gallery carries the identification signal and the storm acro
   assert.deepEqual(at(0.455, 228, 422, false, 0), {})
 })
 
+test('Colour Kitchen tap sheds two drops, rests between pairs and disappears with reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'colour', locations.colour)
+  const tap = scene.getObjectByName('Atmosphere • rinseTap')
+  const { param } = tap.material.uniforms
+  assert.ok(tap.renderOrder > scene.getObjectByName('Atmosphere • stained').renderOrder)
+  assert.equal(tap.material.stencilFuncMask, 1)
+  assert.equal(tap.material.stencilRef, 0)
+  assert.equal(tap.material.stencilWriteMask, 0)
+  const at = (t, reduced = false) => {
+    draw(t, { x: 504, y: 353, h: 0 }, { illuminate() {} }, 1, reduced)
+    return tap.visible ? param.value : null
+  }
+  assert.equal(at(0), null)
+  assert.ok(at(1.1) < 0)
+  assert.equal(at(1.3), 0)
+  assert.ok(at(1.56) > 0)
+  assert.equal(at(1.56, true), null)
+  assert.equal(at(3), null)
+  assert.equal(at(4.6), 0)
+  assert.equal(at(7.5), null)
+  assert.ok(Math.abs(at(10.1) ?? 1) < 1e-6)
+})
+
 test('Skate Hire glass and threshold follow the rink sweep behind the porter and pause with the room', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)
