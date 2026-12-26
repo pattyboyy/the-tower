@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 
 test('Signe’s portrait fits the remaining conversation space as the log grows', async ({ page }) => {
-  test.setTimeout(180000)
+  // Resizing the live WebGL scene at each breakpoint is slow under SwiftShader.
+  test.setTimeout(300000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1160, height: 810 })
   if (process.env.TEST_OFFLINE) await page.context().setOffline(true)
@@ -26,7 +27,7 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
     expect(await portrait.evaluate((img) => getComputedStyle(img).content)).toMatch(/^url\(/)
     const plate = await portrait.boundingBox()
     release()
-    await expect(portrait).not.toHaveClass(/unpainted/)
+    await expect(portrait).not.toHaveClass(/unpainted/, { timeout: 30000 })
     expect(await portrait.boundingBox()).toEqual(plate)
   }
   await portrait.evaluate(async (img) => {
@@ -105,6 +106,23 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
       const header = button.closest('#paper').querySelector('header')
       return button.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
     })).toBe(true)
+    expect(await portrait.getAttribute('src')).toBe(painting)
+  }
+  // Compact screens keep their short heading as the transcript grows.
+  for (const [w, h] of [[312, 540], [320, 568], [360, 640], [568, 320], [760, 540]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await expect.poll(width).toBeGreaterThanOrEqual(70)
+    expect(await panel.evaluate((p) => {
+      const paper = p.querySelector('#paper')
+      const header = p.querySelector('header').getBoundingClientRect()
+      const text = p.querySelector('header > div').getBoundingClientRect()
+      const face = p.querySelector('header img').getBoundingClientRect()
+      return header.height <= 72 && text.right <= p.querySelector('#close').getBoundingClientRect().left &&
+        text.left >= face.left + face.width * .9 && paper.scrollWidth <= paper.clientWidth + 1
+    })).toBe(true)
+    const last = panel.locator('.choice').last()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: .95 })
     expect(await portrait.getAttribute('src')).toBe(painting)
   }
   // The sticky heading must not cover the exit on a narrow phone.

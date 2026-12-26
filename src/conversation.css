@@ -705,9 +705,9 @@ svg.throws {
     padding: 5px 7px;
   }
 }
-/* Use the left end of the sticky heading for the painting on taller
+/* Use the left end of the sticky heading for the painting on
    phones. Keep the full width below it for the transcript and choices. */
-@media (min-width: 360px) and (max-width: 760px) and (min-height: 650px) {
+@media (312px <= width <= 580px), (581px <= width <= 760px) and (min-height: 531px) {
   .conversation header:has(> img) {
     --face-width: clamp(92px, 25vw, 128px);
     padding: 8px 47px 11px calc(var(--face-width) * .96);
@@ -749,9 +749,32 @@ svg.throws {
     font-size: 15px;
   }
 }
+/* Fit a legible portrait into the existing short header without
+   pushing the first line or the replies farther down the page. */
+@media (312px <= width <= 580px) and (height < 650px),
+       (581px <= width <= 760px) and (531px <= height < 650px),
+       (312px <= width < 360px) and (min-height: 650px) {
+  .conversation header:has(> img) {
+    --face-width: clamp(70px, 22vw, 90px);
+    min-height: 68px;
+    padding-block: 6px 9px;
+  }
+  #panel.conversation #paper header:has(> img) .label {
+    letter-spacing: .13em;
+    line-height: 1.1;
+  }
+  .conversation header:has(> img) h2 {
+    font-size: clamp(18px, 5.3vw, 21px);
+    line-height: 1.02;
+  }
+  #panel.conversation #paper header:has(> img) .topic {
+    font-size: clamp(13px, 3.8vw, 15px);
+    line-height: 1.1;
+  }
+}
 /* Stack short captions on small phones so the topic doesn't break
    around the close button or steal another line from the transcript. */
-@media (max-width: 359px) {
+@media (width < 312px) {
   .conversation header:has(> img) {
     padding-block: 8px 10px;
   }
