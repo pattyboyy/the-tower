@@ -15,7 +15,7 @@ import { bootFlex } from './npcs/ice-costume.js'
 import { gaitCycle } from './gait.js'
 import { Section, pigmentMap } from './porter-mesh.js'
 import { portrait, animateEyes } from './porter-head.js'
-import { overcoat, coatPanel, keyring, scarfEnd } from './porter-coat.js'
+import { overcoat, coatPanel, keyring, keyMotion, scarfEnd } from './porter-coat.js'
 import { dinnerJacket, dinnerPanel } from './porter-gala.js'
 import { flesh, workShirt, rolledSleeve, trouserTop } from './porter-shirt.js'
 import { sleeve, fingers, trousers, boot } from './porter-limbs.js'
@@ -264,7 +264,7 @@ export function porter(scene, room, scale, navigation) {
   overcoat(body)
   let fasten = lapel(body)
   let pin = 'badge'
-  keyring(keys)
+  const blades = keyring(keys)
   let wearingWatch = false
   let fastenWatch
   const limbs = [-1, 1].map((s) => {
@@ -296,6 +296,7 @@ export function porter(scene, room, scale, navigation) {
   })
   fasten(pin)
   for (const leg of limbs) leg.flex(0, 0, 0.1)
+  const swingKeys = keyMotion(keys, blades)
   const focusEyes = animateEyes(eyes)
   shadows[0].material.opacity = 0.63
   for (const leg of limbs) actor.add(leg.contact)
@@ -695,6 +696,7 @@ export function porter(scene, room, scale, navigation) {
       0.09 * lean + 0.112 * amount * Math.sin(phase - 1.3) + 0.23 * bank,
     )
     if (cut === 'greatcoat') drapeScarf(phase, amount, sprint, turned, dt, calm, ladder)
+    swingKeys(dt, phase, amount, sprint, turned, calm || ladder)
     keys.rotation.set(
       -0.14 - 0.094 * amount * (1 + load),
       0.1,

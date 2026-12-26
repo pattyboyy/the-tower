@@ -1,3 +1,5 @@
+import { keyring } from '../src/porter-coat.js'
+import { Section } from '../src/porter-mesh.js'
 import { wetFloor } from '../src/environments.js'
 import { ladderFoot, ladderTop, galleryHeight } from '../src/amenities.js'
 import { mix, distance } from '../src/navigation.js'
@@ -424,6 +426,52 @@ test('He knocks when he has stopped at the door, and not before: two short, one 
   sounded = null
   player.knock((at) => (sounded = at))
   assert.equal(sounded, 0)
+})
+
+test('The three night keys swing independently from a fixed ring and settle without stretching', (t) => {
+  const { scene, player } = model(t, 1, 'hall')
+  const keys = scene.getObjectByName('Porter keys')
+  const { position, normal } = keys.geometry.attributes
+  const rest = position.array.slice()
+  const up = normal.array.slice()
+  const blades = keyring(new Section(new T.Group(), keys.material, 'Pattern'))
+  assert.equal(blades.length, 3)
+  assert.equal(keys.children.length, 0)
+  const p = point(380, 440), target = point(490, 468)
+  const v = new T.Vector3()
+  const directions = []
+  for (let frame = 0; frame < 54; frame++) {
+    player.update(p, target, 3.6, true, frame / 60, 1 / 60)
+    assert.deepEqual(position.array.subarray(0, blades[0].first), rest.subarray(0, blades[0].first))
+    const angles = []
+    for (const { first, end, x, y, z } of blades) {
+      const bow = new T.Vector3(x, y, z)
+      for (let i = first; i < end; i += 21) {
+        const radius = v.fromArray(rest, i).distanceTo(bow)
+        const moved = v.fromArray(position.array, i).distanceTo(bow)
+        assert.ok(Math.abs(radius - moved) < 0.00001)
+      }
+      const i = end - 3
+      angles.push(Math.atan2(position.array[i] - x, y - position.array[i + 1]) - Math.atan2(rest[i] - x, y - rest[i + 1]))
+    }
+    directions.push(angles)
+  }
+  for (const [a, b] of [[0, 1], [1, 2], [0, 2]])
+    assert.ok(directions.some((angles) => Math.abs(angles[a] - angles[b]) > 0.09))
+  assert.notDeepEqual(normal.array, up)
+  for (let i = 0; i < 150; i++) player.update(p, null, 0, false, 1 + i / 60, 1 / 60)
+  assert.deepEqual(position.array, rest)
+  assert.deepEqual(normal.array, up)
+  const version = position.version
+  player.update(p, null, 0, false, 3.6, 1 / 60)
+  assert.equal(position.version, version)
+  player.update(p, target, 4, true, 4, 1 / 30)
+  assert.notDeepEqual(position.array, rest)
+  player.reduceMotion(true)
+  player.update(p, target, 4, true, 4.03, 1 / 30)
+  assert.deepEqual(position.array, rest)
+  player.setFacts({ nightKeys: 'signe' })
+  assert.equal(keys.visible, false)
 })
 
 test('The scarf streams behind Elias and folds back without stretching its long edges', (t) => {

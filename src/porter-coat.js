@@ -539,33 +539,98 @@ export function keyring(keys, hinge) {
         y + Math.cos((i * Math.PI) / 6) * r,
         z,
       ]),
-      0.26,
+      hinge ? 0.26 : 0.33,
     )
   loop(0.14, -4.74, 1.86, 2.21)
-  for (let [x, y, z, dx] of [
-    [-1.4, -6.85, 2.29, -1],
-    [1.37, -6.9, 2.27, 1.47],
-    [0, -7.59, 2.96, 0.17],
+  const blades = []
+  for (const [x, y, z, dx, length, rate] of [
+    [-1.4, -6.85, 2.29, -1, 5.85, 14],
+    [1.37, -6.9, 2.27, 1.47, 5.15, 18],
+    [0, -7.59, 2.96, 0.17, 6.71, 10],
   ]) {
-    // The porter keeps one mesh. Signe can swing each key from its bow.
-    const blade = hinge ? hinge(x, y, z) : keys
-    if (hinge) x = y = z = 0
-    loop(x, y, z, 0.94, blade)
-    blade.stroke(
-      gold,
-      [
-        [x, y - 0.87, z],
-        [x + dx, y - 5.26, z + 0.55],
-      ],
-      0.39,
-    )
-    blade.stroke(
-      0xffcf75,
-      [
-        [x + dx, y - 4.68, z + 0.49],
-        [x + dx + 1.22, y - 4.68, z + 0.49],
-      ],
-      0.54,
-    )
+    // Signe already swings her keys as separate joints.
+    if (hinge) {
+      const key = hinge(x, y, z)
+      loop(0, 0, 0, 0.94, key)
+      key.stroke(gold, [[0, -0.87, 0], [dx, -5.26, 0.55]], 0.39)
+      key.stroke(0xffcf75, [[dx, -4.68, 0.49], [dx + 1.22, -4.68, 0.49]], 0.54)
+      continue
+    }
+    const first = keys.vertices.length
+    loop(x, y, z, 0.94)
+    const metal = x > 0 ? 0xc2d4d7 : gold
+    keys.stroke(metal, [[x, y - 0.87, z], [x + dx, y - length, z + 0.58]], 0.45)
+    const bit = (h, w) => {
+      const at = x + dx * (1 - h / length)
+      keys.stroke(0xffcf75, [[at, y - length + h, z + 0.54], [at + w, y - length + h, z + 0.54]], 0.51)
+    }
+    bit(0.34, x < 0 ? -1.44 : 1.35)
+    if (x === 0) bit(1.78, 0.93)
+    blades.push({ first, end: keys.vertices.length, x, y, z, rate, angle: 0, velocity: 0 })
+  }
+  return blades
+}
+
+// Each key pivots about its bow. Rotate just its portion of the shared
+// mesh from rest, including the normals that catch the passing lights.
+export function keyMotion(keys, blades) {
+  const { position, normal } = keys.geometry.attributes
+  const rest = position.array.slice()
+  const normals = normal.array.slice()
+  function swing(blade, a) {
+    const { first, end, x, y, z } = blade
+    if (!a) {
+      // Copy the bind pose exactly, without subtracting and adding
+      // the pivot again on the last frame of the swing.
+      position.array.set(rest.subarray(first, end), first)
+      normal.array.set(normals.subarray(first, end), first)
+      return
+    }
+    const c = Math.cos(a), s = Math.sin(a)
+    // The coat stops the keys falling inward. A lateral swing lifts
+    // the teeth away from the cloth on the outside of the turn.
+    const lift = -0.48 * Math.abs(a)
+    const u = Math.cos(lift), v = Math.sin(lift)
+    for (let i = first; i < end; i += 3) {
+      const dx = rest[i] - x, dy = rest[i + 1] - y, dz = rest[i + 2] - z
+      const h = s * dx + c * dy
+      position.array[i] = x + c * dx - s * dy
+      position.array[i + 1] = y + u * h - v * dz
+      position.array[i + 2] = z + v * h + u * dz
+      const nx = normals[i], ny = normals[i + 1], nz = normals[i + 2]
+      const t = s * nx + c * ny
+      normal.array[i] = c * nx - s * ny
+      normal.array[i + 1] = u * t - v * nz
+      normal.array[i + 2] = v * t + u * nz
+    }
+  }
+  return (dt, phase, step, sprint, turn, quiet) => {
+    const reset = quiet || !keys.visible || dt >= 0.25
+    if (!reset && dt <= 0) return
+    const settled = !step && Math.abs(turn) < dt * 0.001
+    const pull = reset || settled ? 0 : step * (0.24 + 0.16 * sprint) * Math.sin(phase - 0.57) - (0.042 * turn) / dt
+    const decay = Math.exp(-6.8 * dt)
+    let changed = false
+    for (const blade of blades) {
+      // Exact damped spring over this frame. The long central key
+      // lags its neighbours and takes longer to settle at a stop.
+      const { rate, angle, velocity } = blade
+      if (!pull && !velocity && !angle) continue
+      const c = Math.cos(rate * dt), s = Math.sin(rate * dt)
+      const offset = angle - pull
+      const speed = (velocity + 6.8 * offset) / rate
+      const next = pull + decay * (offset * c + speed * s)
+      blade.velocity = decay * rate * (speed * c - offset * s) - 6.8 * (next - pull)
+      blade.angle = next
+      if (reset || (!pull && Math.abs(next) < 0.002 && Math.abs(blade.velocity) < 0.025)) {
+        blade.angle = blade.velocity = 0
+      }
+      swing(blade, blade.angle)
+      changed = true
+    }
+    if (changed) {
+      position.needsUpdate = true
+      normal.needsUpdate = true
+    }
   }
 }
