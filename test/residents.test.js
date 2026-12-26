@@ -2140,6 +2140,31 @@ test('Ines keeps the green flag under her case arm through the signal and lamp i
   assert.deepEqual([local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)], rest)
 })
 
+test('Petra carries a red crayon and pencil inside the stitched pocket as she works', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const apron = scene.getObjectByName('Torso')
+  const { color } = apron.geometry.attributes
+  const ray = new Raycaster()
+  const layers = (x, y) => {
+    ray.set(apron.localToWorld(new Vector3(x, y, 17)), new Vector3(0, 0, -1).transformDirection(apron.matrixWorld))
+    return ray.intersectObject(apron, false).map(({ face }) => {
+      const i = face.a
+      return [color.getX(i), color.getY(i), color.getZ(i)]
+    })
+  }
+  const red = ([r, g, b]) => r > 4 * g && r > 4 * b
+  const ochre = ([r, g, b]) => r > g && g > 3 * b
+  for (const t of [0, 8.37, 19.5, 20.1]) {
+    pose(t, t === 20.1)
+    // Probe either side of the binding on the finished, waist-shaped mesh.
+    for (const [bottom, top, pigment] of [[9.18, 8.58, red], [10.4, 10.3, ochre]]) {
+      const [cloth, ...inside] = layers(bottom, 2.5)
+      assert.ok(cloth[2] > cloth[0] && inside.some(pigment), 'end must tuck behind the pocket')
+      assert.ok(pigment(layers(top, 4.5)[0]), 'writing tool must clear the binding')
+    }
+  }
+})
+
 test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra reverses the stroke', () => {
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const cloth = scene.getObjectByName('Suede polishing cloth')

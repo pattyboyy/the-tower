@@ -262,12 +262,51 @@ export function hireApron(body) {
     [9, 11.84, 9.76],
     [11, 11.98, 9.81],
   ]
+  const pleat = (a, j) => (1 - j / 8) * (0.38 * sin(8 * a + 0.26 * j) + 0.24 * sin(14 * a))
   body.loft(teal, rows, 48, (v, a, j) => {
-    const depth = (1 - j / 8) * (0.38 * sin(8 * a + 0.26 * j) + 0.24 * sin(14 * a))
+    const depth = pleat(a, j)
     v[0] += sin(a) * depth
     v[2] += cos(a) * depth
     v[3] *= 0.94 + 0.12 * depth
   })
+  // Cut the pocket on the same folds as the apron. Give the mouth room
+  // for the pencil and the short red crayon from the hire register.
+  const pocket = (u, v, lift = 0) => {
+    const a = 0.23 + 1.02 * u
+    const y = -10.4 + 14.2 * v + 1.54 * (2 * u - 1) ** 2 - 0.68 * u
+    const j = rows.findIndex(([h]) => h >= y)
+    const f = (y - rows[j - 1][0]) / (rows[j][0] - rows[j - 1][0])
+    const interp = (k) => rows[j - 1][k] + f * (rows[j][k] - rows[j - 1][k])
+    const room = 0.32 + lift + (0.31 + 1.15 * v) * sin(PI * u)
+    const depth = pleat(a, j - 1 + f) + room
+    return [sin(a) * (interp(1) + depth), y, cos(a) * (interp(2) + depth)]
+  }
+  const levels = [0, 0.05, 0.3, 0.59, 0.81, 0.84, 0.92, 0.97, 1]
+  const cloth = [facing, teal, teal, 0x498299, 0x538896, facing, teal, tape, piping]
+  body.grid(levels.length, 15, (j, i) => body.vertex(cloth[j], ...pocket(i / 14, levels[j])), false)
+  for (const s of [0.05, 0.95]) {
+    body.stroke(tape, levels.map((v) => pocket(s, v, 0.06)), 0.14, [0, 0, 1], 1, 4, 10)
+    body.oval(gold, ...pocket(s, 0.9, 0.11), 0.44, 0.44, 0.41, 0, 6)
+  }
+  for (const v of [0.075, 0.854]) {
+    const hem = Array.from({ length: 13 }, (_, i) => pocket(0.05 + i * 0.075, v, 0.08))
+    body.stroke(piping, hem, 0.13, [0, 0, 1], 1, 4, 14)
+  }
+  const stick = (u, lean, rings) => {
+    const [x, y, z] = pocket(u, 1, -0.64)
+    body.grid(rings.length, 8, (j, i, a) => {
+      const [h, radius, color] = rings[j]
+      return body.vertex(color, x + radius * sin(a) + h * lean, y + h, z + radius * cos(a) + h * 0.07)
+    }, true, true)
+  }
+  stick(0.47, -0.098, [
+    [-1.6, 0.46, 0x92282b], [2.43, 0.46, 0xd94833], [2.57, 0.46, ivory],
+    [2.83, 0.46, ivory], [2.96, 0.44, 0xd94833], [3.94, 0.26, 0xff5344],
+  ])
+  stick(0.62, 0.12, [
+    [-1.6, 0.39, 0xbd7432], [5.07, 0.39, 0xf3b44f], [5.18, 0.39, 0xfbe1aa],
+    [6.11, 0.14, 0xd8ae7c], [6.18, 0.13, 0x282332], [6.6, 0.04, 0x292536],
+  ])
   const seam = (c, y, h, w, d) =>
     body.loft(
       c,
