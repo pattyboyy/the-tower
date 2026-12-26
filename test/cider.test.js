@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { Mesh, Raycaster, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
 import { conversation, stateOf } from '../src/dialogue.js'
 import { carrying, give, has, outfit } from '../src/items.js'
 import { cast, peopleIn } from '../src/npcs/index.js'
@@ -511,4 +511,23 @@ test('Olaf’s cap clears his eyes and the drinking rim has a clear approach to 
     if (Math.abs(x) < 3 && y < 1) assert.ok(z < 6.8, 'hair crosses the tumbler')
   }
   assert.ok(peak > 10)
+})
+
+test('Olaf’s braces lie above both shoulders from the front of the yoke to the back', () => {
+  const torso = vault().find('Torso')
+  const shirt = new Mesh(torso.geometry, torso.material)
+  const finish = shirt.geometry.attributes.finishKind
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  for (const x of [-8.8, -8, -7, 7, 8, 8.8]) {
+    for (let z = -5.5; z <= 6.5; z += 0.5) {
+      ray.ray.origin.set(x, 40, z)
+      const hits = ray.intersectObject(shirt, false)
+      const surface = (roughness) => hits.find((h) => Math.abs(finish.getX(h.face.a) - roughness) < 0.001)
+      const strap = surface(0.63)
+      const wool = surface(0.84)
+      assert.ok(strap && wool, 'missing material at ' + [x, z])
+      const gap = wool.distance - strap.distance
+      assert.ok(gap > 0 && gap < 1.8, 'webbing cuts through or floats at ' + [x, z])
+    }
+  }
 })
