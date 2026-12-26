@@ -22,7 +22,34 @@ export function pearGallery({ patch, rect, scatter, shaft }) {
     shaft(x, y, x - 53, y + 185, 15, 103, 0xffe8b0, 0.14, 0.4)
     scatter(x - 32, y + 110, 94, 186, x < 500 ? 13 : 4, x < 500 ? 0xffede2 : 0xffc572, 'petal')
   }
+  // Composite on top of the orchard pools, which repaint the floor.
+  patch('hiveGlass', rect(298, 223, 27, 29, 5), 0xffd47e, 1, 1, 0, 0)
+  const spill = patch('hiveTiles', rect(259, 285.6, 89, 54), 0xffda87, 1, 1, 0, 0)
+  Object.assign(spill.material, { stencilFuncMask: 5, stencilRef: 4 })
 }
+
+// The Beekeeper's four panes throw a widening patch across the path.
+// Express a point in the frame of the door, then trace it back to the
+// glass. Use the same opening at ankle height and on the shoulder.
+export const hiveWindow = `
+  vec2 jamb(vec2 site){
+    vec2 d=site-vec2(298.,269.);
+    float across=(d.y+.425*d.x)/.795;
+    return vec2(across,across-d.x);
+  }
+  float honeyLight(vec2 local,float seconds,float blur){
+    vec2 p=abs(local);
+    vec2 frame=1.-smoothstep(vec2(5.86,7.06)-blur,vec2(5.86,7.06)+blur,p);
+    vec2 bar=smoothstep(vec2(.45,.42)-blur,vec2(.45,.42)+blur,abs(local+vec2(.53,.21)));
+    float limb=local.y-.23*local.x+2.72+.41*sin(.83*seconds+.6*local.x);
+    float shade=(1.-smoothstep(.37,1.+blur,abs(limb)))*(1.-smoothstep(-3.,.5,local.x));
+    return frame.x*frame.y*(.14+.86*bar.x*bar.y)*(1.-.68*shade);
+  }
+  float hiveRay(vec2 uv,float height,float seconds){
+    vec2 glass=vec2(uv.x,uv.y+height*.84-39.)/(1.+.029*uv.y);
+    return honeyLight(glass,seconds,.27+.011*uv.y);
+  }
+`
 
 // A single orchard light pattern. Trace the light on each coat seam or
 // brick back through the branches between it and its own ceiling lamp.
@@ -89,6 +116,31 @@ export function windfall({ patch, rect }) {
 }
 
 export const orchardFragments = {
+  hiveGlass: `
+    vec2 d=q-vec2(298.1,223.25);
+    d.y-=.378*d.x;
+    vec3 wood=paint(q);
+    // The green channel separates the old glass from the painted
+    // branches, dark leading and oak. Keep the splits in the left pane.
+    float clear=smoothstep(.105,.31,wood.g)*smoothstep(-.081,.011,wood.g-wood.r);
+    float aperture=honeyLight(d,time,.32);
+    float glow=bell(length(d*vec2(.125,.106)));
+    rgb=expose(wood,tint,2.21*clear*aperture+.29*glow,.22);
+    a=fade;
+  `,
+  hiveTiles: `
+    vec2 uv=jamb(q),foot=jamb(contactPoint);
+    float depth=max(0.,uv.y);
+    float beam=hiveRay(vec2(uv.x,depth),0.,time);
+    float halo=bell(length((uv-vec2(0.,39.))*vec2(.059,.047)));
+    float width=1.+.029*depth;
+    float cone=uv.x/width-foot.x/max(.7,1.+.029*foot.y);
+    float cut=bell(cone*.165)*smoothstep(-2.,5.,foot.y)*smoothstep(foot.y-2.,foot.y+3.,depth);
+    vec3 floorColor=paint(q);
+    float grout=clamp(.87+4.2*(lum(floorColor)-lum(blurPaint(q,3.))),.12,1.22);
+    rgb=expose(floorColor,tint,2.06*grout,.15);
+    a=fade*(.88*beam+.18*halo)*(1.-.94*cut);
+  `,
   orchardPool: `
     vec2 delta=vec2(62.*c.x,41.*c.y+26.*c.x);
     vec2 bulb=q-delta+vec2(53.,-185.);

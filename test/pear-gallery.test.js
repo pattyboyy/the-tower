@@ -4,7 +4,7 @@ import { Scene, Texture, Vector4, Mesh, BoxGeometry, MeshBasicMaterial } from 't
 import { score } from '../src/cues.js'
 import { point } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
-import { pearPose } from '../src/pear-gallery.js'
+import { hiveWindow, pearPose } from '../src/pear-gallery.js'
 import { atmosphere } from '../src/atmosphere.js'
 import { floorDrafts } from '../src/drafts.js'
 
@@ -55,7 +55,7 @@ function gallery(name = 'pears') {
   const porter = new Mesh(new BoxGeometry(1, 1, 1), material)
   scene.add(porter)
   const update = atmosphere(scene, new Texture(), name, locations[name])
-  const tick = (t, quiet = false) => update(t, point(481, 389), { illuminate() {} }, 1, quiet)
+  const tick = (t, quiet = false, at = point(481, 389)) => update(t, at, { illuminate() {} }, 1, quiet)
   const shader = { uniforms: {}, fragmentShader: 'void main() {', vertexShader: '' }
   material.onBeforeCompile(shader)
   return { tick, shader, scene }
@@ -92,6 +92,32 @@ test('All five pools use the tile stencil and the same clock as the porter, incl
   const next = gallery('cider').shader
   assert.doesNotMatch(next.fragmentShader, /#define ORCHARD_LIGHTS/)
   assert.equal(next.uniforms.orchardTime, undefined)
+})
+
+test('The four panes light the path above the orchard pools and follow the coat across the beam', () => {
+  const { scene, shader, tick } = gallery()
+  const glass = scene.getObjectByName('Atmosphere • hiveGlass')
+  const tiles = scene.getObjectByName('Atmosphere • hiveTiles')
+  const pools = scene.getObjectsByProperty('name', 'Atmosphere • orchardPool')
+  assert.ok(pools.every((pool) => pool.renderOrder < tiles.renderOrder))
+  assert.equal(glass.material.stencilFuncMask, 1)
+  assert.equal(tiles.material.stencilFuncMask, 5)
+  assert.equal(tiles.material.stencilRef, 4)
+  for (const light of [glass, tiles]) {
+    assert.equal(light.material.uniforms.time, shader.uniforms.orchardTime)
+    assert.ok(light.material.fragmentShader.includes(hiveWindow))
+  }
+  assert.ok(shader.fragmentShader.includes(hiveWindow))
+  const foot = tiles.material.uniforms.contactPoint.value
+  tick(1, false, point(237, 273))
+  assert.deepEqual(foot.toArray(), [237, 273])
+  tick(2, false, point(259, 286))
+  assert.deepEqual(foot.toArray(), [259, 286])
+  const held = shader.uniforms.orchardTime.value
+  tick(7, true, point(276, 296))
+  assert.deepEqual(foot.toArray(), [276, 296])
+  assert.equal(glass.material.uniforms.time.value, held)
+  assert.equal(gallery('cider').scene.getObjectByName('Atmosphere • hiveTiles'), undefined)
 })
 
 test('Only the blossom end sheds petals and the original footstep still rustles them', () => {

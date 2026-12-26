@@ -174,7 +174,7 @@ export function atmosphere(scene, map, name, room) {
       updateShore = bindShore(scene, surf)
     }
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (kind === 'washSpill' || kind === 'dialShade' || kind === 'skateSpill' || kind === 'standLamp') {
+    if (kind === 'hiveTiles' || kind === 'washSpill' || kind === 'dialShade' || kind === 'skateSpill' || kind === 'standLamp') {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }

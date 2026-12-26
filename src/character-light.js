@@ -11,7 +11,7 @@ import { cafeProjection, cafeCoat } from './glissade.js'
 import { palmCoat, palmLight } from './promenade.js'
 import { poolWaves } from './pool-light.js'
 import { pearWindow, pearCoat } from './espalier.js'
-import { orchardMask } from './pear-gallery.js'
+import { hiveWindow, orchardMask } from './pear-gallery.js'
 import { Vector3 } from 'three'
 import { lightPatterns, breakfastProjection } from './weather-shaders.js'
 import { sin, cos } from './navigation.js'
@@ -391,6 +391,7 @@ ${pearWindow}
 #endif
 #ifdef ORCHARD_LIGHTS
 uniform float orchardTime;
+${hiveWindow}
 ${orchardMask}
 #endif
 #ifdef CLOAK_LIGHTS
@@ -804,6 +805,14 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      vec3 ray=normalize(vec3(.79,1.,-1.));
      color*=mix(vec3(.94,.98,1.),vec3(.62,.65,.73),smoothstep(308.,430.,floorPt.x));
      color+=vec3(1.,.675,.338)*mask*(6.27*response(n,viewRay,ray,base,finish,rim)+.27*base+.095*sqrt(base)+1.17*rim*sqrt(base));
+  #endif
+  #ifdef ORCHARD_LIGHTS
+    vec2 door=jamb(floorPt);
+    if(door.y>0. && door.y<64. && abs(door.x)<18.){
+      vec3 ray=normalize(vec3(.84,1.,-.84));
+      float beam=hiveRay(door,actorWorld.y,orchardTime);
+      color+=vec3(1.,.66,.28)*beam*(5.4*response(n,viewRay,ray,base,finish,rim)+.55*rim*sqrt(base)+.26*base);
+    }
   #endif
   #ifdef PEAR_LIGHTS
     ${pearCoat}
