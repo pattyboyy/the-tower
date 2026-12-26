@@ -55,6 +55,24 @@
 .contact.met {
   border-color: #75ada6;
 }
+/* Keep the bubble's space so recognising someone never moves a label. */
+.contact img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  filter: brightness(1.13);
+  pointer-events: none;
+  opacity: 0;
+  mask-image: linear-gradient(to right, black 86%, transparent);
+}
+.contact.met img.painted {
+  opacity: 1;
+}
+.contact.met img.painted ~ svg {
+  visibility: hidden;
+}
 .contact:hover,
 .contact.active,
 .contact:focus-visible,

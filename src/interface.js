@@ -495,7 +495,18 @@ export function gameUI(view, walk, callCat) {
       } else {
         // She has something new to say about this floor.
         const fresh = person.musing && ready(progress, room)
-        ;(contacts.get(person) ?? label(person)).classList.toggle('met', !!progress.people[person.id] && !fresh)
+        const btn = contacts.get(person) ?? label(person)
+        const familiar = !!progress.people[person.id] && !fresh
+        btn.classList.toggle('met', familiar)
+        if (familiar && person.portrait && !btn.querySelector('img')) {
+          const face = new Image()
+          face.alt = ''
+          face.draggable = false
+          face.decoding = 'async'
+          face.onload = () => face.classList.add('painted')
+          face.src = window.roomArt ? window.roomArt(person.portrait) : person.portrait
+          btn.prepend(face)
+        }
       }
     // A passage somebody has just shown him is a shortcut from now on.
     locations[room].doors.forEach((door, i) => door.link && buttons[i] && sign(door, buttons[i]))

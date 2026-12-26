@@ -8,9 +8,23 @@ test('Meet Signe, resume after reload, hand over the keys and revisit her', asyn
   await page.goto(process.env.TEST_OFFLINE ? pathToFileURL('dist/Apartment 4B.html').href : '/')
   const contact = page.getByRole('button', { name: 'Talk to Signe Lindholm' })
   const panel = page.locator('#panel')
+  let firstSize
   async function outside() {
     await page.locator('#passage').dblclick()
     await expect(contact).toBeVisible({ timeout: 20000 })
+    const face = contact.locator('img')
+    const bubble = contact.locator('svg')
+    const size = () => contact.evaluate((el) => [el.offsetWidth, el.offsetHeight])
+    if (!firstSize) {
+      await expect(face).toHaveCount(0)
+      await expect(bubble).toBeVisible()
+      firstSize = await size()
+    } else {
+      await expect(face).toHaveCSS('opacity', '1')
+      await expect(bubble).toBeHidden()
+      expect(await face.evaluate((img) => img.naturalWidth)).toBeGreaterThan(100)
+      expect(await size()).toEqual(firstSize)
+    }
     await contact.click()
     await expect(panel.locator('h2')).toHaveText('Signe Lindholm', { timeout: 15000 })
     await expect.poll(() => panel.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(100)
