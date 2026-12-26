@@ -7,24 +7,43 @@ export function photographer(head, hair) {
   head.oval(hair, 0, 10.66, -0.57, 7.23, 4.8, 7.37, 0, 20)
   moustache(head, 0x44342e)
 
-  // The silver grows from the temples and follows the comb back above the ears.
+  // Silver at the temples curls over the ear, then breaks into
+  // shorter wisps across the darker hair at the nape.
+  head.fabric = [0.57, 0, 0.53]
   for (const s of sides) {
+    const grey = [0x67544a, 0xaa9585, 0xe4cbb2, 0x9d8a79, 0xc5b4a1, 0x7c6b61, 0x564441]
+    for (let i = 0; i < grey.length; i++) {
+      const u = i / 6
+      const wave = Math.sin(i * 2.37 + s * 0.47)
+      const rise = 0.55 * wave + 0.24 * s
+      head.stroke(grey[i], [
+        [s * 6.04, 4.35 + 6.98 * u, 4.56, 0.06],
+        [s * (7.14 + 0.22 * wave), 6.85 + 5.35 * u, 3.82 - u, 0.62],
+        [s * (8.21 + 0.21 * wave), 6.75 + 4.89 * u + rise, 1.58 - 0.85 * u, 1.15],
+        [s * (8.13 - 0.24 * wave), 7.38 + 4.47 * u + rise, -1.91 - u, 0.92],
+        [s * (7.12 - u), 7.58 + 3.91 * u + 1.16 * wave, -4.71, 0.58],
+        [s * (5.74 - 1.3 * wave), 6.42 + 3.76 * u + wave, -6.71, 0.05],
+      ], 0.74 + 0.19 * wave, [s, 0, 0.13], 0.56)
+    }
+    head.stroke(0xc7b7a6, [
+      [s * 6.15, 8.26, 4.23, 0.05], [s * 7.72, 8.75, 3.19],
+      [s * 8.53, 8.58, 1.22, 0.91], [s * 8.45, 9.28, -1.18, 0.84],
+      [s * 7.65, 10.39, -3.16, 0.04],
+    ], 0.23, [s, 0, 0], 0.63)
+    // Short ends of the side part turn down behind each ear.
     for (let i = 0; i < 5; i++) {
+      const wave = Math.sin(i * 4.4 + s)
       const u = i / 4
-      head.stroke(
-        [0x74665f, 0xb3a296, 0x897b73, 0xaea197, 0x514542][i],
-        [
-          [s * 6.87, 4.48 + 5.1 * u, 3.17 + u, 0.09],
-          [s * 6.84, 7.23 + 3.36 * u, 3.66, 0.85],
-          [s * 7.59, 7.94 + 3.92 * u, 1.74],
-          [s * 7.84, 8.3 + 3.68 * u, -1.46],
-          [s * 6.95, 8.24 + 3.67 * u, -4.07, 0.7],
-          [s * 5.05, 6.6 + 4.15 * u, -6.35, 0.05],
-        ],
-        0.69, [0, 1, 0], 0.71,
-      )
+      head.stroke([0x66574f, 0x493b38, 0x837269, 0x534540, 0x6c5a51][i], [
+        [s * 6.35, 5.39 + 8.51 * u, 0.42, 0.04],
+        [s * (7.48 - 1.51 * u), 6.04 + 6.71 * u, -3.65 - u, 0.71],
+        [s * (6.27 - 2.96 * u), 5.93 + 5.05 * u + wave, -5.29 - 2.35 * u, 1.08],
+        [s * (5.51 - 3.52 * u + 0.68 * wave), 4.27 + 3.33 * u, -6.47 - 2.12 * u, 0.58],
+        [s * (4.35 - 3.81 * u), 2.77 + 1.59 * u + wave, -6.52 - 1.57 * u, 0.04],
+      ], 0.79 + wave * 0.22, [0.62 * s, 0, -1], 0.51)
     }
   }
+  head.fabric = null
   // An off-centre wave falling back across the forehead.
   for (let i = 0; i < 7; i++) {
     const u = i / 6

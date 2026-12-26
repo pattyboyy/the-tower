@@ -273,3 +273,21 @@ test('The two action pleats and half belt stay just above the checks when Frank 
     }
   }
 })
+
+test('The silver over both of Frank’s ears uses the hair shader and stays close to the head', () => {
+  const { parts } = performer(1)
+  const { position, finishKind, color } = parts('Eyelids')[0].parent.geometry.attributes
+  for (const side of [-1, 1]) {
+    const silver = []
+    for (let i = 0; i < position.count; i++) {
+      const x = side * position.getX(i)
+      const y = position.getY(i)
+      if (x < 7.4 || y < 5 || y > 12 || Math.abs(position.getZ(i)) > 3) continue
+      if (finishKind.getY(i) < 0 && color.getX(i) > 0.3) {
+        assert.ok(x < 9.5, 'The highlighted strand has lifted away from the temple')
+        silver.push(position.getZ(i))
+      }
+    }
+    assert.ok(Math.min(...silver) < -1 && Math.max(...silver) > 1)
+  }
+})
