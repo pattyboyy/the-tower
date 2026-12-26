@@ -98,6 +98,40 @@ export const scenery = {
     rgb=mix(vec3(.025,.1,.12),vec3(.84,1.,1.),clamp(.38*edgeLight+.47*bead.y+glint+.24+thread,0.,1.));
     a=max(.61*thread,.95*(1.-smoothstep(.66,1.24,mass)))*smoothstep(.0,.36,age);
   `,
+  storageTube: `
+    // The casing hides all but a sliver of glass below the metal lip.
+    vec2 d=q-vec2(617.,214.4);
+    float along=d.x+.47*d.y;
+    float drop=d.y-.487*d.x;
+    float tube=1.-smoothstep(14.5,16.7,abs(along));
+    float glass=tube*bell(drop*.82);
+    float glow=clamp((amount-.06)/.32,0.,1.);
+    vec3 base=paint(q);
+    float light=lum(base);
+    float openEdge=smoothstep(14.,24.,abs(along));
+    if(drop < -18. || d.x > 34.) discard;
+    float hood=mix(smoothstep(-1.9,.5,drop),smoothstep(-18.,6.,drop),openEdge);
+    float flare=bell(drop*.24)*bell(along*.056);
+    float wall=bell((d.x-1.)*.032)*(1.-smoothstep(33.,49.,drop));
+    wall*=1.-smoothstep(24.,31.,d.x);
+    // A broken return across the wet concrete, ending at the parapet.
+    vec2 v=q-vec2(604.,270.);
+    float floorPool=bell((v.x+.81*v.y)*.033)*bell(v.y*.07)*smoothstep(34.,46.,drop);
+    float damp=smoothstep(.29,.74,light)*floorPool;
+    float fleck=bell((v.y-.38*v.x+noiseAt(q*.64)*3.)*.31)*damp;
+    float spill=wall*.53+floorPool*.32+damp*.15;
+    float shadow=spill*smoothstep(.07,.45,light)*(1.-glow);
+    float shine=(spill*.45+fleck*.57+flare*.69)*glow;
+    vec3 lit=mix(vec3(.44,.8,.99),vec3(.81,.98,1.),light);
+    float strength=shadow+shine;
+    rgb=(vec3(.025,.065,.103)*shadow+lit*shine)/max(.001,strength);
+    // Warm cathodes persist at the ends through the dip.
+    float ends=bell((abs(along)-13.)*.49)*glass;
+    vec3 core=mix(vec3(.23,.29,.35),vec3(.86,1.,1.),glow);
+    rgb=mix(rgb,core,glass);
+    rgb+=vec3(.7,.19,.04)*ends*(1.-glow);
+    a=fade*max(hood*strength,glass)/max(.04,amount);
+  `,
   ductPool: `
     // Project the painted pipes back into the dark water. Keep the dry
     // islands between the cracks and the lip of the rubber mat intact.

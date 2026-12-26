@@ -893,5 +893,10 @@ export const environments = {
     glass.material.uniforms.alarmPower = alarm
     basin.material.uniforms.alarmPower = alarm
     plume(450, 618, 221, 175, 0xaadbe0, 0.22, 0.61, 0.29)
+    // One slow ballast dip, shared by the glass, wall, landing and porter.
+    lamp(617, 214, 196, 0x92ddff, .38, (t) => {
+      const x = (t % 11.7) - 2.1
+      return 1 - .84 * Math.exp(-x * x * (x < 0 ? 8 : 3.7))
+    }, 'storageTube', rect(604, 237, 112, 121))
   },
 }

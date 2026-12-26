@@ -1054,6 +1054,39 @@ test('The greenhouse cascade uses the scenery clock and respects the player sten
   assert.notEqual(tick(7, false), running)
 })
 
+test('The storage tube dims over the plaster and the porter together, then holds under reduced motion', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const { sourceCount, sources } = porter.compile()
+  const tube = scene.getObjectByName('Atmosphere • storageTube')
+  assert.equal(tube.material.stencilFuncMask, 1)
+  assert.equal(tube.material.stencilRef, 0)
+  const landing = { x: 591, y: 274, h: 147 }
+  const frame = (t, reduced = false) => {
+    draw(t, landing, { illuminate() {} }, 1.38, reduced)
+    const level = tube.material.uniforms.amount.value
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (sources.value[i] === 617 && sources.value[i + 1] === 214) {
+        const tint = new T.Color(0x92ddff).toArray()
+        for (const [channel, component] of tint.entries()) {
+          assert.ok(Math.abs(sources.value[i + 4 + channel] - component * level) < 1e-6)
+        }
+        return level
+      }
+    }
+    assert.fail('No overhead light at the storage door')
+  }
+  const full = frame(0)
+  const falling = frame(1.8)
+  const dim = frame(2.1)
+  assert.ok(full > falling && falling > dim && dim > 0 && dim < .2 * full)
+  assert.equal(frame(4, true), dim)
+  assert.equal(frame(11, true), dim)
+  assert.ok(frame(12) > .99 * full)
+  assert.ok(Math.abs(frame(13.8) - dim) < 1e-6)
+})
+
 test('The storage beacon drives the glass, coat and flooded aisle from one held lamp', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
