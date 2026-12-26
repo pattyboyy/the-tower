@@ -132,6 +132,27 @@ export const scenery = {
     rgb+=vec3(.7,.19,.04)*ends*(1.-glow);
     a=fade*max(hood*strength,glass)/max(.04,amount);
   `,
+  vaultThreshold: `
+    // Light caught between the leaves, and its broken return in the flags.
+    vec2 v=q-vec2(67.7,326.6);
+    float x=v.x,y=v.y;
+    float lift=.48+.32*sin(1.32*t+.36*sin(t*2.1))+.17*sin(3.7*t+.7);
+    float width=max(.42,.55*fwidth(x));
+    float seam=bell(x/width)*(.42/width)+.33*bell(x*.32);
+    float door=seam*smoothstep(-70.,-48.,y)*(1.-smoothstep(-1.,1.,y));
+    float depthAlong=y+.426*x, run=.41*x-y;
+    vec3 slab=paint(q);
+    float shine=smoothstep(.08,.48,lum(slab));
+    float grit=noiseAt(q*vec2(.7,2.3));
+    float space=smoothstep(-1.,2.,depthAlong)*(1.-smoothstep(29.,58.,depthAlong));
+    float gap=smoothstep(-1.,.1,run)*(1.-smoothstep(18.,22.,run));
+    float ray=bell((run-1.)*.22)+.55*bell((run-12.)*.48);
+    float ripple=bell((x+1.65*(grit-.5))*1.7)+.18*bell(x*.25);
+    float wet=(1.-smoothstep(46.,62.,x))*space*(gap*(.28+.64*ray)*(.09+shine)+ripple*.72*(1.-smoothstep(10.,33.,y)))*(.45+.68*grit);
+    float light=(.76*door+wet)*(.15+.85*lift);
+    rgb=slab+vec3(.61,.43,.52)*light;
+    a=fade;
+  `,
   stoveKettle: `
     // The short spout points up and left. A narrow, nearly invisible
     // jet leaves the brass before the vapour cools into two curling sheets.

@@ -2186,6 +2186,29 @@ test('Stair rain pauses on both panes and landings while floor contact follows t
   assert.deepEqual(foot.toArray(), [262, 710, 0])
 })
 
+test('Vault door light follows the booth clock and stays behind visitors on the threshold', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'barrels', locations.barrels)
+  const patches = scene.getObjectsByProperty('name', 'Atmosphere • vaultThreshold')
+  assert.equal(patches.length, 1)
+  const { material } = patches[0]
+  assert.equal(material.uniforms.plate.value, plate)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const { time } = material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • vaultWax').material.uniforms.time)
+  const frame = (t, reduced = false) => {
+    draw(t, { x: 85, y: 330, h: 0 }, { illuminate() {} }, 2, reduced)
+    return time.value
+  }
+  assert.equal(frame(1.2), 1.2)
+  assert.equal(frame(3.6, true), 1.2)
+  assert.equal(frame(5.3), 5.3)
+})
+
 test('Vault candles share their light with the pear and freeze behind the visitor', () => {
   const scene = new T.Scene()
   const map = new T.Texture()

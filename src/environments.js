@@ -76,8 +76,9 @@ export const environments = {
   },
   cider: ciderPress,
   barrels(fx) {
-    const { lamp, glint } = fx
+    const { lamp, glint, patch, rect } = fx
     vaultBooth(fx)
+    patch('vaultThreshold', rect(92, 308, 80, 116), ice, 1, 1, 0, 0)
     glint(326, 324, 179, 39, sun, 0.28, 0.39, -45)
     lamp(692, 85, 115, ice, 0.18, 'tube')
   },
