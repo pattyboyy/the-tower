@@ -341,3 +341,14 @@ test('The stool and newspapers screen boots at the stacks while the aisle stays 
   assert.equal(mask(247, 453, 0), 0)
   assert.equal(mask(257, 501, 0), 0)
 })
+
+test('The Foley tripod masks the walker only at its hoops, hub, crank and legs', () => {
+  const mask = probe('foley')
+  for (const [x, y] of [[611, 341], [616, 343], [628, 325], [632, 322], [630, 335], [621, 366], [627, 369]]) {
+    assert.equal(mask(x, y, (356 - y) / cos), 0, 'open gap at ' + [x, y])
+  }
+  for (const [x, y] of [[606.3, 338], [635.9, 325], [616.5, 324], [622, 332], [624, 352], [619, 366], [623.3, 365], [630, 366]]) {
+    assert.equal(mask(x, y, (378 - y) / cos), 1, 'metal at ' + [x, y])
+    assert.equal(mask(x, y, (389 - y) / cos), 0, 'in front of stand at ' + [x, y])
+  }
+})
