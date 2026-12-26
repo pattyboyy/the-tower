@@ -2271,6 +2271,28 @@ test('Bathhouse grate clears between releases and stays quiet in reduced motion'
   assert.ok(Math.abs(at(10.8) - 1.4) < 1e-6)
 })
 
+test('The fluorescent pair and washer tops follow the coat light through a dip and a pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'laundry', locations.laundry)
+  const bank = scene.getObjectByName('Atmosphere • dryerLights')
+  const { param } = bank.material.uniforms
+  const source = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+    .find(m => m.material.uniforms.amount === param)
+  assert.ok(source)
+  assert.equal(bank.material.stencilFuncMask, 1)
+  assert.equal(bank.material.stencilRef, 0)
+  const frame = (t, held = false) => {
+    draw(t, { x: 414, y: 431, h: 0 }, { illuminate() {} }, 1, held)
+    return param.value
+  }
+  const bright = frame(0.2)
+  const dim = frame(1.78)
+  assert.ok(dim > 0 && dim < 0.6 * bright)
+  assert.equal(frame(3.3, true), dim)
+  assert.equal(frame(6.1, true), dim)
+  assert.ok(frame(6.1) > 0.85 * bright)
+})
+
 test('The drink case and tile reflection dim with the lamp and leave the coin return clear', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'laundry', locations.laundry)

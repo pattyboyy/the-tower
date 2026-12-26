@@ -555,6 +555,11 @@ export const environments = {
     glint(408, 633, 145, 61, ice, 0.36, 0.93, 34)
     plume(268, 378, 125, 121, ice, 0.28, 0.96, 0.48)
     lamp(561, 314, 147, ice, 0.21, 'tube')
+    // A shared ballast feeds the cool wash on the porter and the enamel.
+    const current = lamp(417, 248, 167, 0xc4fff4, 0.34, (t) =>
+      0.92 + 0.04 * Math.sin(1.87 * t) - 0.52 * Math.max(0, Math.cos(1.13 * t - 2)) ** 18)
+    const bank = patch('dryerLights', [349, 136, 609, 312, 609, 449, 349, 273], 0xb9fff4, 1)
+    bank.material.uniforms.param = current
   },
   collector({ rain, shaft, lamp, scatter, plume }) {
     rain([602, 261, 674, 303, 674, 376, 602, 346], 0.62)

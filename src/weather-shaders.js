@@ -1535,6 +1535,30 @@ const fragments = {
     a=(crest+trough)*smoothstep(.0,.12,age)*pow(1.-age,1.36)
       *(.63+.37*sin(atan(c.y,c.x+.0001)*2.+phase))*fade;
   `,
+  dryerLights: `
+    // Work along each tube, then down across the brushed steel.
+    vec2 lamp=(q.x-481.)+.67*(q.y-260.)<0.?vec2(412.3,211.6):vec2(549.5,309.5);
+    vec2 d=q-lamp;
+    float v=d.y-.676*d.x;
+    float span=abs(d.x+.46*v);
+    float end=max(0.,span-27.4);
+    float core=bell(v*.67)*bell(end*.82);
+    float glow=bell(v*.087)*bell(end*.059);
+    float cone=bell(v*.019)*bell(end*.037)*smoothstep(-4.,17.,v);
+    float lip=q.y-.667*(q.x-371.)-215.;
+    float wall=1.-smoothstep(551.,577.,q.x);
+    float top=(1.-smoothstep(-2.,1.,lip))*wall;
+    // The dark plug and the cup interrupt the bright top edge.
+    float plug=(1.-smoothstep(12.,19.,abs(q.x-446.)))*(1.-smoothstep(10.,21.,abs(lip+11.)));
+    cone*=1.-.74*plug;
+    float edgeLight=bell(lip*1.13)*smoothstep(369.,375.,q.x)*(1.-smoothstep(533.,538.,q.x));
+    vec3 b=paint(q);
+    float brush=softNoise(q*vec2(1.63,.42));
+    float light=cone*(.39+.48*top+.29*brush)+glow*.71+edgeLight*cone*2.3;
+    rgb=expose(b,tint,1.67*light+.4,.1+.13*glow);
+    rgb=mix(rgb,vec3(.96,1.,1.),core);
+    a=fade*param*min(3.,core*3.+glow*1.83+cone*2.6);
+  `,
   drum: `
     // Orthogonal coordinates turn with the load. The surface stays level
     // in the painting as the port is skewed in either laundry.
