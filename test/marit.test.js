@@ -130,3 +130,24 @@ test('Each lens has a metal rim and a separate moving highlight within the openi
     }
   }
 })
+
+test('The buckle follows the wipe while the strap stays attached to both lugs', () => {
+  const { tick, strap } = swimmer()
+  const pos = strap.geometry.attributes.position
+  tick(1.6)
+  const rest = pos.array.slice()
+  let span = 0
+  for (let i = 1; i < 90; i++) {
+    tick(1.6 + i / 60)
+    for (let k = 0; k < pos.count; k++) {
+      const dx = Math.abs(pos.getX(k) - rest[3 * k])
+      if (pos.getY(k) > -0.45) assert.ok(dx < 0.005)
+      if (pos.getY(k) < -11) span = Math.max(span, dx)
+    }
+  }
+  assert.ok(span > 1 && span < 3)
+  tick(5, true, true)
+  const fixed = pos.array.slice()
+  tick(13, true, true)
+  assert.deepEqual(pos.array, fixed)
+})

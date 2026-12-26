@@ -1003,6 +1003,7 @@ export function maris(scene, p, scale) {
   }
   const goggles = part(root, 'Swim goggles')
   const strap = part(goggles, 'Goggle strap')
+  let restingX, flex, previousDrift
   const gleam = part(goggles, 'Pool light')
   const fitAngle = goggles.quaternion.clone()
   const fitPoint = goggles.position.clone()
@@ -1040,20 +1041,13 @@ export function maris(scene, p, scale) {
     )
     goggles.oval(ink, s * 7.05, 0, 0.1, 0.75, 1, 0.7)
     goggles.oval(0xe6ab56, s * 7.23, 0.09, 0.73, 0.45, 0.76, 0.29, 0, 8)
-    strap.stroke(
-      0x1d2a31,
-      [
-        [s * 7.2, 0, 0],
-        [s * 9, -2, -1],
-        [s * 8, -7, 0.6],
-        [s * 4, -11, 1.4],
-        [0, -12, 1.6],
-      ],
-      0.62,
-      [0, 0, 1],
-      0.36,
-      6,
-    )
+    const band = [
+      [s * 7.2, 0, 0], [s * 8.7, -1.9, -1], [s * 8.25, -6.7, .54],
+      [s * 4.3, -11.34, 1.34], [0, -12, 1.6],
+    ]
+    strap.stroke(0x113841, band, .79, [0, 0, 1], .39, 7)
+    const trim = band.map(([x, y, z]) => [x, y, z + .31])
+    strap.stroke(0x75c7c1, trim, .15, undefined, 1, 4, 10)
   }
   goggles.stroke(
     0xf4c573,
@@ -1064,8 +1058,9 @@ export function maris(scene, p, scale) {
     ],
     0.3,
   )
-  strap.oval(0xb9c6ca, 0, -12, 1.6, 1.25, 0.8, 0.4)
-  for (const s of sides) strap.oval(0x1d2a31, s * 0.45, -12, 1.93, 0.16, 0.48, 0.14)
+  box(strap, 0xc28b46, 0, -12, 1.73, 3.42, 2.12, .78)
+  box(strap, 0xf2d7a4, 0, -11.18, 2.1, 3.4, .33, .26)
+  for (const s of sides) box(strap, 0x112433, s * .76, -12, 2.15, .83, 1.36, .26)
   let blendTime = 0,
     greetingTime = 0,
     weight = 0
@@ -1107,6 +1102,20 @@ export function maris(scene, p, scale) {
     strap.rotation.x = -0.85 * goggles.rotation.x - 0.12 - 0.26 * tug - 0.065 * polish * sin(t * 11 - 1.1)
 
     strap.scale.y = 1 + 0.059 * tug + 0.024 * polish * cos(t * 11 - 0.4)
+
+    // The buckle lags behind the wipe. Weight the bend from the resting
+    // strap so the lugs stay fixed and repeated wipes never stretch it.
+    const band = strap.geometry.attributes.position
+    if (!restingX) {
+      restingX = Float32Array.from({ length: band.count }, (_, i) => band.getX(i))
+      flex = Float32Array.from({ length: band.count }, (_, i) => ease(-band.getY(i), 0, 11) ** 2)
+    }
+    const drift = 1.25 * polish * sin(11 * t - 1.6) + 1.8 * tug + 1.19 * inspect
+    if (drift !== previousDrift) {
+      previousDrift = drift
+      for (let i = 0; i < band.count; i++) band.setX(i, restingX[i] + drift * flex[i])
+      band.needsUpdate = true
+    }
     gleam.position.x = 0.68 * sin(goggles.rotation.y * 2.6) + 0.42 * (1 - check)
     gleam.position.y = -0.56 * goggles.rotation.x
     gleam.scale.y = 0.7 + 0.3 * check
