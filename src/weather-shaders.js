@@ -709,6 +709,54 @@ const fragments = {
   vaultWax,
   evidence,
   newsprint,
+  junctionRelay: `
+    // The red repeater above the tunnel door shares the lamp's exposure.
+    vec2 d=q-vec2(114.32,346.8);
+    float slope=d.y+.54*d.x;
+    float sill=slope-61.7;
+    vec3 base=paint(q);
+    float grain=clamp(4.*(lum(base)-lum(blurPaint(q,2.45))),-.36,.68);
+    vec3 red=vec3(1.,.111,.044);
+    float light=0.;
+    if(sill<0.){
+      float ring=length(vec2(1.16*d.x,d.y+.18*d.x));
+      float body=1.-smoothstep(1.93,2.53,ring);
+      float bezel=bell((ring-2.94)*3.4);
+      float ribs=.5+.5*cos(6.1*d.x+.7*d.y);
+      float arc=slope-10.8-.059*pow(max(0.,abs(d.x)-9.),2.);
+      float head=bell(arc*.72)+.38*bell((arc-3.)*1.33);
+      float edge=bell((abs(d.x)-20.3)*.91)*smoothstep(17.,28.,slope);
+      float hall=bell((slope-18.)*.042)*bell(d.x*.032);
+      float window=bell((d.x+7.2)*.19)*bell((slope-26.4)*.19);
+      light=hall*(.53+grain)+(.91*head+.57*edge)*bell(d.x*.039);
+      light+=1.45*bell((d.x-13.)*.46)*bell((d.y-43.)*1.94);
+      light+=window*(.57*bell((d.x+7.)*1.42)+.23*bell((d.x+9.3)*1.89));
+      light+=1.3*bell(ring*.21)+.42*bezel;
+      rgb=expose(base,red,light,.32);
+      rgb=mix(rgb,vec3(1.,.53+.32*ribs,.26+.28*ribs),body);
+      // Two guard wires over the lens throw a narrow shadow on the rim.
+      float guard=bell((abs(d.x-.18+.09*d.y)-1.11)*5.2)*(1.-smoothstep(2.41,2.92,ring));
+      float rim=bell((ring-3.18)*3.1);
+      vec3 metal=vec3(.17,.06,.035)+vec3(.51,.24,.091)*amount;
+      float wire=.64*rim+.74*guard;
+      rgb=mix(rgb,metal,wire);
+      a=fade*smoothstep(-18.,-5.,slope)*(1.-smoothstep(58.,62.,slope));
+      // Keep the guard visible when the light dims.
+      a*=1.+wire*(max(1.,.39/max(.08,amount))-1.);
+    }else{
+      // Broken reflection in the wet aggregate beyond the striped sill.
+      float grit=softNoise(vec2(q.x*.61,q.y*1.31));
+      float wash=softNoise(vec2(.15*q.x,.67*q.y-.15*time));
+      float dx=d.x+5.6*(wash-.5)+3.7*(grit-.5);
+      float reach=bell((d.y-102.)*.032);
+      float flecks=smoothstep(.28,.82,.6*grit+.4*wash+grain);
+      float streak=bell(dx*.23)+.63*bell(dx*.089);
+      light=reach*(.49*bell(d.x*.042)+streak*(.24+3.3*flecks));
+      vec3 wet=base*(1.-vec3(.0,.42,.45)*clamp(light*.49,0.,1.));
+      rgb=expose(wet,vec3(1.,.060,.031),light,.58);
+      a=fade*smoothstep(.25,6.,sill);
+    }
+  `,
   alarmGlass,
   cornerLight,
   boothCarpet,

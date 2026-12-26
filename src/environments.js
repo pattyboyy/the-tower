@@ -803,7 +803,7 @@ export const environments = {
     patch('pipeFall', rect(75, 313, 10, 119), ice, 1, 1, 0, 0)
     patch('pipeSplash', rect(74, 362, 41, 19), ice, 1, 1, 0, 0)
   },
-  junction({ water, ripple, plume, lamp, shaft, glint }) {
+  junction({ water, ripple, plume, lamp, shaft, glint, patch, rect }) {
     // The walk passes behind the concrete pier. Cut its silhouette out
     // of the water stencil only, keeping the wet footstep boundary intact.
     const west = floods.junction[0]
@@ -816,10 +816,12 @@ export const environments = {
     ])
       ripple(x, y, 48, 0.61)
     plume(401, 296, 121, 106, blue, 0.33, 0.95, -0.37)
-    lamp(113, 349, 142, red, 0.48, 'alarm')
+    const signal = lamp(113, 349, 142, red, 0.48, 'alarm')
     lamp(642, 144, 164, 0xff731e, 0.24, 'fire')
     shaft(543, 294, 539, 427, 17, 104, ice, 0.24)
     glint(225, 381, 178, 73, red, 0.21, 1.34, -44)
+    const door = patch('junctionRelay', rect(119, 398, 96, 148), red, 1)
+    door.material.uniforms.amount = signal
   },
   boiler(fx) {
     const { fire, lamp, plume, glint, shaft } = fx
