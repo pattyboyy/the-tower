@@ -251,6 +251,26 @@ test('Märta supports the stack through turns and each fold settles with its nei
   assert.deepEqual(rest(5), rest(12))
 })
 
+test('Märta’s laundry clogs share a level contact ring and keep the heel strap clear of the floor', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  frame(1)
+  const feet = scene.getObjectsByProperty('name', 'Shoe')
+  assert.equal(feet.length, 2)
+  for (const shoe of feet) {
+    const { position, color } = shoe.geometry.attributes
+    const sole = [], band = []
+    const v = new Vector3()
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i)
+      assert.ok(v.y > -5.601 && Math.abs(v.x) < 5)
+      if (v.y < -5.599) sole.push(v.z)
+      if (color.getX(i) > 4 * color.getY(i) && v.z < -4) band.push(v.y)
+    }
+    assert.ok(Math.min(...sole) < -5.8 && Math.max(...sole) > 13)
+    assert.ok(band.length > 8 && Math.min(...band) > -1.3 && Math.max(...band) < 1.7)
+  }
+})
+
 test('Märta turns on planted feet with both hands under the linen, then returns to the same station', () => {
   const visitor = { x: 400, y: 390, h: 0 }
   for (const start of [0.79, 7.94, 16.33, 22.82]) {

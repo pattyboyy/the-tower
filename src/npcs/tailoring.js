@@ -719,6 +719,7 @@ export function oxford(foot, shoe, lace) {
   if (name === 'Alba') return danceShoe(foot, shoe)
   if (style === 'bowling') return bowlingShoe(foot, shoe, lace)
   if (name === 'Oona') return studioTrainer(foot, shoe)
+  if (name === 'Pearl') return laundryClog(foot, shoe)
   const seaside = name === 'Nini' || name === 'Gus'
   const sole = style === 'rubber' ? 0xebe1cf : 0x211923
   const boot = style === 'boot' && cuts[name][3] === 'boot',
@@ -881,6 +882,57 @@ export function oxford(foot, shoe, lace) {
     ],
     0.166,
   )
+}
+
+// The laundry clogs keep the same contact ring as the walking shoes.
+// A raised rim of rubber turns up over the toe and darkens the heel.
+function laundryClog(foot, leather) {
+  const rubber = 0x273637, edge = 0xf9dc9d, strap = 0x932f25
+  const rows = [
+    [-5.6, 4.46, 9.53, 3.65, rubber],
+    [-5.23, 4.79, 9.88, 3.69, 0x162128],
+    [-4.73, 4.84, 10, 3.74, 0x415152],
+    [-4.63, 4.86, 10, 3.74, edge],
+    [-4.27, 4.86, 10, 3.74, edge],
+    [-4.15, 4.83, 9.98, 3.74, rubber],
+    [-3.68, 4.78, 9.93, 3.74, rubber],
+    [-3.57, 4.72, 9.89, 3.74, leather],
+    [-2.41, 4.67, 9.7, 3.64, leather],
+    [-1.23, 4.53, 9.18, 3.32, leather],
+    [-0.42, 4.36, 8.45, 2.96, 0xe3c59b],
+    [0.44, 4.14, 7.32, 2.18, 0xf0d7b5],
+    [1.62, 3.91, 5.77, 1.53, leather],
+    [2.7, 3.69, 4.9, 1.19, rubber],
+    [4.83, 3.07, 3.21, 1.1, rubber],
+    [6.11, 2.6, 2.7, 1.2, rubber],
+  ]
+  function last(j, a, lift = 0) {
+    const [y, w, d, z] = rows[j]
+    const toe = Math.max(0, cos(a))
+    const guard = j === 6 || j === 7 ? 1.34 * toe ** 6 : 0
+    return [(w + lift) * sin(a), y + guard, z + (d + lift) * cos(a)]
+  }
+  foot.grid(rows.length, 28, (j, _, a) => foot.vertex(rows[j][4], ...last(j, a)), true, true)
+  // Register the strap with the same meridians as the quarters. Both
+  // rolled edges turn back into the upper, even around the tight heel.
+  const band = [
+    [9, .02, 0x49171c], [9, .19, 0x651d1c], [10, .24, strap],
+    [11, .24, strap], [12, .16, 0xc45637], [12, .02, 0x692821],
+  ]
+  foot.grid(band.length, 17, (i, k) => {
+    const [row, offset, dye] = band[i]
+    return foot.vertex(dye, ...last(row, (6 + k) * PI / 14, offset))
+  }, false)
+  for (const s of [-1, 1]) {
+    foot.oval(0x622429, s * 4.25, -.05, 5.15, .39, 1.42, 1.5, 0, 9)
+    foot.oval(0xe3a24d, s * 4.59, -.05, 5.15, .23, .77, .79, 0, 8)
+    foot.oval(0xffedb7, s * 4.75, .14, 5.31, .12, .31, .32, 0, 6)
+  }
+  // A short fan of vent holes above the toe guard.
+  for (let k = -2; k <= 2; k++) {
+    const [x, y, z] = last(11, k * .255, .07)
+    foot.oval(0x614233, x, y, z, .32, .16, .47, 0, 6)
+  }
 }
 
 function postalBoot(foot) {
