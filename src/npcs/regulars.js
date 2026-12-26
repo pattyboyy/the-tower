@@ -181,7 +181,7 @@ export function vera(scene, person, scale) {
   const follow = ponytail(head, part, hair)
   const tub = part(root, 'Striped carton', -4, 39, 17)
   const corn = part(root, 'Kernel')
-  popcorn(tub, corn)
+  const scatter = popcorn(tub, corn, part)
   const keyMove = boothKey(root, part, body)
   // Seat the palm on the tapered wall. Keep the wrist in the carton's
   // frame through the lift so the fingers stay wrapped around the side.
@@ -217,6 +217,7 @@ export function vera(scene, person, scale) {
       39 + 15 * share + 2.14 * catchUp + 0.43 * laugh * sin(t * 13 - 0.74),
       17 + 13 * share + 1.2 * jump,
     )
+    scatter(t, 1 - busy)
     tub.rotation.set(0.09 * jump - 0.06 * catchUp, -0.12 * share, 0.066 * catchUp)
     const bow = windowed(elapsed, 0.62, 1.29, 1.51, 2.12)
     const look = windowed(elapsed, 1.63, 2.46, 3.79, 4.46)

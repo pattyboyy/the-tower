@@ -1183,6 +1183,38 @@ test('Vera keeps hold of the cord and leaves the booth key flat on the armrest',
   }
 })
 
+test('The popcorn lifts on the cinema cut and settles before Vera offers the carton', () => {
+  const { scene, pose } = model(residentsIn('cinema')[0])
+  const tub = scene.getObjectByName('Striped carton')
+  const loose = tub.children.filter((m) => m.name === 'Loose popcorn')
+  assert.equal(loose.length, 3)
+  const frame = (t, reduced = false) => {
+    pose(t, reduced)
+    return loose.map((m) => m.matrix.clone())
+  }
+  const rest = frame(6.22)
+  const startle = frame(6.55)
+  const lifts = startle.map((m, i) => m.elements[13] - rest[i].elements[13])
+  assert.ok(Math.max(...lifts) > 6)
+  assert.ok(Math.min(...lifts) > 2)
+  assert.ok(Math.max(...lifts) - Math.min(...lifts) > 2)
+  for (let i = 0; i < 60; i++) {
+    pose(6.3 + i / 60)
+    for (const [j, piece] of loose.entries()) {
+      const { x, y, z } = piece.position
+      assert.ok(Math.hypot(x, z) < 6)
+      assert.ok(y >= rest[j].elements[13] && y < 25)
+    }
+  }
+  assert.deepEqual(frame(7.35), rest)
+  assert.deepEqual(frame(6.55, true), rest)
+  scene.userData.offer = 1
+  assert.deepEqual(frame(6.55), rest)
+  scene.userData.offer = 0
+  scene.userData.boothKeyAt = 5
+  assert.deepEqual(frame(6.55), rest)
+})
+
 test('Vera catches the cinema beacon low in both lenses and rests in reduced motion', () => {
   const { scene, pose } = model(residents.find((p) => p.profile === 'Vera'))
   const glint = scene.getObjectByName('Lighthouse reflection')

@@ -165,7 +165,32 @@ function kernel(m, x, y, z, size, seed) {
   })
 }
 
-export function popcorn(tub, corn) {
+// The same reel as Vera's pin. Several narrow rings keep the foil
+// against the tapered wall, following the paper between the stripes.
+function cartonPrint(tub) {
+  const burgundy = 0x731d20
+  const foil = 0xffc65d
+  function print(dx, dy, rings, count) {
+    tub.grid(rings.length, count, (j, i, angle) => {
+      const [size, c, offset] = rings[j]
+      const y = 8.84 + dy + size * cos(angle)
+      const a = -2.17 + (dx + size * sin(angle)) / 7
+      const r = 5.16 + (y - 0.72) * 2.98 / 12.92 + 0.089 * cos(8 * a) + offset
+      return tub.vertex(c, r * sin(a), y + 0.12 * sin(3 * a), r * cos(a))
+    })
+  }
+  print(0, 0, [
+    [0, burgundy, 0.13], [0.46, burgundy, 0.13], [0.54, foil, 0.13],
+    [1.72, ivory, 0.13], [2.59, foil, 0.13], [2.66, burgundy, 0.13],
+    [2.94, burgundy, 0.13], [3.04, foil, 0.13], [3.23, foil, 0.13], [3.32, burgundy, 0.13],
+  ], 22)
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2 * PI / 5
+    print(1.66 * sin(a), 1.66 * cos(a), [[0, burgundy, 0.23], [0.71, burgundy, 0.23]], 9)
+  }
+}
+
+export function popcorn(tub, corn, part) {
   const red = 0xbd201d
   const rim = [
     [0, 5.12, 0.64],
@@ -201,20 +226,48 @@ export function popcorn(tub, corn) {
     ],
     24,
   )
+  cartonPrint(tub)
   tub.fabric = [0.94, 0, 0.43]
+  const loose = []
+  // Outer pieces leave the heap a little later and travel less far.
+  const toss = new Map([
+    [0, { delay: 0, flight: 0.36, drift: 0.03 }],
+    [5, { delay: 0.02, flight: 0.29, drift: 0.22 }],
+    [11, { delay: 0.045, flight: 0.24, drift: -0.51 }],
+  ])
   for (let i = 0; i < 31; i++) {
     const a = i * 2.39996
     const r = 6.53 * Math.sqrt(i / 30)
-    kernel(
-      tub,
-      r * sin(a),
-      15.53 - 0.051 * r * r + 0.46 * sin(i * 3.78),
-      r * cos(a),
-      1.56 + 0.26 * cos(7 * i),
-      i,
-    )
+    const x = r * sin(a), z = r * cos(a)
+    const y = 15.53 - 0.051 * r * r + 0.46 * sin(i * 3.78)
+    const size = 1.56 + 0.26 * cos(7 * i)
+    if (toss.has(i)) {
+      const piece = part(tub, 'Loose popcorn', x, y, z)
+      piece.fabric = tub.fabric
+      kernel(piece, 0, 0, 0, size * 0.88, i)
+      kernel(piece, size * 0.57, size * 0.32, -0.44 * size, size * 0.62, i + 2)
+      kernel(piece, -size * 0.51, size * 0.54, -0.36 * size, size * 0.56, i + 3)
+      loose.push({ piece, rest: piece.position.clone(), ...toss.get(i) })
+    } else kernel(tub, x, y, z, size, i)
   }
   kernel(corn, 0, 0, 0, 1.04, 2)
+  // The top layer leaves the rim just as the carton stops rising.
+  // Use the same clock as the cut so dropped frames cannot shift the landing.
+  return (time, strength) => {
+    const elapsed = time % 38.4 - 6.39
+    for (const { piece, rest, delay, flight, drift } of loose) {
+      const age = elapsed - delay
+      const bounce = age > flight
+      const duration = bounce ? flight * 0.41 : flight
+      const t = T.MathUtils.clamp(bounce ? age - flight : age, 0, duration)
+      // Half the acceleration of gravity in the figure's local units.
+      const rise = 271 * t * (duration - t) * strength
+      piece.position.copy(rest)
+      piece.position.y += rise
+      piece.position.z += drift * rise
+      piece.rotation.set(0.24 * rise, 0, drift * rise)
+    }
+  }
 }
 
 // The string runs through the top of the bow. Bend both strands in the
