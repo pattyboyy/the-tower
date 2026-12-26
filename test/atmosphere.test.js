@@ -1769,3 +1769,22 @@ test('Both breakfast settings sit behind the porter and the silver holds its lig
   assert.equal(frame(4, true), 1.5)
   assert.equal(frame(6), 6)
 })
+
+test('The lobby letters cover the pigeonhole marker behind the actors and hold with the room', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'lobby', locations.lobby)
+  const post = scene.getObjectByName('Atmosphere • collectorPost')
+  const bounds = new T.Box3().setFromBufferAttribute(post.geometry.attributes.position)
+  for (const [x, y] of [[588, 470], [587, 465], [574, 476]]) {
+    assert.ok(bounds.containsPoint(new T.Vector3(...world({ x, y, h: 0 }))))
+  }
+  assert.equal(post.material.stencilFuncMask, 1)
+  assert.equal(post.material.stencilRef, 0)
+  const frame = (time, reduced = false) => {
+    draw(time, { x: 585, y: 640, h: 0 }, { illuminate() {} }, 1, reduced)
+    return post.material.uniforms.time.value
+  }
+  assert.equal(frame(2), 2)
+  assert.equal(frame(5, true), 2)
+  assert.equal(frame(7), 7)
+})

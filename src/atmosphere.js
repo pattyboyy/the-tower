@@ -375,6 +375,8 @@ export function atmosphere(scene, map, name, room) {
     rim.renderOrder = 3
     const marble = patch('inlaidStone', rect(381, 522, 191, 101), 0xffbd69, 0.89, 0.7, 0, 0)
     Object.assign(marble.material, { stencilFuncMask: 5, stencilRef: 4 })
+    // Add the letters last to keep the chandelier and sweep in phase.
+    patch('collectorPost', rect(581, 472, 28, 23), 0xffe3a1, 1, 1, 0, 0)
   }
   if (hemLight) {
     patch('teaRings', rect(490, 228, 40, 26), 0x984521, 0.99, 1, 0, 0)

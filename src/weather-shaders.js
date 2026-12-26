@@ -166,6 +166,50 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  collectorPost: `
+    // Unskew the front of the cabinet. The paper slides out towards
+    // the desk at the opposite angle to the brass label rails.
+    vec2 d=q-vec2(587.2,470.);
+    float h=d.y-.45*d.x;
+    float grain=noiseAt(q*3.8)-.5;
+    vec3 wood=paint(q);
+    vec3 dark=vec3(.126,.061,.039);
+    float slot=max(abs(d.x)-3.36,abs(h+.23)-1.83);
+    float above=max(abs(d.x)-3.28,abs(h+4.74)-1.66);
+    rgb=mix(wood,dark,1.-smoothstep(-.1,.28,min(slot,above)));
+    // One card in the upper slot. Keep the face close to the back.
+    vec2 card=vec2(d.x+.87,h+4.5);
+    float edge=max(abs(card.x)-2.97,abs(card.y+.12*card.x)-.93);
+    vec3 ivory=vec3(1.,.89,.63);
+    float rule=bell((card.y+.12*card.x-.27)*6.)*smoothstep(.2,.7,2.5-abs(card.x));
+    rgb=mix(rgb,ivory*(.76-.066*card.x+.12*grain-.32*rule),1.-smoothstep(-.19,.17,edge));
+    float shadow=length((d+vec2(6.,-6.))*vec2(.13,.21));
+    rgb*=1.-.77*bell(shadow);
+    // The tips catch the draught. Each sheet remains fixed at its mouth.
+    float curl=.57*sin(2.01*t)+.31*sin(3.71*t+.5);
+    for(int i=0;i<7;i++){
+      float k=float(i);
+      float y=d.y+.46*k-1.42;
+      float depth=(y-.45*d.x)/.94;
+      float bend=depth*.083;
+      depth+=bend*bend*(.54*sin(k*4.)+curl*.53);
+      float reach=depth/(6.9+mod(4.*k,6.5));
+      float w=(d.x+depth)/3.32+reach*(.83*sin(2.76*k)+.33*reach*curl);
+      float sheet=max(abs(w)-.91,max(-reach,reach-1.)*2.2);
+      vec3 paper=mix(vec3(.68,.34,.18),ivory,.53+.38*sin(1.46*k));
+      paper*=.78+.21*reach-.07*w+.14*grain;
+      if(i==6){
+        float flap=w-.18+2.25*abs(reach-.5);
+        paper*=.86+.21*(1.-smoothstep(-.09,.04,flap))-.32*bell(flap*14.);
+        float seal=length(vec2(w-.13,(reach-.5)*3.22));
+        vec3 wax=vec3(.56,.104,.045)*(.73+.87*bell((seal-.23)*20.)+.24*grain);
+        paper=mix(paper,wax,1.-smoothstep(.235,.31,seal));
+      }
+      rgb*=1.-.49*bell((sheet-.05)*6.);
+      rgb=mix(rgb,paper,1.-smoothstep(-.04,.035,sheet));
+    }
+    a=fade;
+  `,
   silverService: `
     vec3 base=paint(q);
     float grain=noiseAt(q*3.1)-.5;
