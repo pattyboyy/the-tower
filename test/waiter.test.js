@@ -100,6 +100,30 @@ test('The tray stays on the supporting hand through service and both sleeves cle
   assert.ok(closest > 4.2 && closest < 6.5)
 })
 
+test('The hanging linen follows the stride without pulling the cloth off the sleeve', () => {
+  const { sample, linen } = restaurant()
+  const { position } = linen.geometry.attributes
+  sample(0)
+  const rest = position.clone()
+  let travel = 0
+  for (let i = 0; i <= 180; i++) {
+    sample(i / 10)
+    for (let j = 0; j < position.count; j++) {
+      const dx = position.getX(j) - rest.getX(j)
+      const dy = position.getY(j) - rest.getY(j)
+      const dz = position.getZ(j) - rest.getZ(j)
+      const distance = Math.hypot(dx, dy, dz)
+      if (rest.getY(j) >= 0) assert.equal(distance, 0)
+      if (rest.getY(j) < -20) travel = Math.max(travel, distance)
+    }
+  }
+  assert.ok(travel > 1.5 && travel < 9, 'hem travel ' + travel)
+  sample(7, true)
+  const frozen = position.array.slice()
+  sample(18, true)
+  assert.deepEqual(position.array, frozen)
+})
+
 test('Reducing motion settles the arm, napkin and tray into one repeatable pose', () => {
   const { sample, tray, linen, palm } = restaurant()
   const pose = () => [tray, linen, palm].map((m) => m.matrixWorld.toArray())

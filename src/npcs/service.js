@@ -27,31 +27,51 @@ function tableLinen(root, part, arm) {
   const towel = part(root, 'Folded linen')
   const section = [
     [3.6, -13.4], [3.7, -12.9], [4.3, -7], [4.3, 0], [3.7, 2.6],
-    [2.1, 4.2], [0, 4.55], [-2.4, 4.24], [-4.15, 2.5], [-4.65, 0],
-    [-4.73, -3.3], [-4.64, -9], [-4.9, -17.8], [-5, -19],
-    [-5, -19.7], [-5, -20.3], [-5, -21.7], [-5, -22.2],
+    [2.1, 4.2], [0, 4.55], [-2.4, 4.24], [-4.26, 2.5], [-4.94, 0],
+    [-4.98, -3.3], [-4.64, -9], [-4.76, -14.5], [-4.84, -16.8],
+    [-4.88, -17.3], [-4.9, -17.7], [-5, -18.6], [-5, -19],
+    [-5, -20.1], [-5, -20.5], [-5, -21.7], [-5, -22.2],
   ]
-  const count = 17
+  const count = 25
   towel.grid(section.length, count, (row, col) => {
     const [x, y] = section[row]
     const u = col / (count - 1)
     const fall = Math.max(0, -y / 22)
-    const pleat = cos(4.6 * PI * u + fall)
-    const scallop = fall * (2 * u - 1 + 0.56 * cos(6 * PI * u))
-    const color = row === 13 || row === 14 ? 0xa0362e : row === 16 ? 0xc0a887 : 0xfff6d9
+    const pleat = cos(5.2 * PI * u + 1.5 * fall + 0.48 * sin(2 * PI * u))
+    const scallop = fall * (3.2 * u - 1.6 + 0.86 * cos(5 * PI * u))
+    const wine = row === 14 || row === 17 || row === 18
+    const color = wine ? 0x912b33 : row === 20 || col === 0 || col === count - 1 ? 0xba9c75 : 0xfff6d9
     return towel.vertex(
       color,
-      x + (0.17 + 0.68 * fall) * pleat - 2.5 * fall,
+      x + (0.17 + 1.21 * fall) * pleat - 2.5 * fall,
       y + scallop + 0.45 * u,
-      (u - 0.5) * (12 + fall * 3.2) - 0.3 * fall,
-      0.91 + 0.13 * pleat - 0.12 * fall,
+      (u - 0.5) * (12 + fall * 4.3) - 0.3 * fall,
+      0.91 + (0.13 + 0.17 * fall) * pleat - 0.12 * fall,
     )
   }, false)
-  return (sweep, lag, bow) => {
+  // Leave the fabric across the sleeve pinned. Farther down, the hem
+  // follows the previous part of the stride and fans out on the turn.
+  const rest = new Float32Array(towel.vertices)
+  let previous
+  return (sweep, lag, bow, turn) => {
     towel.position.copy(arm.lower.position).lerp(arm.hand.position, 0.24)
     const dx = arm.hand.position.x - arm.lower.position.x
     const dz = arm.hand.position.z - arm.lower.position.z
     towel.rotation.set(-0.1 * sweep + 0.09 * bow, Math.atan2(dx, dz) - 0.44, 0.04 * sweep + 0.07 * lag, 'YXZ')
+    const pull = 2.4 * lag - 1.5 * sweep - 1.46 * bow + 3.6 * turn
+    if (previous === pull) return
+    previous = pull
+    const cloth = towel.geometry.attributes.position
+    for (let i = 0; i < cloth.count; i++) {
+      const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2]
+      if (y >= 0) continue
+      const fall = -y / 22
+      const drift = pull * fall * fall
+      const curl = drift * (0.79 + 0.065 * z)
+      cloth.setXYZ(i, x - curl, y + (drift * drift + curl * curl) / (-2 * y), z + drift)
+    }
+    cloth.needsUpdate = true
+    towel.geometry.computeVertexNormals()
   }
 }
 
@@ -331,7 +351,7 @@ export function raoul(scene, p, scale) {
       const x = (depth - 0.45 + y * sin(angle)) / cos(angle)
       pads[i].set(x, y, (i - 1.5) * (1.6 + 0.16 * steady))
     }
-    towel(sweep, lag, bow)
+    towel(sweep, lag, bow, leadTurn)
     let free = [
       17 + 0.63 * shift - 6 * bow,
       50 + 0.86 * bob + 11 * bow + 2 * sweep * sweep,
