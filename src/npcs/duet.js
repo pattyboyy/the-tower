@@ -1,3 +1,4 @@
+import { parquetReflection } from './parquet.js'
 import { danceBodice, danceSleeve } from './alva-gown.js'
 import { iceHair, iceCollar, iceYoke, skateBoot, bootFlex } from './ice-costume.js'
 import { skateProgram, rocker } from './skating.js'
@@ -27,6 +28,7 @@ import { jacket, tie, cuff, moustache } from './rounds.js'
 // expressed in the same frame on both sides of the couple.
 function waltz(rig, partner) {
   const { root, body, head, pose, finish } = rig
+  const reflect = parquetReflection(rig, partner)
   const center = root.position.clone(),
     scale = root.scale.x
   // The last turn goes a little further round, so that they finish side on to
@@ -216,7 +218,9 @@ function waltz(rig, partner) {
     over = ['struck', 'cadence'].includes(facts?.dancing)
     bows = facts?.dancing === 'cadence'
     plain = reduced
-    return update(time, dt, player, active, facts, reduced)
+    const greeting = update(time, dt, player, active, facts, reduced)
+    reflect()
+    return greeting
   }
 }
 export function lucian(scene, p, scale) {

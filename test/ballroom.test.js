@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
+import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
 function ballroom() {
@@ -124,4 +125,51 @@ test('Alva’s straps and back binding stay on the surface through the turn, dip
     assert.ok(cloth(0, 16), 'Wrap at ' + t)
     assert.ok(!cloth(0, 26) && !cloth(0, 32), 'Neckline at ' + t)
   }
+})
+
+test('The parquet follows the dancers’ soles and flaring skirt, then holds the final pose', () => {
+  const { draw, roots } = ballroom()
+  const images = roots[0].parent.getObjectsByProperty('name', 'Waltz reflection')
+  assert.equal(images.length, 2)
+  const poses = () => images.map(({ geometry }) => geometry.attributes.position.array.slice())
+  const verify = () => {
+    images.forEach(({ material, position, geometry, matrixWorld }, dancer) => {
+      const root = roots[dancer]
+      assert.equal(material.depthWrite, false)
+      assert.equal(material.stencilWriteMask, 0)
+      assert.equal(material.stencilRef, 0)
+      assert.deepEqual(position, root.position)
+      const { position: p, tint } = geometry.attributes
+      assert.ok(p.array.every(Number.isFinite) && tint.array.every(Number.isFinite))
+      // The centre of the sole stroke is midway between the heel and toe.
+      // Reflect that point below the boards before projecting to the print.
+      root.getObjectsByProperty('name', 'Shoe').forEach((foot, side) => {
+        const sole = foot.localToWorld(new Vector3(0, -4.7, 3))
+        sole.y *= -1
+        const center = new Vector3()
+        const index = (1 + 4 * side + 3) * 4
+        for (let i = index; i < index + 4; i++) center.add(new Vector3().fromBufferAttribute(p, i))
+        center.multiplyScalar(0.25).applyMatrix4(matrixWorld)
+        center.y = 0
+        const a = ground(center), b = ground(sole)
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.001)
+      })
+    })
+  }
+  draw(0.45)
+  verify()
+  const first = poses()
+  for (const t of [2.8, 7.3, 13.7, 20.82, 24, 33.6, 37.2, 40]) {
+    draw(t, t >= 33.6 ? 'cadence' : undefined)
+    verify()
+  }
+  // The extra strokes on the gown start after the torso and both legs.
+  const hem = 9 * 4 * 3
+  assert.ok(first[1].length > hem)
+  assert.notDeepEqual(first[1].slice(hem), poses()[1].slice(hem))
+  draw(41, 'cadence', true)
+  const still = poses()
+  draw(52, 'cadence', true)
+  verify()
+  assert.deepEqual(still, poses())
 })

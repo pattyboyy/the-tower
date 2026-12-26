@@ -180,6 +180,7 @@ export function amenities(scene, map, name) {
 export function towerRoom(scene, map, name, room) {
   backdrop(scene, map, 800, room.height)
   foregroundMeshes(scene, map, name, 800, room.height)
+  if (name === 'ballroom') scene.userData.parquet = map
   if (name === 'beach') pierFixtures(scene)
   if (name === 'penthouse') ownersChair(scene)
 }
