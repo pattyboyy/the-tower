@@ -1,72 +1,93 @@
 import { Quaternion, Vector3 } from 'three'
+import { medallion } from './millinery.js'
 import { box, ink, ivory, gold, sides, sin, cos, PI, windowed } from './workshop.js'
 
 const brass = [0.32, 0.57, 0.21],
   leather = [0.49, 0.05, 0.61],
   copper = 0xb87439,
   highlight = 0xffdc90
-// Roll the velvet crown under its raised welt. The gilt cords are sewn
-// onto the band, so they follow the tilt of the cap.
+// Fit the velvet, welt and hotel badge in one frame, then tilt them
+// together. Leave the wave above the left eyebrow in the light.
 export function pillbox(head) {
-  const tilt = (v) => {
-    v[1] -= 0.19 * v[0] + 0.098 * v[2]
-    v[0] += 0.62
+  // The raised side reveals the roots above the finger wave. Sweep
+  // those strands back under the lining before setting the hat.
+  const hair = head.material.hair
+  head.loft(hair, [
+    [8.4, 7.21, 7.71, -0.48], [10.16, 7.46, 8.14, -0.37],
+    [11.98, 7.32, 7.62, -0.6], [13.58, 6.49, 7.1, -0.86],
+    [14.91, 5.26, 5.43, -0.84], [15.66, 3.86, 4.36, -0.86],
+  ], 38)
+  for (let i = 0; i < 4; i++) {
+    head.stroke(hair, [
+      [-0.64, 10.24, 7.03, 0.16],
+      [-2.87, 10.24 + i * 0.63, 7.01 - i * 0.39],
+      [-5.93 + i * 0.22, 9.91 + i * 0.88, 5.21 - i * 0.33],
+      [-7.33 + i * 0.31, 9.27 + i * 0.98, 1.53],
+      [-6.92 + i * 0.27, 8.31 + i * 0.91, -2.64],
+      [-5.64 + i * 0.23, 7.5 + i * 0.81, -5.46, 0.19],
+    ], 0.92, [-1, 0.26, 0.5], 0.66, 8)
   }
+  const first = head.vertices.length
+  const velvet = 0x6f1c2b
   head.fabric = [0.82, 0.02, 0.95]
-  head.loft(
-    0x842836,
-    [
-      [10.95, 7.7, 8.1, -0.3, 0.42],
-      [11.6, 8.5, 9, -0.35, 0.74],
-      [15.35, 8.84, 9.52, -0.55, 1.07],
-      [16.8, 8.5, 9.21, -0.6],
-      [17.38, 7.62, 8.53, -0.64],
-      [17.38, 6.8, 7.61, -0.64, 0.74],
-      [17.1, 4, 4, -0.63, 0.78],
-    ],
-    28,
-    tilt,
-  )
-  head.loft(
-    0x3a1a29,
-    [
-      [11.6, 8.61, 9.1, -0.35],
-      [13.4, 8.83, 9.43, -0.42],
-    ],
-    28,
-    tilt,
-  )
+  head.loft(velvet, [
+    [11.14, 7.24, 7.85, 0, 0.53],
+    [11.52, 7.88, 8.45, 0, 0.68],
+    [13.5, 8.23, 8.61, 0, 0.88],
+    [15.71, 8.41, 8.72, 0, 1.17],
+    [16.4, 8.33, 8.65, 0, 1.05],
+    [16.85, 7.94, 8.34, 0, 0.78],
+    [17.06, 7.41, 7.87, 0, 1.29],
+    [17.16, 7.01, 7.47],
+    [16.93, 6.64, 7.16, 0, 0.66],
+    [16.98, 5.48, 6.03, 0, 0.94],
+    [17.17, 3.25, 3.48],
+    [17.22, 1.12, 1.23],
+  ], 48, (v, a, row) => {
+    // A few gathers in the nap where the crown meets the piping.
+    const pinch = sin(11 * a + 0.36 * row + 1.6 * cos(3 * a)) + 0.6 * cos(7 * a - 0.31 * row)
+    const edge = row >= 7 && row < 10 ? 0.68 : 0.16
+    v[1] += 0.11 * pinch * edge
+    v[3] *= 1 + 0.16 * pinch * edge
+  })
+  head.loft(0x351825, [[11.46, 8.01, 8.56], [13.15, 8.3, 8.74]], 36)
   head.fabric = brass
-  for (const [y, r, d] of [
-    [11.75, 8.78, 9.34],
-    [13.2, 8.92, 9.51],
-    [16.55, 8.76, 9.45],
-  ]) {
-    head.loft(
-      y > 15 ? copper : gold,
-      [
-        [y, r, d, -0.4, 0.62],
-        [y + 0.21, r + 0.08, d + 0.08, -0.4, 1.15],
-        [y + 0.36, r, d, -0.4],
-      ],
-      28,
-      tilt,
-    )
+  for (const [y, w, d] of [[11.53, 8.07, 8.62], [13.03, 8.33, 8.78], [16.33, 8.42, 8.77]]) {
+    head.loft(y < 12 ? copper : gold, [
+      [y, w, d, 0, 0.61],
+      [y + 0.15, w + 0.09, d + 0.09, 0, 1.21],
+      [y + 0.29, w, d],
+    ], 36)
   }
+  // Gilt moth with a dark second layer inside the wings.
   for (const s of sides) {
-    head.stroke(
-      gold,
-      [
-        [s * 0.18, 11.6, 9.46],
-        [s * 1.39, 12.24 - s * 0.27, 9.55, 1.12],
-        [s * 2.66, 12.59 - s * 0.5, 9.12, 0.34],
-      ],
-      0.51,
-    )
-    head.oval(copper, s * 0.91, 10.96 - s * 0.19, 9.41, 0.56, 1, 0.31, -s * 0.75, 8)
+    head.panel(copper, [
+      [[s * 0.16, 12.51, 8.93], [s * 1.56, 13.44, 8.81], [s * 3.24, 13.72, 8.28]],
+      [[s * 0.11, 12.24, 9.07], [s * 1.37, 12.78, 8.97], [s * 2.86, 12.87, 8.48]],
+      [[s * 0.21, 12.06, 8.98], [s * 1.09, 12.1, 8.91], [s * 1.74, 12.02, 8.76]],
+    ])
+    head.stroke(gold, [[s * 0.24, 12.53, 9], [s * 1.52, 13.41, 8.92], [s * 3.24, 13.72, 8.35, 0.32]], 0.26)
+    head.oval(gold, s * 1.03, 11.84, 8.98, 0.56, 1.13, 0.29, s * 0.88, 8)
   }
-  head.oval(highlight, 0, 11.47, 9.62, 0.49, 1.61, 0.45, 0, 8)
+  head.oval(highlight, 0, 12.43, 9.11, 0.49, 1.57, 0.39, 0, 8)
+  // Seat the rosette against the side of the band, facing outwards.
+  const badge = head.vertices.length
+  medallion(head, 0, 14.27, 0)
+  const azimuth = 0.91
+  for (let i = badge; i < head.vertices.length; i += 3) {
+    const x = head.vertices[i], z = head.vertices[i + 2]
+    head.vertices[i] = (8.32 + z) * sin(azimuth) + x * cos(azimuth)
+    head.vertices[i + 2] = (8.72 + z) * cos(azimuth) - x * sin(azimuth)
+  }
   head.fabric = null
+  const angle = 0.31, c = cos(angle), s = sin(angle)
+  const v = head.vertices
+  for (let i = first; i < v.length; i += 3) {
+    const x = v[i], y = v[i + 1] - 11.4
+    v[i] = 1.14 + x * c + y * s
+    v[i + 1] = 12.08 + y * c - x * s + 0.014 * v[i + 2]
+    v[i + 2] -= 0.53
+  }
 }
 
 // Small rings have a regular cross section. Sample directly so each

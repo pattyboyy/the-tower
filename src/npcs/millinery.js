@@ -206,44 +206,24 @@ export function plume(head, part) {
     m.geometry.boundingSphere = null
   }
 }
+export function medallion(head, x, y, z) {
+  head.oval(dusk, x, y, z, 1.49, 1.56, 0.29)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4
+    head.oval(brass, x + 1.18 * cos(a), y + 1.18 * sin(a), z + 0.28, 0.57, 0.24, 0.27, a, 7)
+  }
+  head.oval(brass, x, y, z + 0.41, 0.51, 0.51, 0.29)
+}
+
 export function insignia(head) {
   const name = head.userData.profile
-  const medallion = (x, y, z) => {
-    head.oval(dusk, x, y, z, 1.49, 1.56, 0.29)
-    for (let i = 0; i < 8; i++) {
-      const a = (i * PI) / 4
-      head.oval(brass, x + 1.18 * cos(a), y + 1.18 * sin(a), z + 0.28, 0.57, 0.24, 0.27, a, 7)
-    }
-    head.oval(brass, x, y, z + 0.41, 0.51, 0.51, 0.29)
-  }
   switch (name) {
-    case 'Nadia':
-      head.loft(
-        0x471d2d,
-        [
-          [10.35, 7.77, 8.29],
-          [11.79, 7.99, 8.44],
-        ],
-        40,
-        (v) => (v[1] -= 0.24 * v[0]),
-      )
-      head.loft(
-        brass,
-        [
-          [11.64, 7.97, 8.52],
-          [11.97, 8.07, 8.55],
-        ],
-        40,
-        (v) => (v[1] -= 0.24 * v[0]),
-      )
-      medallion(-3.46, 13.61, 7.99)
-      break
     case 'Kat':
       head.oval(dusk, -1.73, 17.36, 0, 0.68, 1.15, 0.68, 0.16)
       break
     case 'Ines':
     case 'Dell':
-      medallion(0, 12.99, 8.88)
+      medallion(head, 0, 12.99, 8.88)
       for (const s of [-1, 1])
         for (let j = 0; j < 2; j++)
           head.stroke(
@@ -319,7 +299,7 @@ export function insignia(head) {
       }
       head.oval(0x383e21, 0, -4.58, 6.64, 1.96, 1.61, 1.44)
       head.fabric = null
-      medallion(0.36, -4.74, 7.91)
+      medallion(head, 0.36, -4.74, 7.91)
       break
     }
     case 'Petra':

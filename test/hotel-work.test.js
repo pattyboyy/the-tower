@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { foreground } from '../src/foreground.js'
 import { ground, world } from '../src/navigation.js'
@@ -29,6 +29,34 @@ function shift(room, visitor) {
     else globalThis.document = old
   }
 }
+
+test('The tilted pillbox clears the wave and covers the roots as Nadia looks down', () => {
+  const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
+  const head = scene.getObjectByName('Torso').getObjectByName('Nadia Berg')
+  const { finishKind } = head.geometry.attributes
+  const ray = new Raycaster()
+  function finish(x, y, z, dx, dy, dz) {
+    ray.set(head.localToWorld(new Vector3(x, y, z)), new Vector3(dx, dy, dz).transformDirection(head.matrixWorld))
+    const [hit] = ray.intersectObject(head, false)
+    assert.ok(hit)
+    return finishKind.getX(hit.face.a)
+  }
+  for (const t of [1.5, 10.2, 17.6, 20.3]) {
+    frame(t)
+    // Under the raised side, the curls must reach the lining.
+    for (const z of [-3, 0, 3, 5]) {
+      for (const y of [10, 11.5, 13]) {
+        assert.ok(Math.abs(finish(-20, y, z, 1, 0, 0) - 0.57) < 0.001, 'Exposed temple at ' + [y, z])
+      }
+    }
+    // Look down over the whole crown for hair poking through the velvet.
+    for (const x of [-2, 2, 6]) {
+      for (const z of [-4, 0, 4]) {
+        assert.ok(Math.abs(finish(x, 30, z, 0, -1, 0) - 0.82) < 0.001, 'Crown at ' + [x, z])
+      }
+    }
+  }
+})
 
 test('The raised bow clears Nadia’s chin at the bell, the ledger and the key handoff', () => {
   const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
