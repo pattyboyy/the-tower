@@ -392,6 +392,43 @@ test('Colour Kitchen tap sheds two drops, rests between pairs and disappears wit
   assert.ok(Math.abs(at(10.1) ?? 1) < 1e-6)
 })
 
+test('Skate Hire varnish follows the runner, collar and both hands in desk space', () => {
+  const scene = new T.Scene()
+  const petra = new T.Group()
+  const boot = new T.Group()
+  boot.name = 'Rental no. 26'
+  const hands = [new T.Group(), new T.Group()]
+  for (const hand of hands) hand.name = 'Fingers'
+  scene.add(petra)
+  petra.add(boot, ...hands)
+  petra.position.set(...world({ x: 300, y: 214, h: 44.5 }))
+  boot.position.y = 8
+  hands[0].position.set(-6, 15, 0)
+  hands[1].position.set(6, 19, 0)
+  const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)
+  const { material } = scene.getObjectByName('Atmosphere • hireDesk')
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const [heel, toe, collar, left, right] = material.uniforms.hirePoints.value
+  const frame = (t, rest) => draw(t, { x: 305, y: 308, h: 0 }, { illuminate() {} }, 1, rest)
+  frame(1, false)
+  const near = (v, x, y, h) => assert.ok(v.distanceTo(new T.Vector3(x, y, h)) < 1e-6)
+  near(heel, 290.4, 214, 8.75)
+  near(toe, 309.8, 214, 9.1)
+  near(collar, 295, 214, 23)
+  near(left, 294, 214, 13)
+  near(right, 306, 214, 17)
+  petra.rotation.y = Math.PI / 2
+  boot.position.y += 33
+  hands[1].position.y -= 4
+  frame(4, true)
+  near(heel, 300, 214 + 9.6 * sin, 41.75)
+  near(right, 300, 214 - 6 * sin, 13)
+  frame(12, true)
+  near(toe, 300, 214 - 9.8 * sin, 42.1)
+})
+
 test('Skate Hire glass and threshold follow the rink sweep behind the porter and pause with the room', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)

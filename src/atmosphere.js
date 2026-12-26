@@ -1,3 +1,4 @@
+import { hireCounter } from './hire-counter.js'
 import { tankSky } from './tank-sky.js'
 import { evidenceWall } from './evidence-wall.js'
 import { hallSun } from './sunset.js'
@@ -395,6 +396,7 @@ export function atmosphere(scene, map, name, room) {
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
   const loft = name === 'organ' ? loftLight(scene, fx) : null
+  const hire = name === 'skates' ? hireCounter(scene, patch) : null
   const stacks = name === 'library' ? stackLight(scene, fx) : null
   const candles = name === 'chapel' ? lightCandles(fx, lights) : null
   const pinsetter = name === 'bowling' ? bindPinsetter(scene, fx) : null
@@ -569,6 +571,7 @@ export function atmosphere(scene, map, name, room) {
     candles?.(clock.value, p, reduced)
     pinsetter?.()
     stacks?.(p)
+    hire?.()
     oil?.(clock.value)
     brass?.(clock.value)
     if (tableLight) sampleStage(movingLamps, clock.value, 472, 448, tableLight)

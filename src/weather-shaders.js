@@ -1,3 +1,4 @@
+import { hireDesk } from './hire-counter.js'
 import { gardenFloor, gardenLight } from './glasshouse.js'
 import { vaultWax } from './lantern.js'
 import { evidence } from './evidence-wall.js'
@@ -752,6 +753,7 @@ const fragments = {
   ...crosswind,
   reflectedFilm,
   bookSpines,
+  hireDesk,
   libraryDesk,
   readingLight: `
     // Light from the last amber pane. Break the beam at the edge of
@@ -1477,6 +1479,7 @@ export function fragmentShader(kind) {
   const palms = kind === 'palmTiles' ? palmLight : ''
   const loft = loftUniforms(kind)
   const cafe = kind === 'cafeGlass' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
+  const hire = kind === 'hireDesk' ? 'uniform vec3 hirePoints[5];\n' : ''
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
@@ -1491,5 +1494,5 @@ export function fragmentShader(kind) {
   const platform = kind === 'guardTrace' ? guardProjection : ''
   const table = kind === 'tableGlass' ? 'uniform vec3 stage;\n' : ''
   const garden = kind === 'gardenFloor' ? gardenLight : ''
-  return garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + utility + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return hire + garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + utility + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }
