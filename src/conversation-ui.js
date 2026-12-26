@@ -1,3 +1,4 @@
+import { returnedPost } from './returned-post.js'
 import { cueSheet } from './foley-order.js'
 import { keeperStrip } from './keeper-strip.js'
 import { frameNine } from './frame-nine.js'
@@ -302,6 +303,7 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     if (person.id === 'cues') passages[0].inset = cueSheet(node.key, progress.facts.occupancy, progress.reducedMotion)
     let inset = ''
     if (person.id === 'frank') inset = frameNine(node.key, progress.reducedMotion)
+    if (person.id === 'letters') inset = returnedPost(node.key, progress.reducedMotion)
     if (person.id === 'vera') inset = keeperStrip(node.key, progress.reducedMotion)
     passages.push({ who: node.speaker ?? person.name, text: line, kind: 'npc', aloud: true, inset })
     for (const [who, text] of node.others ?? []) passages.push({ who, text, kind: 'npc', aloud: true })

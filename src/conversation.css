@@ -888,7 +888,7 @@
   #game #panel.conversation:has(.frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
-  #game #panel.conversation:has(.directory-glass, .bulb-docket) {
+  #game #panel.conversation:has(.directory-glass, .bulb-docket, .returned-post) {
     max-height: 82%;
   }
 }
@@ -959,4 +959,26 @@
 @keyframes cue-strike {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+
+#panel.conversation .returned-post {
+  display: block;
+  width: 100%;
+  max-height: min(23vh, 187px);
+  margin: 2px auto 10px;
+  pointer-events: none;
+  letter-spacing: normal;
+  stroke: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .returned-post.opening:has(+ .fresh) .post-sheet {
+    transform-origin: 50% 50%;
+    transform-box: fill-box;
+    animation: retrieve-sheet .72s cubic-bezier(.22,.67,.21,1) both;
+  }
+}
+@keyframes retrieve-sheet {
+  from { transform: translate(-168px, 23px) rotate(-14deg); clip-path: inset(33.4% 0); }
+  47% { clip-path: inset(33.4% 0); }
+  to { transform: none; clip-path: inset(0); }
 }
