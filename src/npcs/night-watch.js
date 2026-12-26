@@ -122,3 +122,53 @@ export function radioLead(part, body, head, receiver) {
     cord.geometry.computeVertexNormals()
   }
 }
+
+// The cap and reflector share the barrel mesh. The ring turns on a
+// stud beside the battery cover, clear of the fingers on the switch.
+export function inspectionTorch(torch, part) {
+  const brass = 0xc2904a, rim = 0xffdb87
+  torch.fabric = [.34, .58, .18]
+  const rings = [
+    [-6.57, .15, ink], [-6.57, .84, 0x483126], [-6.71, 1.03, rim],
+    [-6.58, 1.31, 0x7a4c31], [-6.58, 1.88, ink], [-6.69, 2.06, brass],
+    [-6.51, 2.47, rim], [-6.18, 2.62, brass], [-5.26, 2.62, 0x83532f],
+    [-5.13, 2.57, rim], [-4.98, 2.42, ink], [2.66, 2.42, 0x25252a],
+    [2.77, 2.51, brass], [3.21, 2.61, rim], [3.4, 2.72, 0x71412c],
+    [4.03, 3.14, brass], [4.38, 3.17, rim], [4.52, 3.15, 0x72452c],
+    [5.71, 3.19, brass], [5.88, 3.21, 0x805838], [6.24, 3.21, rim],
+    [6.44, 3.07, brass], [6.44, 2.81, ink], [6.3, 2.63, 0x9db7bd],
+    [6.17, 1.29, 0xf6f6df], [6.53, .82, 0xffebae], [6.6, .1, rim],
+  ]
+  torch.grid(rings.length, 24, (i, j, a) => {
+    const [y, r, tone] = rings[i]
+    const teeth = (i === 7 || i === 8 || i === 17 || i === 18) && j % 2
+    return torch.vertex(tone, r * sin(a), y, r * cos(a), teeth ? .53 : 1)
+  }, true, true)
+  torch.fabric = [.71, .03, .4]
+  for (let i = 0; i < 5; i++) {
+    const y = -4.36 + i * 1.18
+    torch.loft(0x374049, [[y, 2.4, 2.4], [y + .23, 2.56, 2.56], [y + .57, 2.41, 2.41]], 14)
+  }
+  torch.oval(0xba3828, 0, 1.9, 2.45, .6, .95, .4, 0, 8)
+  torch.oval(brass, 1.81, -6.88, .32, .61, .88, .66, 0, 8)
+  torch.oval(rim, 1.81, -7.51, .32, .36, .34, .38, 0, 6)
+  const loop = part(torch, 'Torch wrist loop', 1.81, -7.12, .32)
+  loop.fabric = [.62, .03, .51]
+  const strap = Array.from({ length: 17 }, (_, i) => {
+    const a = i * PI / 8, f = .5 - .5 * cos(a)
+    return [8.1 * f, -2.32 * f + (1.18 + 1.59 * f) * sin(a), .11 * sin(2 * a)]
+  })
+  loop.stroke(0x8e4025, strap, .52, [0, 0, 1], .78, 6)
+  loop.stroke(0xf5b960, strap.map(([x, y, z]) => [x, y, z - .49]), .101, [0, 0, 1], 1, 4)
+  loop.oval(brass, 1.12, -.34, 0, .63, 1.39, .57, -.24, 8)
+  return (lift, phase, sweep) => {
+    if (!lift) {
+      loop.rotation.set(0, -.306, 0)
+      return
+    }
+    // Follow the acceleration of the lift and the reversal of the sweep.
+    const kick = Math.max(0, phase - 16.4)
+    const lag = .31 * sin(kick * 9) * Math.exp(-2.41 * kick) + .17 * sin(2 * PI * sweep)
+    loop.rotation.set(-.64 * lift, -.306 - lift * (1.24 + lag), 0, 'YXZ')
+  }
+}

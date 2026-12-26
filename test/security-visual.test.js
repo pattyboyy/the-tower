@@ -166,3 +166,43 @@ test('The headset lead follows the right earcup and stays clipped to the shoulde
   tick(18, true)
   assert.deepEqual(pos.array, quiet)
 })
+
+test('The wrist loop stays pinned to the cap, clears the desk and settles flat when motion stops', () => {
+  const { torch, tick } = setup()
+  const loop = torch.getObjectByName('Torch wrist loop')
+  const pos = loop.geometry.attributes.position
+  const v = new Vector3()
+  tick(0)
+  const stud = loop.position.clone()
+  const rest = loop.matrixWorld.clone()
+  const previous = loop.quaternion.clone()
+  const clearance = () => {
+    const local = torch.matrix.clone().multiply(loop.matrix)
+    let low = Infinity
+    for (let i = 0; i < pos.count; i++) {
+      low = Math.min(low, v.fromBufferAttribute(pos, i).applyMatrix4(local).y)
+    }
+    return low
+  }
+  // The bottom of the brass bezel marks the desktop in seated space.
+  const desk = torch.position.y - 3.21
+  assert.ok(Math.abs(clearance() - desk) < 0.1)
+  let hanging = false
+  for (let i = 15 * 60; i <= 23 * 60; i++) {
+    tick(i / 60)
+    assert.ok(loop.position.equals(stud))
+    assert.ok(previous.angleTo(loop.quaternion) < 0.1)
+    previous.copy(loop.quaternion)
+    const low = clearance()
+    assert.ok(low >= desk - 0.01)
+    if (torch.userData.lift === 1) {
+      assert.ok(low > desk + 2 && low < torch.position.y - 8)
+      hanging = true
+    }
+  }
+  assert.ok(hanging)
+  assert.deepEqual(loop.matrixWorld, rest)
+  tick(18)
+  tick(18.1, true)
+  assert.deepEqual(loop.matrixWorld, rest)
+})

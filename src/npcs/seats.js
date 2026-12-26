@@ -1,4 +1,4 @@
-import { watchUniform, earPlates, radioLead } from './night-watch.js'
+import { watchUniform, earPlates, radioLead, inspectionTorch } from './night-watch.js'
 import { silkMoth } from './silk-moth.js'
 import { Quaternion, Vector3 } from 'three'
 import { point, world } from '../navigation.js'
@@ -651,33 +651,7 @@ export function dell(scene, p, scale) {
   earPlates(receiver)
   const lead = radioLead(part, body, head, receiver)
   const torch = part(root, 'Inspection torch')
-  // A ribbed black barrel with a brass tail ring and a red slide switch,
-  // flaring to a brass head round the lens.
-  torch.loft(
-    ink,
-    [
-      [-6.3, 1.9, 1.9, 0, 0.7],
-      [-6, 2.42, 2.42],
-      [2.6, 2.42, 2.42],
-      [3.5, 2.75, 2.75],
-    ],
-    16,
-  )
-  stripe(torch, 0xb99854, -5.5, 2.5, 2.5, 0.5)
-  for (const y of [-3.4, -2.2, -1, 0.2]) stripe(torch, 0x30353c, y, 2.54, 2.54, 0.55)
-  torch.oval(0x9a2f2a, 0, 1.9, 2.45, 0.6, 0.95, 0.4)
-  torch.loft(
-    0xb99854,
-    [
-      [3.4, 2.7, 2.7, 0, 0.85],
-      [4.2, 3.1, 3.1],
-      [6, 3.2, 3.2],
-      [6.35, 3, 3, 0, 0.85],
-    ],
-    16,
-  )
-  torch.oval(ivory, 0, 6.3, 0, 2.7, 0.35, 2.7)
-  torch.oval(0xfff4c2, 0, 6.5, 0, 1.5, 0.3, 1.5)
+  const swingLoop = inspectionTorch(torch, part)
   // The brass lamp lies beside the keyboard throughout the shift.
   // Close the hand before lifting and keep it on the grip until the
   // barrel touches the desk again. The lens points along its local Y.
@@ -759,6 +733,7 @@ export function dell(scene, p, scale) {
     torch.rotation.set(lerp(1.57, 1.36, lift), lerp(-0.12, 0.68 * sweep - 0.23, lift), 0, 'YXZ')
     torch.userData.glow = ease(lift, 0.49, 0.91)
     torch.userData.lift = lift
+    swingLoop(lift, phase, sweep)
     const hold = grip(torch, 3.56, -0.85, -3.65)
     const hand = blend(blend(blend(typing, cup, radio), [10, 79, 13], salute), hold, reach)
     hand[1] += 3.6 * sin(PI * reach) + 2.4 * sin(PI * radio)
