@@ -1,3 +1,4 @@
+import { galleryRunner, galleryDust } from './gallery-runner.js'
 import { stairGlass, stairPool, stairWeather } from './stair-rain.js'
 import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection } from './corner-light.js'
@@ -369,15 +370,8 @@ const fragments = {
     rgb=mix(tint,vec3(1.),.18)*(.72+.28*light);
   `,
   // Soft, moving bands of reflected light on polished floors and stone.
-  galleryDust: `
-     vec2 cell=q*vec2(.085,.075)+vec2(t*.34,-.22*t);
-     vec2 tile=floor(cell);
-     float seed=noiseAt(tile);
-     vec2 speck=fract(cell)-.5-.36*sin(tile*2.4+seed*34.+vec2(t*.51,t*.23));
-     float glint=bell(length(speck)*28.)*smoothstep(.5,.92,seed);
-     float strip=abs(q.x-477.+.63*(q.y-241.));
-     a=(1.-smoothstep(7.,46.,strip))*fade*(.014+glint*(.76+.24*sin(seed*58.+t*2.)));
-  `,
+  galleryRunner,
+  galleryDust,
   leaves: `
     vec2 f=q*vec2(.048,.096);
     float wind=sin(.65*t+.58*noiseAt(f*.3))*.6;

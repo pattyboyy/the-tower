@@ -670,6 +670,9 @@ export const environments = {
     glint(318, 239, 282, 81, gold, 0.15, 0.61, 47)
     glint(464, 291, 121, 57, sun, 0.34, 0.8, -24)
     patch('galleryDust', rect(472, 241, 149, 154, -47), 0xffebb2, 0.74, 0.37)
+    // Lay the weave under the reflected light, ahead of the moving shadow.
+    const rug = patch('galleryRunner', [162, 183, 627, 344, 585.6, 366.4, 124.5, 205.3], 0xffc26a, 1)
+    rug.renderOrder = -101
   },
   security({ patch, rect, lamp, shaft, glint, plume }) {
     // Follow each painted bezel. The right stack turns away from the desk.
