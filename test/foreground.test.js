@@ -333,6 +333,9 @@ test('The chair stays put while the dial comes into the light, including on a sa
 test('The stool and newspapers screen boots at the stacks while the aisle stays open', () => {
   const mask = probe('collector')
   assert.equal(mask(288, 392, 0), 1)
+  // Same projected pixel on the far and near sides of the paper edge.
+  assert.equal(mask(298, 411, 2), 1)
+  assert.equal(mask(298, 411, 20), 0)
   assert.equal(mask(288, 360, 34), 0)
   assert.equal(mask(276, 440, 0), 1)
   assert.equal(mask(276, 440, 56), 0)

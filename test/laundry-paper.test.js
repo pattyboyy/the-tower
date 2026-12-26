@@ -5,9 +5,9 @@ import { locations } from '../src/locations.js'
 import { atmosphere } from '../src/atmosphere.js'
 import { ground, point } from '../src/navigation.js'
 
-function table() {
+function table(room = 'laundry') {
   const scene = new Scene()
-  const draw = atmosphere(scene, new Texture(), 'laundry', locations.laundry)
+  const draw = atmosphere(scene, new Texture(), room, locations[room])
   const pages = scene.children.filter((m) => m.name.endsWith(' newsprint'))
   assert.equal(pages.length, 2)
   const step = (time, p = point(550, 596), reduced = false) =>
@@ -16,7 +16,20 @@ function table() {
 }
 
 test('The newspapers stay pinned to the painting and bend without stretching the printed columns', () => {
-  const { pages, step } = table()
+  checkFolds('laundry')
+})
+
+test('The pasted clippings lift on the draught while the top edges stay on the partition', () => {
+  checkFolds('collector')
+  const { pages, step } = table('collector')
+  step(13.86)
+  assert.ok(pages.every((page) => page.visible))
+  step(14, point(312, 506), true)
+  assert.ok(pages.every((page) => !page.visible))
+})
+
+function checkFolds(room) {
+  const { pages, step } = table(room)
   const a = new Vector3(), b = new Vector3()
   const peaks = [0, 0]
   for (const page of pages) {
@@ -50,7 +63,7 @@ test('The newspapers stay pinned to the painting and bend without stretching the
   }
   for (const peak of peaks) assert.ok(peak > 5 && peak < 15, String(peak))
   assert.ok(pages.every((m) => !m.visible))
-})
+}
 
 test('A passing porter lifts the near corner first from either direction and the papers settle again', () => {
   for (const side of [0, 1]) {

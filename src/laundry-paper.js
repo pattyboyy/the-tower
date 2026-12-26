@@ -36,7 +36,10 @@ export const newsprint = `
     float lifted=abs(fold.x);
     float activeFold=smoothstep(.02,.9,lifted);
     float margin=bell((p.y-.986)*68.);
-    if(fold.x<0.){
+    if(param>=2. && fold.x<0.){
+      vec3 glue=paint(q+vec2(-4.,2.));
+      rgb=glue*(.28+.38*p.y);
+    }else if(fold.x<0.){
       // A second leaf stays on the pile. The opening darkens at the hinge.
       float gap=(1.-p.y)*mix(24.,33.,param);
       float shade=smoothstep(.0,1.,gap/max(lifted,.1));
@@ -54,7 +57,7 @@ export const newsprint = `
     }
     a=activeFold;`
 
-function page(patch, outline, index) {
+function paperMesh(patch, outline, index) {
   const rows = 12, cols = (outline.length - 1) * 3, stride = cols + 1
   const count = (rows + 1) * stride
   const geometry = new T.BufferGeometry()
@@ -71,7 +74,8 @@ function page(patch, outline, index) {
       for (let i = 0; i <= rows; i++) {
         const f = i / rows, k = base + i * stride + j
         const px = T.MathUtils.lerp(x, u, f), py = T.MathUtils.lerp(y, v, f)
-        const height = 49 - (py - y) * (index ? .12 : .58)
+        // Rows descend vertically on the partition and almost flat on the table.
+        const height = index >= 2 ? 122 - (py - y) / cos : 49 - (py - y) * (index ? .12 : .58)
         positions.setXYZ(k, ...world(point(px, py, height)))
         uv.setXY(k, j / cols, f)
         print.setXY(k, px, py)
@@ -92,6 +96,55 @@ function page(patch, outline, index) {
   mesh.frustumCulled = false
   mesh.material.vertexShader = vertex
 
+  return { mesh, rows, cols, stride, count, positions, rise }
+}
+
+// Clippings on the partition catch the same draught that carries the
+// loose slip across the aisle. Only the exposed corners can peel away.
+export function clippings({ patch }) {
+  const sheets = [
+    [[352.9, 400.1, 352.9, 426.8], [359, 396.6, 359, 423.4],
+      [365.9, 392.7, 365.9, 419.2], [373, 388.5, 373, 415.6]],
+    [[319.7, 375.4, 319.7, 397.4], [325.8, 378.8, 325.8, 400.3],
+      [331.4, 381.9, 331.4, 404.2], [335.6, 384.2, 335.6, 406.5]],
+  ].map((outline, i) => {
+    const sheet = paperMesh(patch, outline, 2 + i)
+    const axis = new T.Vector3(1, 0, (i ? .55 : -.57) / sin).normalize()
+    const strip = new T.Vector3()
+    const { mesh, rows, cols, stride, count, positions, rise } = sheet
+    return (age, reduced) => {
+      const t = age - (i ? .05 : .31)
+      mesh.visible = !reduced && t > 0 && t < 3.4
+      if (!mesh.visible) return
+      for (let j = 0; j <= cols; j++) {
+        const free = i ? j / cols : 1 - j / cols
+        for (let row = 1; row <= rows; row++) {
+          const v = row / rows, k = row * stride + j, prev = k - stride
+          const u = Math.max(0, t - .17 * v - .26 * (1 - free))
+          const gust = Math.sin(3.28 * u) ** 2 * Math.exp(-1.12 * u)
+          const curl = v * (.15 + 1.27 * free * free) * gust * (1 - T.MathUtils.smoothstep(t, 2.7, 3.4))
+          // Rotate down each column about the pasted edge, preserving length.
+          strip.set(0, positions.getY(k) - positions.getY(prev), 0).applyAxisAngle(axis, -curl)
+          const x = positions.getX(count + prev) + strip.x
+          const y = positions.getY(count + prev) + strip.y
+          const z = positions.getZ(count + prev) + strip.z
+          positions.setXYZ(count + k, x, y, z)
+          const lift = Math.hypot(x - positions.getX(k), z - positions.getZ(k))
+          rise.setX(k, -lift)
+          rise.setX(count + k, lift)
+        }
+      }
+      positions.needsUpdate = rise.needsUpdate = true
+      mesh.geometry.computeVertexNormals()
+    }
+  })
+  return (time, _contact, reduced) => {
+    for (const sheet of sheets) sheet(time % 13, reduced)
+  }
+}
+
+function page(patch, outline, index) {
+  const { mesh, rows, cols, stride, count, positions, rise } = paperMesh(patch, outline, index)
   return (time, wake, reduced) => {
     const cycle = Math.floor(time / 7.4)
     const strength = .78 + .22 * Math.cos(2.4 * cycle + .9 * index)
@@ -127,7 +180,7 @@ function page(patch, outline, index) {
       }
     }
     positions.needsUpdate = rise.needsUpdate = true
-    geometry.computeVertexNormals()
+    mesh.geometry.computeVertexNormals()
   }
 }
 

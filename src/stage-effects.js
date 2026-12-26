@@ -1,5 +1,5 @@
 import { dryLeaves } from './foley-leaves.js'
-import { foldingTable } from './laundry-paper.js'
+import { clippings, foldingTable } from './laundry-paper.js'
 import { Vector2 } from 'three'
 import { phoneRelay } from './carrier.js'
 import { dryingLine } from './lather.js'
@@ -97,6 +97,8 @@ export function stageEffects(name, fx) {
       }
       break
     }
+    case 'collector':
+      return clippings(fx)
     case 'laundry': {
       const papers = foldingTable(fx)
       const glass = fx.quadBatch('drinkCase', [
