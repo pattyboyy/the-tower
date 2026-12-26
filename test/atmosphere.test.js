@@ -66,6 +66,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
+        if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
         if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
           polygons = 15 * 4
@@ -1862,4 +1863,33 @@ test('The torn luggage label catches the paper draft and holds at the handle in 
   assert.equal(frame(5.5), 1 / 32)
   assert.equal(frame(9, true), 1 / 32)
   assert.equal(frame(21), 1)
+})
+
+test('Both fireboxes reflect one draft in the boiler puddle and pause with the steam', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'boiler', locations.boiler)
+  const [grates, pool] = scene.getObjectsByProperty('name', 'Atmosphere • firebed')
+  const steam = scene.getObjectByName('Atmosphere • vapor')
+  assert.equal(grates.geometry.index.count, 12)
+  assert.equal(pool.geometry.index.count, 6)
+  assert.equal(grates.material.stencilFuncMask, 1)
+  assert.equal(pool.material.stencilFuncMask, 5)
+  assert.equal(pool.material.stencilRef, 4)
+  const { time } = steam.material.uniforms
+  for (const mesh of [grates, pool]) {
+    assert.ok(mesh.renderOrder < steam.renderOrder)
+    assert.equal(mesh.material.uniforms.plate.value, plate)
+    assert.equal(mesh.material.uniforms.time, time)
+    assert.equal(mesh.material.uniforms.phase.value, 0)
+    assert.equal(mesh.material.uniforms.speed.value, 1)
+  }
+  assert.equal(grates.material.uniforms.param.value, 0)
+  assert.equal(pool.material.uniforms.param.value, 1)
+  const frame = (t, still) => draw(t, { x: 530, y: 646, h: 0 }, { illuminate() {} }, 1.5, still)
+  frame(1.2, false)
+  frame(1.9, true)
+  assert.equal(time.value, 1.2)
+  frame(2.5, false)
+  assert.equal(time.value, 2.5)
 })

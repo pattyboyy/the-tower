@@ -1058,6 +1058,27 @@ const fragments = {
     a=(.59*bell(v)+.41*wisp)*fall*body*(.49+.28*softNoise(vec2(t,phase)))*fade;
     rgb=mix(tint,blurPaint(q,3.5),.19);
   `,
+  firebed: `
+    vec3 base=paint(q);
+    // Mirror the left grate in the puddle and break it up along the waterline.
+    float pool=param;
+    vec2 fire=mix(q,vec2(q.x-1.,1231.-q.y),pool);
+    float heat=softNoise(vec2(t*3.5,17.))-.5;
+    float rise=cloud(fire*vec2(.13,.064)+vec2(0.,t*3.12));
+    float fine=softNoise(fire*vec2(.27,.12)+vec2(t*.26,t*7.1));
+    float flicker=3.2*(rise-.5)+1.28*(fine-.5)+.9*heat;
+    float hot=smoothstep(.68,.98,base.r)*smoothstep(.31,.57,base.g);
+    float wet=smoothstep(.29,.81,base.r-base.b);
+    float band=softNoise(q*vec2(.11,1.39)+vec2(.27*t,.62*t));
+    float mask=mix(hot,wet,pool);
+    vec2 drift=vec2(1.3*(fine-.5),1.6*(rise-.5));
+    vec3 warp=paint(q+drift*mask*mix(1.,.43,pool));
+    float pulse=mix(flicker,.91*heat+.64*(band-.5)+.38*flicker,pool);
+    vec3 low=warp*vec3(.96,.62,.38);
+    vec3 high=expose(warp,tint,3.1,.48);
+    rgb=mix(low,high,smoothstep(-.96,1.1,pulse));
+    a=fade*mask*mix(.81,.58,pool);
+  `,
   flame: `
     float h=1.-p.y;
     float flicker=softNoise(vec2(t*2.,phase));

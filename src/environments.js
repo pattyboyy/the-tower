@@ -833,6 +833,12 @@ export const environments = {
     glint(499, 633, 221, 97, 0xff7128, 0.32, 1.4, -35)
     shaft(142, 342, 202, 503, 24, 121, ice, 0.24)
     fx.boilerWorks = boilerWorks(fx, leaks)
+    // Keep the painted heat behind the steam, sparks and existing light.
+    const { patch, rect, quadBatch } = fx
+    const grates = quadBatch('firebed', [rect(531, 562, 63, 54), rect(647, 563, 58, 51)], 0xffbc45, 1)
+    const puddle = patch('firebed', rect(532, 669, 99, 56), 0xffbc45, 1, 1, 1, 0)
+    grates.renderOrder = puddle.renderOrder = leaks[0].renderOrder - 1
+    Object.assign(puddle.material, { stencilFuncMask: 5, stencilRef: 4 })
   },
   storage({ water, lamp, plume, shaft, ripple, patch, rect }) {
     const basin = water(floods.storage[0], 0.92)
