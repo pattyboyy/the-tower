@@ -208,6 +208,16 @@ export function expressionMotion(head, phase) {
       trail.setZ(i, 0.54 * free)
     }
   }
+  // Tom's waves curl back over the ears. Leave the roots and the wire
+  // spring pinned, with less play on the side pressed to his watch.
+  if (head.userData.templeWaves) {
+    const [start, end] = head.userData.templeWaves
+    for (let i = start; i < end; i++) {
+      const free = smooth(-p.getZ(i), 2.2, 5.45) * (p.getX(i) < 0 ? 0.28 : 1)
+      sway.setX(i, 0.74 * free)
+      trail.setXYZ(i, 0, -0.83 * free, 0.31 * free)
+    }
+  }
   for (const [start, end] of head.userData.drops ?? []) {
     for (let i = start; i < end; i++) {
       const arm = Math.max(0, 2.98 - p.getY(i))

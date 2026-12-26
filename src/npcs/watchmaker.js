@@ -92,6 +92,31 @@ export function temples(head, silver) {
       )
     }
   }
+  // Turn the wave behind the ear. Leave the front clear of the spring.
+  const start = head.vertices.length / 3
+  head.fabric = [0.6, -0.55, 0.41]
+  for (const s of [-1, 1]) {
+    const loose = s > 0 ? 0.87 : 0.38
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4
+      const tip = sin(7.1 * i + s)
+      const wave = [
+        [s * (4.16 - 0.8 * u), 9.44 + 1.64 * u, 1.48, 0.06],
+        [s * (5.96 - 0.61 * u), 9.58 + 1.63 * u, -0.16, 0.86],
+        [s * (6.27 + 0.38 * loose - 0.46 * u), 9.24 + 1.87 * u, -1.78, 1.12],
+        [s * (6.34 + 1.31 * loose - 0.22 * u), 8.49 + 1.77 * u, -3.14, 0.76],
+        [s * (6.48 + loose * (2.39 + 0.32 * tip)), 8.53 + 1.92 * u, -4.43, 0.48],
+        [s * (6.27 + loose * (2.71 + 0.54 * tip)), 8.88 + 1.97 * u + 0.74 * tip, -5.3, 0.04],
+      ]
+      head.stroke(i % 2 ? silver : 0x83705e, wave, 0.48, [s, 0.64, 0], 0.8, 6)
+      if (i % 2 === 0) {
+        const edge = wave.map(([x, y, z, k]) => [x + s * 0.29 * k, y + 0.23 * k, z, k])
+        head.stroke(0xf2dfbd, edge, 0.1, [s, 0, 0], 1, 5)
+      }
+    }
+  }
+  head.userData.templeWaves = [start, head.vertices.length / 3]
+  head.fabric = null
 }
 
 // Cream piping follows the notched collar in Tom's portrait. Sew the

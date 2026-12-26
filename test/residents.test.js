@@ -2265,6 +2265,28 @@ test('The probe and both screwdriver caps stay visible above Tom’s pocket thro
   }
 })
 
+test('Tom’s silver waves trail the ear turn, keeping the roots still and the watch side close', () => {
+  const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const [first, end] = head.userData.templeWaves
+  const p = head.geometry.attributes.position
+  const base = new Vector3(), moved = new Vector3()
+  let left = 0, right = 0
+  for (let frame = 0; frame <= 90; frame += 3) {
+    const still = frame === 90
+    pose(10 + frame / 30, still)
+    for (let i = first; i < end; i++) {
+      base.fromBufferAttribute(p, i)
+      const travel = head.getVertexPosition(i, moved).distanceTo(base)
+      if (still || base.z >= -2.2) assert.equal(travel, 0)
+      if (base.x < 0) left = Math.max(left, travel)
+      else right = Math.max(right, travel)
+    }
+  }
+  assert.ok(right > 0.35 && right < 1.3)
+  assert.ok(left > 0 && left < 0.35 * right)
+})
+
 test('The combed hair clears the face of the watch while Tom counts', () => {
   const person = residentsIn('watch').find((p) => p.profile === 'Tom')
   const { scene, pose } = model(person)
