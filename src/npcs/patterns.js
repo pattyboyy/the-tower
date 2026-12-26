@@ -119,6 +119,7 @@ function textile(name, base, hem) {
   ]
   const blend = (a, b, t) => a.clone().lerp(b, t)
   const hemDesign = hem < -20 || (name === 'Lune' && hem === -14)
+  const velvet = name === 'Arden' && new Color(0x511832)
   const wine = name === 'Alba' && new Color(0x590f29)
   if (hemDesign)
     return (a, y) => {
@@ -127,6 +128,20 @@ function textile(name, base, hem) {
       const thread = name === 'Lune' ? snow : gold
       const strength = Math.max(1 - fade(abs(border), 0.32, 0.64), 1 - fade(abs(border + 1.44), 0.14, 0.46))
       const ground = blend(dark, fabric, fade(border, -0.4, 0.36))
+      if (velvet && d < 31) {
+        // Six sprays, each spanning two scallops. Leave a sliver of
+        // velvet between the central diamond and the two flanking plumes.
+        const across = abs(sin(3 * a))
+        const plumes = abs(d - 9.8 - 8 * across) * 0.42 + abs(across - 0.46) * 2.9
+        const diamond = abs(d - 14.8) * 0.19 + across * 3.7
+        const eye = abs(d - 14.8) * 0.52 + across * 6.9
+        const bead = abs(d - 22) * 0.43 + 6.3 * across
+        const tip = abs(d - 12.1) * 0.48 + 3.4 * abs(cos(3 * a))
+        const center = (1 - fade(diamond, 0.69, 1.07)) * fade(eye, 0.65, 1.28)
+        ground.lerp(velvet, 0.74 * (1 - fade(d, 9, 28)))
+        ground.lerp(gold, Math.max(0.64 * center, 0.58 * (1 - fade(plumes, 0.49, 1.12)),
+          0.96 * (1 - fade(Math.min(bead, tip), 0.41, 1.13))))
+      }
       if (wine && d < 32) {
         // Garnet at the turn of the hem. Eight pairs of leaves follow
         // alternate scallops and catch the light as the dancer turns.

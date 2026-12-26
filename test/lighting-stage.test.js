@@ -186,6 +186,31 @@ test('The gown covers the near knee and hip when the pose ends mid-swing', () =>
   }
 })
 
+test('Asta’s six gold sprays fold with the skirt as she sits on the case', () => {
+  const { scene, pose, parts } = performer(0)
+  const { color, position } = parts('Torso')[0].geometry.attributes
+  pose(0)
+  // Sample above the scalloped braid and below the waist. The gold
+  // thread has more green relative to red than the surrounding velvet.
+  const sprays = Array.from({ length: 6 }, () => [])
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i)
+    if (y < -18 || y > -7 || color.getY(i) < 0.27 * color.getX(i)) continue
+    const angle = Math.atan2(position.getX(i), position.getZ(i))
+    const sector = (6 + Math.round((3 * angle) / Math.PI)) % 6
+    sprays[sector].push([i, new Vector3().fromBufferAttribute(position, i)])
+  }
+  const standing = color.array.slice()
+  scene.userData.portraitStart = 0
+  pose(4.6)
+  const point = new Vector3()
+  for (const spray of sprays) {
+    assert.ok(spray.length > 30)
+    assert.ok(spray.some(([i, v]) => point.fromBufferAttribute(position, i).distanceTo(v) > 1))
+  }
+  assert.deepEqual(color.array, standing)
+})
+
 test('The skirt rests on the lighting case and the front hem hangs below the rim', () => {
   const { scene, pose, parts } = performer(0)
   const [body] = parts('Torso')
