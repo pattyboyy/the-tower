@@ -47,7 +47,71 @@ export function poolDirection(point, result) {
   result.normalize().multiplyScalar(reach)
 }
 
-export function poolLight(patch, clock) {
+// A taper on the little table under the gallery. Reuse the room's warm
+// lamp for the spill, so the coat and the flame follow the same flicker.
+function tableCandle(patch, lamp, clock) {
+  const light = patch('poolCandle', [450, 415, 541, 415, 541, 564, 450, 564], 0xffae60, 1, 1, 0, 0)
+  const { uniforms } = light.material
+  const draft = { value: 0 }
+  uniforms.draft = draft
+  uniforms.candle = lamp.intensity
+  lamp.style = (t) =>
+    1.02 +
+    0.13 * Math.sin(6.8 * t + Math.sin(1.83 * t)) +
+    0.084 * Math.sin(13.4 * t) +
+    0.054 * Math.cos(19.1 * t) -
+    0.26 * Math.abs(draft.value)
+
+  let last, x, onDeck
+  return (p, reduced) => {
+    const dt = clock.value - last
+    if (!reduced && dt > 0) {
+      const speed = MathUtils.clamp((p.x - x) / (82 * dt), -1, 1)
+      const distance = ((p.x - 489) / 52) ** 2 + ((p.y - 501) / 59) ** 2
+      const gust = onDeck && p.h === 0 && dt < 0.6 ? speed * Math.exp(-distance) : 0
+      const rate = Math.abs(gust) > Math.abs(draft.value) ? 9 : 3.6
+      draft.value += (gust - draft.value) * (1 - Math.exp(-rate * dt))
+    }
+    last = clock.value
+    onDeck = p.h === 0
+    x = p.x
+  }
+}
+
+export const poolCandle = `
+  // Sample the painted tip along its curve, pinning the base to the wax.
+  vec2 d=q-vec2(488.7,455.7);
+  float heat=candle*3.84;
+  float flutter=.38*sin(t*5.7+.9*sin(t*2.8))+.19*sin(t*11.2);
+  float lean=flutter+3.8*draft;
+  float rise=smoothstep(.05,5.9,-d.y);
+  vec2 flame=d-vec2(lean*rise,-(heat-.69)*2.46*rise);
+  flame.x*=1.+.81*rise*rise*(1.-smoothstep(1.,3.2,abs(flame.x)));
+  float zone=(1.-smoothstep(4.,7.,abs(d.y+3.)))*(1.-smoothstep(2.,4.,abs(flame.x)));
+  vec3 b=paint(q+(flame-d)*zone);
+  vec2 fire=flame+vec2(0.,2.);
+  float core=bell(length(fire*vec2(.82,.34)));
+  float air=bell(length((d-vec2(.58*lean,-2.))*vec2(.088,.077)));
+  float face=bell(length((d-vec2(5.,3.))*vec2(.035,.032)));
+  float wall=smoothstep(462.,467.,q.x)*(1.-smoothstep(479.,498.,q.y));
+  float warm=heat*(.52*air+.34*face*wall);
+  vec3 spill=expose(b,vec3(1.,.44,.12),warm,.24);
+  rgb=mix(spill,vec3(1.,.95,.66),.94*core);
+  a=fade*max(zone,smoothstep(.001,.068,warm));
+
+  // Light scatters on the rough tiles beneath the round table.
+  if(d.y>43.){
+    float wet=smoothstep(.03,.19,lum(b));
+    float grit=softNoise(q*vec2(.86,2.13));
+    vec2 ray=vec2(d.x-.42*lean+2.4*(grit-.5),d.y-76.);
+    float streak=bell(length(ray*vec2(.26,.064)))+.39*bell(length(ray*vec2(.083,.053)));
+    float sheen=streak*wet*heat*(.16+.97*grit);
+    rgb=expose(b,vec3(1.,.45,.16),2.44*sheen,.24);
+    a=fade*smoothstep(43.,54.,d.y)*smoothstep(0.,.045,sheen);
+  }
+`
+
+export function poolLight(patch, clock, lamp) {
   // Slide along each strip in matched pairs. UV.x is distance from the
   // edge, UV.y is height on the two faces of the pillar at the ladders.
   function strip(rows, height) {
@@ -78,7 +142,7 @@ export function poolLight(patch, clock) {
     [568, 576, 568, 480],
     [589, 565, 589, 469],
   ], 96)
-  return { clock, direction: { value: new Vector3() } }
+  return { clock, direction: { value: new Vector3() }, candle: tableCandle(patch, lamp, clock) }
 }
 
 // Reuse the same wave phases above and below the waterline. The reflected

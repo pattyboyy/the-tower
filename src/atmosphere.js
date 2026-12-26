@@ -409,7 +409,7 @@ export function atmosphere(scene, map, name, room) {
   const torchPass = name === 'security' ? inspectionBeam(scene, patch, rect) : null
   const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
-  const pool = name === 'pool' ? poolLight(patch, clock) : null
+  const pool = name === 'pool' ? poolLight(patch, clock, lights.find((l) => l.x === 491 && l.y === 457)) : null
   const order = name === 'foley' ? patch('cueSheet', rect(315, 250, 52, 47), 0xffe3af, 1, 1, 0, 0) : null
   const stairFoot = name === 'stairs' ? new T.Vector3() : null
   if (stairFoot) {
@@ -569,7 +569,10 @@ export function atmosphere(scene, map, name, room) {
     }
     cafe?.update(clock.value, p)
     loft?.update(clock.value, p)
-    if (pool) poolDirection(p, pool.direction.value)
+    if (pool) {
+      poolDirection(p, pool.direction.value)
+      pool.candle(p, reduced)
+    }
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)
     pinsetter?.()

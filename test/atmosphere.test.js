@@ -928,6 +928,33 @@ test('The storage beacon drives the glass, coat and flooded aisle from one held 
   assert.equal(frame(2 * period), peak)
 })
 
+test('The pool taper bends with the walker, spares the gallery and holds its light on pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'pool', locations.pool)
+  const taper = scene.getObjectByName('Atmosphere • poolCandle')
+  const { candle, draft, time } = taper.material.uniforms
+  assert.equal(taper.material.stencilFuncMask, 1)
+  assert.equal(taper.material.stencilRef, 0)
+  assert.ok(scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+    .some((m) => m.material.uniforms.amount === candle))
+  const walk = (t, x, h = 0, reduced = false) => {
+    draw(t, { x, y: 528, h }, { illuminate() {} }, 1, reduced)
+    return [draft.value, candle.value, time.value]
+  }
+  walk(0, 455)
+  walk(0.1, 464)
+  const passing = walk(0.2, 473)
+  assert.ok(passing[0] > 0.45)
+  assert.deepEqual(walk(7, 490, 0, true), passing)
+  walk(8, 490)
+  assert.ok(Math.abs(draft.value) < 0.001)
+  walk(8.1, 480)
+  assert.ok(draft.value < -0.4)
+  walk(11, 468, 170)
+  walk(11.1, 482, 170)
+  assert.ok(Math.abs(draft.value) < 0.001)
+})
+
 test('The pool, junction and baths keep their own water lighting', () => {
   for (const id of ['pool', 'junction', 'bathhouse']) {
     const scene = new T.Scene()
