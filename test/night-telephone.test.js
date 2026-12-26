@@ -195,3 +195,36 @@ test('Both gold bands run all the way around each sleeve on the bending cloth', 
     assert.deepEqual(runs, [false, true, false, true, false])
   }
 })
+
+test('The gold edge clears the raised telephone sleeve as Magnus offers and taps the slip', () => {
+  const { part, tick, arms } = desk()
+  const coat = part('Torso')
+  const { position, color } = coat.geometry.attributes
+  const rim = []
+  for (let i = 0; i < position.count; i++) {
+    const p = new Vector3().fromBufferAttribute(position, i)
+    if (p.x > 12 && p.y > 33 && p.z > 1 && color.getX(i) > 0.5 && color.getY(i) > 0.24) rim.push(p)
+  }
+  assert.ok(rim.length > 12)
+  const sleeve = arms[1]
+  const cloth = sleeve.geometry.attributes.position
+  const p = new Vector3()
+  let t = 0
+  let gap = Infinity
+  for (const beat of ['wait', 'slip', 'square', 'recording']) {
+    for (let j = 0; j < 155; j++) {
+      t += 1 / 60
+      tick(t, beat)
+      if (j % 12) continue
+      const local = coat.matrixWorld.clone().invert().multiply(sleeve.matrixWorld)
+      for (let i = 0; i < cloth.count; i++) {
+        p.fromBufferAttribute(cloth, i).applyMatrix4(local)
+        if (p.y < 30) continue
+        for (const trim of rim) {
+          if (Math.hypot(trim.x - p.x, trim.z - p.z) < 0.45) gap = Math.min(gap, trim.y - p.y)
+        }
+      }
+    }
+  }
+  assert.ok(gap > 0 && gap < 2)
+})

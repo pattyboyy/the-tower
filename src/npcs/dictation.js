@@ -67,29 +67,7 @@ export function livery(head, body, hair) {
   forelock(head, hair)
   collar(body, wine, midnight, braid)
   for (const s of sides) {
-    const at = s * 12.51
-    body.oval(midnight, at, 30.89, 0, 5.68, 1.64, 5.68)
-    body.oval(wine, at, 31.51, 0, 5.74, 1.33, 5.79)
-    body.stroke(
-      gold,
-      Array.from({ length: 18 }, (_, i) => [at + 5.37 * sin((i * 2 * PI) / 17), 31.8, 5.46 * cos((i * 2 * PI) / 17)]),
-      0.36,
-    )
-    for (let i = 0; i < 10; i++) {
-      const a = -0.34 + 0.249 * i,
-        x = at + s * 5.48 * sin(a),
-        z = 5.48 * cos(a)
-      body.stroke(
-        i % 2 ? braid : gold,
-        [
-          [x, 31.45, z],
-          [x + 0.36 * s, 30.22, z + 0.32],
-          [x + 0.59 * s, 28.94 + 0.22 * cos(a), z + 0.42, 0.49],
-        ],
-        0.46,
-      )
-    }
-    body.oval(gold, at, 32.87, 0, 1.34, 0.36, 1.36)
+    shoulderStrap(body, s, wine, midnight, braid)
     body.stroke(
       braid,
       Array.from({ length: 10 }, (_, i) => {
@@ -100,6 +78,46 @@ export function livery(head, body, hair) {
       0.154,
     )
   }
+}
+
+function shoulderStrap(body, s, wine, midnight, braid) {
+  // The velvet strap falls from the collar over the head of the sleeve.
+  // The receiver arm stays raised, bunching the cloth towards the neck.
+  const raised = s > 0
+  const top = (x) => raised ? 34.82 - 0.049 * (x - 6) : 34.35 - 0.235 * (x - 6) - 0.043 * Math.max(0, x - 13) ** 2
+  const corner = (v) => Math.sign(v) * Math.abs(v) ** 0.55
+  const edge = (a, size) => {
+    const x = 6.12 + (raised ? 4.46 : 5.34) * (1 + size * corner(sin(a)))
+    const z = (3.39 + 0.105 * (x - 11)) * size * corner(cos(a))
+    return [s * x, top(x) - 0.023 * z * z, z]
+  }
+  const layers = [
+    [0.93, raised ? -2.48 : -1.61, midnight],
+    [1, -1.14, midnight],
+    [1, -0.49, wine],
+    [0.98, 0, wine],
+    [0.8, 0.04, wine],
+  ]
+  const count = 32
+  body.grid(
+    layers.length,
+    count,
+    (j, i, a) => {
+      const [size, dy, colour] = layers[j]
+      const [x, y, z] = edge(s * a, size)
+      return body.vertex(colour, x, y + dy, z)
+    },
+    true,
+    true,
+  )
+  body.stroke(gold, Array.from({ length: count + 1 }, (_, i) => edge((2 * PI * i) / count, 0.96)), 0.265)
+  const x = 9.72
+  const y = top(x)
+  body.oval(midnight, s * x, y + 0.08, 0, 1.53, 0.32, 1.51, -s * 0.23)
+  body.oval(braid, s * x, y + 0.29, 0, 1.38, 0.4, 1.38, -s * 0.23)
+  body.oval(gold, s * x, y + 0.51, 0, 1.14, 0.22, 1.14, -s * 0.23)
+  body.oval(braid, s * x, y + 0.65, 0, 0.79, 0.18, 0.79, -s * 0.23)
+  body.oval(gold, s * x, y + 0.78, 0, 0.43, 0.17, 0.43, -s * 0.23, 7)
 }
 
 function forelock(head, hair) {
