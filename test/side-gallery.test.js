@@ -1,9 +1,9 @@
 import { floorReflections } from '../src/reflections.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector2, Vector3, Color } from 'three'
-import { ground, world } from '../src/navigation.js'
-import { basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { Group, Scene, Vector2, Vector3, Color } from 'three'
+import { cos, ground, world } from '../src/navigation.js'
+import { landingGlass, basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -28,6 +28,57 @@ function fixture() {
   }
   return { scene, calls, output, renderer }
 }
+test('The eighth floor mirrors one landing at a time, with the coat aligned to each sloping sill', () => {
+  const { scene, renderer, output, calls } = fixture()
+  const update = landingGlass(scene, renderer, null)
+  const previous = (output.target = {})
+  for (const [name, x, y, cx, cy] of [['East', 660, 383, 686, 300], ['West', 148, 350, 114, 263]]) {
+    const surface = scene.getObjectByName(name + ' lift brass')
+    update({ x: 396, y: 375, h: 0 }, 1)
+    assert.equal(surface.visible, false)
+    assert.equal(calls.length, 0)
+    update({ x, y, h: 0 }, 2)
+    assert.equal(calls.length, 1)
+    const { camera, target } = calls.pop()
+    assert.equal(camera.layers.mask, 2)
+    assert.equal(surface.material.stencilFuncMask, 1)
+    assert.equal(output.target, previous)
+    assert.equal(output.alpha, 0.67)
+    const sole = surface.material.uniforms.sole.value
+    assert.ok(Math.abs(sole.x - cx) < 32)
+    assert.ok(name === 'East' ? sole.x > x : sole.x < x)
+    for (const height of [0, 47, 104]) {
+      const joint = new Vector3(...world({ x, y, h: 0 }))
+      joint.y += height
+      const clip = joint.project(camera)
+      assert.ok(Math.abs(cx - 35 * clip.x - sole.x) < 1e-6)
+      assert.ok(Math.abs(cy - 96 * clip.y - (sole.y - cos * height)) < 1e-6)
+    }
+    let releases = 0
+    target.addEventListener('dispose', () => releases++)
+    surface.material.dispose()
+    assert.equal(releases, 1)
+  }
+})
+
+test('The brushed doors reuse a resting pose and respond to the lifted hand on the next frame', () => {
+  const { scene, renderer, calls } = fixture()
+  const hand = new Group()
+  hand.name = 'Hand'
+  scene.add(hand)
+  const update = landingGlass(scene, renderer, null)
+  const point = { x: 658, y: 373, h: 0 }
+  update(point, 3)
+  update(point, 3.04)
+  assert.equal(calls.length, 1)
+  hand.position.y += 2
+  update(point, 3.05)
+  assert.equal(calls.length, 2)
+  update(point, 3.3)
+  assert.equal(calls.length, 3)
+  assert.equal(calls[0].target, calls[2].target)
+})
+
 test('Gilt mirror projects head and heels at the wall angle, reversing the horizontal camera axis', () => {
   const { scene, renderer, calls } = fixture()
   const paint = galleryGlass(scene, renderer, null)

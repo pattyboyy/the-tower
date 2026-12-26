@@ -2,7 +2,7 @@ import { reelShelf } from './reel-shelf.js'
 import { hangSlate, slateSource } from './hang-slate.js'
 import { beachVolley } from './npcs/stage.js'
 import { spareMinute } from './npcs/torsten.js'
-import { shavingGlass, basinGlass, galleryGlass, radioGlass, suiteGlass } from './side-gallery.js'
+import { landingGlass, shavingGlass, basinGlass, galleryGlass, radioGlass, suiteGlass } from './side-gallery.js'
 import { doorLight } from './door-light.js'
 import { monitors } from './monitors.js'
 import { butterflies } from './butterflies.js'
@@ -150,6 +150,7 @@ export async function createView(canvas) {
       cast: shadow(scene, locations[name], name),
       glass: name === 'apartment' ? shavingGlass(scene, renderer, map) :
         name === 'suite' ? suiteGlass(scene, renderer, map) :
+        name === 'landing' ? landingGlass(scene, renderer, map) :
         name === 'radio' ? radioGlass(scene, renderer, map) :
         name === 'gallery' ? galleryGlass(scene, renderer, map) :
         name === 'bathhouse' ? basinGlass(scene, renderer, map) : null,

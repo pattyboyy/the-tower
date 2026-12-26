@@ -218,6 +218,83 @@ export function radioGlass(scene, renderer, map) {
   })
 }
 
+// The lift banks on eight face opposite ways. Reflect the porter in the
+// plane of each sill, letting the joins and scuffs break up the image.
+function liftDoors(scene, renderer, map, west) {
+  const x = west ? 82 : 654
+  const y = west ? 350 : 356
+  const slope = west ? -0.45 : 0.54
+  const normal = new T.Vector3(-slope, 0, sin).normalize()
+  // The door slides in front of the dark line at the back of the sill.
+  const hinge = new T.Vector3(...world({ x, y: y + 5.5, h: 0 }))
+  const center = { x: x + 32, y: west ? 263 : 300, h: 0 }
+  const joints = [scene.getObjectByName('Elias'), ...scene.getObjectsByProperty('name', 'Hand')].filter(Boolean)
+  const poses = joints.map(() => new T.Matrix4())
+  let last = -Infinity
+  return reflectedGlass(scene, renderer, map, {
+    name: west ? 'West lift brass' : 'East lift brass',
+    wall: new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge),
+    center,
+    width: 70,
+    height: 192,
+    pixels: [105, 288],
+    rise: 0,
+    // The blurred brass hides subpixel movement. Track each step, turn
+    // and gesture immediately, but reuse the image between breaths.
+    refresh(t) {
+      if (!joints.length || !Number.isFinite(t)) return true
+      let changed = t < last || t - last >= 0.2
+      for (const [i, joint] of joints.entries()) {
+        joint.updateWorldMatrix(true, false)
+        changed ||= joint.matrixWorld.elements.some(
+          (v, k) => Math.abs(v - poses[i].elements[k]) > (k < 12 ? 0.055 : 0.65),
+        )
+      }
+      if (!changed) return false
+      for (const [i, joint] of joints.entries()) poses[i].copy(joint.matrixWorld)
+      last = t
+      return true
+    },
+    exposure(p, foot) {
+      const across = Math.abs(foot.x + 512 - center.x)
+      const away = Math.abs(p.x - x - 32)
+      return (1 - T.MathUtils.smoothstep(away, 68, 146)) * (1 - T.MathUtils.smoothstep(across, 46, 66))
+    },
+    fragment: `
+      vec2 q=vec2(${center.x - 35}.,${center.y + 96}.)+pane*vec2(70.,-192.);
+      float x=q.x-${x}.;
+      float h=${y}.+${slope}*x-q.y;
+      float edge=min(min(x,${west ? '64.' : '60.'}-x),min(h-2.,${west ? '142.' : '146.'}-h));
+      if(edge<=0.)discard;
+      vec2 seam=x-vec2(${west ? '21.,49.' : '16.5,44.'});
+      float gap=min(abs(seam.x),abs(seam.y));
+      vec3 stock=texture2D(plate,vec2(q.x/800.,1.-q.y/533.)).rgb;
+      vec3 brass=sRGBTransferOETF(vec4(stock,1.)).rgb;
+      float scuff=smoothstep(.34,.65,brass.g);
+      float leaves=smoothstep(.035,.135,brass.r);
+      vec2 uv=vec2(1.-pane.x,pane.y);
+      // Brushed vertical grain and the small step at each sliding leaf.
+      uv.x+=.004*sin(2.55*x)+.004*(sign(seam.x)+sign(seam.y));
+      float blur=.78+.91*scuff+.22*sin(x*.84);
+      vec4 echo=textureLod(silver,uv,blur);
+      vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
+      float mask=smoothstep(0.,2.,edge)*smoothstep(.42,1.6,gap);
+      float silvering=mask*leaves*(1.-.76*scuff)*(.84+.16*sin(1.4*x));
+      vec3 reflected=coat*vec3(.92,.83,.74)+.21*brass;
+      gl_FragColor=vec4(reflected,.78*silvering*echo.a*exposure);
+    `,
+  })
+}
+
+export function landingGlass(scene, renderer, map) {
+  const east = liftDoors(scene, renderer, map, false)
+  const west = liftDoors(scene, renderer, map, true)
+  return (p, time) => {
+    east(p, time)
+    west(p, time)
+  }
+}
+
 function reflectedGlass(scene, renderer, map, { wall, center, width, height, pixels, rise, name, fragment, exposure, refresh }) {
   const flip = (v) => v.addScaledVector(wall.normal, -2 * wall.distanceToPoint(v))
   const at = flip(new T.Vector3(...world(center)))
@@ -271,7 +348,7 @@ function reflectedGlass(scene, renderer, map, { wall, center, width, height, pix
   const foot = new T.Vector3()
   return (p, t) => {
     flip(foot.set(...world(p)))
-    if (exposure) material.uniforms.exposure.value = exposure(p)
+    if (exposure) material.uniforms.exposure.value = exposure(p, foot)
     surface.visible = material.uniforms.exposure.value > 0 &&
       Math.abs(foot.x + 512 - center.x) < width / 2 + (exposure ? 48 : 30)
     if (!surface.visible || (refresh && !refresh(t))) return
