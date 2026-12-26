@@ -24,7 +24,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, utilityClock, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -151,10 +151,11 @@ export function characterLighting(
     uniforms.floodLevel = flood.level
   }
   const handLamp = lantern?.signal && !beams.length && !spots.length && !projections.length && !flash
+  if (utilityClock) uniforms.utilityTime = utilityClock
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
   if (west) uniforms.westTime = sunset.clock
-  const variant = archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : gardenClock ? 'GARDEN_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : gardenClock ? 'GARDEN_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : utilityClock ? 'UTILITY_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -411,6 +412,9 @@ ${boothLight}
 #endif
 #ifdef NURSERY_LIGHTS
 uniform float playroomTime;
+#endif
+#ifdef UTILITY_LIGHTS
+uniform float utilityTime;
 #endif
 #ifdef DIAL_LIGHTS
 uniform float dialTime;
@@ -707,6 +711,15 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     color*=mix(vec3(1.),vec3(.63,.73,.84),through);
     vec3 lit=3.2*response(n,viewRay,studio,base,finish,rim);
     color+=vec3(.23,.58,1.)*through*(lit+.92*edge*(.17+sqrt(base))+.096*base+.03*sqrt(base));
+  #endif
+  #ifdef UTILITY_LIGHTS
+    // Carry the bright edge up the sleeve, leaving the shadow side cool.
+    vec3 spill=washBeam(floorPt+actorWorld.y*vec2(.094,.26),utilityTime);
+    vec3 direction=normalize(vec3(.42,.46,-1.));
+    float edge=smoothstep(-.34,.48,dot(direction,n));
+    float nearDoor=bell(spill.y/40.)*(1.-smoothstep(74.,122.,spill.x));
+    color*=mix(vec3(1.),vec3(.67,.78,.91),nearDoor);
+    color+=vec3(1.,.75,.49)*spill.z*(4.2*response(n,viewRay,direction,base,finish,rim)+.14*base+1.21*edge*rim*(sqrt(base)+.14));
   #endif
   #ifdef BAGGAGE_LIGHTS
     // Project onto the carpet along the light from the high wire glass.

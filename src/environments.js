@@ -527,7 +527,8 @@ export const environments = {
     strip(314, 172, 334, 164, 9, ice, 0.81, 1.8)
     shaft(320, 166, 380, 353, 22, 186, ice, 0.19)
     plume(464, 256, 119, 88, ice, 0.28, 1.41, -0.36)
-    glint(584, 251, 92, 126, gold, 0.33, 0.91)
+    const spill = patch('washSpill', rect(567, 245, 135, 144), 0xffcb8a, 1, 1, 0, 0)
+    Object.assign(spill.material, { stencilFuncMask: 5, stencilRef: 4 })
     // One clock from the lip of the vent to the dark spill by the trolley.
     patch('ductPool', rect(173, 377.5, 74, 42), ice, 1, 1, 0, 0)
     patch('condensation', rect(173, 285, 7, 209), ice, 1, 1, 0, 0)

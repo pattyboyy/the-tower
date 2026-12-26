@@ -1581,6 +1581,37 @@ test('Vault candles share their light with the pear and freeze behind the visito
   assert.notEqual(frame(8)[1], last[1])
 })
 
+test('The Laundromat sill casts one moving light over the porter and Utility Corridor tiles', () => {
+  const scene = new T.Scene()
+  const coat = new T.MeshBasicMaterial()
+  coat.userData.actorFinish = 'porter'
+  scene.add(new T.Mesh(new T.BoxGeometry(), coat))
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'utility', locations.utility)
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+  coat.onBeforeCompile(shader)
+  const { material } = scene.getObjectByName('Atmosphere • washSpill')
+  assert.equal(material.stencilFuncMask, 5)
+  assert.equal(material.stencilRef, 4)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.uniforms.plate.value, plate)
+  const { time, contactPoint } = material.uniforms
+  assert.equal(shader.uniforms.utilityTime, time)
+  for (const program of [material, shader]) {
+    assert.match(program.fragmentShader, /#define UTILITY_LIGHTS/)
+    assert.match(program.fragmentShader, /vec3 washBeam\(/)
+  }
+  const step = (x, y, t, quiet) => {
+    draw(t, { x, y, h: 0 }, { illuminate() {} }, 1.5, quiet)
+    assert.deepEqual(contactPoint.value.toArray(), [x, y])
+  }
+  step(536, 243, 1.4, false)
+  step(558, 233, 2.2, true)
+  assert.equal(time.value, 1.4)
+  step(545, 239, 3.1, false)
+  assert.equal(time.value, 3.1)
+})
+
 test('The Blade Shop doorway lights the floor behind the porter and tracks him in reduced motion', () => {
   const scene = new T.Scene()
   const plate = new T.Texture()

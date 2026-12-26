@@ -172,7 +172,7 @@ export function atmosphere(scene, map, name, room) {
       updateShore = bindShore(scene, surf)
     }
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (kind === 'dialShade' || kind === 'skateSpill' || kind === 'standLamp') {
+    if (kind === 'washSpill' || kind === 'dialShade' || kind === 'skateSpill' || kind === 'standLamp') {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }
@@ -496,6 +496,7 @@ export function atmosphere(scene, map, name, room) {
     playroom: name === 'daycare' ? clock : null,
     radio: !!boothFoot,
     baggage: name === 'luggage',
+    utilityClock: name === 'utility' ? clock : null,
     dialClock: name === 'twelve' ? clock : null,
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',

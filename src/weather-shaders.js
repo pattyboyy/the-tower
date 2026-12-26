@@ -88,6 +88,21 @@ export const lightPatterns = `
   float bell(float d) { return exp(-d*d); }
   ${lancetPattern}
 
+  #ifdef UTILITY_LIGHTS
+  // Along the tiles from the Laundromat sill, across the gap between
+  // door and jamb, and the light through the turning drum.
+  vec3 washBeam(vec2 xy,float clock){
+    vec2 offset=xy-vec2(575.,191.);
+    float reach=offset.y+.455*offset.x;
+    float across=offset.x+.16*reach;
+    float penumbra=1.1+.087*max(0.,reach);
+    float slot=1.-smoothstep(12.8-penumbra,13.6+penumbra,abs(across));
+    float roll=.5+.5*cos(3.5*clock+.32*across+.037*reach);
+    float light=slot*(.71+.29*roll)*(1.-smoothstep(42.,105.,reach));
+    return vec3(reach,across,light);
+  }
+  #endif
+
   #ifdef NURSERY_LIGHTS
   // Oblique axes of the play mat and the long frame across the nap area.
   // Each window has a different spacing and a crosspiece at sash height.
@@ -647,6 +662,20 @@ const fragments = {
       rgb=expose(base,vec3(1.,.42,.29),flash*(.39+wear),.64);
       a=fade*(.73*brass+.61*stone);
     }
+  `,
+  washSpill: `
+    vec3 ray=washBeam(q,t);
+    vec2 boot=q-contactPoint;
+    float side=boot.x+.16*boot.y;
+    float shade=bell(side/(6.+.19*max(0.,boot.y)))*smoothstep(-5.,1.,boot.y)*(1.-smoothstep(21.,61.,boot.y));
+    vec3 base=paint(q);
+    float wet=smoothstep(.06,.43,base.r-base.b);
+    float grain=softNoise(vec2(.31*q.x,2.3*q.y));
+    float glint=bell((ray.y+2.3*(grain-.5))/5.6);
+    float intensity=ray.z*(.11+.24*grain+.37*glint*wet);
+    float jamb=smoothstep(559.5,564.,q.x+.26*max(0.,q.y-230.));
+    rgb=expose(base,tint,intensity*(1.-.95*shade),.41)*(1.-.36*shade*bell(ray.y/16.));
+    a=smoothstep(0.,3.,ray.x)*(1.-smoothstep(64.,103.,ray.x))*jamb*(1.-smoothstep(26.,45.,abs(ray.y)));
   `,
   skateSpill: `
     // A stripe through the gap and two smaller reflections from the
@@ -1408,7 +1437,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['standLamp', 'skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
@@ -1417,6 +1446,7 @@ export function fragmentShader(kind) {
   const orchard = kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''
   const swing = kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
+  const utility = kind === 'washSpill' ? '#define UTILITY_LIGHTS\n' : ''
   const playroom = kind === 'playroom' ? '#define NURSERY_LIGHTS\n' : ''
   const watcher = kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
@@ -1440,5 +1470,5 @@ export function fragmentShader(kind) {
   const platform = kind === 'guardTrace' ? guardProjection : ''
   const table = kind === 'tableGlass' ? 'uniform vec3 stage;\n' : ''
   const garden = kind === 'gardenFloor' ? gardenLight : ''
-  return garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + utility + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }
