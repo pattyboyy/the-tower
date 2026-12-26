@@ -24,9 +24,45 @@ function stain(m, surface, colour, u, v, w, h, slant = 0) {
   )
 }
 
+// A russet heel counter over the dark upper. Sample the same last for
+// the larger splashes of paint that missed the apron.
+function paintShoes(foot, side) {
+  const rows = [
+    [-3.98, 4.63, 9.96, 3.72],
+    [-3.36, 4.73, 9.91, 3.78],
+    [-2.2, 4.61, 9.67, 3.62],
+    [-1.39, 4.44, 9.13, 3.34],
+    [-0.78, 4.23, 8.52, 2.96],
+    [0.72, 4.03, 7.04, 1.86],
+    [2.25, 3.91, 5.3, 1.31],
+    [4.4, 3.2, 3.5, 1],
+  ]
+  const surface = (a, row, lift = 0.23) => {
+    const i = Math.min(6, Math.floor(row))
+    const at = (k) => lerp(rows[i][k], rows[i + 1][k], row - i)
+    const w = at(1) * (0.948 + 0.07 * Math.max(0, cos(a)))
+    return [(w + lift) * sin(a), at(0), at(3) + (at(2) + lift) * cos(a)]
+  }
+  const shade = [0.55, 0.75, 0.94, 1, 1.05, 1, 0.82, 0.6]
+  foot.grid(rows.length, 19, (j, i) => {
+    const a = PI + (i / 9 - 1) * (1.11 + 0.084 * j)
+    const colour = i === 0 || i === 18 ? thread : i === 9 ? edge : 0x964735
+    return foot.vertex(colour, ...surface(a, j, 0.13), shade[j])
+  }, false)
+  // A strip of binding around the heel and an off-centre splash of ochre.
+  foot.stroke(0xe09c53, rows.slice(0, 7).map((_, j) => surface(PI, j, 0.19)), 0.21)
+  stain(foot, surface, 0xf7b54c, 2.68 + 0.18 * side, 3.62 - 0.37 * side, 0.13, 1.08, 0.09 * side)
+  stain(foot, surface, cream, 2.38 + 0.18 * side, 2.97 + 0.4 * side, 0.08, 0.54)
+  const offset = side * 0.2
+  stain(foot, surface, cream, side * 1.39, 2.9 + offset, 0.125, 1.07, 0.08)
+  stain(foot, surface, teal, side * (1.23 + offset), 1.48, 0.096, 0.65)
+  stain(foot, surface, 0xe9a84d, side * 1.71, 2 - offset, 0.08, 0.78)
+}
+
 export function workClothes(body, limbs, head, hair) {
   // Flat woven braces meet at the back. The tails fall over the waist seam.
-  for (const { s, upper } of limbs) {
+  for (const { s, upper, foot } of limbs) {
+    paintShoes(foot, s)
     const path = [
       [5 * s, 21, 9.55],
       [6.4 * s, 27, 8.71],
@@ -391,7 +427,14 @@ export function paintingTools(part, root) {
       [0.91 + 0.3 * wipe, -1 + 1.53 * wipe, -0.43 - 0.96 * wipe],
       0.21 * check,
     )
-    pose(-1, [-7, 9.74, 14.5, -0.25, 0.15], [-11.4, 52.1, 24.5])
+    // The free ankle follows a circular arc about the knee. Swing out
+    // on the lift, settle during the rinse, and answer the colour check.
+    const reach = windowed(cycle, 9.67, 10.48, 10.6, 11.43)
+    const returnSwing = windowed(cycle, 11.59, 12.32, 12.39, 13.14)
+    const swing = 0.39 * reach + 0.22 * returnSwing + 0.33 * match
+    const drop = 22 * cos(swing) + 9.48 * sin(swing)
+    const forward = 22 * sin(swing) - 9.48 * cos(swing)
+    pose(-1, [-7, 31.74 - drop, 23.98 + forward, -0.25, 0.15 - 0.47 * swing], [-11.4, 52.1, 24.5])
     r.face = {
       effort: 0.41 * stir,
       brow: 0.58 * check,

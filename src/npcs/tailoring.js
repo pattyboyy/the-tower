@@ -46,6 +46,22 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       [23.1, 2.74, 3.25, 0, 0.72],
     )
   }
+  if (leg && name === 'Kit') {
+    // Show the lighter reverse of the denim on the turned-up hems.
+    const cuff = 0x69858d
+    rows.splice(
+      rows.findIndex(([d]) => d === 17),
+      6,
+      [16.8, 4.42, 4.76, 0, 0.74],
+      [17.1, 4.92, 5.13, 0, 0.75, cuff],
+      [17.41, 4.98, 5.16, 0, 1.15, cuff],
+      [19.9, 4.92, 5.14, 0, 0.98, cuff],
+      [20.21, 4.95, 5.17, 0, 1.15, cuff],
+      [20.84, 4.82, 5, 0, 0.73, cuff],
+      [21.04, 3.44, 3.75, 0, 0.53],
+      [23.22, 3.21, 3.38],
+    )
+  }
   if (leg && name === 'Lune') {
     // Taper the hidden ends of the tights into the hip sockets. A full
     // thigh here came up through the waistband during the tucked spin.
@@ -81,7 +97,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     rows.length,
     cols,
     (i, j, a) => {
-      const [distance, w, d, z = 0, tone = 1] = rows[rows.length - i - 1]
+      const [distance, w, d, z = 0, tone = 1, colour = c] = rows[rows.length - i - 1]
       const knee = Math.exp(-((distance / 6) ** 2))
       const ankle = MathUtils.smoothstep(distance, 8, 21)
       const crease = distance + 1.45 * sin(a + side) + 0.6 * cos(2 * a + 0.31 * distance)
@@ -104,7 +120,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const tape = legTape && j === (side < 0 ? 21 : 7)
       const leather = leg && style === 'boot' && distance > 12.7
       const trim = stripe && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
-      const cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : c
+      const cloth = trim ? stripe : leather ? (distance >= 13 && distance <= 14 ? 0x996439 : 0x362637) : colour
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
       return upper.vertex(

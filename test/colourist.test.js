@@ -128,3 +128,34 @@ test('Klara looks over her shoulder between strokes and keeps the brush on its o
   conversation.pose(22, true, visitor, true)
   assert.ok(previous.angleTo(head.quaternion) < 1e-6)
 })
+
+test('Klara swings one foot clear of the floor on the rinse and comparison, with the other planted', () => {
+  const { pose, scene } = painter()
+  const [free, planted] = scene.getObjectsByProperty('name', 'Shoe')
+  const [knee] = scene.getObjectsByProperty('name', 'Shin')
+  pose(0)
+  const rest = free.matrix.clone()
+  const anchor = planted.matrix.clone()
+  const previous = free.position.clone()
+  const sole = new Vector3()
+  for (let i = 0; i <= 32 * 30; i++) {
+    const t = i / 30
+    pose(t)
+    assert.ok(planted.matrix.equals(anchor))
+    assert.ok(free.position.distanceTo(previous) < 0.7)
+    assert.ok(Math.abs(knee.position.distanceTo(free.position) - 24) < 0.01)
+    for (const z of [-5.88, 13.18]) {
+      sole.set(0, -5.6, z).applyMatrix4(free.matrix)
+      assert.ok(sole.y > 1, 'raised sole at ' + t)
+    }
+    if (i === 315 || i === 666) assert.ok(free.position.z > 21)
+    if (i === 370) assert.ok(free.position.z > 18)
+    if (t < 9.6 || (t > 13.2 && t < 21.3) || t > 23.2) assert.ok(free.matrix.equals(rest))
+    previous.copy(free.position)
+  }
+  for (const t of [10.5, 12.35, 22.2]) {
+    pose(t, true)
+    assert.ok(free.matrix.equals(rest))
+    assert.ok(planted.matrix.equals(anchor))
+  }
+})
