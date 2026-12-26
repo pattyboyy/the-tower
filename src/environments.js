@@ -79,12 +79,14 @@ export const environments = {
     glint(326, 324, 179, 39, sun, 0.28, 0.39, -45)
     lamp(692, 85, 115, ice, 0.18, 'tube')
   },
-  skates({ strip, lamp, glint }) {
+  skates({ strip, lamp, glint, patch, rect }) {
     strip(271, 183, 422, 245, 11, rose, 0.46)
     lamp(466, 181, 70, sun, 0.27)
     lamp(540, 210, 70, sun, 0.27)
     glint(710, 171, 92, 94, rose, 0.26, 0.45, 18)
     glint(94, 257, 85, 34, ice, 0.31, 0.4, -19)
+    // The same eighteen-second arc as the rink and the Cocoa Bar.
+    patch('hireGlass', rect(663, 237, 222, 292), 0xffdfb9, 1, Math.PI / 9, 0, 0)
   },
   blade({ lamp, glint, shaft, patch }) {
     shaft(672, 187, 506, 306, 14, 76, 0x8edaff, 0.38)

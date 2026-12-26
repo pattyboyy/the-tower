@@ -187,6 +187,41 @@ const fragments = {
     rgb=expose(base,tint,.64*halo+.41*beam+.79*shine,.49);
     a=fade*min(1.,5.*(halo+beam+spot));
   `,
+  hireGlass: `
+    vec3 base=paint(q);
+    // Resolve the two portholes in the plane of the door.
+    float u=q.x-682.;
+    float v=q.y-223.-u*.397;
+    float beam=sin(t);
+    if(v<81.){
+      float pink=smoothstep(.025,.135,base.r-base.g)*smoothstep(.23,.49,base.r);
+      vec2 lens=vec2(min(abs(u),abs(u-42.)),v);
+      float roundel=1.-smoothstep(.89,1.02,length(lens/vec2(9.1,10.5)));
+      float upper=1.-smoothstep(-42.,-39.,v);
+      float side=1.-smoothstep(612.,614.,q.x);
+      float pane=max(upper,side*(1.-smoothstep(254.,257.,q.y+.51*(q.x-614.))));
+      pane=max(pane,(1.-smoothstep(7.6,9.,abs(q.x-644.)))*(1.-smoothstep(67.,70.,v)));
+      pane=max(pane,smoothstep(746.,749.,q.x)*(1.-smoothstep(66.,70.,v)));
+      float clear=max(roundel,pane);
+      float rib=(1.-roundel)*sin(1.91*q.x+.48*softNoise(q*.11));
+      float d=(q.x-664.+3.1*rib+.081*v)-93.*beam;
+      float gleam=1.34*bell(d/23.)+.86*bell(d/7.);
+      rgb=expose(base*vec3(.76,.61,.79),tint,gleam*(1.+.34*rib)+.11,.25);
+      a=clear*pink*fade;
+    }else{
+      // The worn metal is in two pieces. Keep the frame in shadow.
+      float strip=1.-smoothstep(18.4,20.1,abs(abs(u-21.)-20.9));
+      float brass=strip*smoothstep(84.,86.,v)*(1.-smoothstep(97.,99.,v));
+      float foot=v-102.;
+      float stone=smoothstep(-1.,2.,foot)*(1.-smoothstep(13.,20.,foot));
+      stone*=1.-smoothstep(46.,51.,abs(u-14.+.42*foot));
+      float wear=softNoise(vec2(q.x*.6,v*1.7));
+      float reflection=u+18.+.48*foot-93.*beam+2.*wear;
+      float flash=.84*bell(reflection/14.)+.44*bell(reflection/4.);
+      rgb=expose(base,vec3(1.,.42,.29),flash*(.39+wear),.64);
+      a=fade*(.73*brass+.61*stone);
+    }
+  `,
   skateSpill: `
     // A stripe through the gap and two smaller reflections from the
     // inspection windows. Keep the ridge of light parallel to the bench.

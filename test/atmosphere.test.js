@@ -364,6 +364,28 @@ test('The equipment gallery carries the identification signal and the storm acro
   assert.deepEqual(at(0.455, 228, 422, false, 0), {})
 })
 
+test('Skate Hire glass and threshold follow the rink sweep behind the porter and pause with the room', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)
+  const glass = scene.getObjectByName('Atmosphere • hireGlass')
+  const passer = scene.getObjectByName('Atmosphere • passer')
+  const { time, speed, phase } = glass.material.uniforms
+  assert.equal(time, passer.material.uniforms.time)
+  assert.ok(glass.renderOrder < passer.renderOrder)
+  assert.equal(glass.material.stencilFuncMask, 1)
+  assert.equal(glass.material.stencilRef, 0)
+  assert.equal(glass.material.stencilWriteMask, 0)
+  const beam = (t, reduced = false) => {
+    draw(t, { x: 630, y: 392, h: 0 }, { illuminate() {} }, 1, reduced)
+    return Math.sin(time.value * speed.value + phase.value)
+  }
+  assert.equal(beam(0), 0)
+  assert.equal(beam(4.5), 1)
+  assert.equal(beam(13.5, true), 1)
+  assert.equal(beam(13.5), -1)
+  assert.ok(Math.abs(beam(18)) < 1e-6)
+})
+
 test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one turn and a pause', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
