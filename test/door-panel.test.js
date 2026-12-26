@@ -25,6 +25,21 @@ test('Each hidden passage lists the current landing first from either direction'
   }
 })
 
+test('Each hidden route reveals the same unique engraving at either end', () => {
+  const seen = new Set()
+  for (const { id, a, b } of crossings.filter(link => !link.signed)) {
+    const render = (from, to, quiet, key) =>
+      discoveredPassage(locations[from], locations[to], '', quiet, key).match(/<svg[\s\S]*?<\/svg>/)[0]
+    const emblem = render(a[0], b[0], false, id)
+    assert.notEqual(emblem, render(a[0], b[0], false), id)
+    assert.equal(emblem, render(b[0], a[0], true, id))
+    assert.equal(emblem.match(/class="door-leaf"/g).length, 2)
+    assert.doesNotMatch(emblem, /<button|<a |tabindex|<text/)
+    assert.ok(!seen.has(emblem), id)
+    seen.add(emblem)
+  }
+})
+
 test('A locked passage gives only the original reason, without naming either end', () => {
   const reason = 'Look for <i>the key</i>.'
   const html = shutDoor(reason, false)

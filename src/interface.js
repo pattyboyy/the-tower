@@ -856,6 +856,7 @@ export function gameUI(view, walk, callCat) {
         locations[door.to],
         typeof link.story === 'function' ? link.story(state()) : link.story,
         reduced(),
+        link.id,
       ),
       [
         [

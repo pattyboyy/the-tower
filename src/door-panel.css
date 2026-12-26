@@ -55,6 +55,7 @@
   width: clamp(68px, 20vw, 94px);
   color: var(--rim);
 }
+.door-reveal { width: clamp(72px, 22vw, 108px); }
 .passage-end {
   display: grid;
   justify-items: center;
@@ -127,8 +128,8 @@
   .door-plate.moving .door-light { animation: threshold-light 720ms ease-out both; transform-origin: 50px 60px; }
   .door-plate.moving .door-bolt { animation: latch 350ms ease-out both; }
 }
-.door-leaf { --slide: -12px; transform: translateX(var(--slide)); }
-.door-leaf + .door-leaf { --slide: 12px; }
+.door-leaf { --slide: -22px; transform: translateX(var(--slide)); }
+.door-leaf + .door-leaf { --slide: 22px; }
 @keyframes unseal {
   0%, 12% { transform: translateX(0); }
   100% { transform: translateX(var(--slide)); }
@@ -149,6 +150,7 @@
   #panel:is([data-mode='discovery'], [data-mode='locked']) h2 { margin-block: 4px 10px; font-size: 28px; }
   .door-plate { padding-block: 7px; }
   .door-engraving { width: 64px; }
+  .door-reveal { width: 72px; }
   .passage-end { font-size: 16px; gap: 4px; }
   .passage-end b { font-size: 16px; min-width: 31px; padding: 2px 5px; }
   #panel:is([data-mode='discovery'], [data-mode='locked']) #paper p {
