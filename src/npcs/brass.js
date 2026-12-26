@@ -68,21 +68,26 @@ export function stageBrass(scene, beams) {
     // The same transverse drift, width and phase as the beams falling
     // on Ivar's jacket. Sample once at the bell rather than per pixel.
     const p = ground(bell.localToWorld(at.set(0, 8, 0)))
-    stage.set(0.24, 0.22, 0.2)
-    for (const b of beams) {
-      const dx = b.u - b.x,
-        dy = b.v - b.y,
-        len = Math.hypot(dx, dy)
-      const x = p.x - b.x,
-        y = p.y - b.y
-      const h = Math.max(0, Math.min(1, (x * dx + y * dy) / (len * len)))
-      const swing = b.moving ? 0.44 * b.end * Math.sin(0.64 * (time * b.speed + b.phase)) : 0
-      const d = (x * dy - y * dx) / len - swing * h
-      const width = 0.5 * (b.start + (b.end - b.start) * h) + 2
-      const w = 1.6 * b.power * Math.exp(-1.27 * (d / width) ** 2)
-      stage.x += w * b.color.r
-      stage.y += w * b.color.g
-      stage.z += w * b.color.b
-    }
+    sampleStage(beams, time, p.x, p.y, stage)
+  }
+}
+
+// Reuse the shaft angles and phases at a point in the painting.
+export function sampleStage(beams, time, px, py, stage) {
+  stage.set(0.24, 0.22, 0.2)
+  for (const b of beams) {
+    const dx = b.u - b.x,
+      dy = b.v - b.y,
+      len = Math.hypot(dx, dy)
+    const x = px - b.x,
+      y = py - b.y
+    const h = Math.max(0, Math.min(1, (x * dx + y * dy) / (len * len)))
+    const swing = b.moving ? 0.44 * b.end * Math.sin(0.64 * (time * b.speed + b.phase)) : 0
+    const d = (x * dy - y * dx) / len - swing * h
+    const width = 0.5 * (b.start + (b.end - b.start) * h) + 2
+    const w = 1.6 * b.power * Math.exp(-1.27 * (d / width) ** 2)
+    stage.x += w * b.color.r
+    stage.y += w * b.color.g
+    stage.z += w * b.color.b
   }
 }

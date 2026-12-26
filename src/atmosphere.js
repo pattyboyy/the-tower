@@ -35,7 +35,7 @@ import { inspectionLight } from './lantern.js'
 import { cabinLights, departureLights, cabinFixture, motorLights } from './crosswind-shaders.js'
 import { bindDoorGlass, lightCandles } from './votive.js'
 import { bindPinsetter } from './pinsetter.js'
-import { stageBrass } from './npcs/brass.js'
+import { sampleStage, stageBrass } from './npcs/brass.js'
 import { passageLights } from './marquee.js'
 
 const originalLights = {
@@ -432,6 +432,13 @@ export function atmosphere(scene, map, name, room) {
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
   const vent = name === 'bathhouse' && patch('ventSteam', rect(704, 303, 65, 71), 0xffcd97, 1, 1, 0, 0)
+  // The stationary tripod lamp is already painted into the tabletop.
+  const movingLamps = name === 'jazz' && beams.filter((beam) => beam.moving)
+  const tableLight = movingLamps && new T.Vector3()
+  if (tableLight) {
+    const table = patch('tableGlass', rect(471, 445, 51, 38), 0xffffff, 1, 1, 0, 0)
+    table.material.uniforms.stage = { value: tableLight }
+  }
   const optics = patch('halation', rect(width / 2, dimensions.y / 2, width, dimensions.y), 0xffffff, 1)
   Object.assign(optics.material, {
     blending: T.CustomBlending,
@@ -559,6 +566,7 @@ export function atmosphere(scene, map, name, room) {
     stacks?.(p)
     oil?.(clock.value)
     brass?.(clock.value)
+    if (tableLight) sampleStage(movingLamps, clock.value, 472, 448, tableLight)
     marquee?.(clock.value, p, reduced)
     sunset?.update()
     updateStage(clock.value, player.footfall, reduced, p)

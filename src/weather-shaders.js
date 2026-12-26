@@ -187,6 +187,45 @@ const fragments = {
     rgb=expose(base,tint,.64*halo+.41*beam+.79*shine,.49);
     a=fade*min(1.,5.*(halo+beam+spot));
   `,
+  tableGlass: `
+    // Stage colour gives the balance of the cool and warm lamps at
+    // the booth. Keep the foot and dark centre of the painted bottle.
+    vec2 d=q-vec2(471.94,430.18);
+    float swing=clamp((stage.b-stage.r+.22)*2.6,-1.,1.);
+    vec3 cold=vec3(.4,.77,1.)*max(0.,stage.b-.32);
+    vec3 warm=vec3(1.,.56,.35)*max(0.,stage.r-.44);
+    float width=.52+1.53*smoothstep(2.38,6.38,d.y);
+    float body=smoothstep(.87,1.77,d.y)*(1.-smoothstep(12.,14.,d.y));
+    float side=d.x/width;
+    float rim=bell((side+.69-.19*swing)/.19)*bell((d.y-7.-swing*2.)/3.6);
+    float shoulder=bell((side-.75-.08*swing)/.164)*bell((d.y-4.+swing)/2.1);
+    float line=bell((side-.51+.23*swing)/.088)*bell((d.y-8.6+2.7*swing)/2.73);
+    float top=bell(length((d-vec2(.59*swing,-.87))/vec2(.51,.23)));
+    vec3 light=(cold*rim+warm*(shoulder+.52*line))*body+.64*stage*top;
+
+    // Draw only the part of each polished rim facing a lamp. Let the
+    // brushwork show through the broad reflection on the lacquer.
+    vec3 base=paint(q);
+    vec2 pt=q-vec2(471.,448.);
+    float tabletop=1.-smoothstep(.84,1.,length(pt/vec2(22.,11.55)));
+    float gloss=bell((pt.y-.18*pt.x-5.*swing)/1.9);
+    light+=tabletop*gloss*stage*(.022+.51*lum(base));
+    vec2 tray=(q-vec2(476.16,449.1))/vec2(3.5,1.87);
+    vec2 glass=(q-vec2(480.36,439.86))/vec2(2.43,1.54);
+    vec2 lip=(q-vec2(485.85,442.1))/vec2(2.36,1.25);
+    float silver=bell((length(tray)-.96)*11.)*bell((tray.x+.87*swing)*3.2);
+    float cut=bell((length(glass)-.87)*8.)*bell((glass.x-.91*swing)*2.4);
+    float edgeLight=bell((length(lip)-.94)*9.)*bell((lip.x+.65*swing-.24)*2.6);
+    light+=(stage*silver+warm*cut+cold*edgeLight)*(.27+1.93*lum(base));
+    // A final catch along the tilted glass and its foot.
+    vec2 stem=q-vec2(465.05,441.9);
+    vec2 foot=(q-vec2(462.7,447.7))/vec2(2.61,1.51);
+    float streak=bell((stem.x-.83*stem.y+.5*swing)/.41)*bell((stem.y-.64)/1.63);
+    float baseRim=bell((length(foot)-.85)*7.)*bell((foot.x+.74*swing)*2.8);
+    light+=cold*(.69*streak+.86*baseRim);
+    rgb=1.-(1.-base)*exp(-light);
+    a=fade*min(1.,13.*lum(light));
+  `,
   ventSteam: `
     // A draught pulls two rows of vapour away from the hot door.
     // Sample pressure at emission so the crest keeps rising after shutoff.
@@ -1096,5 +1135,6 @@ export function fragmentShader(kind) {
   const landing = kind === 'stairPool' ? 'uniform vec3 stairFoot;\n' : ''
   const board = kind === 'evidence' ? 'uniform sampler2D sheet, sequenceMap;\n' : ''
   const platform = kind === 'guardTrace' ? guardProjection : ''
-  return platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const table = kind === 'tableGlass' ? 'uniform vec3 stage;\n' : ''
+  return table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

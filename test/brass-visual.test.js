@@ -30,7 +30,8 @@ function club() {
     const silk = fan.getObjectByName('Painted silk')
     const bell = scene.getObjectByName('Flare')
     const stage = bell.material.uniforms.stage.value
-    return { step, fan, heel, hand, silk, bell, stage }
+    const table = scene.getObjectByName('Atmosphere • tableGlass')
+    return { step, fan, heel, hand, silk, bell, stage, table }
   } finally {
     if (original === undefined) delete globalThis.document
     else globalThis.document = original
@@ -151,4 +152,23 @@ test('Selma’s emerald drops hang clear of her neck and settle with reduced mot
   const held = tips()
   step(27, true)
   assert.deepEqual(tips(), held)
+})
+
+test('The booth samples the bandstand lights at the glassware and holds with the room', () => {
+  const { step, table, stage } = club()
+  const light = table.material.uniforms.stage.value
+  assert.notEqual(light, stage)
+  assert.equal(table.material.stencilFuncMask, 1)
+  assert.equal(table.material.stencilRef, 0)
+  assert.equal(table.material.stencilWriteMask, 0)
+  step(2)
+  const cool = light.clone()
+  assert.ok(cool.z > cool.x)
+  step(5)
+  const warm = light.clone()
+  assert.ok(warm.x > warm.z + 0.3)
+  step(10, true)
+  assert.deepEqual(light, warm)
+  step(2)
+  assert.deepEqual(light, cool)
 })
