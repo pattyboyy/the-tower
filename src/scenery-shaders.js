@@ -1,3 +1,5 @@
+import { sin } from './navigation.js'
+import { waterline, swell, sunX, sunZ } from './shore.js'
 import { conveyor } from './mail-belt.js'
 import { stokerFragments } from './stoker.js'
 import { booth, handset } from './carrier.js'
@@ -941,15 +943,19 @@ export const scenery = {
   `,
   wash: `
     float x=q.x-405.;
-    float shore=457.-.00119*x*x-.000000026*x*x*x*x;
+    ${waterline}
     // Outside the highest crest, wet band and cast shadow, the plate
     // is untouched. Skip both layers of moving surface detail.
-    if (q.y<shore-21. || q.y>shore+11.) {
+    float height=ballOverSand.z;
+    vec2 offset=q-ballOverSand.xy-vec2(${sunX},${sunZ * sin})*height;
+    float blur=height*.16;
+    bool overBall=abs(offset.x)<4.2+blur && abs(offset.y)<.425*(4.2+blur);
+    if (q.y<shore-21. || (q.y>shore+11. && !overBall)) {
       gl_FragColor=vec4(0.);
       return;
     }
     float rough=cloud(q*.16+vec2(.1*t,-.23*t));
-    float swell=sin(t+.012*x)+.23*sin(t*2.-.05*x);
+    ${swell}
     float crest=shore+5.4*swell+1.23*sin(x*.15+t)+5.2*(rough-.5);
     // Split the leading edge round the toes. Leave a narrow scallop
     // of bubbles on the seaward side as the water recedes.
@@ -977,11 +983,8 @@ export const scenery = {
     float coverage=min(1.,.74*foam+.32*wet+.61*bell((d+3.)*.19));
     // The ball casts a soft ellipse on the shore. Its umbra shrinks on
     // the ascent and breaks up over the foam, then sharpens at the catch.
-    float height=ballOverSand.z;
-    vec2 offset=q-ballOverSand.xy-vec2(.09,-.092)*height;
     offset.y+=.74*(rough-.5)*(1.-smoothstep(0.,4.,d));
-    float blur=height*.16;
-    if (abs(offset.x)<4.2+blur && abs(offset.y)<.425*(4.2+blur)) {
+    if (overBall) {
       float distanceToBall=length(offset*vec2(1.,1./.425));
       float shade=(1.-smoothstep(max(0.,4.2-blur),4.2+blur,distanceToBall))*
                   (1.-.009*height)*(.68-.27*min(foam,1.));
@@ -994,7 +997,7 @@ export const scenery = {
     // The wash is interrupted by the near umbrella, even as the
     // tide crests over the sand behind it.
     float shadeEdge=mix(1.,smoothstep(-.18,.34,dry),step(458.,q.y));
-    a=fade*coverage*shadeEdge;
+    a=fade*coverage*mix(shadeEdge,1.,smoothstep(478.,481.,q.y));
   `,
   footprint: `
     vec2 uv=mat2(cos(param),sin(param),-sin(param),cos(param))*c;

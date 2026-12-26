@@ -4,7 +4,7 @@ import { Scene, Vector3, Line3, Raycaster, Texture } from 'three'
 import { beacon } from '../src/cinema.js'
 import { beachVolley } from '../src/npcs/stage.js'
 import { pairedWalk } from '../src/npcs/rounds.js'
-import { bindShore } from '../src/shore.js'
+import { bindShore, sunX, sunZ } from '../src/shore.js'
 import { towerRoom } from '../src/room.js'
 import { residents, residentsIn } from '../src/npcs/residents.js'
 import { cast, personAt } from '../src/npcs/index.js'
@@ -700,6 +700,33 @@ test('A beach catch and its return pass match palm position and velocity', () =>
         .divideScalar(dt)
       assert.ok(before.distanceTo(after) < 0.25, 'speed at ' + t)
     }
+  }
+})
+
+test('Both beach players cast the volley onto the sand without clipping the projected joints', () => {
+  for (const person of residentsIn('beach')) {
+    const { scene, pose } = model(person)
+    const shadow = scene.getObjectByName('Volley shadow')
+    const points = shadow.material.uniforms.joints.value
+    const hands = scene.getObjectsByProperty('name', 'Fingers')
+    const root = shadow.parent
+    const projected = new Vector3(), actual = new Vector3()
+    assert.equal(points.length, 14)
+    for (let frame = 0; frame <= 378; frame += 3) {
+      pose(frame / 60)
+      for (const p of points) assert.ok(Math.abs(p.x) < 85 && Math.abs(p.y) < 85)
+      for (const [i, hand] of hands.entries()) {
+        const p = points[7 + 6 * i]
+        root.localToWorld(projected.set(p.x + shadow.position.x, 0, p.y + shadow.position.z))
+        hand.getWorldPosition(actual)
+        assert.ok(Math.abs(projected.x - actual.x - actual.y * sunX) < 1e-5)
+        assert.ok(Math.abs(projected.z - actual.z - actual.y * sunZ) < 1e-5)
+      }
+    }
+    pose(2, true)
+    const rest = points.map(p => p.clone())
+    pose(5.8, true)
+    assert.deepEqual(points, rest)
   }
 })
 

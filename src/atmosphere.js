@@ -112,7 +112,7 @@ export function atmosphere(scene, map, name, room) {
   const wakes = []
   let flood
   let sequence = 0
-  let updateShore
+  let surf, updateShore
   let updateProjector
   let updateDoorGlass, dialFoot
   const projectorBeams = []
@@ -166,7 +166,10 @@ export function atmosphere(scene, map, name, room) {
       material.fragmentShader = '#define FLOOD_EDGE\nuniform vec3 ankles[2];\n' + material.fragmentShader
       flood = storageWater(scene, coords, material.uniforms, clock)
     }
-    if (kind === 'wash') updateShore = bindShore(scene, material.uniforms)
+    if (kind === 'wash') {
+      surf = material.uniforms
+      updateShore = bindShore(scene, surf)
+    }
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
     if (kind === 'dialShade') {
       dialFoot = new T.Vector2()
@@ -480,6 +483,7 @@ export function atmosphere(scene, map, name, room) {
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
     pool,
+    surf,
     cafe,
     loft,
     sashPhase,

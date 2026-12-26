@@ -171,7 +171,7 @@ export function stageEffects(name, fx) {
       lamp(278, 118, 121, amber, 0.12, (t) => 1 + 0.64 * Math.sin(t * 3.4))
       break
     case 'beach':
-      patch('wash', rect(404, 447, 253, 45), ivory, 0.85, Math.PI / 3, 0, -0.33)
+      patch('wash', rect(404, 461.5, 253, 74), ivory, 0.85, Math.PI / 3, 0, -0.33)
       // Draw the canopy over footprints and ground shadows, respecting the actor stencil.
       patch('parasol', rect(400, 471, 44, 25), ivory, 1, 1, 0, 0).renderOrder = 2
       patch('shoreFloat', rect(339.4, 442, 26, 24), ivory, 1, 1, 0, 0)

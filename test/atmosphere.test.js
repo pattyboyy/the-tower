@@ -1,3 +1,4 @@
+import { shoreShadow, sunX, sunZ } from '../src/shore.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -571,6 +572,32 @@ test('The parasol covers ground marks while the actor stencil protects visitors'
   assert.equal(shade.material.stencilFunc, T.EqualStencilFunc)
   assert.equal(shade.material.stencilFuncMask, 1)
   assert.equal(shade.material.stencilRef, 0)
+})
+
+test('Beach light and the foam share a wave clock while shadows turn away from the sun', () => {
+  const scene = new T.Scene()
+  const actors = ['porter', 'resident'].map((finish) => testFigure(scene, finish))
+  const draw = atmosphere(scene, new T.Texture(), 'beach', locations.beach)
+  const wash = scene.getObjectByName('Atmosphere \u2022 wash').material.uniforms
+  for (const actor of actors) {
+    const light = actor.compile()
+    assert.equal(light.surfTime, wash.time)
+    assert.equal(light.surfSpeed, wash.speed)
+    assert.equal(light.surfPhase, wash.phase)
+  }
+  const frame = (t, paused) => draw(t, { x: 432, y: 461, h: 0 }, { illuminate() {} }, 1, paused)
+  frame(3, false)
+  frame(7, true)
+  assert.equal(wash.time.value, 3)
+  frame(9, false)
+  assert.equal(wash.time.value, 9)
+
+  const deck = new T.Vector2(0.1, -0.35)
+  const slope = deck.clone()
+  shoreShadow({ x: 736, y: 501 }, slope)
+  assert.deepEqual(slope, deck)
+  shoreShadow({ x: 432, y: 461 }, slope)
+  assert.ok(slope.distanceTo(new T.Vector2(sunX, sunZ)) < 1e-6)
 })
 
 test('The pier lamps illuminate the crossing and leave the actors at the waterline alone', () => {

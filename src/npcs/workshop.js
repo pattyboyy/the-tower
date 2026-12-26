@@ -1,3 +1,4 @@
+import { beachShadow } from '../shore.js'
 import { handMotion } from './performance.js'
 import { details } from './wardrobe.js'
 import { sleeve, slacks, oxford, fingers, hemMotion, shoulderMotion, neckMotion } from './tailoring.js'
@@ -744,16 +745,8 @@ export function figure(scene, person, scale, o) {
   // The penumbra travels outwards from that mark, not with the turn.
   const ballroom = person.room === 'ballroom'
   const beach = person.room === 'beach'
-  if (beach) {
-    pad.material.opacity = 0.24
-    cast.material.opacity = 0.17
-    // The ceiling light casts towards the shallows, independent of
-    // which player is holding the ball.
-    const yaw = root.rotation.y
-    cast.position.set(5 * cos(yaw) + 12 * sin(yaw), 1, 5 * sin(yaw) - 12 * cos(yaw))
-    cast.rotation.z = Math.atan2(5, -12) - yaw
-    cast.scale.set(0.65, 0.86, 1)
-  }
+  const volleyShadow = beach ? beachShadow(cast, body, head, limbs) : null
+  if (beach) pad.material.opacity = 0.24
   const fixtureCenter = ballroom && vec(...world({ x: 414, y: 358, h: 0 }))
   if (ballroom) {
     pad.material.opacity = person.profile === 'Alba' ? 0.46 : 0.39
@@ -949,6 +942,7 @@ export function figure(scene, person, scale, o) {
         cast.position.set(0.38 * u, 1, 0.38 * v)
         cast.scale.set(0.56, 0.34 + 0.009 * Math.hypot(u, v), 1)
       }
+      volleyShadow?.()
       drape(t)
       upperCloth(breath, clavicles[0], clavicles[1])
       bendNeck()

@@ -1,3 +1,4 @@
+import { shoreShadow } from './shore.js'
 import { archShadow, tileEdge } from './promenade.js'
 import * as T from 'three'
 import { point, world } from './navigation.js'
@@ -215,6 +216,7 @@ export function shadowPass(renderer) {
       if (onFlight) slope.value.set(-0.22, 0.37)
       else slope.value.copy(key.direction)
       strength.value = (onFlight ? 0.43 : key.density) * transition
+      if (name === 'beach') shoreShadow(pos, slope.value)
       if (name === 'promenade') strength.value = archShadow(pos, slope.value, strength.value)
       // Blend into the direction of the tall window as he crosses
       // the strip on the runner. Leave the shared light vector alone.

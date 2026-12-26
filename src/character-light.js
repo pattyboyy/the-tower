@@ -1,3 +1,4 @@
+import { beachLight } from './shore.js'
 import { stairWeather } from './stair-rain.js'
 import { cornerProjection, cornerCoat } from './corner-light.js'
 import { boothLight } from './carrier.js'
@@ -21,7 +22,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, sashPhase, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, gallery, kitchen, lobby, playroom, radio, baggage, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, palmClock, cafe, loft, flood, stairClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -101,6 +102,11 @@ export function characterLighting(
   if (loft || cafe) uniforms.iceSweep = (loft ?? cafe).sweep
   if (sashPhase) uniforms.sashPhase = sashPhase
   if (palmClock) uniforms.palmTime = palmClock
+  if (surf) {
+    uniforms.surfTime = surf.time
+    uniforms.surfSpeed = surf.speed
+    uniforms.surfPhase = surf.phase
+  }
   if (pool) {
     uniforms.poolTime = pool.clock
     uniforms.waterRay = pool.direction
@@ -126,7 +132,7 @@ export function characterLighting(
   if (playroom) uniforms.playroomTime = playroom
   const west = sunset && !spots.length && !projections.length && !flash && !lantern
   if (west) uniforms.westTime = sunset.clock
-  const variant = sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = sashPhase ? 'CORNER_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -333,6 +339,9 @@ ${cafeProjection}
 #ifdef PALM_LIGHTS
 uniform float palmTime;
 ${palmLight}
+#endif
+#ifdef BEACH_LIGHTS
+uniform float surfTime, surfSpeed, surfPhase;
 #endif
 #ifdef POOL_LIGHTS
 uniform float poolTime;
@@ -574,7 +583,7 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
       amount=2.65*exp(-dot(c,c));
       #endif
       L=normalize(vec3(-c.x*.31,1.,.24-c.y*.29));
-    #elif defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
+    #elif defined(WEST_LIGHTS) || defined(LOFT_LIGHTS) || defined(CAFE_LIGHTS) || defined(PALM_LIGHTS) || defined(BEACH_LIGHTS) || defined(POOL_LIGHTS) || defined(KITCHEN_LIGHTS) || defined(PEAR_LIGHTS) || defined(ORCHARD_LIGHTS) || defined(GALLERY_LIGHTS) || defined(STAIR_LIGHTS) || defined(BATH_LIGHTS) || defined(FLOOD_LIGHTS) || defined(BAGGAGE_LIGHTS) || defined(NURSERY_LIGHTS)
     }else{
       continue;
     #elif defined(RADIO_LIGHTS) || defined(LOBBY_LIGHTS) || defined(WORKBENCH_LIGHTS) || defined(WELL_LIGHTS) || defined(DIAL_LIGHTS)
@@ -725,6 +734,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      color+=vec3(.42,.78,1.)*windowLight*runoff*(5.2*response(n,viewRay,ray,base,finish,rim)+.78*rim*(.24+sqrt(base))*smoothstep(-.42,.41,dot(n,ray)));
      float turn=smoothstep(365.,465.,q.x)*smoothstep(608.,720.,q.y);
      color+=vec3(1.,.48,.18)*turn*(1.6*response(n,viewRay,normalize(vec3(.71,-.37,.39)),base,finish,rim)+.17*rim);
+  #endif
+  #ifdef BEACH_LIGHTS
+    ${beachLight}
   #endif
   #ifdef POOL_LIGHTS
     float waterGain=length(waterRay);
