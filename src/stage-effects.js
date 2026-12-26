@@ -1,3 +1,4 @@
+import { dryLeaves } from './foley-leaves.js'
 import { foldingTable } from './laundry-paper.js'
 import { Vector2 } from 'three'
 import { phoneRelay } from './carrier.js'
@@ -250,6 +251,7 @@ export function stageEffects(name, fx) {
           if (grains.visible) grains.material.uniforms.param.value = age
         })
       }
+      tracks.push(dryLeaves(fx))
       spill(347, 319, 227, 126, ivory, (t) => 0.27 * pulse(t % 9, 2.3, 5), -64)
       break
     case 'transmitter':

@@ -513,6 +513,33 @@ export const scenery = {
   `,
   // A heel presses into the painted stones before the toe rolls off.
   // Specks have separate flight times and a smaller second bounce.
+  dryLeaf: `
+    float key=floor(.5*p.x);
+    vec2 local=2.*mod(p,2.)-1.;
+    float u=local.x, v=local.y;
+    float grainy=softNoise(local*6.+key*3.1);
+    float ridge=v+.08*sin(u*3.2+key);
+    float tooth=.06*sin(26.*u+key+sign(ridge))+.16*cos(13.*u-sign(ridge)*.71);
+    float width=(.68+.09*cos(key))*max(0.,1.-1.61*u*u)+.03+tooth;
+    float shape=max(abs(ridge)-width,abs(u-.07)-.84);
+    float stem=max(abs(ridge)-.039,abs(u+.76)-.24);
+    float edgeDist=min(shape,stem);
+    float aa=clamp(fwidth(edgeDist)*.59,.03,.28);
+    if (p.y>1.5) {
+      rgb=vec3(.13,.045,.021);
+      a=.65*(1.-smoothstep(-.17,.19+aa,edgeDist));
+    } else {
+      float gold=hash(key*6.+.25);
+      float rib=1.-smoothstep(.016,.055+aa,abs(ridge));
+      float veins=bell(12.*abs(fract(u*2.9-abs(ridge)*1.2)-.5));
+      float sun=bell(length((q-vec2(687.,349.))*vec2(.032,.047)));
+      rgb=mix(vec3(.69,.23,.055),vec3(1.,.73,.245),gold);
+      rgb*=.74+.25*sun+.23*step(.0,v)+.34*(grainy-.5);
+      rgb+=vec3(.28,.21,.097)*(.61*rib+.25*veins+smoothstep(-.12,0.,shape)*.54);
+      rgb*=1.-.41*smoothstep(-.15,.01,edgeDist);
+      a=.98*(1.-smoothstep(-aa,aa,edgeDist));
+    }
+  `,
   gravelStep: `
     float age=param;
     vec2 v=c*vec2(23.,23.)+vec2(0.,-13.);

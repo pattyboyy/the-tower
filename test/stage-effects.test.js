@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { atmosphere } from '../src/atmosphere.js'
+import { sin } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { ident, playCues } from '../src/cues.js'
 
@@ -70,4 +71,54 @@ test('A long pause skips old rings and the next ring comes from the far telephon
   playCues('radio', 0.9, 8.95, hear)
   playCues('radio', 8.95, 9.01, hear)
   assert.deepEqual(heard, [[468, 'ring']])
+})
+
+test('Loose leaves rise beside a boot, cast floor shadows and settle without replaying the step', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'foley', locations.foley)
+  const leaves = scene.children.filter((m) => m.name.endsWith('dryLeaf'))
+  assert.equal(leaves.length, 1)
+  const [batch] = leaves
+  assert.equal(batch.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(batch.material.stencilRef, 0)
+  const points = batch.geometry.attributes.position
+  const p = { x: 663, y: 351, h: 0, yaw: 1.74 }
+  const player = { illuminate() {} }
+  function step(time, footfall, reduced = false) {
+    player.footfall = footfall
+    draw(time, p, player, 1, reduced)
+    let top = 0
+    for (let i = 0; i < points.count; i++) {
+      const height = points.getY(i)
+      if (i < points.count / 2) assert.equal(height, 0)
+      else assert.ok(height > 0)
+      top = Math.max(top, height)
+    }
+    return top
+  }
+  const original = points.array.slice()
+  step(1, { ...p, x: 509 })
+  step(2, { ...p, h: 15 })
+  assert.deepEqual(points.array, original)
+  step(3, p)
+  assert.ok(step(3.22, p) > 15)
+  assert.ok(step(4, p) < 3)
+  assert.notDeepEqual(points.array, original)
+  const settled = points.version
+  const next = { ...p, x: 646 }
+  step(5, p)
+  step(6, next, true)
+  step(7, next)
+  assert.equal(points.version, settled)
+  // Step on the midrib of a settled leaf beside the first footprint.
+  const i = points.count / 2 + 2
+  const again = {
+    ...p,
+    x: 512 + (points.getX(i) + points.getX(i + 1)) / 2,
+    y: 700 + (points.getZ(i) + points.getZ(i + 1)) * sin / 2,
+  }
+  step(8, again)
+  assert.ok(step(8.22, again) > 15)
+  assert.ok(step(8.23, again, true) < 3)
+  assert.ok(step(8.25, again) < 3)
 })

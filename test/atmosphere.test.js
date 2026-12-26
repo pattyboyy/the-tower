@@ -63,6 +63,11 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
+        // Fifteen leaves with two folded panels and two matching shadow panels apiece.
+        if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
+          polygons = 15 * 4
+          assert.equal(geometry.attributes.position.count, polygons * 4)
+        }
         let triangles =
           geometry instanceof T.PlaneGeometry
             ? 2 * geometry.parameters.widthSegments * geometry.parameters.heightSegments
