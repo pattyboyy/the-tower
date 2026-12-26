@@ -132,6 +132,7 @@ function scarfMotion(silk, { count, stride, at }) {
   const fringe = silk.geometry.attributes.position
   const restingScarf = fringe.array.slice()
   let bow = 0,
+    hem = 0,
     trail = 0,
     twist = 0
   // Follow the crease down the centre, then lay out each adjacent stitch
@@ -168,9 +169,13 @@ function scarfMotion(silk, { count, stride, at }) {
     fringe.setXYZ(i, base.x, base.y, base.z)
   }
   function rotateRow(from, to, parent, free, phase) {
-    const ripple = 2 * phase - 4.2 * free
-    const lift = free * (bow * (1.1 + 0.37 * Math.sin(ripple)) + 0.12 * Math.abs(twist))
-    const drift = free * (0.66 * twist + 0.35 * bow * Math.sin(phase - 2.1 * free))
+    const ripple = 2 * phase - 6.9 * free
+    // The loose end catches up after the first step and stays in flight
+    // briefly when the shoulder stops. Keep the fold at the collar fixed.
+    const flow = lerp(bow, hem, free * free)
+    const lift = free * (flow * (1.86 + 0.86 * Math.sin(ripple)) + 0.12 * Math.abs(twist))
+    // As the cloth streams out, let the airflow check its sideways swing.
+    const drift = free * ((0.25 - 0.12 * bow) * twist + 0.39 * flow * Math.sin(phase - 2.9 * free))
     const cp = Math.cos(lift),
       sp = Math.sin(lift),
       cs = Math.cos(drift),
@@ -199,15 +204,16 @@ function scarfMotion(silk, { count, stride, at }) {
   return (phase, amount, sprint, turned, dt, still, ladder) => {
     const wind = ladder ? 0 : amount * (0.21 + 0.58 * sprint)
     if (still || dt >= 0.25) {
-      bow = 0
+      hem = bow = 0
       trail = twist = 0
     } else {
       const slip = ladder ? 0 : clamp(turned / Math.max(7.5 * dt, 0.001), -1, 1)
       bow += (wind - bow) * (1 - Math.exp(-dt * (ladder ? 12 : wind > bow ? 10 : 6)))
+      hem += (bow - hem) * (1 - Math.exp(-dt * (ladder ? 13 : 5.8)))
       trail += (slip - trail) * (1 - Math.exp(-dt * 10))
       twist += (trail - twist) * (1 - Math.exp(-dt * 7))
     }
-    if (bow + Math.abs(trail) + Math.abs(twist) < 0.0001) {
+    if (bow + hem + Math.abs(trail) + Math.abs(twist) < 0.0001) {
       if (resting) return
       fringe.array.set(restingScarf)
       resting = true

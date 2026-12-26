@@ -562,6 +562,33 @@ test('The scarf streams behind Elias and folds back without stretching its long 
   assert.deepEqual(position.array, rest)
 })
 
+test('The scarf holds its width through running turns and trails the stop at different frame rates', (t) => {
+  const { scene, player } = model(t, 1, 'executive')
+  const { position } = scene.getObjectByName('Scarf').geometry.attributes
+  const a = new T.Vector3()
+  const b = new T.Vector3()
+  const width = (i) => a.fromBufferAttribute(position, i).distanceTo(b.fromBufferAttribute(position, i + 1))
+  const rest = Array.from({ length: 88 }, (_, i) => width(i))
+  const restingTip = position.getZ(5)
+  const start = point(310, 295)
+  for (const rate of [30, 60]) {
+    player.update(start, null, 0, false, 0, 0.5)
+    for (let frame = 0; frame < 4 * rate; frame++) {
+      const t = frame / rate
+      const heading = Math.PI * Math.floor(2 * t) + t
+      const goal = point(start.x + 120 * Math.sin(heading), start.y + 50 * Math.cos(heading))
+      const run = t < 2.5
+      player.update(start, run ? goal : null, run ? 210 / rate : 0, run, t, 1 / rate)
+      for (let i = 0; i < rest.length; i++) {
+        if (i % 11 !== 10) assert.ok(Math.abs(width(i) / rest[i] - 1) < 0.05)
+      }
+      // The fringe is still moving a fifth of a second after braking.
+      if (frame === Math.round(rate * 2.7)) assert.ok(position.getZ(5) < -8)
+    }
+    assert.ok(Math.abs(position.getZ(5) - restingTip) < 0.04)
+  }
+})
+
 test('The loose end settles on the ladder, and reduced motion clears any stored swing', (t) => {
   const { scene, player } = model(t, 1, 'library')
   const { position } = scene.getObjectByName('Scarf').geometry.attributes
