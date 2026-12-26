@@ -74,6 +74,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
+        if (name === 'rink' && m.name === 'Atmosphere • swanGold') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
@@ -917,6 +918,31 @@ test('Every room supplies finite light footprints that pause with its scenery', 
     frame(2, true)
     assert.deepEqual(data, before, name)
   }
+})
+
+test('The three swan panels take their sweep from the ice and pause behind the skater', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'rink', locations.rink)
+  const panels = scene.getObjectsByProperty('name', 'Atmosphere • swanGold')
+  const ice = scene.getObjectByName('Atmosphere • skateLight')
+  assert.equal(panels.length, 1)
+  const { geometry, material } = panels[0]
+  assert.equal(geometry.index.count, 18)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.uniforms.plate.value, map)
+  const { speed, phase, time } = material.uniforms
+  assert.equal(time, ice.material.uniforms.time)
+  assert.equal(speed.value, ice.material.uniforms.speed.value)
+  assert.equal(phase.value, ice.material.uniforms.phase.value)
+  const player = { illuminate() {} }
+  draw(4.5, { x: 350, y: 242, h: 0 }, player, 1, false)
+  assert.equal(time.value, 4.5)
+  draw(9, { x: 360, y: 315, h: 0 }, player, 1, true)
+  assert.equal(time.value, 4.5)
 })
 
 test('Clothes track the ice spot and each actor’s own pose independently of player position', () => {

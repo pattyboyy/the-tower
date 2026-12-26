@@ -168,6 +168,26 @@ export const scenery = {
     rgb=expose(base,tint,1.03+1.18*edgeLight,.18);
     a=beam*(.74+.26*edgeLight);
   `,
+  swanGold: `
+    // The return from the ice grazes the foil. The tiny pieces of
+    // glass keep their individual angles as the beam passes.
+    float beat=t*6.2831853/18.;
+    vec2 tile=vec2(q.x,q.y+.32*(q.x-274.));
+    vec3 base=paint(q);
+    vec2 piece=floor(tile*vec2(.58,.48));
+    float tilt=noiseAt(piece)-.5;
+    float offset=tile.x-274.-84.*sin(beat)+.28*(tile.y-159.);
+    float lift=bell((tile.y-156.+27.*sin(2.*beat))/49.);
+    float sweep=bell(offset/31.)*(.42+.58*lift);
+    float foil=bell((offset+tilt*52.)/8.5);
+    float gold=smoothstep(.095,.42,lum(base));
+    float edges=smoothstep(.022,.19,lum(base)-lum(blurPaint(q,2.8)));
+    float gain=sweep*(.62+foil*3.3+edges*1.68);
+    rgb=expose(base*vec3(.91,.82,.86),tint,gain,.23);
+    // Brass ribs interrupt the return between panels.
+    float panel=smoothstep(.02,.29,edge(p.x))*smoothstep(.01,.23,edge(p.y));
+    a=panel*gold;
+  `,
   // Looking out from behind the glass reverses the second hand.
   backwardsHand: `
     vec2 delta=q-vec2(507.,222.);

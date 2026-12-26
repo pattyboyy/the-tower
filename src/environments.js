@@ -97,7 +97,7 @@ export const environments = {
     const floor = patch('skateSpill', [403, 345, 688, 224, 688, 303, 403, 429], 0x83daff, 0.95)
     Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
   },
-  rink({ patch, lamp, glint }) {
+  rink({ patch, lamp, glint, quadBatch }) {
     patch(
       'skateLight',
       iceSheet,
@@ -110,6 +110,12 @@ export const environments = {
     lamp(260, 204, 143, rose, 0.24, 'neon')
     glint(288, 290, 154, 52, rose, 0.34, 0.56, -26)
     glint(494, 261, 166, 54, ice, 0.27, 0.54, -24)
+    // The wing panels and central neck are separated by two pilasters.
+    quadBatch('swanGold', [
+      [197, 127, 239, 113, 239, 223, 197, 237],
+      [254, 108, 295, 95, 295, 204, 254, 218],
+      [309, 91, 351, 78, 351, 185, 309, 199],
+    ], 0xffbc5b, 0.95)
   },
   organ({ glint, shaft }) {
     glint(291, 201, 232, 174, gold, 0.24, 0.29, -56)
