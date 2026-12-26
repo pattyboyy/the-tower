@@ -418,6 +418,7 @@ export function gameUI(view, walk, callCat) {
       tvRead: progress.read.includes('tv'),
       tableRead: progress.read.includes('table'),
       windowRead: progress.read.includes('window'),
+      wallRead: !!progress.knows?.wall,
       chairKnown: !!progress.knows?.chair,
       boothKey: !!progress.knows?.boothKey,
       scarf: !!progress.knows?.scarf,

@@ -1,3 +1,4 @@
+import { evidence } from './evidence-wall.js'
 import { galleryRunner, galleryDust } from './gallery-runner.js'
 import { stairGlass, stairPool, stairWeather } from './stair-rain.js'
 import { newsprint } from './laundry-paper.js'
@@ -163,6 +164,7 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  evidence,
   newsprint,
   alarmGlass,
   cornerLight,
@@ -916,5 +918,6 @@ export function fragmentShader(kind) {
   const news = kind === 'newsprint' ? 'varying vec2 fold;\n' : ''
   const stairs = kind === 'stairGlass' || kind === 'stairPool' ? stairWeather : ''
   const landing = kind === 'stairPool' ? 'uniform vec3 stairFoot;\n' : ''
-  return stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  const board = kind === 'evidence' ? 'uniform sampler2D sheet, sequenceMap;\n' : ''
+  return board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

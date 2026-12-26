@@ -1,3 +1,4 @@
+import { evidenceWall } from './evidence-wall.js'
 import { hallSun } from './sunset.js'
 import { loftLight } from './organ-light.js'
 import { stackLight } from './stack-light.js'
@@ -393,6 +394,7 @@ export function atmosphere(scene, map, name, room) {
   const brass = name === 'jazz' ? stageBrass(scene, beams) : null
   const marquee = name === 'neon' ? passageLights(scene, fx, lights) : null
   const flash = name === 'lighting' ? studioFlash(scene, fx) : null
+  const wall = name === 'security' ? evidenceWall(patch) : null
   const torchPass = name === 'security' ? inspectionBeam(scene, patch, rect) : null
   const lantern = name === 'barrels' ? inspectionLight(scene, fx) : null
   const landing = name === 'hall' ? landingFixtures(scene, fx, room.doors.find((d) => d.elevator).spot) : null
@@ -500,6 +502,7 @@ export function atmosphere(scene, map, name, room) {
     departing?.(reduced ? 0 : departure)
     if (!reduced) clock.value = t
     dress(dressed, reduced, clock.value, p)
+    wall?.(dressed.wallRead, t, reduced)
     breath?.(dressed.windowRead, t, reduced)
     fx.dinner?.(dressed.tableRead, t, reduced)
     fx.recital?.(dressed.tvRead, clock.value, reduced, p)
