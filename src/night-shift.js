@@ -60,7 +60,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox
+  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -193,7 +193,12 @@ export function nightShift(name, room, fx) {
       sweep(421, 357, 279, 101, -54, ice, 0.78)
       break
     case 'reception':
-      figure(679, 146, 112, 114, 27)
+      waltz = [
+        patch('ballroomGlass', rect(681, 147, 122, 109, 23), gold, 1, 1, 0, 0),
+        patch('ballroomGlass', [592, 200, 728, 250, 603, 304, 467, 254], gold, 1, 1, 1, 0),
+      ]
+      waltz[1].material.stencilFuncMask = 5
+      waltz[1].material.stencilRef = 4
       sweep(400, 284, 294, 81, -44)
       break
     case 'cloakroom':
@@ -363,8 +368,16 @@ export function nightShift(name, room, fx) {
     box.renderOrder = reflectedBox.renderOrder = -101
   }
   // What he has done to the room tonight.
-  return ({ bare, pledgeReturned, bulbsTaken }, reduced, time, player) => {
+  return ({ bare, pledgeReturned, bulbsTaken, dancing }, reduced, time, player) => {
     lounge?.(time, reduced, player)
+    if (waltz) {
+      // The pair stay in hold at the end of the order, including on re-entry.
+      const stopped = dancing === 'struck' || dancing === 'cadence'
+      for (const pane of waltz) {
+        pane.material.uniforms.speed.value = stopped ? 0 : 1
+        pane.material.uniforms.phase.value = stopped ? 0.9 : 0
+      }
+    }
     if (box) {
       box.material.uniforms.param.value = Number(!!bulbsTaken)
       reflectedBox.visible = !!bulbsTaken

@@ -645,6 +645,78 @@ export const night = {
     rgb=expose(b,mix(pane.rgb,tint,.17),1.74,.05);
     a=pane.a*smoothstep(.05,.37,lum(b));
   `,
+  ballroomGlass: `
+    // Same light passing through the cut glass and falling across the runner.
+    bool rug=param>.5;
+    vec2 d=q-vec2(681.,147.);
+    d.y-=.38*d.x;
+    if(rug){
+      d=q-vec2(659.,226.);
+      float k=(d.y-.38*d.x)/.81;
+      d=vec2(d.x+k,46.-.89*k);
+    }
+    float pane=abs(abs(d.x)-18.)-10.6;
+    float side=abs(abs(d.x)-47.)-4.1;
+    float border=max(min(pane,side),abs(d.y)-46.);
+    float spread=rug?7.2:1.1;
+    if(border>spread)discard;
+    float glass=1.-smoothstep(-spread,spread,border);
+    vec3 b=paint(q);
+    float leading=smoothstep(.13,.42,lum(b));
+    if(rug)leading=smoothstep(.14,.61,lum(b));
+    // A twelve-beat turn. The lifted hands trace a wider arc than the hips.
+    float beat=mod(t,8.4)/.7;
+    float bar=floor(mod(t,33.6)/8.4);
+    float dip=(bar==2.?1.:0.)*smoothstep(4.24,5.67,beat)*(1.-smoothstep(6.01,7.86,beat));
+    float reach=(bar==1.?1.:0.)*smoothstep(7.,8.34,beat)*(1.-smoothstep(9.67,11.3,beat));
+    float theta=.78+.5235988*beat-.075*sin(2.094395*beat);
+    float stepBeat=2.094395*(beat-.18);
+    float lift=1.-cos(stepBeat);
+    float across=sin(theta),toward=cos(theta);
+    vec2 pivot=vec2(9.5*sin(.5235988*beat),-1.6*lift+4.8*dip);
+    vec2 joined=pivot+vec2(29.5*toward,-25.8+1.5*cos(stepBeat)+8.*dip-6.*reach);
+    vec2 shade=vec2(0.);
+    for(int i=0;i<2;i++){
+      float s=i==0?-1.:1.;
+      float depth=s*toward;
+      vec2 hip=pivot+vec2(16.*s*across,9.+depth*1.4);
+      vec2 shoulder=hip+vec2(-2.*s*across+1.9*cos(stepBeat),i==0?-27.:-25.);
+      vec2 head=shoulder+vec2(-1.65*s*across+1.4*sin(stepBeat),-11.6);
+      if(i==1)head+=vec2(8.5*across,3.)*dip;
+      vec2 face=d-head;
+      float shape=length(face*vec2(1.,.84))-6.85;
+      shape=min(shape,length((face+vec2(5.3*s*across,-.1))*vec2(.91,1.23))-2.35);
+      if(i==1)shape=min(shape,length(face-vec2(5.6*across,-5.4))-4.24);
+      vec2 stem=shoulder-head;
+      shape=min(shape,length(face-stem*clamp(dot(face,stem)/dot(stem,stem),0.,1.))-3.8);
+      float v=clamp((d.y-shoulder.y)/(hip.y-shoulder.y),0.,1.);
+      float bodice=abs(d.x-mix(shoulder.x,hip.x,v))-mix(i==0?11.:9.,7.3,smoothstep(0.,.85,v));
+      shape=min(shape,max(bodice,max(shoulder.y-d.y-3.,d.y-hip.y-2.)));
+      float skirt=clamp((d.y-hip.y)/29.,0.,1.);
+      float hem=abs(d.x-hip.x-skirt*(4.9*cos(theta-.34)+2.*sin(stepBeat-.74)));
+      if(i==1){
+        float flare=9.+skirt*skirt*(17.2+2.3*cos(stepBeat-.72)+3.1*reach);
+        shape=min(shape,max(hem-flare,max(hip.y-d.y,d.y-hip.y-31.+2.*sin(.32*d.x+theta))));
+      }else {
+        shape=min(shape,max(abs(hem-5.6-3.7*sin(stepBeat)*skirt)-5.,hip.y-d.y));
+      }
+      vec2 elbow=mix(shoulder,joined,.53)+vec2(3.7*toward,6.9);
+      for(int j=0;j<2;j++){
+        vec2 from=j==0?shoulder:elbow;
+        vec2 axis=(j==0?elbow:joined)-from;
+        vec2 w=d-from;
+        float h=clamp(dot(w,axis)/max(.01,dot(axis,axis)),0.,1.);
+        shape=min(shape,length(w-h*axis)-(j==0?4.3:3.2));
+      }
+      float blur=(rug?6.8:2.45)+.96*(1.-depth);
+      shade[i]=(1.-smoothstep(-blur,blur,shape))*(.87+.13*depth);
+    }
+    float pair=max(shade.x,shade.y);
+    float red=shade.y*(1.-smoothstep(-.36,.36,-toward)*shade.x);
+    vec3 pigment=mix(vec3(.22,.19,.22),vec3(.47,.12,.11),red*smoothstep(-22.,16.,d.y));
+    rgb=mix(expose(b,vec3(1.,.7,.36),.62,.08),b*pigment,pair);
+    a=fade*glass*leading*(rug?.68:.96);
+  `,
   passer: `
     // A collar, brow and shoulder coat recede behind frosted glass.
     float age=mod(t,17.);
