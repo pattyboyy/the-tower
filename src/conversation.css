@@ -946,7 +946,7 @@ svg.throws {
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.hire-line, .peg-label, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.hire-line, .peg-label, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -955,7 +955,7 @@ svg.throws {
   pointer-events: none;
 }
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
-  #game #panel.conversation:has(.hire-line, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
+  #game #panel.conversation:has(.hire-line, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
   #game #panel.conversation:has(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
@@ -1045,6 +1045,27 @@ svg.throws {
   transform: translate(-12px, 26px) rotate(2.5deg) scale(.88);
 }
 /* If reduced motion is enabled in mid-turn, show the underside immediately. */
+.green-fridge { overflow: hidden; }
+.green-fridge.playing .enamel-door { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .green-fridge.playing .enamel-door {
+    transform-origin: 560px 127px;
+    animation: fridge-open .74s cubic-bezier(.35,.05,.25,1) both;
+  }
+  .green-fridge.playing .wax-paper {
+    animation: fridge-light .53s ease-out both;
+  }
+}
+@keyframes fridge-open {
+  from { transform: scaleX(1); opacity: 1; }
+  70% { transform: scaleX(.14) skewY(-12deg); opacity: 1; }
+  to { transform: scaleX(0) skewY(-14deg); opacity: 0; }
+}
+@keyframes fridge-light {
+  from { opacity: .16; }
+  to { opacity: 1; }
+}
+
 .piano-drawer { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .piano-drawer.playing .piano-front {
@@ -1127,14 +1148,14 @@ svg.throws {
 }
 @media (max-height: 420px) {
   .conversation:has(.piano-drawer) .notice { margin-bottom: 2px; }
-  .conversation:has(.piano-drawer, .east-room, .desk-saucer, .clock-rack) .said {
+  .conversation:has(.green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .said {
     margin-bottom: 5px;
     line-height: 1.25;
   }
-  .conversation:has(.piano-drawer, .east-room, .desk-saucer, .clock-rack) .log + .choice { margin-top: 0; }
+  .conversation:has(.green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .log + .choice { margin-top: 0; }
 }
 @media (max-height: 600px) {
-  #panel.conversation :is(.claim-ticket, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link) {
+  #panel.conversation :is(.claim-ticket, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link) {
     max-height: 16vh;
     margin-bottom: 6px;
   }
