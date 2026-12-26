@@ -509,7 +509,7 @@ test('Skate Hire glass and threshold follow the rink sweep behind the porter and
   assert.ok(Math.abs(beam(18)) < 1e-6)
 })
 
-test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one turn and a pause', () => {
+test('The Cocoa Bar glass, urns, terrazzo and coat follow the rink light through one turn and a pause', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
   porter.head.name = 'Elias'
@@ -520,6 +520,11 @@ test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one t
   const glass = scene.getObjectByName('Atmosphere • cafeGlass').material
   const floor = scene.getObjectByName('Atmosphere • cafeTiles').material
   const { iceSweep } = porter.compile()
+  const urns = scene.getObjectByName('Atmosphere • cafeUrns').material
+  assert.equal(iceSweep, urns.uniforms.iceSweep)
+  assert.equal(urns.stencilFuncMask, 1)
+  assert.equal(urns.stencilRef, 0)
+  assert.equal(urns.stencilWriteMask, 0)
   assert.equal(iceSweep, glass.uniforms.iceSweep)
   assert.equal(iceSweep, floor.uniforms.iceSweep)
   assert.equal(floor.stencilRef, 4)
@@ -532,7 +537,9 @@ test('The Cocoa Bar glass, terrazzo and coat follow the rink light through one t
   assert.equal(frame(0), 0)
   assert.equal(frame(4.5), 1)
   assert.equal(frame(13.5, true), 1)
+  assert.equal(urns.uniforms.time.value, 4.5)
   assert.equal(frame(13.5), -1)
+  assert.equal(urns.uniforms.time.value, 13.5)
   assert.ok(Math.abs(frame(18)) < 1e-6)
 
   // Leaning moves the upper shadow while the feet and the beam hold still.

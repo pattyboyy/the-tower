@@ -19,6 +19,8 @@ export function cafeLight(scene, { patch, rect, lamp }) {
     point.set(512 + hit.x - .41 * hit.y, 700 + sin * hit.z + .293 * hit.y)
   }
   const glass = patch('cafeGlass', rect(512, 218, 190, 164), 0xbefaff, 1)
+  const urns = patch('cafeUrns', rect(495, 227, 88, 118), 0xffffff, 1)
+  urns.material.uniforms.iceSweep = sweep
   const floor = patch('cafeTiles', rect(405, 451, 372, 149, 53), 0x9eeaff, 1)
   glass.material.uniforms.iceSweep = floor.material.uniforms.iceSweep = sweep
   floor.material.uniforms.cafeBody = { value: [feet, shoulders, crown] }
@@ -68,6 +70,46 @@ vec2 cafePane(vec2 at){
   float beam=cafeSpot(u/160.);
   return vec2(outline*(.09+.91*frame)*beam,outline*(1.-frame)*(.19+.81*beam));
 }
+`
+
+export const cafeUrns = `
+  vec3 b=paint(q);
+  bool large=q.x>489.;
+  vec2 d=q-(large?vec2(510.,217.2):vec2(474.,234.2));
+  float size=large?16.16:9.15;
+  float h=large?43.1:27.4;
+  float x=d.x/size;
+  float lip=d.y+size*.29*x*x;
+  float wall=smoothstep(-.2,1.,lip)*(1.-smoothstep(h,h+1.9,lip))*(1.-smoothstep(.92,1.04,abs(x)));
+  float face=1.-smoothstep(.94,1.1,length(vec2(x,3.24*d.y/size)));
+  float sweep=iceSweep*.68+(large?.12:-.13);
+  // The spun lid curves the reflected mullion back towards the knob.
+  sweep*=mix(.35,1.,smoothstep(-.9,.14,d.y/size));
+  float beam=bell(5.3*(x-sweep));
+  float slit=bell(23.*(x-sweep-.04))+.48*bell(24.*(x-sweep+.19));
+  float gleam=bell(.94*(lip-size*.58))+bell(.89*(lip-h+1.8));
+  vec3 sky=vec3(.49,.82,.89);
+  float stripe=(.19*beam+.39*slit)*(.58+.42*softNoise(q*vec2(.43,.14)));
+  vec3 spec=sky*stripe*(wall+.58*face)+vec3(1.,.67,.34)*gleam*wall*(.12+.44*beam);
+  vec2 tap=large?vec2(522.1,242.2):vec2(470.9,250.8);
+  vec2 axis=large?vec2(4.3,3.2):vec2(3.2,5.1);
+  spec*=smoothstep(.79,1.25,length((q-tap)/axis));
+  spec*=.64+.36*smoothstep(.012,.18,b.r);
+  // A small curl escapes the lip beside each finial.
+  float rise=(-d.y-3.72)/(large?41.:32.);
+  float u=clamp(rise,0.,1.);
+  float s=time*(large?1.74:1.31)-7.8*u;
+  float wind=u*(5.+4.*cos(s*.67)+5.*sin(s));
+  float dx=d.x+(large?6.2:4.4)-wind;
+  float mist=bell(dx/(.95+5.3*u))*(.52+.32*cos(s*1.8));
+  mist+=.45*bell((dx-2.-3.*sin(s*.83))/(1.41+2.81*u));
+  mist*=smoothstep(0.,.1,rise)*(1.-smoothstep(.16,.98,rise));
+  // Leave the moving ice light visible between the urns and through the vapor.
+  float silver=clamp(mist*(.51+.18*beam),0.,.72);
+  float shine=min(1.,3.6*max(max(spec.r,spec.g),spec.b));
+  float alpha=silver+shine*(1.-silver);
+  rgb=(vec3(.98,.93,.84)*silver+(b*shine+spec)*(1.-silver))/max(.001,alpha);
+  a=fade*alpha;
 `
 
 export const cafeGlass = `
