@@ -2061,6 +2061,27 @@ p i {
   background: linear-gradient(95deg, #273e3e, #1b2c2e);
   box-shadow: 0 5px 8px -5px #0d1516;
 }
+#panel[data-mode='pockets'] .journal-index {
+  top: 0;
+  margin: 0;
+  padding: 4px 38px 0 0;
+  background: linear-gradient(95deg, #273e3e, #1b2c2e);
+}
+@media (min-width: 370px) {
+  #panel[data-mode='pockets'] .journal-index svg {
+    display: block;
+  }
+}
+@media (width < 960px) {
+  #panel[data-mode='pockets'] #paper > .label:has(+ .journal-index) {
+    display: none;
+  }
+}
+@media (min-width: 960px) {
+  #panel[data-mode='pockets'] .journal-index {
+    display: none;
+  }
+}
 #panel[data-mode='pockets'] h2 {
   margin: 7px 32px 14px 0;
   font-size: 34px;

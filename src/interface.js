@@ -556,8 +556,8 @@ export function gameUI(view, walk, callCat) {
   }
   let journalFaces
   function close() {
+    panel.onscroll = null
     if (mode === 'journal') {
-      panel.onscroll = null
       journalFaces?.disconnect()
       // Release the decoded faces and standalone data URLs while hidden.
       for (const image of paper.querySelectorAll('.miniature img')) image.removeAttribute('src')
@@ -578,8 +578,8 @@ export function gameUI(view, walk, callCat) {
   }
   // An option is its text, what it does and, for a dark one, a class.
   function open(type, title, label, content, options = [], left = false) {
+    panel.onscroll = null
     if (mode === 'journal') {
-      panel.onscroll = null
       journalFaces?.disconnect()
     }
     if (mode === 'talk' && type !== 'talk') endConversation()
@@ -881,10 +881,15 @@ export function gameUI(view, walk, callCat) {
       ['Objects', paper.querySelector(':scope > h3'), 'M3 7l7-4 8 4v8l-8 4-7-4zM3 7l7 4 8-4M10 11v8M7 5l7 4'],
     ].filter(([, section]) => section)
     if (sections.length < 2 || panel.scrollHeight <= panel.clientHeight) return
+    sectionIndex('Journal sections', sections, paper.querySelector('h2'))
+  }
+  // The inventory switches between one and two columns while the panel is open.
+  window.addEventListener('resize', () => panel.onscroll?.())
+  function sectionIndex(label, sections, heading) {
     const index = document.createElement('nav')
     index.className = 'journal-index'
-    index.setAttribute('aria-label', 'Journal sections')
-    paper.querySelector('h2').after(index)
+    index.setAttribute('aria-label', label)
+    heading.after(index)
     let jump, active = -1
     const buttons = sections.map(([name, section, path], i) => {
       const button = document.createElement('button')
@@ -906,15 +911,15 @@ export function gameUI(view, walk, callCat) {
       active = current
       buttons[current].setAttribute('aria-current', 'location')
     }
-    panel.onscroll = () => {
-      if (jump === panel.scrollTop) return
+    panel.onscroll = (event) => {
+      if (!index.offsetHeight || (event && jump === panel.scrollTop)) return
       jump = undefined
       const line = panel.getBoundingClientRect().top + index.offsetHeight + 18
       let current = 0
       for (let i = 1; i < sections.length; i++) {
         if (sections[i][1].getBoundingClientRect().top <= line) current = i
       }
-      const bottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+      const bottom = panel.scrollTop > 0 && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
       mark(bottom ? sections.length - 1 : current)
     }
     panel.onscroll()
@@ -1245,6 +1250,16 @@ export function gameUI(view, walk, callCat) {
     controls.className = 'kit-actions'
     controls.append(...paper.querySelectorAll('.choice'))
     paper.append(controls)
+    // In a single column all the kept objects sit between the outfit and the actions.
+    if (kept.length || hands.length) {
+      const labels = paper.querySelectorAll('.satchel .section')
+      sectionIndex('Inventory sections', [
+        ['Worn', paper.querySelector('.outfit'), 'M7 6a3 3 0 1 1 3 3v1l-8 5v2h17v-2l-9-5'],
+        ['Held', labels[0], 'M3 11V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v8l2-3q3-2 2 1l-5 8H7z'],
+        ['Kept', labels[labels.length - 1], 'M3 6h15v12H3zM7 6V3h7v3M3 10l7.5 3 7.5-3M10.5 11v4'],
+        ['Actions', controls, 'M3 5h2M3 10h2M3 15h2M8 5h10M8 10h10M8 15h7'],
+      ], paper.querySelector('.label'))
+    }
   }
   function ending() {
     outside = false
@@ -1637,7 +1652,7 @@ export function gameUI(view, walk, callCat) {
     if (k === 'tab') {
       e.preventDefault()
       if (!mode) return toggleEye()
-      const list = Array.from(panel.querySelectorAll('button,summary'))
+      const list = Array.from(panel.querySelectorAll('button,summary')).filter((b) => b.getClientRects().length)
       list[(list.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus()
     }
     if (!mode && highlight && (k === 'arrowright' || k === 'arrowleft')) {
