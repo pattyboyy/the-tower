@@ -7,7 +7,7 @@ import { boothLight, boothCarpet } from './carrier.js'
 import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
 import { westGlass, westLight, westMarble, marbleProjection } from './sunset.js'
 import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js'
-import { bookSpines } from './stack-light.js'
+import { bookSpines, libraryDesk } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
 import { eastSill, eastGlass } from './east-hall.js'
 import { pipeFall, pipeSplash, sillLight } from './conduit.js'
@@ -209,6 +209,7 @@ const fragments = {
   ...crosswind,
   reflectedFilm,
   bookSpines,
+  libraryDesk,
   readingLight: `
     // Light from the last amber pane. Break the beam at the edge of
     // the reading table and let a weaker band spill onto the parquet.

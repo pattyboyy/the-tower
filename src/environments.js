@@ -494,13 +494,15 @@ export const environments = {
     ], 0x9cfaff, 0.89, 1, 0, 0)
     ripple(233, 689, 39)
   },
-  library({ shaft, lamp, glint, scatter, windowLight }) {
+  library({ shaft, lamp, glint, scatter, windowLight, patch }) {
     shaft(875, 427, 350, 815, 69, 262, gold, 0.26, 0.55)
     shaft(871, 488, 485, 785, 12, 63, sun, 0.27, 0.55)
     shaft(379, 196, 506, 426, 45, 162, ice, 0.16)
     glint(500, 734, 321, 86, sun, 0.24, 0.53, -67)
     lamp(356, 620, 107, ice, 0.275, 'tube')
-    lamp(713, 634, 172, gold, 0.275, 'fire')
+    const bulb = lamp(713, 634, 172, gold, 0.275)
+    const desk = patch('libraryDesk', [676, 598, 812, 598, 812, 701, 676, 701], gold, 1, 1, 0, 0)
+    desk.material.uniforms.param = bulb
     scatter(706, 595, 38, 17, 2, 0xffedba, 'moth')
     windowLight(869, 504, 593, 838, 32, 105, 0xffd893, 0.29)
   },

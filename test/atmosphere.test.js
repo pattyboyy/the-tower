@@ -1152,6 +1152,38 @@ test('Winding House oil, brass and grate follow one pausable roller stroke', () 
   sample(6.42).forEach((v, i) => assert.ok(Math.abs(v - impact[i]) < 1e-8))
 })
 
+test('The library desk follows the bulb, keeps the porter clear and holds the page under reduced motion', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'library', locations.library)
+  const { material } = scene.getObjectByName('Atmosphere \u2022 libraryDesk')
+  const { time, param, plate } = material.uniforms
+  assert.equal(plate.value, map)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere \u2022 lamp')
+  const desk = lamps.find((mesh) => mesh.material.uniforms.amount === param)
+  assert.ok(desk)
+  assert.equal(desk.material.uniforms.time, time)
+  const frame = (t, quiet = false) => draw(t, { x: 728, y: 751, h: 0 }, { illuminate() {} }, 1.7, quiet)
+  let last
+  for (let i = 0; i < 180; i++) {
+    frame(i / 60)
+    assert.ok(param.value > 0.20 && param.value < 0.28)
+    if (i) assert.ok(Math.abs(param.value - last) < 0.001)
+    last = param.value
+  }
+  const paused = time.value
+  frame(6, true)
+  frame(12, true)
+  assert.equal(time.value, paused)
+  assert.equal(param.value, last)
+  frame(14)
+  assert.equal(time.value, 14)
+})
+
 test('The library window projects the climber onto the books even when ambient motion is paused', () => {
   const scene = new T.Scene()
   function joint(parent, name, x, y) {

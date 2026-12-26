@@ -90,3 +90,98 @@ export const bookSpines = `
   rgb=mix(rgb,brass,run*(1.-smoothstep(-.28,.39,pin)));
   a=max(timber,arc*min(1.,sun))*smoothstep(-211.,-204.,along);
 `
+
+// The painted lamp and loose papers stay in place. Diffuse the white
+// highlights into warm paper fibres, then lay a book along the desk edge.
+// param is the same bulb intensity that illuminates the moving figures.
+export const libraryDesk = `
+  vec3 base=paint(q);
+  float grain=noiseAt(q*1.63)-.5;
+  float light=param*4.;
+  vec2 delta=q-vec2(725.,650.);
+  float pool=exp(-dot(delta*vec2(.018,.037),delta*vec2(.018,.037)));
+  float white=smoothstep(.53,.96,lum(base));
+  vec3 vellum=vec3(.99,.845,.595)*(.91+.075*light+.094*grain);
+  rgb=mix(base,vellum,white*.88);
+  rgb=mix(rgb,expose(rgb,tint,.41*light,.083),pool*(1.-white));
+  a=fade*min(1.,pool*2.4);
+
+  // The rolled edge of the enamel shade runs diagonally across the print.
+  vec2 shade=mat2(.91,.415,-.415,.91)*(q-vec2(714.,622.));
+  float edge=max(abs(shade.x)-7.87-.31*shade.y,abs(shade.y)-7.41);
+  float shell=1.-smoothstep(-.6,.42,edge);
+  float patina=lum(base);
+  vec3 enamel=vec3(.027,.127,.119)+vec3(.15,.46,.34)*patina;
+  enamel+=vec3(.65,.53,.32)*pow(patina,4.)+.06*grain;
+  float rim=bell((shade.y-6.59)*1.3)+bell((shade.y+6.73)*1.7);
+  float flare=bell((shade.y-8.31)*.59)*(1.-smoothstep(8.,11.5,abs(shade.x)));
+  rgb=mix(rgb,mix(enamel,vec3(1.,.79,.38)*(.51+patina),rim),shell*.91);
+  rgb=expose(rgb,tint,light*flare*1.86,.19);
+  a=max(a,max(shell,flare));
+
+  // The projected half-width and depth vectors are (18,4.9) and
+  // (-10,5.5). Work in those axes so ink, leaf edges and shadows agree.
+  float scale=1./max(.001,fwidth(q.x));
+  if(q.x>699. && q.x<799. && q.y>628.){
+    mat2 page=mat2(5.5,-4.9,10.,18.)/148.;
+    vec2 d=q-vec2(753.,655.6);
+    vec2 st=page*d;
+    vec2 board=page*(d-vec2(0.,2.55));
+    float bevel=max(abs(board.x),abs(board.y));
+    float shadeBook=max(abs(board.x-.104),abs(board.y+.027));
+    float foot=1.-smoothstep(1.,1.28,shadeBook);
+    rgb*=1.-.61*foot;
+    a=max(a,foot);
+    float cover=1.-smoothstep(1.048,1.121,bevel);
+    vec3 leather=vec3(.36,.094,.064)*(.91+.25*grain)+vec3(.74,.47,.14)*bell((bevel-1.03)*42.);
+    rgb=mix(rgb,leather,cover);
+    a=max(a,cover);
+    // A gilt fore-edge between the leather and the top sheet.
+    vec2 lower=page*(d-vec2(0.,2.06));
+    float block=max(max(-st.x,-st.y),max(lower.x,lower.y));
+    float pages=1.-smoothstep(.99,1.05,block);
+    rgb=mix(rgb,vec3(.72,.45,.18)*(.88+.21*sin(6.*(d.y-.273*d.x))+.39*grain),pages);
+    a=max(a,pages);
+
+    // A draught lifts one far corner and the paper settles in two beats.
+    float gust=mod(t,9.8);
+    float curl=bell((gust-2.61)*3.32)+.47*bell((gust-3.27)*4.8);
+    float corner=smoothstep(.71,1.83,st.x-st.y);
+    float lift=4.73*curl*corner;
+    // The next leaf stays flat. Its cast shadow widens as the tip lifts.
+    float under=1.-smoothstep(.96,1.012,max(abs(st.x),abs(st.y)));
+    vec3 sheet=vec3(.94,.81,.59)*(.89+.13*grain-.24*corner*curl);
+    rgb=mix(rgb,sheet,under);
+    float crown=1.35*sin(3.14159*min(1.,abs(st.x)));
+    vec2 uv=page*(d+vec2(0.,crown+lift));
+    uv.x+=.17*curl*corner*corner;
+    uv+=grain*vec2(.017,.037);
+    float u=abs(uv.x);
+    float leaf=1.-smoothstep(.96,1.026,max(u,abs(uv.y)));
+    float gutter=bell(uv.x*12.);
+    float bounce=.80+.11*light-.36*gutter+.17*sin(3.14159*u)-.154*uv.x;
+    vec3 paper=vec3(1.,.891,.67)*(bounce+.19*grain);
+    paper+=vec3(.12,.1,.066)*curl*corner;
+    float row=(uv.y+.71)*5.6;
+    float jag=hash(floor(row)+12.*sign(uv.x));
+    float letters=noiseAt(vec2(41.*uv.x,3.*floor(row)));
+    float ink=bell((fract(row)-.5)*5.4)*smoothstep(.11,.17,u)*(1.-smoothstep(.58+.25*jag,.94,u));
+    ink*=smoothstep(-.78,-.68,uv.y)*(1.-smoothstep(.59,.76,uv.y));
+    paper=mix(paper,vec3(.17,.08,.055),ink*(.31+.59*letters)*smoothstep(.87,1.98,scale));
+    float header=bell((uv.y+.777)*23.)*smoothstep(.11,.27,u)*(1.-smoothstep(.59,.8,u));
+    float rule=bell((u-.89)*64.)*(1.-smoothstep(.75,.87,abs(uv.y)));
+    paper=mix(paper,vec3(.54,.08,.041),.88*header+.63*rule);
+    rgb=mix(rgb,paper,leaf);
+    a=max(a,leaf);
+
+    // A narrow ribbon runs down the gutter and over the desk lip.
+    float end=smoothstep(1.,3.2,d.y)*(1.-smoothstep(28.,28.8,d.y));
+    float hang=max(0.,d.y-19.);
+    float x=d.x+min(10.,1.72*d.y)+.36*clamp(d.y-5.8,0.,13.2)-.11*hang-.36*sin(.55*hang+.2)-curl*.11*hang;
+    float ribbon=end*(1.-smoothstep(.66,1.19,abs(x)));
+    float shadeRibbon=end*bell((x-1.3)*.62);
+    rgb*=1.-.4*shadeRibbon;
+    rgb=mix(rgb,vec3(.69,.085,.053)*(.71+.41*bell(x+.46)+.16*grain),ribbon);
+    a=max(a,max(ribbon,shadeRibbon));
+  }
+`
