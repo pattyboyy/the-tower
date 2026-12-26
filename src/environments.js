@@ -66,12 +66,13 @@ export const environments = {
     quadBatch('pearShade', [rect(433.5, 200.5, 118, 106), rect(571.4, 149.5, 118, 106)], 0xffd589, 1)
   },
   pears: pearGallery,
-  beekeeper({ scatter, lamp, shaft, plume }) {
+  beekeeper({ scatter, lamp, shaft, plume, patch, rect }) {
     shaft(186, 246, 288, 386, 33, 113, sun, 0.19)
     scatter(216, 302, 88, 60, 7, gold, 'moth')
     scatter(605, 171, 55, 31, 5, gold, 'moth')
     bedsideLamp(lamp)
     plume(418, 210, 16, 39, sun, 0.23, 0.86, 0.1)
+    patch('stoveKettle', rect(108, 335, 42, 70), ice, 1, 1, 0, 0)
   },
   cider: ciderPress,
   barrels(fx) {

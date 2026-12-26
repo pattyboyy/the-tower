@@ -132,6 +132,33 @@ export const scenery = {
     rgb+=vec3(.7,.19,.04)*ends*(1.-glow);
     a=fade*max(hood*strength,glass)/max(.04,amount);
   `,
+  stoveKettle: `
+    // The short spout points up and left. A narrow, nearly invisible
+    // jet leaves the brass before the vapour cools into two curling sheets.
+    vec2 d=q-vec2(110.30,352.22);
+    float h=-d.y;
+    float u=clamp(h/49.,0.,1.);
+    float travel=h*.19-2.14*t;
+    float sway=sin(travel)+.53*sin(.53*travel-.94*t);
+    float trail=d.x+3.9*(1.-exp(-max(h,0.)*.27))-u*(4.7*sway+1.8);
+    float puff=softNoise(vec2(d.x*.2,travel*.58));
+    float width=.52+u*(5.4+3.3*puff);
+    float fold=sin(travel*.91+4.*puff)*width*.57;
+    float veil=bell((trail+fold)/width)+.73*bell((trail-fold)*2.4/width);
+    float mist=veil*(.16+.31*puff)*smoothstep(.03,2.97,h)*(1.-smoothstep(.27,1.,u));
+    // Gas jets under the curved base and a cool return on the enamel.
+    vec2 b=q-vec2(116.35,358.18);
+    float r=length(b*vec2(1.,2.28));
+    float front=smoothstep(-.1,.77,b.y);
+    float fire=.74+.16*sin(time*5.1)+.1*sin(time*8.7+2.*b.x);
+    float tip=.5+.5*cos(3.18*b.x+.31*sin(3.*time+2.*b.x));
+    float jets=.4+.6*tip*tip;
+    float rim=front*bell((r-6.25+.34*tip)*(.84-.31*tip));
+    float flame=fire*(.22*bell((r-6.)*.43)*front+.91*rim*jets);
+    float spill=.19*fire*bell((b.y-5.3)*.48)*bell((b.x+.8)*.14);
+    rgb=mix(vec3(1.,.91,.71),mix(vec3(.11,.43,1.),vec3(.48,.91,1.),rim*jets),step(h,0.));
+    a=fade*(mist+flame+spill);
+  `,
   ductPool: `
     // Project the painted pipes back into the dark water. Keep the dry
     // islands between the cracks and the lip of the rubber mat intact.

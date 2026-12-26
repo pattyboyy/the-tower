@@ -30,7 +30,7 @@ function flat() {
     }
     assert.fail('No light at the chimney in the visitor material')
   }
-  return { lamp, sample }
+  return { lamp, sample, stove: scene.getObjectByName('Atmosphere • stoveKettle') }
 }
 
 test('The wick aligns with the painted lamp and leaves the breakfast figures in front', () => {
@@ -55,4 +55,25 @@ test('Glass and figure lighting share a bounded flicker and hold together during
   assert.deepEqual(sample(25, true), still)
   assert.deepEqual(sample(281, true), still)
   assert.notDeepEqual(sample(282), still)
+})
+
+test('The burner and steam stay beside the yellow door and pause with the bedside lamp', () => {
+  const { lamp, stove, sample } = flat()
+  const { time } = stove.material.uniforms
+  assert.equal(time, lamp.material.uniforms.time)
+  assert.equal(stove.material.stencilFunc, EqualStencilFunc)
+  assert.equal(stove.material.stencilFuncMask, 1)
+  assert.equal(stove.material.stencilRef, 0)
+  const corners = stove.geometry.attributes.position
+  const box = new Vector3()
+  const bounds = Array.from({ length: corners.count }, (_, i) => ground(box.fromBufferAttribute(corners, i)))
+  for (const [axis, lo, hi] of [['x', 87, 129], ['y', 300, 370]]) {
+    assert.ok(Math.abs(Math.min(...bounds.map(p => p[axis])) - lo) < .01)
+    assert.ok(Math.abs(Math.max(...bounds.map(p => p[axis])) - hi) < .01)
+  }
+  sample(2.3)
+  sample(17, true)
+  assert.equal(time.value, 2.3)
+  sample(18)
+  assert.equal(time.value, 18)
 })
