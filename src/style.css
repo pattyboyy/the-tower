@@ -313,7 +313,7 @@ kbd {
   gap: 18px;
 }
 .actions span {
-  background: #191814cf;
+  background: linear-gradient(135deg, #ffdd9940, transparent 47%, #05050666), #161e20f2;
   width: 49px;
   height: 49px;
   transform: rotate(45deg);
@@ -321,12 +321,18 @@ kbd {
   place-items: center;
   outline: 1px solid #d9b6777d;
   outline-offset: 3px;
-  border: 1px solid #dabd85;
-  transition: background 0.23s;
+  border: 1px solid #e5be7d;
+  box-shadow: inset 0 0 0 2px #191414, inset 0 0 0 3px #af895b85, 2px 2px 3px #060504aa;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
 }
 .actions button:hover span,
+.actions button:focus-visible span,
 .actions button[aria-pressed='true'] span {
-  background: #62442a;
+  background-color: #834025;
+  color: #ffedbe;
+  outline-color: #edb56f;
 }
 .actions svg {
   transform: rotate(-45deg);
@@ -356,7 +362,8 @@ kbd {
 #hints {
   pointer-events: none;
   bottom: 22px;
-  left: 50%;
+  /* Allow for the wider action keys until the full row fits at center. */
+  left: calc(50% - clamp(0px, 685px - 50vw, 60px));
   transform: translateX(-50%);
   font: 500 15px var(--small);
   letter-spacing: 0.04em;
@@ -1085,11 +1092,15 @@ p i {
     width: 19px;
   }
 }
-@media (min-width: 981px) and (max-width: 1150px) {
+@media (980px < width <= 1250px) and (height > 650px) {
   #hints {
-    gap: 9px;
-    font-size: 13px;
-    left: 47%;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 7px 24px;
+    bottom: var(--edge);
+  }
+  #hints b {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

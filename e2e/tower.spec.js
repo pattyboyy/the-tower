@@ -121,3 +121,26 @@ for (const [title, itinerary] of Object.entries(tours))
       current = next
     }
   })
+
+test('Movement hints leave the character and action shortcuts clear', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.goto(process.env.TEST_OFFLINE ? pathToFileURL(resolve('dist/Apartment 4B.html')).href : '/')
+  const hints = page.locator('#hints')
+  await expect(hints).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [981, 1024, 1151, 1224, 1250, 1251, 1366, 1520]) {
+    await page.setViewportSize({ width, height: 700 })
+    const [character, instructions, actions] = await Promise.all([
+      page.locator('#character').boundingBox(),
+      hints.boundingBox(),
+      page.locator('.actions').boundingBox(),
+    ])
+    expect(instructions.x, String(width)).toBeGreaterThan(character.x + character.width)
+    expect(instructions.x + instructions.width, String(width)).toBeLessThan(actions.x)
+  }
+  for (const [width, height] of [[980, 700], [1100, 650], [360, 782]]) {
+    await page.setViewportSize({ width, height })
+    await expect(hints).toBeHidden()
+    await expect(page.locator('#eye')).toBeInViewport()
+  }
+})
