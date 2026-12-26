@@ -328,6 +328,44 @@ export const scenery = {
       stock+=vec3(.76,.77,.48)*stripeText;
       stock*=1.-.66*ring-.54*dots-.49*rule-.82*type*(.71+.29*seed);
       if(!gl_FrontFacing) stock=mix(stock,vec3(.94,.48,.29),.33);
+    #elif defined(MAIL_SLOT)
+      // Unevenly cut airmail stock with diagonal red and blue edging.
+      vec2 paper=c*vec2(1.,.68);
+      vec2 edgeDist=(1.-abs(c))*vec2(1.,.68);
+      float rim=min(edgeDist.x,edgeDist.y);
+      float stripe=paper.x+paper.y;
+      float bandPhase=fract(1.91*stripe);
+      float blur=clamp(fwidth(stripe)*1.91,.025,.44);
+      float gap=1.-smoothstep(.16-blur,.16+blur,abs(fract(bandPhase*2.)-.5));
+      float aa=clamp(fwidth(rim)*.54,.011,.17);
+      vec3 dye=bandPhase<.5?vec3(.59,.11,.054):vec3(.056,.22,.35);
+      vec3 stock=tint*(.9+.07*seed);
+      float stripeFade=smoothstep(.12,.37,blur);
+      dye=mix(dye,vec3(.32,.16,.19),stripeFade);
+      stock=mix(stock,dye,(1.-smoothstep(.086-aa,.086+aa,rim))*mix(gap,.32,stripeFade));
+      if(gl_FrontFacing){
+        float row=floor(10.*p.y);
+        float ink=bell((fract(p.y*10.)-.5)*4.)*step(.31,p.y)*step(p.y,.68)
+          *step(-.61,c.x)*step(c.x,.17+.23*hash(row))*smoothstep(.11,.58,seed);
+        vec2 seal=paper-vec2(.67,-.31);
+        float stamp=1.-smoothstep(.127,.15,max(abs(seal.x),abs(seal.y)*.84));
+        vec2 post=seal+vec2(.19,.01);
+        float mark=bell(49.*(length(post)-.143));
+        stock=mix(stock,vec3(.049,.27,.24),stamp*(.7+.26*seed));
+        stock*=1.-.61*ink-.54*mark;
+      }else{
+        // The upper flap lies over the two mitred corners.
+        float fold=paper.y+.71*abs(paper.x)-.123;
+        float seam=bell(38.*fold)+.65*bell(42.*(paper.y-.57*abs(paper.x)+.59))*step(0.,fold);
+        stock*=.89+.12*smoothstep(-.05,0.,fold)-.46*seam;
+        vec2 wax=paper-vec2(0.,.11);
+        float d=length(wax)+.009*sin(54.*wax.x)*cos(41.*wax.y);
+        stock*=1.-.33*bell(8.*length(wax-vec2(.022,.032)));
+        vec3 red=vec3(.52,.061,.032)*(.79-.23*sin(wax.y*32.)+.18*seed);
+        red+=vec3(.45,.21,.083)*bell(81.*(d-.112))*(.58-3.*wax.y);
+        red+=vec3(.58,.24,.063)*bell(28.*length(wax+vec2(.023,.022)));
+        stock=mix(stock,red,1.-smoothstep(.144-aa,.144+aa,d));
+      }
     #else
     float row=floor(12.*p.y);
     float ink=bell((fract(p.y*12.)-.5)*5.)*step(.36,p.y)*step(p.y,.69)

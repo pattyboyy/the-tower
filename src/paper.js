@@ -103,6 +103,8 @@ const vertex = `
       // As the crease opens give the whole sheet back to the draft.
       float feed=smoothstep(0.,.31,seconds);
       float reach=(position.x+.5)*feed;
+      // Reveal the leading edge first so the seal slides out at full size.
+      p.x=1.-feed+reach;
       float seam=-position.y*5.58;
       vec3 lip=origin+vec3(seam,0.,seam);
       vec3 tip=vec3(-8.7,-2.1-4.3*reach,8.7)*reach;
@@ -137,7 +139,8 @@ export function flyingLetter(patch, from, to, height, width, period, phase, feed
     mesh.frustumCulled = false
     if (feed === 'ticket') mesh.material.defines.TICKET = 1
     if (feed === 'roller') mesh.material.defines.TYPEWRITER = 1
-    mesh.material.vertexShader = feed === 'slot' ? '#define MAIL_SLOT\n' + vertex : vertex
+    if (feed === 'slot') mesh.material.defines.MAIL_SLOT = 1
+    mesh.material.vertexShader = vertex
     Object.assign(mesh.material.uniforms, {
       origin: { value: ground(from, height) },
       landing: { value: ground(to, 0.2) },

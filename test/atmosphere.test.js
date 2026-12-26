@@ -1654,6 +1654,30 @@ test('The postal lamp reaches the brass and stone together while the visitor cro
   assert.equal(stone.param.value, brass.param.value)
 })
 
+test('Airmail stock and its floor shadow pause together and stay out of Sorting Hall', () => {
+  for (const name of ['postal', 'sorting']) {
+    const scene = new T.Scene()
+    const draw = atmosphere(scene, new T.Texture(), name, locations[name])
+    const pair = scene.children.filter((m) => m.name === 'Atmosphere • letter')
+    assert.equal(pair.length, 2)
+    const clock = pair[0].material.uniforms.time
+    for (const { material } of pair) {
+      assert.equal(material.defines.MAIL_SLOT, name === 'postal' ? 1 : undefined)
+      assert.equal(material.uniforms.time, clock)
+      assert.equal(material.stencilFuncMask & 1, 1)
+      assert.equal(material.stencilRef & 1, 0)
+    }
+    const shadow = pair.find((m) => m.material.uniforms.param.value === 1)
+    assert.equal(shadow.material.stencilRef, 4)
+    const frame = (t, reduced) => draw(t, locations[name].doors[0].arrival, { illuminate() {} }, 2, reduced)
+    frame(8.86, false)
+    frame(9.45, true)
+    assert.equal(clock.value, 8.86)
+    frame(11.2, false)
+    assert.equal(clock.value, 11.2)
+  }
+})
+
 test('The postal slip and its shadow start in the open slot and keep their landing and ten-second cycle', () => {
   const scene = new T.Scene()
   atmosphere(scene, new T.Texture(), 'postal', locations.postal)
