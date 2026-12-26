@@ -68,6 +68,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
+        if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 10
         if (name === 'reception' && m.name === 'Atmosphere • imperial') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 3
@@ -109,6 +110,37 @@ test('All locations have moving scenery and can pause it independently of the pl
     draw(4, p, player, 2, true)
     assert.deepEqual(state(), paused, name)
   }
+})
+
+test('The Hidden Passage keeps each candle on its wick and stills the shelf lights with the flames', () => {
+  const scene = new T.Scene()
+  const room = locations.passage
+  const draw = atmosphere(scene, new T.Texture(), 'passage', room)
+  const { geometry, material } = scene.getObjectByName('Atmosphere • passageWicks')
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 40)
+  assert.equal(geometry.index.count, 60)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  // Left stand, bookcase foot, and upper shelf. Each centre is the
+  // base of a flame, including where the floor falls away at the steps.
+  for (const [index, x, y] of [[0, 185.6, 426], [1, 335.1, 393], [5, 556.2, 164.8]]) {
+    for (let i = index * 4; i < index * 4 + 4; i++) {
+      assert.ok(Math.abs(position.getX(i) + 512 - x - 44 * (uv.getX(i) - 0.5)) < 0.001)
+      assert.ok(Math.abs(position.getZ(i) * sin + 700 - y - 52 * (uv.getY(i) - 0.5)) < 0.001)
+    }
+  }
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+  const sample = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    return lamps.map((lamp) => lamp.material.uniforms.amount.value)
+  }
+  const first = sample(1, false)
+  assert.ok(first.length >= 2)
+  assert.deepEqual(sample(3, true), first)
+  assert.equal(material.uniforms.time.value, 1)
+  assert.notDeepEqual(sample(4, false), first)
+  assert.equal(material.uniforms.time.value, 4)
 })
 
 test('Night Reception carries the ballroom light onto the runner and freezes the moth with the glass', () => {

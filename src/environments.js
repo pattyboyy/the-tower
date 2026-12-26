@@ -612,7 +612,7 @@ export const environments = {
     scatter(481, 411, 273, 330, 15, 0xffc75c, 'leaf')
     lamp(228, 400, 127, gold, 0.15, 'passing')
   },
-  passage({ shaft, lamp, fire, glint, plume, windowLight, scatter, patch, rect }) {
+  passage({ shaft, lamp, quadBatch, glint, plume, windowLight, scatter, patch, rect }) {
     // The stained pane is visible through a hand-width gap in the doors.
     patch('doorGlass', [643, 60, 767, 151, 555, 469, 373, 334], 0xffdfb4, 1, 0.64)
     // Across the same widening cone as doorGlass, measured in print units.
@@ -638,9 +638,21 @@ export const environments = {
     scatter(589, 240, 163, 199, 42, sun)
     shaft(554, 208, 475, 364, 11, 88, gold, 0.19)
     glint(356, 436, 146, 74, gold, 0.33, 0.56, 27)
-    lamp(337, 359, 102, gold, 0.27, 'fire')
-    lamp(548, 180, 130, gold, 0.3, 'fire')
-    fire(339, 404, 4, 7)
+    // A draught from the chapel passes the upper shelves first.
+    const light = (x) => (t) => {
+      const wind = t + (x - 335) * 0.004
+      return 0.87 + 0.22 * Math.sin(6.3 * wind) + 0.13 * Math.sin(13.7 * wind + x)
+    }
+    lamp(337, 359, 102, gold, 0.27, light(335.1))
+    lamp(548, 180, 130, gold, 0.3, light(556.2))
+    // Centre each patch on its painted wick. A single batch includes
+    // the shelf ends, the brass stands and the candles on the parapet.
+    const wicks = [
+      [185.6, 426], [335.1, 393], [369.1, 379.4], [347.1, 325.6],
+      [528.8, 294.5], [556.2, 164.8], [572.5, 192.5],
+      [519.2, 422.1], [602.1, 361.5], [638.7, 325.8],
+    ]
+    quadBatch('passageWicks', wicks.map(([x, y]) => rect(x, y, 44, 52)), gold, 1)
     plume(344, 398, 50, 141, sun, 0.24, 0.47, 0.48)
     plume(225, 469, 197, 93, blue, 0.145, 0.32, 0.17)
   },

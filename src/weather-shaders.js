@@ -182,6 +182,31 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  passageWicks: `
+    vec2 d=c*vec2(22.,26.);
+    float wick=q.x-d.x;
+    float wind=t+.004*(wick-335.);
+    float pulse=sin(6.3*wind);
+    float heat=.87+.22*pulse+.13*sin(13.7*wind+wick);
+    float height=4.8+2.45*heat+.58*sin(wick);
+    float h=clamp(-d.y/height,0.,1.);
+    float lean=1.27*pulse+.56*sin(9.4*wind+wick);
+    float u=d.x-h*h*lean-.32*h*sin(h*6.+12.*wind);
+    float softness=.49*max(fwidth(d.x),.5);
+    float radius=1.71*sqrt(max(0.,sin(3.14159*h)))*(1.-.82*h);
+    float outside=max(abs(u)-radius,max(d.y,-height-d.y));
+    float flame=1.-smoothstep(-softness,softness,outside);
+    float heart=bell((u+.12)*1.35)*bell((h-.29)*3.35);
+    vec3 wax=mix(vec3(1.,.35,.031),vec3(1.,.98,.76),min(1.,heart*1.38+.29*h));
+    vec3 base=paint(q);
+    vec2 delta=d-vec2(.35*lean,-2.7);
+    float r=length(delta);
+    float halo=bell(r*.14)*.91+bell(r*.068)*.49;
+    float shine=bell((d.x+.22*d.y)*.31)*bell((d.y-13.)*.11);
+    vec3 reflected=expose(base,vec3(1.,.41,.079),heat*(1.69*halo+1.2*shine),.15);
+    rgb=mix(reflected,wax,flame);
+    a=fade*max(flame,min(1.,1.71*halo+shine)*smoothstep(.01,.12,lum(base)));
+  `,
   imperial: `
     // Follow a passing light from the ballroom through the glass onto
     // the parquet. The runner and sill slope in opposite directions.
