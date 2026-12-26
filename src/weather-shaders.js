@@ -166,6 +166,49 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  claimStub: `
+    // The string wraps the lit end of the handle. The slip follows the
+    // same gust as the loose paper crossing the room every sixteen seconds.
+    vec2 d=q-vec2(482.45,342.55);
+    float age=fract(t)/speed;
+    float kick=smoothstep(0.,.38,age)*exp(-1.21*age);
+    float swing=.19+.025*sin(time*2.6)+.55*kick*sin(age*5.6);
+    float cs=cos(swing), sn=sin(swing);
+    vec2 card=mat2(cs,-sn,sn,cs)*d;
+    card.x*=1.18+.11*kick*sin(8.*age);
+    card.y-=4.1;
+    float x=card.x, y=card.y;
+    float grain=noiseAt(card*5.8)-.5;
+    // Cut shoulders and a broken eye through the top of the stock.
+    float cut=max(abs(x)-4.42,max(2.64-y-4.42+abs(x),max(-y,y-12.5)));
+    float split=abs(x+1.34-.49*y+.15*sin(9.*y)+.084*sin(12.*y))-.43+.083*y;
+    float tear=max(y-2.73,split);
+    float r=length(card-vec2(0.,2.63));
+    float edge=max(cut,max(-tear,.69-r));
+    float sheet=1.-smoothstep(-.14,.16,edge);
+    vec2 off=card-vec2(1.38,1.06);
+    float shadow=1.-smoothstep(-.7,1.1,max(abs(off.x)-4.3,abs(off.y-6.25)-6.25));
+    // Follow the rotating eye with a fixed bend over the grip.
+    float bend=.49*bell((d.y-.1)*.86)-.23*bell((d.y-2.1)*1.2);
+    float thread=abs(d.x+sn*max(0.,d.y)/cs-bend)-.32;
+    float loop=max(thread,max(-d.y-1.47,d.y-6.96*cs));
+    float string=1.-smoothstep(-.11,.19,loop);
+    vec3 leather=paint(q);
+    rgb=leather*(1.-.58*shadow-.36*bell((loop-.21)*1.5));
+    vec3 paper=vec3(.88,.66,.39)*(.99+.152*grain+.07*sin(1.28*x)-.017*y);
+    float line=max(abs(x)-3.53,abs(y-8.32)-3.24);
+    float stamp=abs(length((card-vec2(1.88,9.77))*vec2(1.,.88))-1.31);
+    float ink=.42*bell(line*5.);
+    ink+=.42*(bell((y-6.64)*5.)+bell((y-7.65)*5.)+bell((y-9.98)*5.))*step(abs(x+1.),1.78);
+    paper=mix(paper,vec3(.31,.115,.055),ink);
+    paper=mix(paper,vec3(.49,.105,.062),.82*bell(stamp*4.));
+    paper+=vec3(.17,.16,.115)*bell((edge+.17)*4.);
+    vec3 eye=vec3(.34,.17,.076)+tint*(.13+.63*bell((r-1.15)*5.)-.12*x);
+    paper=mix(paper,eye,1.-smoothstep(1.32,1.56,r));
+    rgb=mix(rgb,paper,sheet);
+    rgb=mix(rgb,vec3(.29,.095,.042)+tint*(.29*bell((thread+.26)*4.)+.16*grain+.09*cos(12.*d.y)),string);
+    a=fade;
+  `,
   washstand: `
     vec2 d=q-vec2(577.,281.);
     vec3 base=paint(q);

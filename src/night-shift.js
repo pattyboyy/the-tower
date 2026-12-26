@@ -176,10 +176,13 @@ export function nightShift(name, room, fx) {
       figure(734, 204, 57, 107, 14)
       sweep(303, 250, 288, 76, 42)
       break
-    case 'luggage':
-      paper(316, 326, 361, 392, 126, 13, 16, 5)
+    case 'luggage': {
+      const period = 16, draft = 5
+      paper(316, 326, 361, 392, 126, 13, period, draft)
+      patch('claimStub', rect(480, 349, 29, 30), 0xffde97, 1, 1 / period, 0, -draft / period)
       scurry = floorMouse(fx, room.playerScale, 413, 383, 214, 47)
       break
+    }
     case 'winding':
       arc(484, 284, 12.8, 4.1)
       plume(487, 286, 94, 164, ice, 0.32, 1.23, 0.43)

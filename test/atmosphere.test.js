@@ -1809,3 +1809,26 @@ test('The upstairs washbasin keeps one-second time and holds the bead and ripple
   assert.equal(frame(2.25, true), 1.75)
   assert.equal(frame(3.25), 3.25)
 })
+
+test('The torn luggage label catches the paper draft and holds at the handle in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'luggage', locations.luggage)
+  const tag = scene.getObjectByName('Atmosphere • claimStub')
+  const paper = scene.getObjectByName('Atmosphere • letter')
+  const box = new T.Box3().setFromBufferAttribute(tag.geometry.attributes.position)
+  for (const [x, y] of [[482.45, 342.55], [470, 355], [487, 360]]) {
+    assert.ok(box.containsPoint(new T.Vector3(...world({ x, y, h: 0 }))))
+  }
+  assert.equal(tag.material.stencilFuncMask, 1)
+  assert.equal(tag.material.stencilRef, 0)
+  const cycle = ({ material: { uniforms: u } }) => u.time.value * u.speed.value + u.phase.value
+  const frame = (t, reduced = false) => {
+    draw(t, { x: 515, y: 390, h: 0 }, { illuminate() {} }, 1, reduced)
+    assert.equal(cycle(tag), cycle(paper))
+    return cycle(tag)
+  }
+  assert.equal(frame(5), 0)
+  assert.equal(frame(5.5), 1 / 32)
+  assert.equal(frame(9, true), 1 / 32)
+  assert.equal(frame(21), 1)
+})
