@@ -1,3 +1,4 @@
+import { counterLight } from './counter-light.js'
 import { clamp, depth } from '../navigation.js'
 import {
   roomKeys,
@@ -162,6 +163,7 @@ export function nadia(scene, p, scale) {
   const book = part(fixture(marks[1], 'Guest ledger'), 'Guest list', -4, 50, 33)
   const pageHeight = register(book)
   const write = fountainPen(part, book, tap)
+  const light = counterLight(scene, base, book, limbs[0].hand)
   const greet = settle(0.69)
   let attention = 0, delay = 0, canPause = false
   const update = finish((t, g, r) => {
@@ -249,7 +251,9 @@ export function nadia(scene, p, scale) {
     // and the feet complete the walk between stations.
     if (reduced) delay = 0
     else if (canPause && (active || attention > 0)) delay += dt
-    return update(time, dt, player, active, facts, reduced)
+    const response = update(time, dt, player, active, facts, reduced)
+    light()
+    return response
   }
 }
 export function pearl(scene, p, scale) {

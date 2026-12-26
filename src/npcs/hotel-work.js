@@ -175,28 +175,33 @@ export function serviceBell(m, button) {
   )
   // Alternating cool and warm reflections of the dark wall and desk lamp.
   m.loft(
-    0xd19548,
+    0xc28239,
     [
       [0.04, 6.21, 6.21, 0, 0.38],
       [0.55, 6.57, 6.57, 0, 0.54],
       [0.98, 6.46, 6.46, 0, 0.98],
       [1.21, 6.07, 6.07, 0, 0.42],
       [2.5, 5.98, 5.98, 0, 0.78],
-      [3.68, 5.23, 5.23],
-      [4.5, 4.02, 4.02, 0, 1.42],
+      [3.68, 5.23, 5.23, 0, 0.74],
+      [4.5, 4.02, 4.02, 0, 1.65],
       [4.99, 2.61, 2.61],
       [5.18, 1.4, 1.4, 0, 0.68],
     ],
-    32,
+    52,
     (v, a) => {
       const x = sin(a)
       v[3] *=
-        0.37 +
-        0.44 * (1 + x) +
-        1.24 * Math.exp(-((x + 0.38) ** 2) * 44) +
-        0.7 * Math.exp(-((x - 0.74) ** 2) * 85)
+        0.18 +
+        0.43 * (1 + x) +
+        2.53 * Math.exp(-((x + 0.38) ** 2) * 57) +
+        1.93 * Math.exp(-((x - 0.74) ** 2) * 85) -
+        0.43 * Math.exp(-((x - 0.19) ** 2) * 35)
     },
   )
+  // Fine turned lips catch the banker's light at the skirt and shoulder.
+  for (const [y, r] of [[0.89, 6.55], [1.47, 6.14], [4.94, 2.92]]) {
+    m.loft(highlight, [[y, r, r, 0, 0.61], [y + 0.12, r, r, 0, 1.34]], 36)
+  }
   m.loft(
     ink,
     [

@@ -232,10 +232,11 @@ export function foreground(name) {
       break
     case 'reception':
       // Keep the front panel solid but let Nadia reach over the writing surface.
-      cut(
-        '350,215 368,222 384,216 402,210 425,201 425,193 429,192 444,198 449,202 449,207 445,210 395,228 383,231 361,230 350,228',
-        (x) => 36.5 + Math.min(8, Math.max(0, (416 - x) * 0.46)),
-      )
+      // Separate the raised writing slope from the lower shelf. Triangulating
+      // across the step lifted the paper through the foot of the brass bell.
+      cut('350,215 368,222 384,216 402,210 402,225.48 395,228 383,231 361,230 350,228', 44.5)
+      cut('402,210 409,207.26 409,222.96 402,225.48', (x) => 44.5 - (x - 402) * 8 / 7)
+      cut('409,203 425,201 425,193 429,192 444,198 449,202 449,207 445,210 409,222.96', 36.5)
       cut('350,228 361,230 383,231 395,228 445,210 449,207 446,250 390,275 350,268', vertical(394, -0.32))
       cut('350,202 362,195 374,210 377,213 377,220 364,229 350,227', vertical(265))
       cut('427,183 430,180 442,177 446,178 448,186 437,189 433,189 427,186', vertical(242))

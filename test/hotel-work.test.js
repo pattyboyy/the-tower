@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
-import { world } from '../src/navigation.js'
+import { foreground } from '../src/foreground.js'
+import { ground, world } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
 function shift(room, visitor) {
@@ -120,6 +121,40 @@ test('Nadia holds the keys during a greeting and settles immediately with reduce
   assert.deepEqual(head.matrixWorld, still)
   frame(19, true)
   assert.ok(head.rotation.x > 0.05)
+})
+
+test('The bell foot clears the paper and the lamp follows the hand and nib', () => {
+  const { scene, frame } = shift('reception', { x: 350, y: 307, h: 0 })
+  const foot = scene.getObjectByName('Walnut foot')
+  const hand = scene.getObjectByName('Fingers')
+  const pen = scene.getObjectByName('Fountain pen')
+  const light = scene.getObjectByName('Desk lamp shadows')
+  const { palm, nib } = light.material.uniforms
+  const surface = foreground('reception').find(({ points }) => points.some((p) => p.x === 425 && p.y === 193))
+  frame(1)
+  const { position, color } = foot.geometry.attributes
+  const v = new Vector3()
+  const top = Math.max(...surface.points.map((p) => p.h))
+  let gap = Infinity
+  for (let i = 0; i < position.count; i++) {
+    const p = ground(v.fromBufferAttribute(position, i).applyMatrix4(foot.matrixWorld))
+    gap = Math.min(gap, p.h - top)
+  }
+  assert.ok(gap > 0 && gap < 1, 'foot clipped or floating')
+  const clear = color.array.slice()
+  let reflected = false
+  for (let i = 91; i <= 217; i++) {
+    frame(i / 10)
+    assert.ok(hand.getWorldPosition(v).distanceTo(palm.value) < 0.001)
+    assert.ok(pen.getWorldPosition(v).distanceTo(nib.value) < 0.001)
+    if (color.array.some((c, j) => c < clear[j] * 0.75)) reflected = true
+  }
+  assert.ok(reflected)
+  assert.deepEqual(color.array, clear)
+  frame(22, true)
+  const rest = [palm.value.clone(), nib.value.clone()]
+  frame(53, true)
+  assert.deepEqual([palm.value, nib.value], rest)
 })
 
 test('Nadia presses the button with her index fingertip on both strokes', () => {
