@@ -1,3 +1,4 @@
+import { reelShelf } from './reel-shelf.js'
 import { hangSlate, slateSource } from './hang-slate.js'
 import { beachVolley } from './npcs/stage.js'
 import { spareMinute } from './npcs/torsten.js'
@@ -141,6 +142,7 @@ export async function createView(canvas) {
         update: person.model(scene, person, locations[name].playerScale),
       })),
       breakfast: name === 'minute' ? spareMinute(scene, locations[name].playerScale) : null,
+      tapes: name === 'studio' ? reelShelf(scene) : null,
       volley: name === 'beach' ? beachVolley(scene) : null,
       player: porter(scene, name, locations[name].playerScale, locations[name].navigation),
       mechanism: name === 'gondola' ? conductor(scene) : name === 'winding' ? windingGear(scene) : null,
@@ -358,6 +360,7 @@ export async function createView(canvas) {
         ? Number(offer)
         : T.MathUtils.clamp((state.offer ?? 0) + (offer ? dt / 0.76 : -dt / 0.66), 0, 1)
     }
+    room.tapes?.(facts?.notices)
     room.scene.userData.chairLight?.(!!dressed.chairKnown, dt, reduced)
     room.volley?.(t, speaker, reduced)
     for (const { person, update } of room.people) {
