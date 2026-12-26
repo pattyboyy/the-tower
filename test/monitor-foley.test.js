@@ -26,6 +26,7 @@ function recordist() {
   const cans = scene.getObjectByName('Headphones')
   return {
     head: scene.getObjectByName('Torso').children.find((m) => m.userData.profile === 'Leon'),
+    lead: scene.getObjectByName('Headphone lead'),
     cans,
     pose(t, beat = null, reduced = false, facts = {}) {
       update(t, 1 / 60, p.spot, !!beat, facts, reduced, beat ? { beat } : null)
@@ -90,4 +91,32 @@ test('The padded headband sits on the curls through the nod and the listening po
     }
     assert.ok(highest > 17.8, 'gap beneath the pad')
   }
+})
+
+test('The headphone lead follows the socket down to the collar and back, anchored at the hem', () => {
+  const { pose, cans, lead } = recordist()
+  const pos = lead.geometry.attributes.position
+  const ring = (i) => {
+    const center = new Vector3()
+    for (let j = 0; j < 6; j++) center.add(new Vector3().fromBufferAttribute(pos, i + j))
+    return center.multiplyScalar(1 / 6)
+  }
+  let previous, drop = 0
+  const stopped = { occupancy: 'struck' }
+  for (let frame = 0; frame <= 390; frame++) {
+    pose(5.5 + frame / 60, null, false, frame >= 10 && frame < 200 ? stopped : {})
+    assert.ok(lead.visible && pos.array.every(Number.isFinite))
+    const jack = ring(0)
+    if (previous) assert.ok(previous.distanceTo(jack) < 2)
+    previous = jack.clone()
+    drop = Math.max(drop, 43 - jack.y)
+    const local = cans.worldToLocal(lead.localToWorld(jack))
+    assert.ok(local.distanceTo(new Vector3(10.58, 4.25, -3.34)) < 0.001)
+    assert.ok(ring(pos.count - 6).distanceTo(new Vector3(6.6, -1.4, -7.85)) < 0.001)
+  }
+  assert.ok(drop > 13 && previous.y > 40)
+  pose(13, null, true, stopped)
+  const still = pos.array.slice()
+  pose(29, null, true, stopped)
+  assert.deepEqual(pos.array, still)
 })

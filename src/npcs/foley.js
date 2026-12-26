@@ -219,6 +219,61 @@ export function ada(scene, p, scale) {
     return update(time, dt, player, active, facts, reduced)
   }
 }
+// The braided lead feeds down the back of the jumper. Work in torso
+// coordinates so the jack stays on the cup as he lifts it over his face.
+function headphoneCord(lead, body, cans) {
+  const rows = 41, sides = 6
+  const socket = new T.Vector3(10.58, 4.25, -3.34)
+  cans.oval(0xc99552, socket.x, socket.y, socket.z, 0.77, 0.65, 0.83)
+  // A short leather keeper folded over the hem, with a brass snap.
+  body.stroke(0x311d1b, [[7, -4.7, -7.4], [6.74, -2.1, -8.97],
+    [6.56, 0.2, -8.56], [6.48, 1.16, -7.4]], 1.76, [0, 0, 1], 0.32)
+  body.oval(0xc99250, 6.7, -2.2, -9.49, 0.72, 0.72, 0.25)
+  const path = Array.from({ length: 9 }, () => new T.Vector3())
+  const curve = new T.CatmullRomCurve3(path)
+  const inverse = new T.Matrix4()
+  const rings = Array.from({ length: rows }, () => new T.Vector3())
+  const tangent = new T.Vector3()
+  const x = new T.Vector3(), z = new T.Vector3(), v = new T.Vector3()
+  lead.grid(rows, sides, (j, i, a) => {
+    const c = j === 2 || j === rows - 4 ? 0xd69d52 : i === 1 ? 0x744432 : 0x191c24
+    return lead.vertex(c, 8 + 0.4 * sin(a), 42 - j, -9 - 0.4 * cos(a))
+  }) // Both open ends are buried in their fittings.
+  return (k, shift, lag, t) => {
+    const { position } = lead.geometry.attributes
+    inverse.copy(body.matrix).invert()
+    cans.updateMatrix()
+    const start = path[0].copy(socket).applyMatrix4(cans.matrix).applyMatrix4(inverse)
+    const lift = sin(PI * k)
+    path[1].copy(start).add(v.set(0.53, -2.6 + 5.25 * k, -2.3))
+    path[2].set(10.8 + lift, 35.26 + 1.32 * lift, -4.32 + 3.8 * lift)
+    path[3].set(9.7, 30.3, -7.69)
+    const swing = 0.7 * (lag - shift) + 0.31 * sin(t * 1.6) - 1.3 * lift
+    path[4].set(8.1 + 0.45 * swing, 23, -9.48)
+    path[5].set(6.4 + swing, 15, -10.53)
+    path[6].set(5.85 + swing, 7.6, -10.94)
+    path[7].set(6.2, 2.5, -10.44)
+    path[8].set(6.6, -1.4, -7.85)
+    // Parallel transport along the slack curve to keep the braid from flipping.
+    for (let j = 0; j < rows; j++) curve.getPoint(j / (rows - 1), rings[j])
+    x.set(1, 0, 0)
+    for (let j = 0; j < rows; j++) {
+      const p = rings[j]
+      tangent.subVectors(rings[j + 1] ?? p, rings[j - 1] ?? p).normalize()
+      z.crossVectors(x, tangent).normalize()
+      x.crossVectors(tangent, z).normalize()
+      const r = j <= 2 || j >= rows - 3 ? 0.59 : 0.395
+      for (let i = 0; i < sides; i++) {
+        const a = 2 * PI * i / sides
+        v.copy(p).addScaledVector(x, r * sin(a)).addScaledVector(z, r * cos(a))
+        position.setXYZ(j * sides + i, v.x, v.y, v.z)
+      }
+    }
+    position.needsUpdate = true
+    lead.geometry.computeVertexNormals()
+  }
+}
+
 export function leon(scene, p, scale) {
   const hair = 0x1b1519,
     shirt = 0x581c2a
@@ -242,7 +297,7 @@ export function leon(scene, p, scale) {
   // Studio headphones: a flat sprung band with a padded crown, wire yokes
   // and hard cups on thick felt cushions. They come off for one thing.
   const cans = part(root, 'Headphones'),
-    lead = part(head, 'Headphone lead')
+    lead = part(body, 'Headphone lead')
   // Where they hang once he has had enough of them: round his neck, the band
   // at the back. They are placed by hand each frame, on his head or off it.
   const slung = { at: new T.Vector3(0, 29.6, 11.4), turn: new T.Quaternion().setFromEuler(new T.Euler(-1.35, 0, 0)) }
@@ -350,20 +405,7 @@ export function leon(scene, p, scale) {
       )
     cans.oval(0xcba474, s * 9.9, 10.2, 0, 0.75, 0.95, 0.95)
   }
-  // The lead drops from one cup and goes down inside the collar beside the
-  // neck. It crosses the collar close in, so it stays inside as he nods.
-  lead.stroke(
-    0x15171a,
-    [
-      [-10.3, 2.2, -0.6, 1.5],
-      [-10.1, 0.2, -0.6],
-      [-8.4, -2.4, -0.2],
-      [-5.7, -4.2, 0.3],
-      [-4.5, -6.6, 0.6],
-      [-4, -9.5, 0.6],
-    ],
-    0.32,
-  )
+  const drapeLead = headphoneCord(lead, body, cans)
   const boom = part(root, 'Boom pole')
   // A telescopic pole: a foam grip, two narrower sections with locking
   // collars and the cable wound up its length.
@@ -523,8 +565,9 @@ export function leon(scene, p, scale) {
       -0.16 * listen,
     )
     settleBody()
-    wear(ease(off, 0.34, 0.66))
-    lead.visible = off < 0.34
+    const lowered = ease(off, 0.34, 0.66)
+    wear(lowered)
+    drapeLead(lowered, shift, lag, t)
 
     // The pole is angled in so the microphone hangs midway between Ada's
     // hands, and it dips only as far as the top of the shells: lower, it
