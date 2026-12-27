@@ -189,7 +189,33 @@ function manager(scene, person, scale, held = false) {
   }
   for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.42, 0.5, 0.5, 0.3)
   // Gold armbands, to keep his cuffs out of the ink.
-  for (const { upper } of limbs) stripe(upper, gold, -10.6, 4.82, 4.9, 0.9)
+  for (const { upper, s } of limbs) {
+    upper.loft(0x60222c, [
+      [-11.43, 4.29, 4.41, 0, 0.52],
+      [-11.21, 4.59, 4.78],
+      [-9.24, 4.67, 4.86],
+      [-8.99, 4.39, 4.57],
+    ], 36)
+    // Mirrored expansion links on the same claret webbing as his braces.
+    upper.fabric = [0.27, 0.44, 0.11]
+    const link = (a, y, h, shade) => [(4.67 + h) * sin(a), y, (4.87 + h) * cos(a), shade]
+    for (let i = 0; i < 24; i++) {
+      const a = s * 1.05 + (PI * i) / 12
+      upper.panel(0xd69d56, [-10.98, -10, -9.48].map((y, row) => {
+        const b = a + s * 0.065 * (y + 10)
+        const light = [0.31, 0.98, 0.62][row] * (1 + 0.27 * cos(3 * a + 0.7))
+        return [link(b - 0.1, y, 0.03, light), link(b - 0.04, y, 0.16, 1.55 * light), link(b + 0.1, y, 0.03, 0.66 * light)]
+      }))
+    }
+    // Curve the slide and its tongue to each outer arm.
+    const clasp = (c, w, h, lift) => upper.panel(c, [-h, h].map(dy =>
+      [-1, -0.5, 0, 0.5, 1].map(t => link(s * 1.05 + t * w, -10.2 + dy, lift, 1 + 0.3 * dy)),
+    ))
+    clasp(gold, 0.37, 1.2, 0.24)
+    clasp(0x521c26, 0.27, 0.78, 0.31)
+    clasp(gold, 0.061, 0.86, 0.39)
+    upper.fabric = null
+  }
   return rig
 }
 

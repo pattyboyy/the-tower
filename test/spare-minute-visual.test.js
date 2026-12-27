@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, Vector3 } from 'three'
+import { Color, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { spareMinute } from '../src/npcs/torsten.js'
 import { locations } from '../src/locations.js'
@@ -47,6 +47,32 @@ function fixture(onLanding = false) {
     else globalThis.document = previous
   }
 }
+
+test('Both sets of brass links stay fitted to the sleeves on the landing and over the cup', () => {
+  const brass = new Color(0xd69d56)
+  for (const landing of [false, true]) {
+    const { actor, tick, frame } = fixture(landing)
+    const sleeves = actor.getObjectsByProperty('name', 'Shoulder')
+    assert.equal(sleeves.length, 2)
+    for (const [t, reduced] of [[0, false], [8.4, false], [9, true]]) {
+      if (landing) frame(t, { minute: 'caught', nightKeys: 'signe' }, reduced)
+      else tick(0.4, t ? 'caught' : undefined, true, reduced)
+      for (const sleeve of sleeves) {
+        const { color, position } = sleeve.geometry.attributes
+        const sectors = new Set()
+        for (let i = 0; i < color.count; i++) {
+          const k = color.getX(i) / brass.r
+          if (!k || Math.abs(color.getY(i) - brass.g * k) > 1e-5 || Math.abs(color.getZ(i) - brass.b * k) > 1e-5) continue
+          const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+          assert.ok(y > -11.5 && y < -9)
+          assert.ok(Math.abs(Math.hypot(x, z) - 4.85) < 0.35)
+          sectors.add(Math.floor(Math.atan2(x, z) * 6 / Math.PI))
+        }
+        assert.equal(sectors.size, 12)
+      }
+    }
+  }
+})
 
 test('The drop over the enamel cup stays suspended until the minute ends and falls only once', () => {
   for (const outcome of ['caught', 'let', 'broken']) {
