@@ -127,9 +127,60 @@ export function graderCap(m) {
   m.oval(0x622816, 0, 15.83, -1.2, 0.68, 0.24, 0.7)
 }
 
+// The bench shirt is woven with a light flax stripe and a narrower
+// madder overcheck. Work in cloth coordinates before either arm moves.
+function flannel(colour, warp, weft) {
+  const line = (x) => Math.max(0, 1 - Math.abs(sin(PI * x)) * 4.55)
+  const flax = line(warp) + line(weft)
+  const madder = Math.max(line(warp - 0.36), line(weft - 0.36))
+  const shade = 0.61 - 0.15 * (cos(2 * PI * warp) + cos(2 * PI * weft))
+  colour.multiplyScalar(shade)
+  colour.r += 0.224 * flax + 0.096 * madder
+  colour.g += 0.192 * flax + 0.018 * madder
+  colour.b += 0.11 * flax + 0.009 * madder
+  return colour
+}
+
+export function gradingSleeve(upper, side) {
+  // Turn up the cuff before the checks run into the gold braid.
+  const rows = [
+    [-13.3, 5.13, 4.64, 0.57], [-13, 5.32, 4.76, 1], [-11.65, 5.42, 4.86, 1],
+    [-11.29, 5.39, 4.78, 1.23], [-11.04, 5.11, 4.63, 0.48],
+    [-10.3, 5.14, 4.64], [-9.19, 5.16, 4.69], [-8.6, 5.17, 4.72, 0.9],
+    [-8.02, 5.24, 4.78], [-6.9, 5.37, 4.91], [-6, 5.45, 5.02],
+    [-5.2, 5.52, 5.1], [-4.3, 5.61, 5.18], [-3.45, 5.68, 5.24],
+    [-2.6, 5.77, 5.31], [-2, 5.83, 5.34], [-1.2, 5.76, 5.28],
+    [-0.4, 5.68, 5.21], [0.69, 5.59, 5.13], [1.26, 5.55, 5.08],
+    [1.86, 5.33, 4.97, 1, 0.37], [3.16, 4.63, 4.41, 1, 1.37],
+    [3.88, 3.39, 3.52, 1, 2.1], [4.32, 2.03, 2.41, 1, 2.56],
+  ]
+  const dye = new Color()
+  upper.grid(rows.length, 36, (i, j, a) => {
+    const [y, width, depth, tone = 1, inset = 0] = rows[i]
+    const fold = cos(4 * a + side) + 0.56 * sin(7 * a)
+    const cuff = i < 5
+    const drape = Math.max(0, Math.min(1, (2 - y) / 14)) * fold
+    const r = 1 + (cuff ? 0.008 : 0.03) * drape
+    const colour = cuff ? 0x283d2b : flannel(dye.setHex(0x496a40), j / 12 - side * 0.16, (y + 8.6) / 9.8)
+    return upper.vertex(colour, width * r * sin(a) - side * inset,
+      y + 0.23 * drape, depth * r * cos(a), tone * (1 + 0.1 * drape))
+  }, true, true)
+  upper.fabric = null
+}
+
 // The suspenders belong to the work trousers. They stay on when he
 // unties the short apron and folds it on the crate.
 export function gradingShirt(body) {
+  const { grid, cols, start } = body.bandSurface
+  const dye = new Color()
+  for (let j = 0; j < grid.length; j++) {
+    const y = grid[j][0]
+    for (let i = 0; i < cols; i++) {
+      const k = start + 3 * (j * cols + i)
+      const bow = 0.91 * sin(4 * PI * i / cols) ** 2
+      flannel(dye.fromArray(body.pigment, k), i / 12 - 0.5, (y - bow) / 9.8).toArray(body.pigment, k)
+    }
+  }
   const pine = 0x263b2a, flax = 0xc49c5c, leather = 0x734027, shade = 0x442514
   const face = (x, y, d) => [x, y, body.chest(x, y) + d]
   const placket = [9, 13, 16, 19, 23, 25, 27, 29, 31, 32]

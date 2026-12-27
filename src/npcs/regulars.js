@@ -1,6 +1,6 @@
 import { cinemaPortrait } from './vera.js'
 import { ferryCap, rainCollar, carryingHand } from './ines.js'
-import { graderCap, whiskers, gradingShirt, breakfastShirt } from './granlund.js'
+import { graderCap, whiskers, gradingShirt, gradingSleeve, breakfastShirt } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
 import { yoke, ponytail, popcorn, boothKey } from './cinema.js'
@@ -314,7 +314,10 @@ const emptyLift = (scene) => {
 }
 
 export function basil(scene, person, scale) {
-  const made = granlund(scene, person, scale, { yaw: 0.84, shirt: 0x4e683f, trim: 0x283d2b, hair: 0x48271c, short: true })
+  const made = granlund(scene, person, scale, {
+    yaw: 0.84, shirt: 0x4e683f, trim: 0x283d2b, hair: 0x48271c,
+    short: true, sleeveCap: gradingSleeve,
+  })
   const { root, body, head, part, fixture, pose, settleBody, finish } = made
   graderCap(head)
   // The apron comes off, so it is a thing of its own: the one he has on, and the

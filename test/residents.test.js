@@ -2811,3 +2811,32 @@ test('Ines keeps the rain hood above the bullseye and both side panes clear', ()
     }
   }
 })
+
+test('Bengt keeps both flannel checks above the braid as he tosses and catches the pear', () => {
+  const { scene, pose } = model(residentsIn('harvest').find((p) => p.profile === 'Basil'))
+  const sleeves = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  const checks = sleeves.map(({ geometry }) => {
+    const { position, color, finishKind } = geometry.attributes
+    const light = []
+    for (let i = 0; i < position.count; i++) {
+      if (finishKind.getZ(i) < 0.8 || position.getY(i) < -11) continue
+      if (color.getX(i) > 0.17 && color.getY(i) > 0.17 && color.getZ(i) > 0.064) light.push(i)
+    }
+    const near = (y) => light.filter((i) => Math.abs(position.getY(i) - y) < 0.6)
+    const cuff = near(-8.6), cap = near(1.26)
+    assert.ok(cuff.length >= 24 && cap.length >= 24)
+    return { position, cuff, cap }
+  })
+  const a = new Vector3(), b = new Vector3()
+  for (const time of [0, 2.2, 2.51, 2.91, 3.26, 3.54, 4.2, 5.6]) {
+    pose(time)
+    for (const { position, cuff, cap } of checks) {
+      for (const i of cuff) {
+        a.fromBufferAttribute(position, i)
+        const distance = Math.min(...cap.map((j) => a.distanceTo(b.fromBufferAttribute(position, j))))
+        assert.ok(distance > 8 && distance < 12, 'Stripe spacing ' + distance + ' at ' + time)
+      }
+    }
+  }
+})
