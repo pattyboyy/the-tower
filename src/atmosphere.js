@@ -479,7 +479,7 @@ export function atmosphere(scene, map, name, room) {
   }
   const boothFoot = name === 'radio' ? new T.Vector2() : null
   if (boothFoot) {
-    const rug = patch('boothCarpet', rect(365, 250, 188, 58, 29.33), 0x45deff, 1)
+    const rug = patch('boothCarpet', rect(411, 257, 280, 79, 43.68), 0x45deff, 1)
     rug.material.uniforms.contactPoint = { value: boothFoot }
   }
   let sashPhase, cornerFoot, crumble

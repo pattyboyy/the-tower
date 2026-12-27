@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Mesh, MeshStandardMaterial, Scene, ShaderLib, Texture } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
+import { ground, inside } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { ringTimes, signal } from '../src/cues.js'
 
@@ -73,13 +74,26 @@ test('Booth light follows the porter with the red sweep running or paused', () =
   assert.match(shader.fragmentShader, /#define RADIO_LIGHTS/)
   const rug = scene.children.find(m => m.name.endsWith(' boothCarpet'))
   assert.equal(rug.material.stencilFuncMask, 1)
+  // Both lights use one runner. It has to cover the old booth glazing
+  // as well as the near sill and the far edge of the warm light.
+  const vertices = rug.geometry.attributes.position
+  const runner = []
+  for (let i = 0; i < vertices.count; i++) {
+    const { x, y } = ground({ x: vertices.getX(i), y: vertices.getY(i), z: vertices.getZ(i) })
+    runner.push(x, y)
+  }
+  for (const [x, y] of [[312, 232], [415, 261], [522, 259], [542, 265], [474, 309]]) {
+    assert.ok(inside(runner, x, y))
+  }
+  assert.match(rug.material.fragmentShader, /foleyLight\(q,0\.\)/)
+  assert.match(shader.fragmentShader, /foleyLight\(floorPt,actorWorld\.y\)/)
   const { contactPoint } = rug.material.uniforms
   const { sources, sourceCount } = shader.uniforms
-  for (const [x, y, t, quiet] of [[332, 229, 5, false], [396, 249, 6, false], [360, 238, 7, true]]) {
+  for (const [x, y, t, quiet] of [[332, 229, 5, false], [396, 249, 6, false], [360, 238, 7, true], [493, 293, 8, false], [508, 287, 9, true]]) {
     draw(t, { x, y, h: 0 }, { illuminate() {} }, 1, quiet)
     assert.deepEqual(contactPoint.value.toArray(), [x, y])
     const offset = (sourceCount.value - 1) * 12
     assert.equal(sources.value[offset + 7], 3)
-    assert.ok(Math.abs(sources.value[offset + 10] - 0.91 * (quiet ? 6 : t)) < 1e-5)
+    assert.ok(Math.abs(sources.value[offset + 10] - 0.91 * (quiet ? t - 1 : t)) < 1e-5)
   }
 })

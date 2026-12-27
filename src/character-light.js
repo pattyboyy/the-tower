@@ -760,6 +760,10 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     color*=mix(vec3(1.),vec3(.63,.73,.84),through);
     vec3 lit=3.2*response(n,viewRay,studio,base,finish,rim);
     color+=vec3(.23,.58,1.)*through*(lit+.92*edge*(.17+sqrt(base))+.096*base+.03*sqrt(base));
+    float amber=foleyLight(floorPt,actorWorld.y);
+    vec3 door=normalize(vec3(.85,1.55,-1.72));
+    float seam=rim*smoothstep(-.43,.32,dot(n,door));
+    color+=vec3(1.,.49,.17)*amber*(3.85*response(n,viewRay,door,base,finish,rim)+1.46*seam*(.22+sqrt(base)));
   #endif
   #ifdef UTILITY_LIGHTS
     // Carry the bright edge up the sleeve, leaving the shadow side cool.

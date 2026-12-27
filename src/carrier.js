@@ -145,6 +145,16 @@ export const booth = `
 // A ray from the studio falls left across the runner. Project each
 // surface back to the wall, including the wide post and two thin joins.
 export const boothLight = `
+  // The Foley door stands ajar. Project the two jambs across the
+  // marble and runner, broadening the penumbra away from the sill.
+  float foleyLight(vec2 foot,float height){
+    float depth=foot.y-258.5-.312*(foot.x-522.);
+    float x=foot.x-532.+.85*depth;
+    float penumbra=.52+.086*max(0.,depth);
+    float reach=depth+.36*height;
+    float beam=1.-smoothstep(-penumbra,penumbra,abs(x)-9.9-.13*depth);
+    return beam*smoothstep(-.4,1.,depth)*(1.-smoothstep(14.,72.,reach));
+  }
   float boothLight(vec2 foot,float height){
     float depth=foot.y-213.-.312*(foot.x-330.);
     float x=foot.x+.94*depth;
@@ -169,4 +179,14 @@ export const boothCarpet = `
     float nap=.74+.43*softNoise(q*vec2(3.1,5.6));
     rgb=expose(wool,tint,1.62*nap,.078);
     a=fade*light*(1.-.86*shadow);
+    float gold=foleyLight(q,0.);
+    if(gold>0.){
+      float depth=q.y-258.5-.312*(q.x-522.);
+      float stone=1.-smoothstep(17.,20.,depth);
+      float cut=1.-smoothstep(4.,10.+.13*max(0.,along),abs(d.x+.85*along));
+      float shade=cut*smoothstep(-4.,4.,along)*(1.-smoothstep(27.,49.,along));
+      vec3 amber=vec3(1.,.49,.21);
+      rgb=expose(wool,amber,(1.72+.31*stone)*nap,.11+.12*stone);
+      a=fade*gold*(1.-.95*shade);
+    }
 `
