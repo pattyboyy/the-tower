@@ -422,6 +422,29 @@ test('Harvest Exchange keeps both lamp rims aligned and stops the moth under red
   assert.equal(sample(5, false), 5)
 })
 
+test('Aquarium light holds on the parquet while the passing shoe still shades it', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'restaurant', locations.restaurant)
+  const floor = scene.getObjectByName('Atmosphere • tankParquet').material
+  const glass = scene.getObjectByName('Atmosphere • aquarium').material
+  assert.equal(floor.stencilWrite, true)
+  assert.equal(floor.stencilFunc, T.EqualStencilFunc)
+  assert.equal(floor.stencilFuncMask, 1)
+  assert.equal(floor.stencilRef, 0)
+  assert.equal(floor.uniforms.time, glass.uniforms.time)
+  const player = { illuminate() {} }
+  for (const [t, x, y, reduced] of [
+    [2, 647, 355, false],
+    [4, 669, 342, true],
+    [6, 679, 331, true],
+    [8, 666, 343, false],
+  ]) {
+    draw(t, { x, y, h: 0 }, player, 1.4, reduced)
+    assert.equal(floor.uniforms.time.value, reduced ? 2 : t)
+    assert.deepEqual(floor.uniforms.contactPoint.value.toArray(), [x, y])
+  }
+})
+
 test('The restaurant aquarium folds at the painted corner and holds both panes together', () => {
   const scene = new T.Scene()
   const room = locations.restaurant

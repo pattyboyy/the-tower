@@ -250,6 +250,10 @@ export function stageEffects(name, fx) {
       tank.geometry.setIndex([0, 1, 4, 0, 4, 5, 1, 2, 3, 1, 3, 4])
       patch('caustics', rect(704, 250, 80, 159, 19), blue, 0.4, 0.9)
       patch('caustics', rect(362, 243, 262, 99, -39), blue, 0.14, 0.7)
+      // The aquarium spills cool light across the aisle and onto
+      // the passing coat. Keep it on the same clock as the glass.
+      patch('tankParquet', rect(674, 329, 98, 90), 0x6cdedc, 0.88, 1, 0, 0)
+      fx.windowLight(697, 281, 660, 335, 24, 46, 0x73dfec, 0.21)
       spill(446, 103, 173, 101, amber, (t) => 0.12 + 0.1 * Math.sin(0.64 * t))
       break
     }

@@ -927,6 +927,33 @@ export const scenery = {
   // Light moves independently across the two windows. The lantern,
   // cabin and wake all use one position in painting coordinates.
   ferry: crossing,
+  tankParquet: `
+    // Follow the plinth, then fan out along the herringbone. The
+    // upholstered bench interrupts the light at the left-hand corner.
+    vec3 wood=paint(q);
+    float depth=q.y-316.2-.49*(q.x-676.);
+    float front=smoothstep(0.,5.,depth)*(1.-smoothstep(26.,58.,depth));
+    float left=smoothstep(654.,669.,q.x+.28*depth);
+    float booth=smoothstep(317.,321.,q.y+.45*(q.x-652.));
+    // Break the mirror image at the service bags and the table leg.
+    float bags=smoothstep(671.5,675.5,q.x)*smoothstep(336.,340.,q.y+.17*(q.x-675.));
+    float trays=(1.-bags)*(1.-smoothstep(346.,355.,q.y+.43*(q.x-678.)));
+    float aisle=front*left*booth*trays*(1.-smoothstep(694.,706.,q.x));
+    vec2 z=q*vec2(.37,.68);
+    float f=noiseAt(z*.4-vec2(.21,.27)*t);
+    float h=sin(z.x+3.4*f+.68*t)+cos(z.y+3.1*f-.56*t);
+    float ray=bell(h*4.3)+.32*bell((h-.36)*6.);
+    float grainLight=noiseAt(q*vec2(.61,2.2));
+    float streak=bell((q.x-683.+.11*depth+grainLight*2.)/12.);
+    float breaks=.34+.66*smoothstep(.19,.78,grainLight+.33*lum(wood));
+    float shine=.26+.54*grainLight+streak*(.39+1.29*ray)*breaks;
+    vec2 d=q-contactPoint;
+    float heel=bell((d.x+.21*d.y)/10.)*bell(d.y/4.3);
+    float lip=bell((depth+21.8)/4.)*smoothstep(676.,679.,q.x)*(1.-smoothstep(705.,709.,q.x));
+    float pool=aisle*shine*(1.-.97*heel)+lip*smoothstep(-23.,-20.,depth)*(.67+.71*ray);
+    rgb=expose(wood,tint,1.65*pool,.14);
+    a=fade*smoothstep(.016,.084,lum(wood))*smoothstep(0.,.13,pool);
+  `,
   aquarium: `
     vec3 water=paint(q);
     // A compressed, cooler reflection continues across the short pane.
