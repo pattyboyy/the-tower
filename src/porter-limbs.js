@@ -145,18 +145,22 @@ export function fingers(hand, s) {
     cosine.push(Math.cos((2 * Math.PI * i) / cols))
     sine.push(Math.sin((2 * Math.PI * i) / cols))
   }
-  let previousGrip, previousPoint, previousRest
-  return (grip, point, rest) => {
-    if (previousGrip === grip && previousPoint === point && previousRest === rest) return
+  let previousGrip, previousPoint, previousRest, previousSpread
+  return (grip, point, rest, spread = 0) => {
+    if (previousGrip === grip && previousPoint === point && previousRest === rest && previousSpread === spread) return
     previousGrip = grip
     previousPoint = point
     previousRest = rest
+    previousSpread = spread
     const { position } = hand.geometry.attributes
     for (let f = 0; f < 5; f++) {
       const thumb = f === 4
       const length = [1, 1.045, 0.975, 0.82, 0.86][f]
       const width = [0.78, 0.82, 0.773, 0.677, 1.06][f]
-      const aim = f === 0 ? point : 0
+      // The little finger keeps a softer curl as the palm opens.
+      const aim = Math.max(f === 0 ? point : 0, thumb ? 0 : spread * (1 - 0.065 * f))
+      const fan = spread * (thumb ? 0.74 : (1.4 - f) * 0.076)
+      const along = Math.sqrt(1 - fan * fan)
       const bend = grip * (1 - aim)
       // The outer fingers curl farther. The index can straighten independently.
       const curl = bend + (1 - bend) * (1 - aim) * rest
@@ -164,9 +168,9 @@ export function fingers(hand, s) {
       const b = thumb ? 0.16 + 0.11 * curl : 0.57 + 0.07 * f + 1.39 * curl - 0.54 * aim
       const c = thumb ? -0.18 + 0.12 * curl : 1.06 + 0.084 * f + 2.16 * curl - 0.96 * aim
       let x = thumb ? -0.43 : 1.02
-      let y = thumb ? -1.41 : -3.73 + 0.11 * Math.abs(f - 1)
-      let z = thumb ? 1.91 : 2.14 - 1.427 * f
-      let angle = a
+      const baseY = thumb ? -1.41 : -3.73 + 0.11 * Math.abs(f - 1)
+      const baseZ = thumb ? 1.91 : 2.14 - 1.427 * f
+      let y = baseY, z = baseZ, angle = a
       for (let j = 0; j < profile.length; j++) {
         const next = j < 4 ? a : j === 4 ? (a + b) * 0.5 : j < 7 ? b : j === 7 ? (b + c) * 0.5 : c
         if (j) {
@@ -180,13 +184,17 @@ export function fingers(hand, s) {
         const size = width * profile[j]
         const dx = Math.cos(angle) * size,
           dy = -Math.sin(angle) * size
-        for (let i = 0; i < cols; i++)
+        // Rotate the whole digit about the knuckle without stretching the tip.
+        for (let i = 0; i < cols; i++) {
+          const u = y + cosine[i] * dy - baseY
+          const v = z + s * sine[i] * size - baseZ
           position.setXYZ(
             roots[f] + j * cols + i,
             s * (x + cosine[i] * dx),
-            y + cosine[i] * dy,
-            z + s * sine[i] * size,
+            baseY + u * along + v * fan,
+            baseZ + v * along - u * fan,
           )
+        }
       }
     }
     position.needsUpdate = true

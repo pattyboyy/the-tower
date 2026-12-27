@@ -179,6 +179,85 @@ test('Elias closes and reopens his lids without scaling the eyeballs or moving i
   assert.deepEqual(color.array, neutral)
 })
 
+test('A stopped porter answers with his open palm, then lowers it without moving his boots', (t) => {
+  const { scene, player } = model(t, 1)
+  const hand = scene.getObjectsByProperty('name', 'Hand')[1]
+  const coat = scene.getObjectByName('Overcoat')
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const p = point(512, 700)
+  player.face(p, point(512, 782))
+  player.update(p, null, 0, false, 2, 1)
+  scene.updateMatrixWorld(true)
+  const rest = hand.geometry.attributes.position.array.slice()
+  const soles = boots.map((boot) => boot.getWorldPosition(new T.Vector3()))
+  player.acknowledge({ hello: 1, x: 0, z: 150 })
+  let previous
+  for (let i = 0; i < 96; i++) {
+    player.update(p, null, 0, false, 2 + (i + 1) / 60, 1 / 60)
+    player.acknowledge(null)
+    scene.updateMatrixWorld(true)
+    const local = coat.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    const palm = new T.Vector3(0, -4, 0).applyMatrix4(local)
+    if (previous) assert.ok(palm.distanceTo(previous) < 5)
+    previous = palm
+    if (i === 36) {
+      assert.ok(palm.x > 18 && palm.y > 33 && palm.y < 42)
+      assert.ok(new T.Vector3(-1, 0, 0).transformDirection(local).z > 0.9)
+      assert.ok(new T.Vector3(0, -1, 0).transformDirection(local).y > 0.8)
+      assert.notDeepEqual(hand.geometry.attributes.position.array, rest)
+    }
+    for (const [j, boot] of boots.entries()) {
+      assert.ok(boot.getWorldPosition(new T.Vector3()).distanceTo(soles[j]) < 0.01)
+    }
+  }
+  assert.ok(previous.y < 0)
+  assert.deepEqual(hand.geometry.attributes.position.array, rest)
+})
+
+test('A greeting yields to conversation and never raises the palm in reduced motion', (t) => {
+  for (const quiet of [false, true]) {
+    const { scene, player } = model(t, 1)
+    const hand = scene.getObjectsByProperty('name', 'Hand')[1]
+    const p = point(512, 700)
+    player.face(p, point(512, 782))
+    player.update(p, null, 0, false, 2, 1)
+    player.reduceMotion(quiet)
+    const rest = hand.geometry.attributes.position.array.slice()
+    player.acknowledge({ hello: 1, x: 0, z: 150 })
+    let last
+    for (let i = 0; i < 54; i++) {
+      if (i === 18) player.attend(true)
+      player.update(p, null, 0, false, 2 + (i + 1) / 60, 1 / 60)
+      player.acknowledge(null)
+      const wrist = hand.getWorldPosition(new T.Vector3())
+      if (last) assert.ok(wrist.distanceTo(last) < 5)
+      if (quiet || i > 48) assert.deepEqual(hand.geometry.attributes.position.array, rest)
+      else if (i === 17) assert.notDeepEqual(hand.geometry.attributes.position.array, rest)
+      last = wrist
+    }
+  }
+})
+
+test('Walking past a greeting keeps both arms in their stride', (t) => {
+  const p = point(512, 700)
+  const goal = point(512, 900)
+  const walkers = [false, true].map((greeted) => {
+    const { scene, player } = model(t, 1)
+    player.face(p, goal)
+    player.update(p, null, 0, false, 2, 1)
+    if (greeted) player.acknowledge({ hello: 1, x: 0, z: 150 })
+    return { player, hands: scene.getObjectsByProperty('name', 'Hand') }
+  })
+  for (let i = 0; i < 48; i++) {
+    const [plain, greeted] = walkers.map(({ player, hands }) => {
+      player.update(point(512, 700 + i), goal, 1 / sin, false, 2 + (i + 1) / 60, 1 / 60)
+      player.acknowledge(null)
+      return hands.map((hand) => hand.getWorldPosition(new T.Vector3()))
+    })
+    assert.deepEqual(greeted, plain)
+  }
+})
+
 test('The swept locks trail a turn, lift at speed and settle under the veil or reduced motion', (t) => {
   const { scene, player } = model(t, 1, 'executive')
   const { position } = scene.getObjectByName('Elias').geometry.attributes

@@ -532,6 +532,7 @@ export function porter(scene, room, scale, navigation) {
     hailX = 0,
     hailZ = 0,
     replied = 10,
+    returning = 0,
     reply = 0,
     toward = 0,
     pivot = 0,
@@ -659,6 +660,15 @@ export function porter(scene, room, scale, navigation) {
     if (inView) toward += (clamp(bearing, -1.05, 1.05) - toward) * ease(10)
     reply += ((inView ? 1 - gesture : 0) - reply) * ease(inView ? 8 : 5)
     const nodBack = reply * smoothstep(replied, 0.32, 0.56) * (1 - smoothstep(replied, 0.62, 0.98))
+    // A passing nod becomes a raised palm only if he has stopped in
+    // open space. If he turns or sets off, let the arm fall smoothly.
+    const free =
+      !engaged && !examining && !climbing && !target && !dist && !rap &&
+      rapped > 4.92 && pushed > 1.2 && space > 0.95 && idle > 0.12 && gesture < 0.02
+    if (replied === 0) returning = free && inView ? 1 : 0
+    if (calm || replied >= 1.35) returning = 0
+    else if (!free || !inView || returning < 1) returning = Math.max(0, returning - dt / 0.48)
+    const salute = smoothstep(returning, 0, 1)
     const listen = rest * heed
     // Looking something over: he bends to it with a hand at his chin.
     const think = rest * ponder
@@ -848,6 +858,23 @@ export function porter(scene, room, scale, navigation) {
         -s * (0.085 + 0.18 * sprint * forward),
         s * (0.05 + 0.11 * amount * Math.sin(phase - 0.57) * s),
       )
+      let palm = 0
+      if (s > 0 && salute > 0) {
+        // The elbow leads the wrist. Unroll the palm as his chin dips.
+        const lift = salute * smoothstep(replied, 0.11, 0.55) * (1 - smoothstep(replied, 0.78, 1.34))
+        const fold = salute * smoothstep(replied, 0.07, 0.5) * (1 - smoothstep(replied, 0.86, 1.28))
+        palm = salute * smoothstep(replied, 0.24, 0.59) * (1 - smoothstep(replied, 0.8, 1.16))
+        arm.position.y += 0.58 * lift
+        arm.rotation.x = lerp(arm.rotation.x, -0.83, lift)
+        arm.rotation.z = lerp(arm.rotation.z, 0.27, lift)
+        arm.rotation.y += 0.24 * lift
+        forearm.rotation.z += 0.29 * fold
+        forearm.rotation.x = lerp(forearm.rotation.x, -2.18, fold)
+        forearm.rotation.y = lerp(forearm.rotation.y, 0.21, fold)
+        hand.rotation.y = lerp(hand.rotation.y, -1.72, palm)
+        hand.rotation.x -= 0.22 * palm
+        hand.rotation.z += palm * (0.24 * Math.cos(10 * (replied - 0.52)) - 0.08)
+      }
       if (skating) balance(leg, phase, sprint, skating, bank, calm)
       // Bring the near elbow in against the coat on narrow landings.
       if (rail) {
@@ -943,7 +970,7 @@ export function porter(scene, room, scale, navigation) {
       }
       const closed = s < 0 ? Math.max(reach, 0.61 * think) : fist
       const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
-      leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0))
+      leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0), palm)
       climb?.(leg)
       leg.bendBoot?.()
       // A stair has a separate support height under each boot. Allow
