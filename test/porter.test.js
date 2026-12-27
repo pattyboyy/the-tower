@@ -1255,3 +1255,36 @@ test('Turning in place lifts just the outside vent on either side', (t) => {
     assert.equal(gap(1 - outside), 0)
   }
 })
+
+test('The stitched binding stays close to both moving greatcoat hems as the porter brakes', (t) => {
+  const { scene, player } = model(t, 1)
+  const thread = new T.Color(0xeeb369)
+  const panels = scene.getObjectsByProperty('name', 'Vent').map(({ geometry }) => {
+    const { position, color } = geometry.attributes
+    const seam = []
+    for (let i = 0; i < position.count; i++) {
+      const k = color.getX(i) / thread.r
+      if (Math.abs(color.getY(i) - k * thread.g) < 1e-5 &&
+          Math.abs(color.getZ(i) - k * thread.b) < 1e-5 && k > 0) seam.push(i)
+    }
+    assert.ok(seam.length >= 30)
+    return { position, seam }
+  })
+  assert.equal(panels.length, 2)
+  const p = point(512, 700), goal = point(512, 400)
+  const threadPoint = new T.Vector3(), hemPoint = new T.Vector3()
+  player.face(p, goal)
+  for (let i = 0; i < 76; i++) {
+    const run = i < 54
+    player.update(p, run ? goal : null, run ? 224 / 60 : 0, run, i / 60, 1 / 60)
+    for (const { position, seam } of panels) {
+      for (const j of seam) {
+        threadPoint.fromBufferAttribute(position, j)
+        // Each 38-vertex row starts at the opening and ends inside the vent.
+        hemPoint.fromBufferAttribute(position, j % 38)
+        const gap = threadPoint.distanceTo(hemPoint)
+        assert.ok(gap > 0.7 && gap < 2.5, 'Seam gap ' + gap + ' at ' + i)
+      }
+    }
+  }
+})

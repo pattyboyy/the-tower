@@ -469,9 +469,14 @@ export function overcoat(body) {
 // The weighted hem flexes outwards with the thigh instead of clipping it.
 export function coatPanel(section, s) {
   const rows = [
-    [-30, 17.48, 12.5, -2.06, 0.43],
-    [-29.42, 17.5, 12.56, -2.06, 0.88],
-    [-28.6, 17.46, 12.54, -2.06, 1.1],
+    // Roll the bound hem back under the coat. The pale stitching follows
+    // the pleats, including the moving edge of the vent.
+    [-30, 17.48, 12.5, -2.06, 0.77, seam],
+    [-29.42, 17.5, 12.56, -2.06, 1.02, fold],
+    [-28.96, 17.49, 12.55, -2.06, 0.92, edge],
+    [-28.6, 17.46, 12.54, -2.06, 1, 0xeeb369],
+    [-28.21, 17.39, 12.5, -2.03, 0.71, fold],
+    [-27.52, 17.24, 12.42, -1.97, 1.04],
     [-23, 16.31, 12, -1.62, 0.96],
     [-15, 15, 11.63, -1.04, 1],
     [-9, 13.55, 10.46, -0.8, 1],
@@ -488,7 +493,7 @@ export function coatPanel(section, s) {
       // in profile and when a long stride draws the two panels apart.
       const i = Math.min(35, column)
       const lip = column - i
-      const [y, w, d, z, shade] = rows[r],
+      const [y, w, d, z, shade, binding = ochre] = rows[r],
         t = i / 35
       const hem = Math.max(0, -y / 30)
       const a = Math.PI * t + hem ** 2 * (0.29 - 0.30 * t)
@@ -497,7 +502,7 @@ export function coatPanel(section, s) {
         pleat = (1 - vent) * (Math.sin(a * 9 + s * hem * 0.67) + 0.45 * Math.sin(a * 16 + hem * 1.65))
       const overlap = (1 - 0.55 * hem) * vent
       const x = s * ((w + pleat * hem) * Math.sin(a) - 0.5 * f - 1.24 * overlap + (lip === 2 ? 1.6 : 0))
-      const color = lip ? seam : i === 0 || i === 35 ? edge : i === 1 || i === 34 ? 0xe0a558 : ochre
+      const color = lip ? seam : i === 0 || i === 35 ? edge : i === 1 || i === 34 ? 0xe0a558 : binding
       return section.vertex(
         color,
         x,
