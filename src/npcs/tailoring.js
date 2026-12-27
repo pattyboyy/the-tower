@@ -462,9 +462,9 @@ export function fingers(hand, skin, s) {
     [0.36, 1.78, 2.75],
     [1.65, 1.69, 2.53],
     [3.16, 1.52, 2.12],
-    // The post boy turns both palms under the parcel and exposes the
-    // heel of each hand beyond the cuff. Round it off in the same loft.
-    ...(hand.parent?.userData.profile === 'Benji'
+    // Both the parcel lift and the telephone grip expose the heel of
+    // the hand beyond the cuff. Round it off in the same loft.
+    ...(hand.parent?.userData.profile === 'Benji' || (s > 0 && hand.parent?.userData.profile === 'Marcel')
       ? [[3.52, 1.41, 1.97], [3.86, 1.14, 1.65], [4.15, 0.71, 1.07], [4.26, 0.25, 0.36]]
       : []),
   ])

@@ -263,3 +263,39 @@ test('The desk shadows follow the actual nib, pencil and slip through an interru
   assert.ok(Math.abs(lead.value.y - 43.94) < 0.01)
   assert.deepEqual(pose('recording', 19, true), held)
 })
+
+test('Magnus wraps the handle and returns smoothly from interrupted taps and folded slips', () => {
+  for (const early of [true, false]) {
+    const { part, wrists, tick } = desk()
+    const phone = part('Bakelite handset'), hand = wrists[1]
+    const position = hand.position.clone(), angle = hand.quaternion.clone()
+    for (let frame = 0; frame < 720; frame++) {
+      const t = frame / 60
+      const beat = t < 6 ? null : t < 7 ? 'slip' : t < (early ? 7.5 : 8.3) ? 'square'
+        : t < (early ? 7.73 : 9) ? 'recording' : t < (early ? 8.38 : 10) ? 'square'
+          : early && t < 8.6 ? 'recording' : null
+      tick(t, beat)
+      if (frame) {
+        assert.ok(hand.quaternion.angleTo(angle) < 0.3)
+        if (early) assert.ok(hand.position.distanceTo(position) < 1.5)
+      }
+      angle.copy(hand.quaternion)
+      position.copy(hand.position)
+      if (frame >= 360 || frame % 30) continue
+      // Measure all five digits against the bowed, oval section of the handle.
+      const local = phone.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+      const points = hand.geometry.attributes.position
+      const starts = [...hand.userData.digits, points.count]
+      for (let i = 1; i < starts.length; i++) {
+        let radius = Infinity
+        for (let j = starts[i - 1]; j < starts[i]; j++) {
+          const p = new Vector3().fromBufferAttribute(points, j).applyMatrix4(local)
+          if (p.y < -3.6 || p.y > 7.6) continue
+          const z = p.z + 2.1 - 0.143 * Math.abs(p.y - 2)
+          radius = Math.min(radius, Math.hypot(p.x / 1.55, z / 1.18))
+        }
+        assert.ok(radius > 0.8 && radius < 1.36)
+      }
+    }
+  }
+})

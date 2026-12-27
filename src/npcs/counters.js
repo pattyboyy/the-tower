@@ -441,6 +441,18 @@ export function marcel(scene, person, scale) {
     18,
   )
   ring(earpiece, 2.5, 2.92)
+  // A shallow disc of perforated brass is pressed into each recessed cup.
+  const grille = (cup, y, width) => {
+    cup.fabric = [0.34, 0.43, 0.08]
+    cup.loft(0x785032, [[y - 0.16, width, width], [y, width, width]], 24)
+    cup.fabric = null
+    cup.oval(0x20191a, 0, y, 0, 0.22, 0.05, 0.22, 0, 6)
+    for (let i = 0; i < 8; i++) {
+      const a = i * PI / 4
+      cup.oval(0x09080a, width * 0.65 * cos(a), y, width * 0.65 * sin(a), 0.215, 0.06, 0.215, 0, 6)
+    }
+  }
+  grille(earpiece, 3.83, 1.35)
   const mouthpiece = part(receiver, 'Mouthpiece', 0, -5, -0.2)
   mouthpiece.rotation.x = PI / 2
   mouthpiece.loft(
@@ -458,6 +470,8 @@ export function marcel(scene, person, scale) {
     18,
   )
   ring(mouthpiece, 2.25, 2.46)
+  grille(mouthpiece, 3.46, 1.75)
+  ring(mouthpiece, 4.18, 3.02)
   // The handset belongs to a telephone on the desk at his left hand, its
   // dial turned to his writing hand. The cord used to be a rigid coil that swung
   // with the handset and ended in mid-air.
@@ -615,6 +629,11 @@ export function marcel(scene, person, scale) {
     fromAngle = new Quaternion(),
     firstWrist = new Vector3(),
     secondWrist = new Vector3()
+  const holdReceiver = new Quaternion().setFromEuler(new Euler(-2.248, -1.621, 0.578, 'YXZ'))
+  const gripAngle = new Quaternion(), fromGrip = new Quaternion()
+  let pointing = 0, fromPoint = 0, arc = 0
+  const lastHead = new Quaternion(), lastBody = new Quaternion()
+  let lastCue = -Infinity, lastHeight = 52, lastFocus = 0
   const update = finish((t, g, r) => {
     const dt = quiet ? 99 : Math.max(0, t - since)
     const writing = cue === 'wait'
@@ -669,6 +688,19 @@ export function marcel(scene, person, scale) {
         -0.083 * listenDown + 0.2 * turn,
         -0.12 - 0.14 * mark,
       )
+      // Keep the last listening pose before breath and gaze are applied.
+      // The idle clock may be halfway through a bow when the slip folds away.
+      lastHead.copy(head.quaternion)
+      lastBody.copy(body.quaternion)
+      lastHeight = body.position.y
+      lastFocus = r.focus
+      lastCue = quiet ? -Infinity : t
+    } else if (!quiet && t - lastCue < 0.42) {
+      const weight = 1 - ease(t - lastCue, 0, 0.42)
+      head.quaternion.slerp(lastHead, weight)
+      body.quaternion.slerp(lastBody, weight)
+      body.position.y = lerp(body.position.y, lastHeight, weight)
+      r.focus = lerp(r.focus, lastFocus, weight)
     }
     const strokes = write * (1 - pause),
       phase = 21 * u + 0.68 * sin(7.2 * u)
@@ -754,11 +786,20 @@ export function marcel(scene, person, scale) {
       2.8 - 2.78 * (windowed(beatTime, 0.56, 0.69, 0.728, 0.856) + windowed(beatTime, 0.88, 1.02, 1.063, 1.19))
     const aiming =
       mark > 0 ? [paper.square[0] + 3.21, paper.square[1] + 3.3 + tapHeight, paper.square[2] - 1.27] : null
-    const phoneGrip = grip(receiver, 0, 2, -1.65)
+    const phoneGrip = grip(receiver, 2.97, -0.19, 0.27)
     const phoneWrist = aiming ? phoneGrip.map((v, i) => lerp(v, aiming[i], mark)) : phoneGrip
     if (reset && dt < 0.39)
       for (let i = 0; i < 3; i++) phoneWrist[i] = lerp(secondWrist.getComponent(i), phoneWrist[i], ease(dt, 0, 0.39))
+    // Take the fingers around the mouthpiece even if the tap was interrupted.
+    pointing = reset ? lerp(fromPoint, mark, ease(dt, 0, 0.39)) : mark
+    arc = 5.7 * sin(PI * Math.sqrt(pointing)) * (1 - pointing)
+    phoneWrist[0] += arc
+    phoneWrist[2] += 0.37 * arc
     pose(1, [7, 5.6, 0], phoneWrist, [1, -1, 0.07])
+    gripAngle.copy(receiver.quaternion).multiply(holdReceiver)
+    const palm = limbs[1].hand.quaternion
+    palm.slerp(gripAngle, 1 - ease(mark, 0, 0.8))
+    if (reset && dt < 0.39) palm.slerp(fromGrip, 1 - ease(dt, 0, 0.39))
     let targets
     if (mark > 0.97) {
       const hand = limbs[1].hand
@@ -788,7 +829,7 @@ export function marcel(scene, person, scale) {
         pinch: 0.84 + 0.16 * write,
         bend: 0.073 * strokes * sin(phase) + 0.104 * tap * cos(8 * u),
       },
-      { curl: 0.71 + 0.12 * listen, roll: 0.13 * nod, point: mark, targets },
+      { curl: lerp(0.785 + 0.014 * listen, 0.71 + 0.12 * listen, mark), roll: 0.03 * nod, point: mark, targets },
     ]
   })
   return (t, dt, player, active, facts, reduced, speech) => {
@@ -806,6 +847,10 @@ export function marcel(scene, person, scale) {
         firstWrist.copy(limbs[0].hand.position)
       }
       secondWrist.copy(limbs[1].hand.position)
+      fromGrip.copy(limbs[1].hand.quaternion)
+      fromPoint = pointing
+      secondWrist.x -= arc
+      secondWrist.z -= 0.37 * arc
       cue = next
       since = t
     }
