@@ -85,6 +85,25 @@ export const tankReflection = `
       rgb*=mix(vec3(1.),vec3(.22,.57,.91),tankSky.y*openWater);
       rgb+=vec3(1.,.61,.22)*tankSky.x*clearWater*(.14+.86*sheen)*(.18+.69*crest+.21*edgeLight);
       rgb=expose(rgb,vec3(1.,.82,.56),openWater*gain*trail*1.57,.32);
+      // The wave front folds into the two coves at the foot of the model.
+      float shelf=173.+.315*(q.x-226.)+6.*smoothstep(318.,337.,q.x)
+        -27.*smoothstep(386.,422.,q.x)+16.*smoothstep(429.,462.,q.x)
+        -13.*smoothstep(477.,500.,q.x);
+      float gap=q.y-shelf;
+      float shallows=smoothstep(221.,244.,q.x)*(1.-smoothstep(479.,505.,q.x))
+        *smoothstep(0.,4.,rail)*smoothstep(-2.,1.,gap)*(1.-smoothstep(11.,19.,gap));
+      // The steep edge travels ahead of the broken foam as the water draws back.
+      float swell=t*1.86+.052*q.x+.83*sin(.095*q.x-.73*t);
+      float rush=.5+.5*sin(swell);
+      float lip=gap-1.1-6.7*rush+3.3*grainWave+1.72*n.x+1.17*sin(q.x*.41+1.3*t);
+      float lace=softNoise(vec2(.34*q.x,.64*q.y)+1.6*n+vec2(t*.61,-.91*t));
+      float fringe=lip+.98*(chop-.5);
+      float edgeFoam=bell(fringe*1.47)*(.13+.87*smoothstep(.25,.92,lace+grainWave));
+      float beads=bell((lip+1.3)*.37)*smoothstep(.61,.92,.58*chop+.42*lace+.33*grainWave);
+      vec3 froth=mix(vec3(.51,.72,.75),vec3(1.,.87,.62),clamp(tankSky.x+.71*gain*path,0.,1.));
+      froth*=mix(vec3(1.),vec3(.49,.71,.93),tankSky.y*(1.-gain*path));
+      float wash=shallows*(.59+.34*cos(swell))*(edgeFoam+.74*beads);
+      rgb=mix(rgb,froth,clamp(wash,0.,.76));
     #endif
 `
 

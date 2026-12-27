@@ -170,3 +170,22 @@ test('The winch only winds on the strike and holds its final position on return 
   saved.frame(0, 'struck')
   assert.equal(saved.winch.param.value, 1)
 })
+
+test('The surf shares the water clock and stays inside the model when the lantern turns', () => {
+  const { tick, wave, beam } = tank()
+  const coast = wave.filter(({ material }) => material.uniforms.islandLight)
+  assert.equal(coast.length, 3)
+  for (const mesh of wave) {
+    assert.equal(mesh.material.fragmentShader.includes('#define ISLAND_LIGHT'), coast.includes(mesh))
+  }
+  for (const mesh of coast) {
+    const { fragmentShader, uniforms } = mesh.material
+    assert.match(fragmentShader, /#ifdef ISLAND_LIGHT[^#]*float edgeFoam=/)
+    assert.equal(uniforms.time, beam.material.uniforms.time)
+  }
+  tick(1.7, false)
+  tick(3.6, true, true)
+  assert.equal(coast[0].material.uniforms.time.value, 1.7)
+  tick(4.2, true)
+  assert.equal(coast[0].material.uniforms.time.value, 4.2)
+})
