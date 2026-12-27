@@ -997,6 +997,31 @@ export const scenery = {
     rgb=mix(expose(base,tint,2.*power,.23),mix(tint,vec3(1.,.97,.83),power),lens);
     a=fade*min(1.,(.42+.58*power)*lens+.71*halo);
   `,
+  foleyMeters: `
+    // The two black housings run diagonally across the wall box.
+    vec2 v=q-vec2(59.78,303.89);
+    v.y+=.43*v.x;
+    bool low=v.x>3.27;
+    if(low) v-=vec2(6.65,9.13);
+    vec2 d=v/vec2(2.42,1.88);
+    float aa=clamp(.59*fwidth(d.x),.038,.32);
+    float frame=max(abs(d.x),abs(d.y))+.12*dot(d,d);
+    float face=1.-smoothstep(.97-aa,.97+aa,frame);
+    vec2 hand=d-vec2(0.,.72);
+    float r=length(hand), theta=atan(hand.x,-hand.y);
+    float ticks=smoothstep(.85,1.06,r)*(1.-smoothstep(1.22,1.41,r));
+    ticks*=step(abs(theta),.78)*smoothstep(.23,.84,cos(32.*theta));
+    float level=low?phase:param;
+    float needle=(1.-smoothstep(.021,.057+aa,r*abs(theta+.65-1.32*level)))*step(r,1.35);
+    float hub=1.-smoothstep(.098,.16+aa,r);
+    vec3 paper=mix(vec3(1.,.85,.48),vec3(.83,.47,.16),smoothstep(.35,1.,frame));
+    paper=mix(paper,vec3(.68,.1,.04),smoothstep(.38,.53,theta)*ticks);
+    paper=mix(paper,vec3(.17,.07,.042),max(hub,max(needle,ticks*.69)));
+    paper+=vec3(.17,.17,.13)*bell(9.*(d.x+.48*d.y+.52));
+    float glow=.34*bell(length(d)*.53);
+    rgb=mix(vec3(.96,.52,.16),paper,face);
+    a=max(.98*face,glow);
+  `,
   // Under the desk lamp. Invert the projected edges of the board so the
   // paper rules, turned leaves and clip all share the painted perspective.
   cueSheet: `

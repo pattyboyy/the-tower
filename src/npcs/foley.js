@@ -170,6 +170,7 @@ export function ada(scene, p, scale) {
   const table = part(root, 'Gravel tray', 0, 45, 23)
   const moveStones = gravelTray(table)
   const strokes = sides.map(() => ({ pressure: 0, phase: 0, strength: 0 }))
+  table.userData.strokes = strokes
   const halves = sides.map((side) => {
     const shell = part(root, 'Coconut half')
     coconut(shell, side)

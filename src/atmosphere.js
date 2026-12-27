@@ -469,6 +469,13 @@ export function atmosphere(scene, map, name, room) {
     ? poolLight(fx, clock, lights.find((l) => l.x === 491 && l.y === 457), room.playerScale)
     : null
   const order = name === 'foley' ? patch('cueSheet', rect(315, 250, 52, 47), 0xffe3af, 1, 1, 0, 0) : null
+  const strokes = order && scene.getObjectByName('Gravel tray')?.userData.strokes
+  const meters = strokes && patch('foleyMeters', rect(63, 307, 18, 24, -3.87), 0xffcf75, 1, 0, 0, 0)
+  // A quick attack and a slower return follow the trajectory of each shell.
+  function deflection({ phase, strength }) {
+    const { smoothstep } = T.MathUtils
+    return strength * smoothstep(phase, 0.24, 0.43) * (1 - smoothstep(phase, 0.47, 0.97))
+  }
   const stairFoot = name === 'stairs' ? new T.Vector3() : null
   if (stairFoot) {
     const turns = quadBatch('stairPool', [
@@ -686,6 +693,11 @@ export function atmosphere(scene, map, name, room) {
     torchPass?.()
     tunnel?.(p)
     east?.(clock.value, p, occupancy)
+    if (meters) {
+      const { param, phase } = meters.material.uniforms
+      param.value = reduced ? 0 : deflection(strokes[0])
+      phase.value = reduced ? 0 : deflection(strokes[1])
+    }
     if (order) {
       const { param, speed } = order.material.uniforms
       param.value = occupancy === 'struck' ? 1 : occupancy === 'kept' ? 2 : occupancy === 'asked' ? 3 : 0

@@ -3998,3 +3998,26 @@ test('The dispatch fan stays under the grate and pauses with the pressure gauges
     assert.equal(time.value, expected)
   }
 })
+
+test('The Foley wall meters follow the two shells independently and rest in reduced motion', () => {
+  const scene = new T.Scene()
+  const tray = new T.Group()
+  tray.name = 'Gravel tray'
+  const strokes = [{ phase: 0.44, strength: 0 }, { phase: 0.44, strength: 0 }]
+  tray.userData.strokes = strokes
+  scene.add(tray)
+  const draw = atmosphere(scene, new T.Texture(), 'foley', locations.foley)
+  const meters = scene.children.find((mesh) => mesh.name.endsWith(' foleyMeters'))
+  const { param, phase } = meters.material.uniforms
+  for (const [left, right, reduced] of [[1, 0, false], [0.3, 0.7, false], [1, 1, true], [0, 0, false]]) {
+    strokes[0].strength = left
+    strokes[1].strength = right
+    draw(2, point(145, 367), { illuminate() {} }, 1, reduced)
+    assert.equal(param.value, reduced ? 0 : left)
+    assert.equal(phase.value, reduced ? 0 : right)
+  }
+  strokes[0].phase = 0.72
+  strokes[0].strength = 1
+  draw(3, point(145, 367), { illuminate() {} }, 1, false)
+  assert.ok(Math.abs(param.value - 0.5) < 1e-6)
+})
