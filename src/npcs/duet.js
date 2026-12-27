@@ -13,8 +13,6 @@ import {
   hairline,
   stripe,
   lapels,
-  hoop,
-  earring,
   PI,
   sin,
   cos,
@@ -77,7 +75,7 @@ function danceHold({ root, body, limbs }, partner) {
 
 // A shared pivot, not two independent idle loops. The joined hand is
 // expressed in the same frame on both sides of the couple.
-function waltz(rig, partner) {
+function waltz(rig, partner, swing) {
   const { root, body, head, pose, finish } = rig
   const reflect = parquetReflection(rig, partner)
   const hold = danceHold(rig, partner)
@@ -296,6 +294,7 @@ function waltz(rig, partner) {
     plain = reduced
     const greeting = update(time, dt, player, active, facts, reduced)
     hold(open)
+    swing?.(time, reduced)
     reflect()
     return greeting
   }
@@ -505,9 +504,8 @@ export function alba(scene, p, scale) {
   head.position.y = 38.13
   stripe(body, 0xe2a349, 9, 9.9, 8.4, 2)
   danceBodice(body, skin)
-  for (const s of sides) {
-    earring(head, s * 7.1, 2.5, 1.25, () => hoop(head, gold, s * 7.1, 0.1, 1.25, 1.18, 0.32, 2.4))
-  }
+  const swing = ballroomHoops(rig)
+  head.userData.tendrils = []
   // The wave sweeps up from the temple into the flower. Keep the
   // shorter pin curls forward of the earrings as the head turns.
   hairline(head, hair, 3, -1, 1.06)
@@ -523,11 +521,14 @@ export function alba(scene, p, scale) {
     ], 0.97, [0, 1, 0.22], 0.64)
   }
   for (const s of sides) {
+    const first = head.vertices.length / 3
     head.stroke(hair, [
       [s * 6.78, 10, 3.4, 1.55], [s * 6.21, 8.43, 5.16, 1.1],
       [s * 6.52, 6.31, 4.72, 0.83], [s * 7.28, 4.41, 3.66, 0.69],
-      [s * 6.45, 2.17, 4.01, 0.48], [s * 6.86, 0.83, 4.41, 0.09],
+      [s * 6.45, 2.17, 4.01, 0.48], [s * 6.94, 0.91, 4.65, 0.38],
+      [s * 7.52, -0.2, 4.92, 0.24], [s * 7.32, -1.31, 4.65, 0.08],
     ], 0.71)
+    head.userData.tendrils.push([first, head.vertices.length / 3])
   }
   head.oval(hair, -2, 12, -6.81, 6.64, 6.84, 5.7)
   // Coils pinned round the bun, with a spray of silk petals and pearls.
@@ -542,7 +543,48 @@ export function alba(scene, p, scale) {
   }
   silkRose(head)
   for (const { lower } of limbs) stripe(lower, gold, -16, 3.47, 3.6, 1.32)
-  return waltz(rig, true)
+  return waltz(rig, true, swing)
+}
+
+// A fixed post through the lobe and a freely turning hammered oval.
+// Include the small change in torso scale as the dancer breathes.
+function ballroomHoops({ head, part }) {
+  const drops = sides.map((s) => {
+    const x = s * head.userData.lobe
+    head.oval(gold, x, 2.98, 0.62, 0.49, 0.52, 0.46)
+    head.stroke(0xba6b22, [[x, 2.98, 0.62], [x + s * 0.58, 2.61, 1.04], [x + s * 0.72, 2.13, 1.2]], 0.25)
+    const ring = part(head, 'Waltz hoop', x + s * 0.72, 2.13, 1.2)
+    ring.grid(25, 6, (j, k, a) => {
+      const angle = (PI * j) / 12
+      const r = 0.372 - 0.091 * cos(angle)
+      const u = (1.39 + r * cos(a)) * sin(angle)
+      const v = (2.46 + r * cos(a)) * cos(angle) - 2.46
+      const glint = 1.15 + 0.53 * sin(4 * angle + a) + 0.17 * cos(7 * angle)
+      return ring.vertex(k === 1 ? 0xffefc3 : k === 3 ? 0x90401a : gold, u, v, r * sin(a), glint)
+    })
+    return ring
+  })
+  const down = new Vector3(0, -1, 0)
+  const local = new Vector3(), last = new Vector3(), lag = new Vector3()
+  const inverse = new Matrix4()
+  let previous = -1
+  return (time, reduced) => {
+    head.updateWorldMatrix(true, false)
+    local.copy(down).transformDirection(inverse.copy(head.matrixWorld).invert())
+    const dt = time - previous
+    if (reduced || previous < 0 || dt <= 0 || dt >= 0.25) lag.set(0, 0, 0)
+    else {
+      const damp = Math.exp(-8 * dt)
+      lag.multiplyScalar(damp).addScaledVector(last.sub(local), (0.095 * (1 - damp)) / dt)
+    }
+    previous = time
+    last.copy(local)
+    local.add(lag).normalize()
+    for (const ring of drops) {
+      ring.quaternion.setFromUnitVectors(down, local)
+      ring.rotateY(0.61 * Math.sign(ring.position.x))
+    }
+  }
 }
 
 // Set the silk flower against the back-left coil. Each petal rolls

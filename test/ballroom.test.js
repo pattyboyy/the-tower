@@ -368,3 +368,31 @@ test('The matching gold braid follows both tailcoat panels through the turn and 
   }
   assert.ok(nearest - farthest > 1)
 })
+
+test('Both oval hoops hang from the lobes and settle vertically during a held waltz', () => {
+  const { draw, roots } = ballroom()
+  const head = roots[1].getObjectByName('Torso').getObjectByName(roots[1].name)
+  const rings = head.getObjectsByProperty('name', 'Waltz hoop')
+  assert.equal(rings.length, 2)
+  assert.equal(head.userData.tendrils.length, 2)
+  const pins = rings.map((ring) => ring.position.clone())
+  const down = new Vector3(0, -1, 0)
+  const axis = new Vector3()
+  let swing = 0
+  for (let frame = 0; frame < 76; frame++) {
+    draw(19 + frame / 20)
+    for (const [i, ring] of rings.entries()) {
+      assert.deepEqual(ring.position, pins[i])
+      axis.copy(down).transformDirection(ring.matrixWorld)
+      swing = Math.max(swing, axis.angleTo(down))
+    }
+  }
+  assert.ok(swing > 0.02 && swing < 0.11)
+  for (const time of [23, 28]) {
+    draw(time, undefined, true)
+    for (const ring of rings) {
+      axis.copy(down).transformDirection(ring.matrixWorld)
+      assert.ok(axis.distanceTo(down) < 1e-5)
+    }
+  }
+})
