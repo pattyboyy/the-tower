@@ -1350,6 +1350,36 @@ const fragments = {
     rgb=mix(base*vec3(.39,.32,.48),vec3(1.,.79,.35),smoothstep(.01,.22,glow-shadow));
     a=light*fade*(shadow+glow);
   `,
+  cinemaPlate: `
+    // Local coordinates follow the lintel, including the lean of the plaque.
+    vec2 v=vec2(q.x-588.5,q.y-141.35-.5*(q.x-588.5));
+    float x=abs(v.x), y=abs(v.y);
+    vec2 glyph=vec2((v.x+.19)*2.01+18.,3.5+(v.y-.13)*1.36);
+    float index=floor(glyph.x/6.);
+    vec2 u=vec2(mod(glyph.x,6.)-3.,glyph.y-3.5);
+    float side=abs(u.x);
+    float end=abs(u.y);
+    float top=abs(end-2.82);
+    float bar=abs(side-1.9);
+    float dist=10.;
+    if(index==0.)dist=min(max(abs(u.x+1.9),end-2.8),max(top,side-1.91));
+    if(index==1.)dist=min(abs(u.x),max(top,side-1.23));
+    if(index==2.)dist=min(bar,.83*abs(u.x-.66*u.y));
+    if(index==3.)dist=min(abs(u.x+1.9),max(min(top,end),side-1.73));
+    if(index==4.)dist=min(bar,max(.85*abs(side+.52*u.y-.52),u.y-1.));
+    if(index==5.)dist=min(abs(side-.32*u.y-1.13),max(abs(u.y-.91),side-1.21));
+    dist=max(dist,end-2.89);
+    float aa=clamp(fwidth(glyph.x)*.43,.22,.78);
+    float ink=1.-smoothstep(.62-aa,.62+aa,dist);
+    float board=(1.-smoothstep(9.36,9.91,x))*(1.-smoothstep(4.09,4.71,y));
+    float curl=x-12.7-y*.86;
+    float wings=(bell(curl*2.33)+bell((curl-2.37)*2.8))*(1.-smoothstep(2.4,3.6,y));
+    wings+=bell(v.y*2.6)*smoothstep(15.3,16.6,x)*(1.-smoothstep(21.,25.,x));
+    float light=.75+.22*bell((v.x-17.*sin(time*.85))*.14);
+    vec3 brass=mix(vec3(1.,.51,.17),vec3(1.,.95,.67),smoothstep(-2.8,2.52,-v.y));
+    rgb=mix(brass*light,mix(vec3(.056,.039,.044),brass*light,ink),board);
+    a=max(board,.77*wings)*fade;
+  `,
   // A fluorescent tube can lose light as well as throw a halo.
   lamp: `
     // Evaluate both the luminous core and the surrounding bounce in the

@@ -264,6 +264,28 @@ test('The hive window shadow follows the rug, leaves the porter clear and holds 
   }
 })
 
+test('Cinema lettering follows the lintel and holds its reflection in reduced motion', () => {
+  const scene = new T.Scene()
+  const room = locations.neon
+  const draw = atmosphere(scene, new T.Texture(), 'neon', room)
+  const plate = scene.getObjectByName('Atmosphere • cinemaPlate')
+  const { time } = plate.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • posterGlass').material.uniforms.time)
+  assert.equal(plate.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(plate.material.stencilRef, 0)
+  const pos = plate.geometry.attributes.position
+  assert.equal(pos.count, 4)
+  // Both long edges must recede at the angle of the painted frame.
+  for (const [l, r] of [[0, 1], [3, 2]]) {
+    const slope = sin * (pos.getZ(r) - pos.getZ(l)) / (pos.getX(r) - pos.getX(l))
+    assert.ok(Math.abs(slope - 0.5) < 0.01)
+  }
+  for (const [t, reduced, expected] of [[2, false, 2], [6, true, 2], [9, false, 9]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    assert.equal(time.value, expected)
+  }
+})
+
 test('The steam sign stays inside the sloping board above the bathhouse entrance and pauses with the promenade', () => {
   const scene = new T.Scene()
   const room = locations.promenade
