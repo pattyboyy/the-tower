@@ -2313,6 +2313,29 @@ p i {
   margin: 7px 32px 14px 0;
   font-size: 34px;
 }
+
+/* Keep the existing slot list and section targets in the document flow. */
+#paper .outfit {
+  position: relative;
+  padding-right: 30%;
+}
+#paper .outfit .fitting {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 27%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (min-width: 661px) {
+  #panel[data-mode='pockets']:not(:has(.belonging)) {
+    width: min(526px, 94vw);
+  }
+}
+@media (max-width: 359px) {
+  #paper .outfit { padding-right: 0; }
+  #paper .outfit .fitting { display: none; }
+}
 #paper .outfit .row {
   display: grid;
   grid-template-columns: 52px 1fr;

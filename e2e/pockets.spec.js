@@ -57,6 +57,9 @@ test('The starting outfit and both actions fit the small phone, with losses mark
   await page.waitForFunction(() => !!document.querySelector('#pockets').onclick, null, { timeout: 60000 })
   await page.keyboard.press('i')
   const panel = page.locator('#panel')
+  const plate = panel.locator('.outfit svg.fitting')
+  await expect(plate).toBeHidden()
+  const wearingBadge = await plate.innerHTML()
   const rows = panel.locator('.outfit .row')
   const actions = panel.locator('.kit-actions .choice')
   await expect(rows).toHaveCount(5)
@@ -66,17 +69,20 @@ test('The starting outfit and both actions fit the small phone, with losses mark
   await page.evaluate(() => document.fonts.ready)
   await expect(actions.last()).toBeInViewport({ ratio: 0.99 })
   await page.keyboard.press('2')
+  expect(await plate.innerHTML()).not.toBe(wearingBadge)
   const lapel = rows.filter({ hasText: 'Lapel' })
   await expect(lapel.locator('.penalty')).toHaveText('−1 Duty')
   await expect(lapel.locator('.slot svg[aria-hidden=true]')).toHaveCount(1)
   for (const [width, height] of [[280, 560], [568, 320], [390, 844], [980, 720]]) {
     await page.setViewportSize({ width, height })
+    if (width >= 360) await expect(plate).toBeVisible()
     for (const size of [16, 24]) {
       await page.evaluate((n) => { document.documentElement.style.fontSize = n + 'px' }, size)
       expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     }
   }
   await page.keyboard.press('2')
+  expect(await plate.innerHTML()).toBe(wearingBadge)
   await expect(lapel.locator('small')).toHaveText('+1 Duty')
   await expect(lapel.locator('.penalty')).toHaveCount(0)
   await page.keyboard.press('1')

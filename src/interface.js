@@ -22,7 +22,7 @@ import { fifthPrint } from './fifth-print.js'
 import { claimTicket } from './claim-ticket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
-import { keepsake } from './keepsakes.js'
+import { fitting, keepsake } from './keepsakes.js'
 import { cast, peopleIn, stance } from './npcs/index.js'
 import { contactLabels } from './contact-labels.js'
 import { noteOn, odds, rollCheck, stateOf, tier } from './dialogue.js'
@@ -1377,7 +1377,7 @@ export function gameUI(view, walk, callCat) {
       'pockets',
       'What you have',
       'Worn, held and kept',
-      '<div class="outfit">' + worn + '</div><div class="satchel">' +
+      '<div class="outfit">' + fitting(wearing, progress.facts) + worn + '</div><div class="satchel">' +
         '<div class="label section">In your hands · ' +
         hands.length +
         ' of 2</div>' +
