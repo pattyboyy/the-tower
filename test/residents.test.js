@@ -2668,3 +2668,24 @@ test('The platform grips clear the lid and cowl and stay wrapped around their ha
     }
   }
 })
+
+test('Ines keeps the rain hood above the bullseye and both side panes clear', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const lamp = scene.getObjectByName('Departure signal')
+  const ray = new Raycaster()
+  for (const t of [0, 3.8, 4.31, 5.46, 6.2, 28.8]) {
+    pose(t, false, { x: 344, y: 233, h: 0 })
+    function surface(x, y, z, dx, dz) {
+      ray.set(lamp.localToWorld(new Vector3(x, y, z)), new Vector3(dx, 0, dz).transformDirection(lamp.matrixWorld))
+      return lamp.worldToLocal(ray.intersectObject(lamp, false)[0].point)
+    }
+    const rim = surface(.1, 1.12, 14, 0, -1)
+    assert.ok(rim.z > 6.7 && rim.z < 7.5)
+    const lens = surface(.1, -3, 14, 0, -1)
+    assert.ok(lens.z > 6.1 && lens.z < 6.4)
+    for (const s of [-1, 1]) {
+      const pane = surface(10 * s, -3, .1, -s, 0)
+      assert.ok(s * pane.x > 5.1 && s * pane.x < 5.4)
+    }
+  }
+})

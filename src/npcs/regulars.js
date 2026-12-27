@@ -931,6 +931,28 @@ export function ines(scene, person, scale) {
     )
     lantern.oval(gold, s * 4.9, 3.6, 0, 0.62, 0.62, 0.62)
   }
+  // A rolled rain hood shades the bullseye without masking the coloured panes.
+  const hood = (u, r) => Array.from({ length: 19 }, (_, i) => {
+    const a = (i - 9) * .158
+    return [r * sin(a), -3 + r * cos(a), 4.38 + u * (1.21 + 1.29 * cos(a))]
+  })
+  lantern.panel(0x10262e, [hood(0, 4.42), hood(.59, 4.37), hood(1, 4.25)])
+  lantern.panel(ink, [hood(1, 3.99), hood(0, 4.12)])
+  lantern.stroke(0x483529, hood(1, 4.13), .29, undefined, 1, 6)
+  lantern.stroke(gold, hood(.73, 4.38), .14, undefined, 1, 5)
+  for (const s of sides) {
+    lantern.stroke(0x83502a, [
+      [s * 3.94, 1.73, 2.83], [s * 4.28, .82, 2.91],
+      [s * 4.31, -6.47, 2.82], [s * 3.87, -7.87, 2.91],
+    ], .29)
+    const edge = s < 0 ? 0 : 18
+    lantern.stroke(ink, [hood(0, 4.26)[edge], hood(1, 4.13)[edge]], .29)
+    lantern.stroke(0x986334, [[s * 3.88, -7.87, -3.16], [s * 3.88, 1.66, -3.16]], .41)
+    for (const y of [-7.68, 1.48])
+      lantern.oval(gold, s * 3.88, y, -3.16, .63, .67, .63, 0, 7)
+    lantern.oval(0xffebc4, s * 5.23, -2.23, .51, .16, .47, .31, 0, 6)
+  }
+  stripe(lantern, 0x9c6b35, 6.52, 3.74, 3.74, .52)
   // The wire turns at the two side pivots. A straight leather sleeve
   // between the shoulders of the bail carries the weight across the palm.
   lantern.stroke(gold, [
