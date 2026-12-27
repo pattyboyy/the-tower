@@ -1733,10 +1733,16 @@ p i {
 #paper .mind-jump.return svg { transform: rotate(180deg); }
 #paper .mind-jump:is(:focus-visible, :hover) { background: #e0af9326; }
 @media (max-width: 440px) {
-  #paper .label:has(.mind-jump:not([hidden])) { gap: 5px; }
+  #paper .label:has(.mind-jump:not([hidden])) {
+    gap: 5px;
+    white-space: nowrap;
+  }
+  #paper .label:has(.mind-jump:not([hidden])) .pigeonholes {
+    min-width: 0;
+    max-width: 51%;
+  }
   #paper .mind-jump span { display: none; }
   #paper .mind-jump { padding: 8px; }
-  #paper .label:has(.mind-jump:not([hidden])) .pigeonholes { max-width: 51%; }
 }
 #paper .pigeonholes .vacant { color: #ad97a9; }
 #paper :is(.thought, .pigeonholes) .turning { --ink: #d2b7ff; }

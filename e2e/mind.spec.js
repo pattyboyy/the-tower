@@ -44,8 +44,12 @@ test('The rack shortcut keeps the thought order, expanded passages and number ke
   await page.keyboard.press('Enter')
   await expect(resume).toBeFocused()
   await back.tap()
-  for (const [width, height] of [[320, 568], [568, 320], [390, 844], [980, 720]]) {
+  for (const [width, height] of [[280, 525], [320, 568], [568, 320], [390, 844], [980, 720]]) {
     await page.setViewportSize({ width, height })
+    // A wrapped capacity count covers the heading after a jump back.
+    const capacity = panel.locator('.label:has(.pigeonholes)').first()
+    expect((await capacity.boundingBox()).height).toBeLessThanOrEqual(58)
+    expect((await panel.locator('.pigeonholes').boundingBox()).width).toBeGreaterThan(65)
     const bounds = await jump.boundingBox()
     expect(bounds.x + bounds.width).toBeLessThan((await page.locator('#close').boundingBox()).x)
     await jump.tap()

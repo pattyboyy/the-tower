@@ -1,18 +1,67 @@
 import { bell } from './locks.js'
 
 // A small engraving from the first page of each thought. Never use what it becomes.
+// Inlay the ivory silhouette first, then the copper face and the dark cuts.
 const cuts = {
-  refundable: 'M-12-7H12V-3a3 3 0 0 0 0 6V7H-12V3a3 3 0 0 0 0-6ZM4-7v2m0 4v2m0 4v2M-6-2h6M-6 2h4',
-  'one-of-those': 'M-10 8Q-11 1-8-2L-5-5M10 8Q11 1 8-2L5-5M-6 6l6 4 6-4M-4-8a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
-  'all-correct': 'M5-10H-9v20H8V0M-5-3l4 4 11-11M-5 6H4',
-  'safe-hands': 'M-3-7a5 5 0 1 0-1 6l11 11 4-4-3-3-2 2-2-2 2-2-7-6ZM-7-6l1 1',
-  'arvids-boy': 'M-3-8a3 3 0 1 1 3 3v3M-11 3 0-2 11 3 8 9H-8ZM-5 1l5 6 5-6',
-  occupancy: 'M-11-4h5l7-6v20l-7-6h-5ZM-6-4v8M5-5q5 5 0 10M8-8q8 8 0 16',
-  loaf: 'M-11 6Q-14 2-8-4T6-8Q12-7 12-1 12 3 5 7T-11 6ZM-8-3l4 4M-3-7l4 4M3-8l3 3',
-  'never-asked': 'M-10 10h6V4h6v-6h6v-6h4M-10 2 2-10M-9-7h5M-7-9v5',
-  'two-short': 'M-11-3v6M-6-3v6M0-3v6h11v-6ZM-9 8h17M-9-8h17',
-  'return-by-hand': 'M-11-7H11V7H-11ZM-11-7 0 2 11-7M-11 7l8-7M11 7 3 0',
-  'high-c': 'M-9 7c0-4 7-6 7-2s-7 6-7 2ZM-2 5V-7L9-10V2c0 4-7 6-7 2s7-6 7-2M-2-3l11-3',
+  refundable: [
+    'M-12-7H12V-3a3 3 0 0 0 0 6V7H-12V3a3 3 0 0 0 0-6Z',
+    'M4-6H11V-4Q6 0 11 4V6H4Z',
+    'M4-7v2m0 4v2m0 4v2M-6-2h6M-6 2h4',
+  ],
+  'one-of-those': [
+    'M-11 8Q-10-1-4-2L0 3 4-2Q10-1 11 8L0 11ZM-4-7a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
+    'M-6 0 0 4 6 0 5 7 0 10-5 7Z',
+    'M-6 1 0 5 6 1M0 5V10',
+  ],
+  'all-correct': [
+    'M-9-11H4L9-6V11H-9Z',
+    'M4-11V-6H9ZM-9 7H9V11H-9Z',
+    'M-5-2l4 4 8-8M-5 6H4',
+  ],
+  'safe-hands': [
+    'M-1-6a5.4 5.4 0 1 0-4 5L6 10 11 5 8 2 6 4 4 2 6 0Z',
+    'M-5-1 6 10 10 6 8 4 6 6-2-2Z',
+    'M-8-6a1.7 1.7 0 1 0 3.4 0 1.7 1.7 0 1 0-3.4 0ZM-3-1 5 7',
+  ],
+  'arvids-boy': [
+    'M-12 3 0-2 12 3 8 10H-8Z',
+    'M-9 3-5 1 0 7 5 1 9 3 4 9H-4Z',
+    'M-5 1 0 7 5 1M0 7V10',
+    'M-3-7a3 3 0 1 1 3 3v2',
+  ],
+  occupancy: [
+    'M-11-4h5l8-6V10L-6 4h-5Z',
+    'M-5-2 1-8V8L-5 2Z',
+    'M-6-4v8',
+    'M5-5q5 5 0 10M8-8q8 8 0 16',
+  ],
+  loaf: [
+    'M-12 6Q-14 1-7-5T7-9Q13-7 12-1 11 4 4 8T-12 6Z',
+    'M-12 4Q-2 9 12-3Q13 3 5 7T-12 6Z',
+    'M-8-3l4 4M-3-7l4 4M3-9l3 4',
+  ],
+  'never-asked': [
+    'M-11 7H-5V1H1V-5H7V-10H11V10H-11Z',
+    'M-3 4H4V-2H11V10H-3Z',
+    'M-2 6H9M5 1H9',
+    'M-10 1 0-9M-10-6H-5M-7.5-8.5V-3.5',
+  ],
+  'two-short': [
+    'M-12-3h4v6h-4ZM-5-3h4v6h-4ZM2-3H12V3H2Z',
+    'M2-3H12V3H2Z',
+    '',
+    'M-8-8H8M-8 8H8',
+  ],
+  'return-by-hand': [
+    'M-12-8H12V8H-12Z',
+    'M-12-8 0 2 12-8Z',
+    'M-12-7 0 2 12-7M-12 8-4 0M12 8 4 0',
+  ],
+  'high-c': [
+    'M-2-8 10-11V5C9 10 0 11 2 6Q3 3 7 3V-5L-1-3V7C-2 12-12 13-10 8Q-9 5-4 5V-7Z',
+    'M-4-7 10-11V-6L-4-2Z',
+    'M-3-4 9-8',
+  ],
 }
 
 function ink(t) {
@@ -34,18 +83,40 @@ export function pigeonholes(held, size) {
   return `${held.length} of ${size}<svg class="pigeonholes" aria-hidden="true" viewBox="0 0 ${size * 30} 22">${slots.join('')}</svg>`
 }
 
+function pin(kind, arc) {
+  // A diamond of green enamel, a clock face while it turns, and a
+  // burnished octagon once it wears in. The clock stops at the bell.
+  if (kind === 'offered') return `
+    <path fill="#163133" d="M-8-19H8L23 0 8 19H-8L-23 0Z"/>
+    <path fill="#326062" stroke="none" d="M-7-17H7L15-7-16 5-20 0Z"/>
+    <path d="M-16-5-7-17H7L11-12" stroke="#fff1cb" stroke-width="1"/>
+    <path d="M-18 0h1M17 0h1" stroke-width="2"/>`
+  if (kind === 'worn') return `
+    <path fill="#9b6138" d="M-9-21H9L21-9V9L9 21H-9L-21 9V-9Z"/>
+    <path stroke="none" fill="#f5d899" d="M-9-20H9L20-9-20 9V-9Z"/>
+    <circle fill="#4d3025" stroke="#2c1c21" r="17.5"/>
+    <circle r="16" stroke-width="1"/>`
+  return `
+    <circle fill="#17141f" stroke-opacity=".46" r="20"/>
+    <circle fill="currentColor" fill-opacity=".15" r="15" stroke="none"/>
+    <path d="M0-22v5M0 22v-5M-22 0h5M22 0h-5"/>
+    ${arc ? `<circle r="20" transform="rotate(-90)" pathLength="100" stroke-dasharray="${arc} 100" stroke-width="3.5"/>` : ''}
+    ${kind === 'late' ? '<path d="M-16-12l-3-5 6 1M16-12l3-5-6 1" fill="currentColor"/>' : ''}`
+}
+
 export function thoughtHeading(t, state) {
   const kind = ink(t)
   const arc = kind === 'turning' ? Math.max(0, Math.min(100, Math.round(100 * (1 - t.left / t.minutes)))) : 0
-  const rim = kind === 'worn'
-    ? '<path d="M0-22 16-16 22 0 16 16 0 22-16 16-22 0-16-16Z"/><circle r="17" opacity=".6"/>'
-    : kind === 'offered'
-      ? '<path d="M-4-18H4L22 0 4 18H-4L-22 0Z"/>'
-      : '<circle r="20" opacity=".35"/><path d="M0-22v4M0 22v-4M-22 0h4M22 0h-4"/>' +
-        (arc ? `<circle r="20" transform="rotate(-90)" pathLength="100" stroke-dasharray="${arc} 100" stroke-width="3"/>` : '')
+  const [shape, face, lines, accent] = cuts[t.id] ?? ['M0-8 8 0 0 8-8 0Z']
   return `<summary class="${kind}"><svg aria-hidden="true" viewBox="-24 -24 48 48">
-    ${rim}<path d="${cuts[t.id] ?? 'M0-8 8 0 0 8-8 0Z'}"/></svg>
-    <span><small>${state}</small>${t.title}</span></summary>`
+    ${pin(kind, arc)}
+    <g stroke="#261f22" stroke-width="1.28" transform="scale(1.09)">
+      <path fill="#ffebbb" d="${shape}"/>
+      ${face ? `<path stroke="none" fill="#dc8853" d="${face}"/>` : ''}
+      ${lines ? `<path d="${lines}"/>` : ''}
+      ${accent ? `<path stroke="#fff0c4" stroke-width="1.85" d="${accent}"/>` : ''}
+    </g>
+    </svg><span><small>${state}</small>${t.title}</span></summary>`
 }
 
 // The illustration contains no hints about the next thought.
