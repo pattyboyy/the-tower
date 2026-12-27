@@ -2835,7 +2835,7 @@ test('Stair rain pauses on both panes and landings while floor contact follows t
   assert.deepEqual(foot.toArray(), [262, 710, 0])
 })
 
-test('The baggage scale settles on the same clock as the claim stub and stays behind the porter', () => {
+test('The baggage scale and lamp chain follow the claim stub clock and stay behind the porter', () => {
   const scene = new T.Scene()
   const map = new T.Texture()
   const draw = atmosphere(scene, map, 'luggage', locations.luggage)
@@ -2844,6 +2844,17 @@ test('The baggage scale settles on the same clock as the claim stub and stays be
   const { uniforms } = material
   const ticket = scene.getObjectByName('Atmosphere • claimStub').material.uniforms
   assert.equal(uniforms.plate.value, map)
+  const lamp = scene.getObjectByName('Atmosphere • claimLamp')
+  assert.ok(lamp)
+  assert.equal(lamp.geometry.index.count, 6)
+  assert.equal(lamp.material.uniforms.plate.value, map)
+  assert.equal(lamp.material.uniforms.time, ticket.time)
+  assert.equal(lamp.material.uniforms.speed.value, 1)
+  assert.equal(lamp.material.uniforms.phase.value, 0)
+  assert.equal(lamp.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(lamp.material.stencilRef, 0)
+  assert.equal(lamp.material.stencilFuncMask, 1)
+  assert.equal(lamp.material.stencilWriteMask, 0)
   assert.equal(uniforms.time, ticket.time)
   assert.equal(material.stencilFunc, T.EqualStencilFunc)
   assert.equal(material.stencilRef, 0)

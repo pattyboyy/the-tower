@@ -218,6 +218,46 @@ export const scenery = {
     rgb=slab+vec3(.61,.43,.52)*light;
     a=fade;
   `,
+  claimLamp: `
+    // The opal glass is crimped into a brass crown. Bow the ribs
+    // out towards a scalloped hem and follow the curve of the shade.
+    vec3 base=paint(q);
+    vec2 d=q-vec2(503.52,287.6);
+    float h=clamp((d.y+3.85)/9.,0.,1.);
+    float span=2.55+6.*sqrt(h*(2.-h));
+    float x=d.x/span;
+    float y=d.y+3.8*x*x;
+    float rib=sin(7.85*x);
+    float band=y+.47*abs(rib);
+    float lit=smoothstep(.52,.88,lum(base));
+    float shade=lit*smoothstep(-3.85,-3.4,y)*(1.-smoothstep(5.,5.65,y));
+    float brass=bell(3.6*rib)+bell((band-4.6)*3.5)+bell((y+3.35)*3.6);
+    float warm=smoothstep(1.6,2.,band)*(1.-smoothstep(4.2,4.7,band));
+    vec3 glass=base*(1.-vec3(.04,.38,.74)*warm);
+    glass=mix(glass,vec3(.56,.29,.075),.79*min(1.,brass));
+    float jewel=length(vec2(rib,(band-3.07)*.83));
+    glass=mix(glass,vec3(.12,.39,.32),.85*(1.-smoothstep(.31,.74,jewel)));
+    float turn=sin(.87*t)+.24*sin(1.83*t);
+    glass+=vec3(.25,.18,.07)*bell(2.1*(d.x+.26*d.y-5.4*turn));
+    rgb=mix(base,glass,shade);
+    // The draught that lifts the ticket nudges the pull chain.
+    float since=mod(t-5.,16.);
+    float angle=.33*sin(5.6*since)*exp(-.91*since);
+    vec2 line=d-vec2(-5.45,3.);
+    line=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*line;
+    float chain=smoothstep(-.25,.3,line.y)*(1.-smoothstep(10.,10.5,line.y));
+    float bead=length(vec2(line.x,mod(line.y,1.24)-.62));
+    float drop=length((line-vec2(0.,10.9))*vec2(1.,.68));
+    float aa=clamp(.56*fwidth(line.x),.12,.6);
+    float wire=min(min(abs(line.x)-.16,bead-.38)+2.*(1.-chain),drop-1.04);
+    float glint=bell((line.x+.16)*4.)*(.55+.45*cos(line.y*5.+3.));
+    rgb=mix(rgb,vec3(.20,.095,.037)+vec3(.96,.82,.46)*glint,1.-smoothstep(-aa,aa,wire));
+    vec2 sheet=q-vec2(487.,320.);
+    float cloth=lit*bell(sheet.x/14.)*bell(sheet.y/7.);
+    float trace=sheet.x+.78*sheet.y-23.*angle;
+    rgb*=1.-vec3(.13,.2,.29)*cloth*(bell(trace*.59)+.98*bell(length(vec2(trace,sheet.y-2.))*.42));
+    a=fade;
+  `,
   luggageDial: `
     // Flatten the perspective of the brass dial. The painted needle
     // stops below the ticks and its enlarged foot marks the spindle.
