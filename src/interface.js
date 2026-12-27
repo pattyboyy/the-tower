@@ -1,3 +1,4 @@
+import { engraving } from './voice-pins.js'
 import { controlGuide } from './control-guide.js'
 import { floorSign } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
@@ -1128,18 +1129,6 @@ export function gameUI(view, walk, callCat) {
     for (const image of faces) journalFaces.observe(image)
   }
   const pips = (n) => '<i class="lit">●</i>'.repeat(n) + '<i>○</i>'.repeat(3 - n)
-  const engravings = {
-    Observation: 'M1 12Q12 -1 23 12Q12 25 1 12ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M12 2V4M12 20V22',
-    Attention: 'M4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12M1 12H8M16 12H23M12 1V8M12 16V23M12 11V13',
-    Instinct: 'M12 2L21 12L12 22L3 12ZM7 17L10 10L17 7L14 14ZM10 10L14 14',
-    Appetite: 'M2 15H22M4 15A8 8 0 0 1 20 15M6 19H18M12 7V4M10 4H14M7 13Q7 11 10 10',
-    Composure: 'M12 2V19M8 22H16M5 7L12 5L19 7M5 7L1.5 15Q5 19 8.5 15ZM19 7L15.5 15Q19 19 22.5 15Z',
-    Memory: 'M12 7Q7 4 2 5V18Q7 17 12 20Q17 17 22 18V5Q17 4 12 7V20M16 6V13L18 11L20 13V5',
-    Arithmetic: 'M4 3V21M20 3V21M4 6H20M4 12H20M4 18H20M8 4V8M12 4V8M16 10V14M8 16V20',
-    Duty: 'M12 2L21 6L20 14Q18 19 12 22Q6 19 4 14L3 6ZM8 10L12 13L16 10M8 14L12 17L16 14',
-  }
-  const engraving = (voice) =>
-    '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + engravings[voice] + '"/></svg>'
   // The skyline is confined to the gap between the job title and close button.
   const nightSky = `<svg class="porter-sky" viewBox="0 0 224 46" fill="none" aria-hidden="true">
     <circle cx="151" cy="20" r="14" fill="#dcb17a" opacity=".88"/>
