@@ -94,6 +94,26 @@ test('All five pools use the tile stencil and the same clock as the porter, incl
   assert.equal(next.uniforms.orchardTime, undefined)
 })
 
+test('The Pear Gallery west doors cast matching bars on the tiles and the passing coat', () => {
+  const { scene, shader, tick } = gallery()
+  const west = scene.getObjectByName('Atmosphere • orchardDoor')
+  const east = scene.getObjectByName('Atmosphere • hiveTiles')
+  const { time, contactPoint } = west.material.uniforms
+  assert.equal(contactPoint, east.material.uniforms.contactPoint)
+  assert.equal(time, shader.uniforms.orchardTime)
+  assert.equal(west.material.stencilFuncMask, 1)
+  assert.equal(west.material.stencilRef, 0)
+  assert.equal(west.material.stencilWriteMask, 0)
+  assert.ok(west.material.fragmentShader.includes(hiveWindow))
+  assert.ok(shader.fragmentShader.includes(hiveWindow))
+  tick(2, false, point(116, 251))
+  assert.deepEqual(contactPoint.value.toArray(), [116, 251])
+  tick(5, true, point(85, 243))
+  assert.deepEqual(contactPoint.value.toArray(), [85, 243])
+  assert.equal(time.value, 2)
+  assert.equal(gallery('cider').scene.getObjectByName('Atmosphere • orchardDoor'), undefined)
+})
+
 test('The four panes light the path above the orchard pools and follow the coat across the beam', () => {
   const { scene, shader, tick } = gallery()
   const glass = scene.getObjectByName('Atmosphere • hiveGlass')

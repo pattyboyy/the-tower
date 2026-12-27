@@ -25,6 +25,8 @@ export function pearGallery({ patch, rect, scatter, shaft }) {
   // Composite on top of the orchard pools, which repaint the floor.
   patch('hiveGlass', rect(298, 223, 27, 29, 5), 0xffd47e, 1, 1, 0, 0)
   const spill = patch('hiveTiles', rect(259, 285.6, 89, 54), 0xffda87, 1, 1, 0, 0)
+  const west = patch('orchardDoor', rect(110, 204, 132, 174), 0xffdb8d, 1, 1, 0, 0)
+  west.material.uniforms.contactPoint = spill.material.uniforms.contactPoint
   Object.assign(spill.material, { stencilFuncMask: 5, stencilRef: 4 })
 }
 
@@ -32,6 +34,22 @@ export function pearGallery({ patch, rect, scatter, shaft }) {
 // Express a point in the frame of the door, then trace it back to the
 // glass. Use the same opening at ankle height and on the shoulder.
 export const hiveWindow = `
+  // Trace the two green casements and the gap in the west doors along
+  // the painted sun stripes. The bottom rail rises to the right.
+  vec2 westDoor(vec2 site){
+    vec2 d=site-vec2(77.,219.);
+    float depth=d.y+.55*d.x;
+    return vec2(d.x-.81*max(0.,depth),depth);
+  }
+  float westBeam(vec2 door,float h,float seconds){
+    float pane=abs(abs(door.x-6.)-6.9);
+    float glass=1.-smoothstep(2.7,4.5,pane);
+    float openDoor=1.-smoothstep(3.3,4.4,abs(door.x+11.));
+    float rail=door.y+h*.86;
+    float sill=smoothstep(-76.,-47.,rail)*(1.-smoothstep(44.,81.,rail));
+    float drift=sin(.71*seconds)+.54*sin(1.13*seconds+.09*door.x);
+    return max(glass,openDoor)*sill*(.83+.13*drift);
+  }
   vec2 jamb(vec2 site){
     vec2 d=site-vec2(298.,269.);
     float across=(d.y+.425*d.x)/.795;
@@ -116,6 +134,23 @@ export function windfall({ patch, rect }) {
 }
 
 export const orchardFragments = {
+  orchardDoor: `
+    vec2 door=westDoor(q),foot=westDoor(contactPoint);
+    float behind=door.y-foot.y;
+    float shadow=bell((door.x-foot.x)/(5.3+.071*max(0.,behind)));
+    shadow*=smoothstep(-4.,4.,foot.y)*smoothstep(-3.,5.,behind)*(1.-smoothstep(29.,59.,behind));
+    vec3 base=paint(q);
+    float value=lum(base);
+    float tile=smoothstep(-.6,2.,door.y)*smoothstep(.24,.61,value);
+    float shaft=bell((q.x-87.+.18*door.y)*.049)*bell((door.y+18.)*.025);
+    float sky=westBeam(door,0.,t);
+    float veil=sky*(.12+.62*smoothstep(.085,.56,value))+.14*shaft;
+    float block=shadow*tile;
+    float light=veil*(1.-block)*(1.-.48*smoothstep(0.,18.,door.y));
+    vec3 sun=expose(base,tint,1.13,.29);
+    rgb=(sun*light+base*vec3(.44,.48,.67)*block)/max(.001,light+block);
+    a=fade*(light+block);
+  `,
   hiveGlass: `
     vec2 d=q-vec2(298.1,223.25);
     d.y-=.378*d.x;

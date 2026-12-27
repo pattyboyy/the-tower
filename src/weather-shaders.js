@@ -2687,13 +2687,13 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boilerTile', 'hiveTiles', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'hiveTiles', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
   const cloth = kind === 'galleryShade' ? galleryIron : kind === 'loftSun' ? 'uniform float floorWeight;\n' + galleryProjection : kind === 'loftGallery' ? galleryProjection : kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
   const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''
-  const orchard = kind === 'hiveGlass' || kind === 'hiveTiles' ? hiveWindow
+  const orchard = kind === 'hiveGlass' || kind === 'hiveTiles' || kind === 'orchardDoor' ? hiveWindow
     : kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''
   const swing = kind === 'wellArc' || kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''

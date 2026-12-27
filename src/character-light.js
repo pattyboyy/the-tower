@@ -856,6 +856,12 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
      color+=vec3(1.,.675,.338)*mask*(6.27*response(n,viewRay,ray,base,finish,rim)+.27*base+.095*sqrt(base)+1.17*rim*sqrt(base));
   #endif
   #ifdef ORCHARD_LIGHTS
+    vec2 west=westDoor(floorPt);
+    if(west.y>0. && west.y<81. && abs(west.x)<18.){
+      vec3 ray=normalize(vec3(-.81,1.,-1.65));
+      float sun=westBeam(west,actorWorld.y,orchardTime);
+      color+=vec3(1.,.63,.28)*sun*(4.35*response(n,viewRay,ray,base,finish,rim)+.49*rim*sqrt(base)+.19*base);
+    }
     vec2 door=jamb(floorPt);
     if(door.y>0. && door.y<64. && abs(door.x)<18.){
       vec3 ray=normalize(vec3(.84,1.,-.84));
