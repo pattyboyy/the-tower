@@ -38,14 +38,19 @@ test('The bob, shadows, stair lighting and coat stop and resume on the same room
   const clock = bob.material.uniforms.time
   assert.equal(shader.uniforms.wellTime, clock)
   assert.ok(bob.material.vertexShader.includes(wellProjection))
-  for (const name of ['wellShadow', 'wellReturn', 'wellShaft', 'copperSteps', 'copperHatch']) {
+  for (const name of ['wellArc', 'wellShadow', 'wellReturn', 'wellShaft', 'copperSteps', 'copperHatch']) {
     const layer = patch(name)
     assert.equal(layer.material.uniforms.time, clock)
     assert.ok(layer.renderOrder < bob.renderOrder && layer.renderOrder > patch('well').renderOrder)
     assert.equal(layer.material.stencilRef, 0)
-    if (name === 'wellShadow' || name === 'wellReturn')
+    if (name === 'wellArc' || name === 'wellShadow' || name === 'wellReturn')
       assert.ok(layer.material.fragmentShader.includes(wellProjection))
   }
+  const wall = patch('wellArc')
+  assert.equal(wall.material.stencilFuncMask, 1)
+  assert.equal(wall.material.uniforms.speed.value, bob.material.uniforms.speed.value)
+  assert.equal(wall.material.uniforms.phase.value, bob.material.uniforms.phase.value)
+  assert.match(wall.material.fragmentShader, /projectedSwing\(vec2\(450\.6,267\.\),t\)/)
   update(0.44)
   assert.equal(clock.value, 0.44)
   update(1.67, undefined, true)

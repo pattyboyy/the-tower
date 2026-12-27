@@ -342,6 +342,27 @@ export const night = {
     rgb+=tint*shine*(.38+.1*cos(3.14159*t))+.029*(noiseAt(q*1.8)-.5);
     a=smoothstep(0.,min(13.,p.y*.4),edge(p.x)*p.y);
   `,
+  wellArc: `
+    // The upper window throws a soft shadow to the left of the rod.
+    // Its reflected line of light turns faster than the metal itself.
+    vec2 pivot=vec2(450.6,121.);
+    vec2 end=projectedSwing(vec2(450.6,267.),t);
+    vec2 axis=end-pivot;
+    float h=q.y-pivot.y;
+    float rod=q.x-pivot.x-h*axis.x/axis.y;
+    float flange=bell((h-54.)*.16);
+    float penumbra=(rod+10.+.077*h)/(3.1+.015*h+flange*1.5);
+    float shade=bell(penumbra);
+    float sweep=q.x-432.-axis.x*(1.13+.007*h)+.054*h;
+    float grain=softNoise(q*vec2(.33,.8));
+    sweep+=1.65*(grain-.5);
+    float line=bell((sweep+grain)/2.8)+.42*bell((sweep-4.)*1.3);
+    float arch=smoothstep(121.,144.,q.y)*(1.-smoothstep(227.,272.,q.y));
+    float reflected=(.22*line+.081*bell(sweep*.078))*(.22+1.12*grain);
+    float dark=.31*shade;
+    a=fade*arch*(dark+reflected);
+    rgb=(tint*reflected+vec3(.018,.034,.032)*dark)/max(.001,reflected+dark);
+  `,
   wellShadow: `
     // Transform the tip around the actual axle, including its rise.
     vec2 tip=projectedSwing(vec2(450.6,343.),t);

@@ -1905,7 +1905,7 @@ export function fragmentShader(kind) {
   const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''
   const orchard = kind === 'hiveGlass' || kind === 'hiveTiles' ? hiveWindow
     : kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''
-  const swing = kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
+  const swing = kind === 'wellArc' || kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
   const utility = kind === 'washSpill' ? '#define UTILITY_LIGHTS\n' : ''
   const playroom = kind === 'playroom' ? '#define NURSERY_LIGHTS\n' : ''
