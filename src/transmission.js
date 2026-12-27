@@ -64,7 +64,8 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   Object.assign(tiles.material, { stencilFuncMask: 5, stencilRef: 4 })
   tubes.material.uniforms.lightning = pane.material.uniforms.param
   for (const mesh of [tubes, tiles]) mesh.material.uniforms.contactPoint = metal.material.uniforms.contactPoint
-  const animated = [bank, lower, valves, metal, pilot, tubes, tiles]
+  const grilles = patch('heaterGrilles', rect(453, 236, 65, 62, 17.16), amber, 1)
+  const animated = [grilles, bank, lower, valves, metal, pilot, tubes, tiles]
   return (t, contact, reduced, player) => {
     flash = reduced ? 0 : storm(t)
     surge = reduced ? 0 : discharge(t)
@@ -105,6 +106,31 @@ export function coolingFan({ patch, rect, windowLight, relayPanes }) {
 }
 
 export const transmissionFragments = {
+  heaterGrilles: `
+    vec3 base=paint(q);
+    // Unskew the three cabinets and cut away the handrail. The blue
+    // highlights of the painted mesh occlude the warm wire behind it.
+    float bay=clamp(floor((q.x-426.)/18.45),0.,2.);
+    float dx=q.x-435.-bay*18.45;
+    float y=q.y-194.2-.528*(q.x-427.);
+    float inside=(1.-smoothstep(7.16,8.,abs(dx)))*smoothstep(1.,4.,y)*(1.-smoothstep(54.,57.,y));
+    float rail=smoothstep(.65,1.17,abs(y-41.5));
+    float backing=1.-smoothstep(.02,.145,base.b);
+    float current=.41+.27*param+.11*phase+.12*sin(time*.92-bay*1.7);
+    float h=y-23.1+.528*dx+1.1*cos(2.6*bay);
+    float halo=bell(dx/5.1)*bell(h/15.);
+    float strip=bell((abs(dx)-2.54)/.74)*(1.-smoothstep(11.,14.,abs(h)));
+    // Fade to the mean heat when a turn of the coil approaches one pixel.
+    float winding=(h+dx*.5)*2.47;
+    float wire=.5+.5*cos(winding)*(1.-smoothstep(1.6,3.6,fwidth(winding)));
+    float mount=bell((abs(h)-13.4)/.73)*bell(dx/4.);
+    float collar=bell((abs(h)-15.1)/1.3)*bell((abs(dx)-2.)/.69);
+    float coil=bell(dx/3.5)*(1.-smoothstep(10.,13.,abs(h)))*(.12+.88*wire);
+    float heat=(.38*halo+.28*strip+.93*coil)*current*(.96-.25*sin(.25*h+bay));
+    vec3 amber=mix(vec3(.96,.099,.013),vec3(1.,.62,.17),min(heat,1.));
+    rgb=base+amber*heat+vec3(1.,.45,.15)*(.23*mount+.09*collar)*(.66+current);
+    a=fade*inside*rail*(.2+.8*backing);
+  `,
   relayFan: `
     // The open louvres slope up towards the equipment gallery.
     vec2 inlet=q-vec2(92.35,245.9);

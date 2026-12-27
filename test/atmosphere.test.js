@@ -2905,3 +2905,26 @@ test('The lower fan shares the storm and holds its light on the porter with redu
   assert.equal(fan.uniforms.param.value, 1)
   assert.equal(at(7.22, false, 486), 0)
 })
+
+test('Three shielded heaters follow the gallery signal and hold still in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'transmitter', locations.transmitter)
+  const layer = (name) => scene.getObjectByName('Atmosphere • ' + name).material
+  const grilles = layer('heaterGrilles')
+  assert.equal(grilles.stencilFuncMask, 1)
+  assert.equal(grilles.stencilRef, 0)
+  const at = (time, reduced = false) => {
+    draw(time, { x: 503, y: 271, h: 78 }, { illuminate() {} }, 1.5, reduced)
+    const u = grilles.uniforms
+    assert.equal(u.param.value, layer('relayBank').uniforms.param.value)
+    assert.equal(u.phase.value, layer('relayGlass').uniforms.phase.value)
+    return [u.time.value, u.param.value, u.phase.value]
+  }
+  const peak = at(0.145)
+  assert.ok(peak[1] > at(1.65)[1])
+  assert.ok(at(0.74)[2] > 0)
+  const held = at(0.78, true)
+  assert.equal(held[2], 0)
+  assert.deepEqual(at(7.22, true), held)
+  assert.notEqual(at(7.22)[0], held[0])
+})
