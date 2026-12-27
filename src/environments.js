@@ -676,12 +676,13 @@ export const environments = {
     }
     lamp(337, 359, 102, gold, 0.27, light(335.1))
     lamp(548, 180, 130, gold, 0.3, light(556.2))
+    lamp(107.3, 441.2, 145, gold, 0.22, light(107.3), 'iconLight', rect(110, 420, 122, 140))
     // Centre each patch on its painted wick. A single batch includes
     // the shelf ends, the brass stands and the candles on the parapet.
     const wicks = [
       [185.6, 426], [335.1, 393], [369.1, 379.4], [347.1, 325.6],
       [528.8, 294.5], [556.2, 164.8], [572.5, 192.5],
-      [519.2, 422.1], [602.1, 361.5], [638.7, 325.8],
+      [519.2, 422.1], [602.1, 361.5], [638.7, 325.8], [107.3, 441.2],
     ]
     quadBatch('passageWicks', wicks.map(([x, y]) => rect(x, y, 44, 52)), gold, 1)
     plume(344, 398, 50, 141, sun, 0.24, 0.47, 0.48)

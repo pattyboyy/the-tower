@@ -297,13 +297,45 @@ const fragments = {
     rgb=mix(oxide,tint*paintLight,cream);
     a=(1.-smoothstep(19.-feather,19.+feather,radius))*smoothstep(.18,.43,wear);
   `,
+  iconLight: `
+    // The board leans into the rubble. Resolve its gilt rim in the
+    // plane of the picture, keeping the light off the timber behind it.
+    vec3 base=paint(q);
+    float wind=time+.004*(107.3-335.);
+    float lean=1.27*sin(6.3*wind)+.56*sin(9.4*wind+107.3);
+    vec2 d=q-vec2(107.3+.55*lean,438.);
+    float v=(q.y-385.+.59*(q.x-58.))/92.;
+    float u=(q.x-58.-24.*v)/(42.-6.*clamp(v,0.,1.));
+    vec2 lip=min(vec2(u,v),1.-vec2(u,v))*vec2(40.,92.);
+    float edgeDist=min(lip.x,lip.y);
+    float icon=smoothstep(-1.,.8,edgeDist);
+    float gilt=bell((edgeDist-1.)*1.42);
+    float varnish=bell((u-.82+.006*lean)*7.)*bell((v-.62)*4.);
+    float nimbus=length((q-vec2(82.6,386.7))*vec2(.092,.068));
+    float grain=softNoise(q*1.17);
+    float foil=bell((nimbus-.91)*5.6)*(.42+.86*grain)*(1.-smoothstep(389.,397.,q.y));
+    float canvas=bell(length(d*vec2(.024,.014)));
+    float bounce=bell(length(d*vec2(.018,.031)));
+    // Broken gold in the brass foot and across the grit on the steps.
+    vec2 foot=q-vec2(107.5,460.4);
+    float brass=bell((length(foot*vec2(.17,.3))-.88)*5.);
+    float streak=bell((foot.x-.64*foot.y-lean+2.*grain)*.19);
+    float floorLight=streak*bell((foot.y-9.)*.078)*smoothstep(-1.,3.,foot.y);
+    float shine=icon*(.73*canvas+.62*varnish+.47*gilt+.62*foil);
+    // The rough-cut page edges catch the flame, the leather stays dark.
+    float books=smoothstep(114.,122.,q.x)*bell((q.x-140.)*.042)*bell((q.y-424.)*.077);
+    float pages=smoothstep(.14,.43,lum(base));
+    shine+=.62*bounce+brass+.87*floorLight*grain+.88*books*pages;
+    rgb=expose(base,vec3(1.,.53,.14),shine*(1.29+.7*grain),.077);
+    a=fade*3.45*smoothstep(.02,.13,lum(base));
+  `,
   passageWicks: `
     vec2 d=c*vec2(22.,26.);
     float wick=q.x-d.x;
     float wind=t+.004*(wick-335.);
     float pulse=sin(6.3*wind);
     float heat=.87+.22*pulse+.13*sin(13.7*wind+wick);
-    float height=4.8+2.45*heat+.58*sin(wick);
+    float height=(4.8+2.45*heat+.58*sin(wick))*(wick < 120. ? .78 : 1.);
     float h=clamp(-d.y/height,0.,1.);
     float lean=1.27*pulse+.56*sin(9.4*wind+wick);
     float u=d.x-h*h*lean-.32*h*sin(h*6.+12.*wind);

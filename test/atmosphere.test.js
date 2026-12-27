@@ -70,7 +70,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
-        if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 10
+        if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 11
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenWicks') polygons = 28
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenGlass') polygons = 4
         if (name === 'reception' && m.name === 'Atmosphere • imperial') polygons = 2
@@ -125,13 +125,13 @@ test('The Hidden Passage keeps each candle on its wick and stills the shelf ligh
   const draw = atmosphere(scene, new T.Texture(), 'passage', room)
   const { geometry, material } = scene.getObjectByName('Atmosphere • passageWicks')
   const { position, uv } = geometry.attributes
-  assert.equal(position.count, 40)
-  assert.equal(geometry.index.count, 60)
+  assert.equal(position.count, 44)
+  assert.equal(geometry.index.count, 66)
   assert.equal(material.stencilFuncMask, 1)
   assert.equal(material.stencilWriteMask, 0)
-  // Left stand, bookcase foot, and upper shelf. Each centre is the
+  // Left stand, bookcase foot, upper shelf and icon. Each centre is the
   // base of a flame, including where the floor falls away at the steps.
-  for (const [index, x, y] of [[0, 185.6, 426], [1, 335.1, 393], [5, 556.2, 164.8]]) {
+  for (const [index, x, y] of [[0, 185.6, 426], [1, 335.1, 393], [5, 556.2, 164.8], [10, 107.3, 441.2]]) {
     for (let i = index * 4; i < index * 4 + 4; i++) {
       assert.ok(Math.abs(position.getX(i) + 512 - x - 44 * (uv.getX(i) - 0.5)) < 0.001)
       assert.ok(Math.abs(position.getZ(i) * sin + 700 - y - 52 * (uv.getY(i) - 0.5)) < 0.001)
@@ -144,9 +144,20 @@ test('The Hidden Passage keeps each candle on its wick and stills the shelf ligh
   }
   const first = sample(1, false)
   assert.ok(first.length >= 2)
+  const icon = scene.getObjectByName('Atmosphere • iconLight')
+  assert.ok(icon.renderOrder < scene.getObjectByName('Atmosphere • passageWicks').renderOrder)
+  assert.equal(icon.material.stencilFuncMask, 1)
+  assert.equal(icon.material.uniforms.time, material.uniforms.time)
+  const heat = () => icon.material.uniforms.amount.value
+  const air = 1 + (107.3 - 335) * 0.004
+  const pulse = 0.87 + 0.22 * Math.sin(6.3 * air) + 0.13 * Math.sin(13.7 * air + 107.3)
+  assert.ok(Math.abs(heat() - 0.22 * pulse) < 1e-6)
+  const steady = heat()
   assert.deepEqual(sample(3, true), first)
+  assert.equal(heat(), steady)
   assert.equal(material.uniforms.time.value, 1)
   assert.notDeepEqual(sample(4, false), first)
+  assert.notEqual(heat(), steady)
   assert.equal(material.uniforms.time.value, 4)
 })
 
