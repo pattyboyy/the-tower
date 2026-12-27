@@ -13,6 +13,7 @@ import { organMittens } from './organ-mittens.js'
 import { refrigerator } from './refrigerator.js'
 import { pianoDrawer } from './piano-drawer.js'
 import { eastRoom } from './east-room.js'
+import { deskBlotter } from './desk-blotter.js'
 import { deskSaucer } from './desk-saucer.js'
 import { clockRack } from './clock-rack.js'
 import { fifthPrint } from './fifth-print.js'
@@ -755,6 +756,7 @@ export function gameUI(view, walk, callCat) {
         passages[0].inset = pianoDrawer(known, seen(obj), past.length > 0 && !reduced())
       }
       if (obj.id === 'eastdoor') passages[0].inset = eastRoom(seen(obj), past.length > 0, s.facts.occupancy, reduced())
+      if (obj.id === 'blotter') passages[0].inset = deskBlotter(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'punchclock') passages[0].inset = clockRack(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'lightbox') passages[0].inset = fifthPrint(seen(obj), past.length > 0 && !reduced())
