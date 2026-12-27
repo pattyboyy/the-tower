@@ -202,6 +202,35 @@ test('Nadia holds the keys during a greeting and settles immediately with reduce
   assert.ok(head.rotation.x > 0.05)
 })
 
+test('The letter rack stays clear of the bell, the uniform and the swinging room keys', () => {
+  const { scene, frame } = shift('reception', { x: 403, y: 312, h: 0 })
+  frame(0)
+  const rack = scene.getObjectByName('Letter rack')
+  const home = rack.matrixWorld.clone()
+  const local = home.clone().invert()
+  const v = new Vector3()
+  rack.geometry.computeBoundingBox()
+  const box = rack.geometry.boundingBox.clone().expandByScalar(0.18)
+  const shelf = foreground('reception').find(({ points }) => points.some((p) => p.x === 425 && p.y === 193))
+  const gap = v.set(0, box.min.y + 0.18, 0).applyMatrix4(home).y - shelf.points[0].h
+  assert.ok(gap > 0 && gap < 0.5)
+  const neighbours = ['Walnut foot', 'Torso', 'Fingers', 'Brass key', 'Enamel fob']
+    .flatMap((name) => scene.getObjectsByProperty('name', name))
+  for (const t of [7.23, 9.83, 10.8, 11.37, 12.53, 14.23, 39.9, 55.6, 70.2, 124.23, 171.35]) {
+    frame(t)
+    assert.ok(rack.matrixWorld.equals(home))
+    for (const part of neighbours) {
+      const matrix = local.clone().multiply(part.matrixWorld)
+      const points = part.geometry.attributes.position
+      for (let i = 0; i < points.count; i++) {
+        if (box.containsPoint(v.fromBufferAttribute(points, i).applyMatrix4(matrix))) {
+          assert.fail(`${part.name} caught the rack at ${t}`)
+        }
+      }
+    }
+  }
+})
+
 test('The bell foot clears the paper and the lamp follows the hand and nib', () => {
   const { scene, frame } = shift('reception', { x: 350, y: 307, h: 0 })
   const foot = scene.getObjectByName('Walnut foot')

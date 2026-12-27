@@ -123,6 +123,37 @@ function receptionCollar(body) {
   body.stroke(ivory, [-8.89, -7.3, -5.71].map(x => edge(x, 21.85, 1.28)), 0.17)
 }
 
+// The narrow shelf between the bell and the green lamp. Keep the
+// envelopes below the swing of the key fob on the way to the ledger.
+function letterRack(rack) {
+  rack.rotation.y = 0.31
+  rack.scale.set(0.92, 1, 0.91)
+  const wood = 0x713629
+  box(rack, 0x341a18, 0, 0.34, 0, 9.8, 0.68, 4.9)
+  box(rack, wood, 0, 0.89, 0, 9.56, 0.48, 4.62)
+  box(rack, 0x48201a, 0, 3.24, -1.96, 9.33, 4.98, 0.58)
+  for (const side of sides) {
+    box(rack, wood, side * 4.47, 2.05, 0, 0.51, 2.91, 4.24)
+    box(rack, gold, side * 4.47, 3.54, 0, 0.54, 0.16, 4.32)
+  }
+  // A few slips and folded letters, staggered in the slot.
+  for (const [z, x, h, paper, tilt] of [[-1.25, 0.16, 9.14, 0xd4b088, 0.087], [-0.71, -0.41, 8.61, ivory, -0.05],
+    [-0.28, 0.48, 7.93, 0x779b94, -0.09], [0.4, -0.09, 7.31, 0xffe1ad, 0]]) {
+    const start = rack.vertices.length
+    box(rack, paper, x, (1 + h) / 2, z, 7.21, h - 1, 0.34)
+    for (let i = start; i < rack.vertices.length; i += 3) rack.vertices[i + 1] += tilt * (rack.vertices[i] - x)
+  }
+  rack.stroke(0x98633e, [[-3.64, 7.15, 0.59], [0, 5.35, 0.59], [3.46, 7.15, 0.59]], 0.092)
+  rack.oval(0xa93622, 0, 5.32, 0.66, 0.72, 0.72, 0.13, 0, 10)
+  rack.oval(0xffbf62, -0.06, 5.45, 0.78, 0.29, 0.32, 0.06, 0, 8)
+  box(rack, wood, 0, 2.13, 1.94, 9.42, 2.74, 0.62)
+  box(rack, gold, 0, 3.54, 1.94, 9.54, 0.19, 0.71)
+  box(rack, gold, 0, 2.27, 2.29, 4.51, 1.43, 0.17)
+  box(rack, ink, 0, 2.27, 2.41, 3.94, 0.91, 0.13)
+  box(rack, ivory, 0, 2.27, 2.51, 3.37, 0.61, 0.12)
+  for (const side of sides) rack.oval(gold, side * 3.86, 2.25, 2.28, 0.21, 0.21, 0.13, 0, 6)
+}
+
 export function nadia(scene, p, scale) {
   const hair = 0x302129,
     shirt = 0x4c2732
@@ -173,6 +204,7 @@ export function nadia(scene, p, scale) {
   )
   const indexPad = new Vector3(4.93, -2.67, 3.18).applyQuaternion(tap.clone().invert())
   serviceBell(base, button)
+  letterRack(part(desk, 'Letter rack', 7.74, 40.32, 26.66))
   const book = part(fixture(marks[1], 'Guest ledger'), 'Guest list', -4, 50, 33)
   const pageHeight = register(book)
   const write = fountainPen(part, book, tap)

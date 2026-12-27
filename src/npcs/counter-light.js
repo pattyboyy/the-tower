@@ -81,6 +81,11 @@ export function counterLight(scene, base, book, hand) {
           shade=mix(shade+hand,.98,seal);
           shade*=smoothstep(409.,410.2,q.x)*(1.-smoothstep(443.,445.,q.x))
             *smoothstep(203.1,203.6,q.y+.12*(q.x-409.))*(1.-smoothstep(211.,214.7,q.y));
+          // Contact at the rack, then a softer shadow away from the lamp.
+          vec2 tray=q-vec2(431.07,200.19);
+          vec2 edge=abs(vec2(.95*tray.x-.72*tray.y,.13*tray.x+.95*tray.y))-vec2(4.,.84);
+          shade+=.64*(1.-smoothstep(-.24,.83,max(edge.x,edge.y)));
+          shade+=.25*soft((tray+vec2(2.25,-.58))/vec2(5.3,1.55));
         }else{
           vec3 b=(ledger*vec4(p,1.)).xyz;
           if(b.y<0.){
