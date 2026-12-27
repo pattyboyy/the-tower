@@ -835,6 +835,74 @@ export function dell(scene, p, scale) {
   }
 }
 
+// A rolled pool sole. Everything in front of the ball of the foot
+// slopes up so the tread can rock forward without cutting the tiles.
+const trainerPivot = 3.64 + 9.48 * cos(3 * PI / 16)
+function poolTrainer(foot) {
+  const blue = 0x123f60, teal = 0x268a95
+  const sole = [
+    [-5.6, 4.49, 9.48, 3.64, blue], [-5.23, 4.79, 9.92, 3.73, blue],
+    [-4.95, 4.87, 10.05, 3.74, teal], [-4.7, 4.88, 10.09, 3.74, ivory],
+    [-4.12, 4.84, 10.06, 3.74, ivory], [-3.98, 4.78, 10.04, 3.74, 0xcc7847],
+    [-3.78, 4.74, 10, 3.74, 0xb35232],
+  ]
+  foot.grid(sole.length, 32, (j, i, a) => {
+    const [y, w, d, offset, dye] = sole[j]
+    const z = offset + d * cos(a)
+    return foot.vertex(dye, w * sin(a), y + .28 * Math.max(0, z - trainerPivot), z, .88 + .12 * cos(8 * a))
+  }, true, true)
+  const cut = [
+    [-3.79, 4.68, 9.91, 3.74], [-2.76, 4.69, 9.8, 3.7],
+    [-2.12, 4.6, 9.56, 3.62], [-1.37, 4.52, 9.11, 3.34],
+    [-.76, 4.31, 8.51, 2.94], [.72, 4.03, 7.04, 1.86],
+    [2.25, 3.91, 5.3, 1.31], [3.18, 3.67, 4.52, 1.12],
+    [4.21, 3.33, 3.65, .84], [4.55, 3.31, 3.51, .76],
+    [5.23, 3.08, 3.33, .49], [6.55, 2.84, 2.93, .27],
+  ]
+  // Sample the same surface for the toe guard, tongue and side tapes.
+  function upper(r, a, lift = 0) {
+    const i = Math.floor(r)
+    const [y, w, d, z] = cut[i].map((v, k) => lerp(v, cut[i + 1]?.[k] ?? v, r - i))
+    const toe = Math.max(0, cos(a))
+    const roll = .28 * Math.max(0, z + d * cos(a) - trainerPivot) * Math.max(0, 1 - r / 3)
+    return [(w * (.95 + .08 * toe) + lift) * sin(a), y + roll + lift * toe, z + (d + lift) * cos(a)]
+  }
+  foot.grid(cut.length, 32, (j, i, a) => {
+    const dye = j > 9 ? 0x31586c : j > 7 ? blue : cos(a) < -.62 ? teal : ivory
+    return foot.vertex(dye, ...upper(j, a), .87 + .13 * cos(a))
+  }, true, true)
+  foot.grid(5, 15, (j, i) => {
+    const a = (i - 7) * .119
+    return foot.vertex(j === 4 ? 0xb57b49 : 0xe6d5b2, ...upper(.12 + .6 * j - .12 * Math.abs(a), a, .14))
+  }, false)
+  for (const s of sides) {
+    for (const start of [1.29, 1.73]) {
+      foot.grid(8, 4, (j, i) => {
+        const a = s * (start - .104 * j + .071 * i)
+        return foot.vertex(i === 3 ? teal : blue, ...upper(.23 + .9 * j, a, .13))
+      }, false)
+    }
+  }
+  foot.grid(6, 9, (j, i) => foot.vertex(j === 5 ? 0xd85a2b : teal,
+    ...upper(3.53 + .77 * j, (i - 4) * (.113 + .006 * j), .14)), false)
+  for (let i = 0; i < 3; i++) {
+    for (const s of sides) {
+      const path = Array.from({ length: 5 }, (_, j) =>
+        upper(3.66 + i + .23 * j, s * (j - 2) * .27, j === 0 || j === 4 ? .04 : .31 + .127 * s))
+      foot.stroke(ivory, path, .245, undefined, 1, 5, 6)
+    }
+  }
+}
+
+// Rotate round the flat leading edge of the tread, compensating for
+// the outward turn of the foot before asking the leg solver to bend.
+function braceTrainer(side, tilt) {
+  const turn = side * .13
+  const advance = trainerPivot * (1 - cos(tilt)) + 5.6 * sin(tilt)
+  const y = 5.6 * cos(tilt) + trainerPivot * sin(tilt)
+  return [side * 7 + advance * sin(turn), y, 27 + side * 4 + advance * cos(turn), turn, tilt]
+}
+
 export function maris(scene, p, scale) {
   const shirt = 0x174375,
     hair = 0x4e221a
@@ -848,7 +916,7 @@ export function maris(scene, p, scale) {
     mouth: 0x9c463d,
     pants: 0x26384e,
     shoe: ivory,
-    lace: 0x568e9c,
+    footwear: poolTrainer,
     build: 0.94,
     trim: ivory,
   })
@@ -986,40 +1054,6 @@ export function maris(scene, p, scale) {
         0.157,
       )
   }
-  for (const { foot } of limbs) {
-    foot.loft(0x164159, [
-      [-5.61, 4.54, 9.65, 3.66],
-      [-5.22, 4.82, 9.97, 3.72],
-      [-4.99, 4.86, 10.05, 3.77],
-    ])
-    for (const side of sides) {
-      for (const shift of [-1.41, 1.18])
-        foot.stroke(
-          0x1e727d,
-          [
-            [side * 4.57, -3.98, 0.86 + shift],
-            [side * 4.57, -2.56, 1.92 + shift],
-            [side * 4.28, -0.74, 3.61 + shift],
-            [side * 3.65, 0.79, 4.77 + shift],
-          ],
-          0.68,
-          [0, 0, 1],
-          0.61,
-        )
-    }
-    for (let i = 0; i < 3; i++) {
-      for (const side of sides)
-        foot.stroke(
-          0x347685,
-          [
-            [side * 2.24, 2.01 - i * 0.84, 5.83 + i * 1.47],
-            [0, 2.49 - i * 0.87, 6.46 + i * 1.47],
-            [-side * 2.16, 1.36 - i * 0.82, 6.98 + i * 1.47],
-          ],
-          0.21,
-        )
-    }
-  }
   const goggles = part(root, 'Swim goggles')
   const strap = part(goggles, 'Goggle strap')
   let restingX, flex, previousDrift
@@ -1138,11 +1172,18 @@ export function maris(scene, p, scale) {
     gleam.position.x = 0.68 * sin(goggles.rotation.y * 2.6) + 0.42 * (1 - check)
     gleam.position.y = -0.56 * goggles.rotation.x
     gleam.scale.y = 0.7 + 0.3 * check
+    // The nearer heel lifts as the cuff bears down, then settles
+    // when she raises the goggles or turns to the visitor.
+    const heel = (1 - weight) * (1 - fit) * (
+      .175 * windowed(u, 1.03, 1.7, 1.85, 2.28) +
+      .125 * windowed(u, 2.48, 2.92, 3.19, 3.7) +
+      .158 * windowed(u, 4.86, 5.5, 5.69, 6.21)
+    )
     // The inside of the right lens travels over the striped cuff.
     for (const s of sides)
       pose(
         s,
-        [s * 7, 5.6, 27 + s * 4],
+        braceTrainer(s, s < 0 ? heel : 0),
         grip(
           goggles,
           s * (8.15 + 1.46 * check) - (s === 1 ? polish * (7.9 + 1.43 * sin(t * 11)) : 0),
@@ -1176,9 +1217,12 @@ export function maris(scene, p, scale) {
     }
     weight = ease(blendTime, 0, 1)
     const response = perform(time, dt, visitor, active, facts, reduced)
-    for (const { contact } of limbs) {
-      contact.scale.set(0.39, 0.79, 1)
-      contact.material.opacity = 0.98
+    for (const { contact, foot } of limbs) {
+      const roll = foot.rotation.x / .175
+      contact.position.x += 4.8 * roll * sin(foot.rotation.y)
+      contact.position.z += 4.8 * roll * cos(foot.rotation.y)
+      contact.scale.set(.39, .79 - .35 * roll, 1)
+      contact.material.opacity = .98 - .14 * roll
     }
     return response
   }

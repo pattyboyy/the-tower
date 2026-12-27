@@ -179,3 +179,37 @@ test('The buckle follows the wipe while the strap stays attached to both lugs', 
   tick(13, true, true)
   assert.deepEqual(pos.array, fixed)
 })
+
+test('Marit rocks one heel while both forefeet stay planted on the tile', () => {
+  const { frame, tick } = swimmer()
+  const shoes = frame.parent.getObjectsByProperty('name', 'Shoe')
+  assert.equal(shoes.length, 2)
+  tick(.1)
+  const pair = shoes.map(shoe => {
+    const p = shoe.geometry.attributes.position
+    const tread = []
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < -5.59) tread.push(new Vector3().fromBufferAttribute(p, i))
+    }
+    assert.ok(tread.length > 12)
+    tread.sort((a, b) => b.z - a.z)
+    return { shoe, p, pivot: tread[0], point: tread[0].clone().applyMatrix4(shoe.matrix), rise: 0 }
+  })
+  const v = new Vector3()
+  for (let i = 0; i <= 180; i++) {
+    tick(i / 20)
+    for (const entry of pair) {
+      const { shoe, p, pivot, point } = entry
+      assert.ok(v.copy(pivot).applyMatrix4(shoe.matrix).distanceTo(point) < .001)
+      entry.rise = Math.max(entry.rise, shoe.position.y - 5.6)
+      for (let j = 0; j < p.count; j++)
+        assert.ok(v.fromBufferAttribute(p, j).applyMatrix4(shoe.matrix).y >= -.001)
+    }
+  }
+  assert.equal(pair.filter(entry => entry.rise > 1.5).length, 1)
+  const still = t => {
+    tick(t, true, true)
+    return shoes.flatMap(shoe => shoe.matrix.toArray())
+  }
+  assert.deepEqual(still(1.7), still(6.9))
+})
