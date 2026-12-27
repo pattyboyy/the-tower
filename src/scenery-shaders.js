@@ -1116,6 +1116,34 @@ export const scenery = {
     rgb=mix(tint,vec3(.4,.21,.079)+.38*bell(length(c+.035)*19.),pin);
     a=max(needle,pin);
   `,
+  studioMeter: `
+    // Use the original amber paper under glass. Lift the dark stroke at
+    // the left stop so the moving hand reads as a single silhouette.
+    vec3 b=paint(q);
+    float power=smoothstep(0.,.59,phase);
+    vec2 d=vec2(1.61*c.x,.96-c.y);
+    float r=length(d);
+    float angle=atan(d.x,max(.001,d.y));
+    float aa=clamp(fwidth(d.x),.035,.27);
+    float arc=1.-smoothstep(.78,.88,abs(angle));
+    float rim=1.-smoothstep(.04,.04+aa,abs(r-1.5));
+    float ticks=smoothstep(.5,.94,cos(angle*39.27))*(1.-smoothstep(.09,.09+aa,abs(r-1.55)));
+    float stop=bell((d.x+.67*d.y)*4.);
+    vec3 paper=mix(b,vec3(1.,.81,.4),.54+.43*stop);
+    paper*=vec3(.94,.84,.69)+power*vec3(.12,.24,.43);
+    paper+=vec3(.04,.15,.12)*power*bell(1.4*d.x);
+    vec3 red=vec3(.77,.1,.022);
+    rgb=mix(paper,mix(tint,red,smoothstep(.31,.35,angle)),arc*max(.56*rim,.88*ticks*(1.-smoothstep(.11,.26,aa))));
+    float turn=-.73+1.52*param;
+    float dist=dot(d,vec2(cos(turn),-sin(turn)));
+    float reach=1.-smoothstep(1.56,1.7,r);
+    float pointer=1.-smoothstep(.03,.061+.82*aa,abs(dist));
+    rgb*=1.-.26*reach*bell((dist-.12)*8.);
+    rgb=mix(rgb,mix(tint,red,smoothstep(1.17,1.28,r)),pointer*reach);
+    rgb=mix(rgb,tint,1.-smoothstep(.18,.22+aa,r));
+    rgb+=.34*bell((d.x+.97-.26*d.y)*7.)*vec3(1.,.89,.66);
+    a=smoothstep(0.,.24,min(edge(p.x),edge(p.y)));
+  `,
   dial: `
     float needle=-.88+1.72*param;
     vec2 delta=c-vec2(0.,.91);

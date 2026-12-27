@@ -3238,3 +3238,35 @@ test('The shower tray and falling bead hold together, clear of the step and the 
   draw(2.6, point(149, 711), { illuminate() {} }, 1, false)
   assert.equal(time.value, 2.6)
 })
+
+test('Both studio meter pairs follow the relay and hold their signal while the clock is paused', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'studio', locations.studio)
+  const faces = scene.getObjectsByProperty('name', 'Atmosphere • studioMeter')
+  assert.equal(faces.length, 4)
+  const relay = faces[0].material.uniforms.phase
+  assert.ok(scene.getObjectsByProperty('name', 'Atmosphere • lamp').some(m => m.material.uniforms.amount === relay))
+  for (const [i, mesh] of faces.entries()) {
+    const { position } = mesh.geometry.attributes
+    const x = (position.getX(0) + position.getX(2)) / 2 + 512
+    const y = (position.getZ(0) + position.getZ(2)) / 2 * sin + 700
+    const [cx, cy] = [[488, 219], [507, 225], [585, 240], [602, 247]][i]
+    assert.ok(Math.hypot(x - cx, y - cy) < 1.5)
+    assert.equal(mesh.material.uniforms.phase, relay)
+    assert.equal(mesh.material.stencilRef, 0)
+    assert.equal(mesh.material.stencilFuncMask, 1)
+  }
+  const frame = (t, state, held = false) => {
+    draw(t, { x: 521, y: 410, h: 0 }, { illuminate() {} }, 1, held, {}, state)
+    return faces.map(m => m.material.uniforms.param.value)
+  }
+  const quiet = frame(1.91)
+  assert.ok(relay.value < 0)
+  assert.deepEqual(frame(4, 'mark', true), quiet)
+  const cue = relay.value
+  assert.deepEqual(frame(8, 'live', true), quiet)
+  assert.ok(cue > 0 && relay.value > cue)
+  const peak = frame(5, 'live')
+  assert.ok(peak.every((v, i) => v > quiet[i] && v <= 1))
+  assert.deepEqual(frame(1.91), quiet)
+})

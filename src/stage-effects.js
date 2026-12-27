@@ -261,22 +261,32 @@ export function stageEffects(name, fx) {
       tracks.push(phoneRelay(fx, 0), phoneRelay(fx, 1))
       spill(286, 196, 149, 81, red, (t) => signal(t) * 0.38, 21)
       break
-    case 'studio':
+    case 'studio': {
       patch('clock', rect(621.7, 110.7, 29, 35, 6.4), red, 0.96, 1, 0, 0)
       patch('vinyl', rect(348.5, 233, 43, 19), ivory, 0.88, (Math.PI * 10) / 9, 0, 0)
       patch('vinyl', rect(238.5, 271, 41, 18), ivory, 0.83, (Math.PI * 10) / 9, 0, 0)
-      for (const [i, [x, y]] of [
-        [487, 219],
-        [507, 225],
-        [584, 239],
-        [601, 247],
-      ].entries())
-        dial(x, y, 14, 10, 2, (t) => signal(t + i * 0.027))
+      // Fit the four glass faces independently. Each movement trails the
+      // same programme feed, with a short tail on the way down.
+      const meters = [
+        [480, 212.3, 497.3, 217.3, 495.8, 226.4, 478.8, 221.5],
+        [500, 218.6, 516, 223.7, 514.6, 232.3, 499, 227.7],
+        [578.1, 232.5, 593.5, 238.9, 592, 247.4, 577.8, 241.9],
+        [596.4, 240.5, 609.6, 247, 609, 254.7, 595.8, 249.6],
+      ].map((face, i) => {
+        const mesh = patch('studioMeter', face, 0x30100a, 1)
+        animate(mesh, 'param', (time) => {
+          const t = Math.max(0, time - i * 0.027)
+          return Math.min(1, 0.67 * signal(t) + 0.33 * signal(Math.max(0, t - 0.08)))
+        })
+        return mesh.material.uniforms
+      })
       meter(365, 253, 29, 4, -1, amber)
-      lamp(464, 95, 107, red, 0.29, 'broadcast')
+      const relay = lamp(464, 95, 107, red, 0.29, 'broadcast')
+      for (const face of meters) face.phase = relay
       spill(482, 256, 136, 61, amber, (t) => signal(t) * 0.26)
       plume(401, 255, 22, 53, ivory, 0.37, 0.73, -0.26)
       break
+    }
     case 'foley':
       patch('chime', rect(511, 177, 68, 104), amber, 1, 1, 0, 0)
       patch('chime', rect(596, 154, 68, 104), ivory, 1, 1, 1, 8.56)
