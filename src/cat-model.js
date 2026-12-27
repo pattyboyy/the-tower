@@ -137,6 +137,7 @@ export function catModel(scene, scale, ginger) {
 
   const head = joint(body, 'Head', 0, 4.55, 9.86)
   const eyes = joint(head, 'Blink', 0, 0.52, 0)
+  const look = catEyes(eyes, ginger)
   head.oval(coat, 0, 0.29, 0, 4.22, 3.73, 3.87, 0, 20)
   head.oval(bib, 0, -1.86, 2.35, 1.66, 1.01, 1.68)
   const ears = []
@@ -177,19 +178,17 @@ export function catModel(scene, scale, ginger) {
     ears.push(ear)
     head.oval(coat, side * 2.05, -0.69, 1.67, 1.98, 1.72, 1.72)
     head.oval(bib, side * 0.84, -1.2, 3.45, 1.31, 1.02, 1.19)
-    eyes.oval(dark, 1.76 * side, 0, 3.27, 1.05, 0.86, 0.61, side * 0.21)
-    eyes.oval(ginger ? 0xbfda81 : 0xffc445, 1.76 * side, 0, 3.52, 0.91, 0.76, 0.54, side * 0.21)
-    eyes.oval(0x141315, 1.68 * side, 0, 3.96, 0.43, 0.69, 0.18)
-    eyes.oval(0xffedcd, 1.68 * side + 0.19, 0.28, 4.15, 0.21, 0.21, 0.1)
+    for (const [x, y, z] of [[1.14, -0.99, 4.57], [1.28, -1.43, 4.51], [1.59, -1.19, 4.41]])
+      head.oval(0x604232, side * x, y, z, 0.104, 0.087, 0.091, 0, 5)
     for (let i = -1; i <= 1; i++)
       head.stroke(
-        0xc0aa94,
+        0xe2c5a6,
         [
           [1.47 * side, -1.31 + i * 0.25, 4.12],
           [3.8 * side, -1.03 + i * 0.61, 4],
           [6.55 * side, -1.56 + i * 0.95, 3, 0.05],
         ],
-        0.057,
+        0.099,
       )
   }
   // Let the forehead bars follow the dome all the way to the nape.
@@ -461,7 +460,7 @@ export function catModel(scene, scale, ginger) {
     head.rotation.x += 0.5 * wash + 0.07 * lick + 0.12 * wipe - 0.22 * bow
     head.rotation.y += washSide * (0.14 * wash + 0.2 * wipe)
     head.rotation.z -= washSide * (0.1 * wash + 0.3 * wipe)
-    eyes.scale.y = (1 - 0.97 * Math.exp(-1 * (((t % 4.38) - 2.57) / 0.093) ** 2)) * (1 - 0.45 * wash - 0.5 * wipe - 0.55 * bow)
+    look(t, gaze * (1 - wash), attention, sit, wash, wipe, bow, washSide)
     // Draw the ears forward on a call. Only the ear under the passing
     // paw folds away, returning a little later than the cheek.
     ears.forEach((ear, i) => {
@@ -530,5 +529,63 @@ export function catModel(scene, scale, ginger) {
       contact.material.opacity = 0.79 * (1 - lift) * (1 - 0.81 * rise)
       contact.scale.set(0.085 + 0.036 * rise, 0.131 + 0.045 * rise, 1)
     }
+  }
+}
+
+// Two curved eyes share one mesh. Move the lids over the iris while the
+// pupil and the reflected point of light keep their shape beneath it.
+function catEyes(eyes, ginger) {
+  const { smoothstep } = T.MathUtils
+  const ink = new T.Color(0x181019)
+  const iris = new T.Color(ginger ? 0xc5ed94 : 0xffc345)
+  const glint = new T.Color(0xfff7dd).multiplyScalar(2.15)
+  const tint = new T.Color()
+  const rows = 13, cols = 23
+  const samples = []
+  for (const side of [-1, 1]) {
+    eyes.grid(rows, cols, (i, j) => {
+      const x = (2 * j / (cols - 1) - 1) * 1.06
+      const v = (i - 1) / (rows - 3)
+      const arch = Math.max(0, 1 - (x / 1.06) ** 2) ** 0.59
+      const z = 4.14 - 0.41 * x * x - 0.29 * side * x
+      const edge = j === 0 || j === cols - 1
+      const rim = i === 0 || i === rows - 1
+      const socket = edge || rim
+      const index = eyes.vertex(ink, side * 1.78 + x, v - 0.5, z)
+      samples.push({ index, x, side, v, z, arch, socket, rim })
+      return index
+    }, false)
+  }
+  eyes.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 0, 3.7), 3.6)
+  return (t, gaze, attention, sit, wash, wipe, bow, washSide) => {
+    const cycle = t % 4.38 - 2.57
+    // A soft, lingering blink for the porter. The lower lid only rises
+    // a little. During a wash, close the near eye as the paw passes.
+    const linger = attention * sit
+    const width = (cycle < 0 ? 0.105 : 0.16) + (cycle < 0 ? 0.10 : 0.19) * linger
+    const blink = Math.exp(-((cycle / width) ** 2))
+    const pupilWidth = 0.385 + 0.13 * attention
+    const open = (1 - blink) * (1 - 0.56 * wash - 0.46 * bow)
+    const { position, color } = eyes.geometry.attributes
+    for (const { index, x, side, v, z, arch, socket, rim } of samples) {
+      const cover = wipe * (side === washSide ? 1 : 0.62)
+      const close = -0.16 + 0.13 * arch
+      const gap = arch * (0.035 + 1.4 * open * (1 - cover))
+      const y = close + gap * (v - 0.42) + (rim ? (v < 0 ? -0.13 : 0.22) : 0)
+      position.setXYZ(index, side * 1.78 + x, y + 0.055 * x * side, z - 0.44 * y * y - (socket ? 0.38 : 0))
+      tint.copy(ink)
+      if (!socket) {
+        const dx = (x + 0.045 * side - gaze * 0.16) / pupilWidth
+        const dy = (y - 0.08 * attention) / 0.84
+        const outside = smoothstep(dx * dx + dy * dy, 0.78, 1.33)
+        const shine = (x - 0.17) ** 2 + (y - 0.26) ** 2
+        tint.lerp(iris, outside).multiplyScalar(1.54 - 0.89 * y)
+        tint.lerp(glint, 1 - smoothstep(shine, 0.012, 0.079))
+        tint.lerp(ink, 1 - smoothstep(gap, 0.045, 0.20) * smoothstep(v, 0, 0.08) * (1 - smoothstep(v, 0.93, 1)))
+      }
+      color.setXYZ(index, tint.r, tint.g, tint.b)
+    }
+    position.needsUpdate = color.needsUpdate = true
+    eyes.geometry.computeVertexNormals()
   }
 }

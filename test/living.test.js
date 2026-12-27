@@ -169,3 +169,34 @@ test('Both cats keep the tail above the floor and groom against the raised paw',
     )
   }
 })
+
+test('Both cats close their lids over the catchlights and hold the same pose in reduced motion', () => {
+  for (const name of Object.keys(rounds)) {
+    const scene = new Scene()
+    const cat = makeCat(scene, name)
+    const eye = scene.getObjectByName('Blink')
+    const { position, color } = eye.geometry.attributes
+    const player = point(410, 818)
+    const view = () => {
+      const heights = [[], []]
+      let shine = 0
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i)
+        if (Math.abs(Math.abs(x) - 1.78) < 0.05) heights[Number(x > 0)].push(position.getY(i))
+        shine = Math.max(shine, color.getZ(i))
+      }
+      return { shine, height: heights.map(ys => Math.max(...ys) - Math.min(...ys)) }
+    }
+    const awake = view()
+    cat.update(2.57, player, false)
+    const closed = view()
+    assert.ok(awake.shine > 1 && closed.shine < 0.1)
+    for (let i = 0; i < 2; i++) assert.ok(closed.height[i] < awake.height[i] * 0.3)
+    assert.equal(eye.scale.y, 1)
+    const paused = [position.array.slice(), color.array.slice()]
+    cat.update(0.7, player, true)
+    assert.deepEqual([position.array, color.array], paused)
+    cat.update(0.7, player, false)
+    assert.ok(view().shine > 1)
+  }
+})
