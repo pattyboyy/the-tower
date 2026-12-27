@@ -103,9 +103,57 @@ const candles = [
   ],
 ]
 
+// The soup kitchen is beyond the playable aisle. Keep these flames
+// out of the actor light list and on the painted side of the slate.
+function kitchenLights({ rect, quadBatch }) {
+  const wicks = [
+    [619.92, 605.47],
+    [622.07, 601.76],
+    [625.39, 606.05],
+    [627.54, 606.45],
+    [630.47, 606.25],
+    [631.64, 608.2],
+    [634.38, 602.34],
+    [636.52, 610.74],
+    [641.02, 608.4],
+    [641.02, 612.3],
+    [625.59, 614.06],
+    [641.21, 616.41],
+
+    [671.68, 627.2],
+    [675.59, 620.31],
+    [679.04, 624.98],
+    [678.32, 637.7],
+    [681.64, 637.5],
+    [684.38, 637.89],
+    [688.09, 637.11],
+    [692.77, 634.77],
+    [696.48, 637.3],
+    [699.02, 635.74],
+    [690.04, 643.36],
+    [681.05, 646.68],
+    [685.94, 647.85],
+    [693.75, 650.59],
+    [684.18, 660.94],
+    [687.89, 660.74],
+  ]
+  quadBatch('kitchenWicks', wicks.map(([x, y]) => rect(x, y, 18, 24)), 0xff862a, 1)
+
+  // The pointed ends of the windows land furthest from the sill.
+  // Both floor prints share the pane UVs, reversed along the long edge.
+  const panes = []
+  for (const [x, y] of [[652.8, 570], [679.1, 582.8]]) {
+    panes.push(rect(x, y, 14, 44, 3.5))
+    const u = x - 43, v = y + 65
+    panes.push([u - 9, v - 4.5, u + 9, v + 4.5, u - 45, v + 31.5, u - 63, v + 22.5])
+  }
+  quadBatch('kitchenGlass', panes, 0x86ceff, 1)
+}
+
 // Use one draw and one light per group. The lamp in the actor shader and
 // the reflection on the stone share the same flicker, even during a pause.
-export function lightCandles({ patch, rect }, lights) {
+export function lightCandles(fx, lights) {
+  const { patch, rect } = fx
   const groups = candles.map((row, i) => {
     const x = row[1][0],
       y = row[1][1]
@@ -139,6 +187,7 @@ export function lightCandles({ patch, rect }, lights) {
     })
     return { x, y, draft: uniforms.draft }
   })
+  kitchenLights(fx)
   let last, px, py
   return (t, p, reduced) => {
     const dt = t - last
@@ -212,6 +261,51 @@ export const lancetPattern = `
 `
 
 export const votiveFragments = {
+  kitchenWicks: `
+    vec2 d=c*vec2(9.,12.);
+    vec2 wick=q-d;
+    float phaseOffset=dot(wick,vec2(.37,.61));
+    float wind=sin(5.7*t+.19*wick.x+.08*wick.y);
+    float beat=sin(9.4*t+phaseOffset+.74*wind);
+    float heat=.9+.19*beat+.13*wind;
+    float rise=1.6+1.8*heat+.55*sin(phaseOffset);
+    float h=clamp(-d.y/rise,0.,1.);
+    float lean=(.76*wind+.47*beat)*h*h;
+    float x=d.x-lean;
+    float radius=.69*sqrt(max(0.,sin(3.14159*h)))*(1.-.69*h);
+    float edgeWidth=max(.23,.48*fwidth(d.x));
+    float tongue=1.-smoothstep(-edgeWidth,edgeWidth,max(abs(x)-radius,max(d.y,-rise-d.y)));
+    vec3 base=paint(q);
+    float r=length(d+vec2(0.,1.));
+    float glow=.72*bell(.35*r)+.24*bell(.18*r);
+    float streak=bell((d.x+.23*beat)*1.2)*bell((d.y-7.)*.31)*smoothstep(.27,.59,lum(base));
+    vec3 flame=mix(vec3(1.,.74,.31),vec3(1.,1.,.81),bell(1.7*x)*bell((h-.34)*2.54));
+    rgb=mix(expose(base,tint,heat*(glow+streak),.12),flame,tongue);
+    a=fade*max(tongue,smoothstep(.045,.18,lum(base))*min(1.,1.38*glow+streak));
+  `,
+  kitchenGlass: `
+    bool stone=q.y>620.;
+    float rightPane=stone?step(954.,q.y+.5*q.x):step(666.,q.x);
+    vec2 centre=vec2(652.8,570.)+rightPane*vec2(26.3,12.8);
+    vec2 uv=vec2(c.x,stone?-c.y:c.y);
+    vec2 source=centre+vec2(7.*uv.x,22.*uv.y+3.5*uv.x);
+    vec3 base=paint(q);
+    // Diffuse the lead lines on the worn flags. Keep the same clouds
+    // on both surfaces so the coloured pools breathe with their windows.
+    vec3 pane=stone?mix(paint(source),blurPaint(source,3.1),.56):base;
+    float daylight=.74+.37*softNoise(source*.074+vec2(-.23,.18)*t);
+    float edgeCut=abs(uv.x)+.74*smoothstep(.54,1.1,-uv.y);
+    float frame=(1.-smoothstep(.66,.9,edgeCut))*(1.-smoothstep(.77,.95,uv.y));
+    float lead=smoothstep(.088,.27,lum(pane));
+    vec3 glass=clamp((pane-.092)*4.3,.02,1.)*tint;
+    float relief=1.;
+    if(stone){
+      float wear=.74+.54*softNoise(q*.45);
+      relief=wear*smoothstep(.047,.21,lum(base))*(1.-smoothstep(.61,1.,c.y));
+    }
+    rgb=expose(base,glass,stone?2.13:2.9,.16);
+    a=fade*frame*daylight*relief*(.12+.88*lead);
+  `,
   naveAir: `
     float h=p.y;
     float u=c.x*1.65;

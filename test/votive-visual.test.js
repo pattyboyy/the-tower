@@ -148,3 +148,36 @@ test('The rose projects from the raised sanctuary and holds with the nave glass'
   assert.deepEqual(glass(8, true), [aisle, altar])
   assert.notEqual(glass(9)[1][10], altar[10])
 })
+
+test('Soup kitchen flames and windows share the chapel clock without adding aisle lights', () => {
+  const { parts, step } = fixture('chapel')
+  const [wicks] = parts('kitchenWicks')
+  const [panes] = parts('kitchenGlass')
+  const clock = parts('votive')[0].material.uniforms.time
+  for (const mesh of [wicks, panes]) {
+    assert.equal(mesh.material.uniforms.time, clock)
+    assert.equal(mesh.material.stencilFuncMask, 1)
+    assert.equal(mesh.material.stencilWriteMask, 0)
+  }
+  function corner(mesh, i) {
+    return ground(new Vector3().fromBufferAttribute(mesh.geometry.attributes.position, i))
+  }
+  for (const [i, x, y] of [[0, 619.92, 605.47], [13, 675.59, 620.31], [27, 687.89, 660.74]]) {
+    const a = corner(wicks, i * 4), b = corner(wicks, i * 4 + 2)
+    assert.ok(Math.abs((a.x + b.x) / 2 - x) < 0.001)
+    assert.ok(Math.abs((a.y + b.y) / 2 - y) < 0.001)
+  }
+  // Check each corner against the shader's sill and the line between panes.
+  for (let i = 0; i < 16; i++) {
+    const { x, y } = corner(panes, i)
+    const floor = i % 8 >= 4
+    assert.equal(y > 620, floor)
+    assert.equal(floor ? y + 0.5 * x > 954 : x > 666, i >= 8)
+  }
+  const lights = step(2, 505, 520)
+  assert.ok(lights.every((s) => s[0] < 619 || s[1] < 600))
+  step(3, 505, 520, true)
+  assert.equal(clock.value, 2)
+  step(4, 505, 520)
+  assert.equal(clock.value, 4)
+})
