@@ -1247,6 +1247,35 @@ export const scenery = {
     rgb=mix(rgb,tile*vec3(.61,.68,.8),max(shade,.56*bar));
     a=light*smoothstep(.2,3.,depth)*(1.-smoothstep(28.,76.,depth));
   `,
+  dispatchFan: `
+    // The extractor winds up with the pressure bank. Eleven blade tips
+    // pass the rim in five seconds, so there is no jump on the next cycle.
+    vec2 d=q-vec2(423.3,417.);
+    d.y*=2.;
+    float r=length(d);
+    float cycle=mod(t,5.)*1.25663706;
+    float turn=11.*cycle+4.*sin(cycle-.98);
+    float sweep=5.*atan(d.y,d.x+.0001)-turn-.19*r;
+    float foil=smoothstep(-.24,.14,cos(sweep));
+    float rim=bell((r-16.6)*1.45);
+    float w=1.-smoothstep(14.55,15.4,r);
+    float flash=bell((d.y+.55*d.x+6.)*.17);
+    vec3 steel=vec3(.22,.413,.427)*(.54+.71*flash)*(.82+.32*softNoise(q*1.9));
+    steel+=tint*.39*bell((cos(sweep)-.17)*4.2)*step(0.,sin(sweep));
+    // Amber service light below the impeller. The fins block it in
+    // succession and pick up the cooler overhead strip along the lip.
+    float charge=.35+.65*bell(3.62*sin(.5*(cycle-.99)));
+    float recess=bell((r-10.2)*.18)*(.4+.6*bell((d.x+4.)*.13));
+    vec3 well=vec3(.049,.064,.062)+vec3(.47,.172,.034)*charge*recess;
+    vec3 fan=mix(well,steel,w*foil);
+    fan+=vec3(.31,.41,.38)*rim*(.57+.43*flash);
+    float hub=1.-smoothstep(3.1,3.7,r);
+    fan=mix(fan,tint*(.28+.42*bell((r-2.76)*2.8)+.52*bell(r*1.3)),hub);
+    vec3 grate=paint(q);
+    float dark=1.-smoothstep(.13,.316,lum(grate));
+    rgb=fan;
+    a=dark*(1.-smoothstep(16.6,18.2,r));
+  `,
   lockerTiles: `
     // Two caged lamps, reflected in the strip of wet tile in front
     // of the benches. Only the middle lamp has the failing ballast.

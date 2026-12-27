@@ -3976,3 +3976,25 @@ test('The wet locker tiles follow the failing lamp and still shade moving feet w
   step(5, 484, false)
   assert.ok(param.value > 0.3)
 })
+
+test('The dispatch fan stays under the grate and pauses with the pressure gauges', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'dispatch', locations.dispatch)
+  const layer = (suffix) => scene.children.find((mesh) => mesh.name.endsWith(' ' + suffix))
+  const fan = layer('dispatchFan')
+  const { time, phase, speed } = fan.material.uniforms
+  assert.equal(time, layer('pressureBank').material.uniforms.time)
+  assert.equal(phase.value, 0)
+  assert.equal(speed.value, 1)
+  assert.equal(fan.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(fan.material.stencilFuncMask & 1, 1)
+  assert.equal(fan.material.stencilRef & 1, 0)
+  fan.geometry.computeBoundingBox()
+  const centre = fan.geometry.boundingBox.getCenter(new T.Vector3())
+  assert.ok(Math.abs(centre.x + 512 - 423.3) < 0.001)
+  assert.ok(Math.abs(centre.z * sin + 700 - 417) < 0.001)
+  for (const [t, reduced, expected] of [[0.79, false, 0.79], [3.3, true, 0.79], [5.79, false, 5.79]]) {
+    draw(t, point(423, 417), { illuminate() {} }, 1, reduced)
+    assert.equal(time.value, expected)
+  }
+})

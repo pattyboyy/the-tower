@@ -464,6 +464,7 @@ export const environments = {
     ]
     quadBatch('pressureBank', gauges.map(([x, y]) => rect(x, y, 5.1, 6.5, -1.12)), ice, 1)
     patch('dispatchTape', rect(608, 395, 23, 25), 0xffdead, 1, 1, 0, 0)
+    patch('dispatchFan', rect(423.3, 417, 39, 20), 0xffc069, 1, 1, 0, 0)
   },
   archive({ lamp, strip, shaft, glint, scatter }) {
     strip(126, 283, 155, 269, 9, sun, 0.64)
