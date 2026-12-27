@@ -641,9 +641,40 @@ export function kerchief(head, hair, part) {
   }
 }
 
+// A rolled collar tucked inside the crossed apron tapes.
+function laundryCollar(body) {
+  const cut = [
+    // Inside and outside edges, from the nape to the point.
+    [[0, 36.4, -3.7], [0, 32, -7.92]],
+    [[2.13, 36.51, -3.34], [3.62, 32.47, -7.07]],
+    [[3.85, 36.48, -2], [5.31, 33.28, -5.44]],
+    [[4.47, 36.25, .61], [5.84, 34.04, -.66]],
+    [[4.01, 35.83, 3.17], [5.58, 33.44, 4.38]],
+    [[2.91, 35.39, 5.39], [5.13, 32.47, 7.96]],
+    [[1.34, 34.17, 6.67], [4.98, 31.71, 8.22]],
+    [[.19, 32.23, 8.08], [4.69, 31.39, 8.42]],
+  ]
+  body.fabric = [.83, 0, .74]
+  for (const s of sides) {
+    const seam = (u, lift = 0) => cut.map(([a, b], i) => {
+      const [x, y, z] = a.map((v, k) => v + u * (b[k] - v))
+      const rise = .38 * sin(PI * u) + lift
+      return [s * x, y + rise, z + (i < 3 ? -rise : rise)]
+    })
+    body.panel(0x6e666b, [seam(0), seam(.26), seam(.73), seam(1)])
+    body.panel(0x352f3b, [seam(1), seam(1, -.39)])
+    body.stroke(0xab9380, seam(.88, .068), .068)
+  }
+  body.oval(0x332c33, 0, 30.63, 8.29, .89, .91, .28)
+  body.oval(0x8b7970, 0, 30.63, 8.44, .69, .76, .22)
+  for (const s of sides) body.oval(ink, .28 * s, 30.63, 8.65, .12, .12, .063, 0, 6)
+  body.fabric = null
+}
+
 // Cotton straps follow the two sides of the overalls. Raise one strap
 // at the crossing so the stitch line passes over its counterpart.
 export function laundryBib(body) {
+  laundryCollar(body)
   const linen = 0xecdcb8, binding = 0x9f4838
   const surface = (x, y, offset) => [x, y, body.chest(x, y) + offset]
   const panel = (color, levels, z) => body.panel(color, levels.map(([y, width]) =>

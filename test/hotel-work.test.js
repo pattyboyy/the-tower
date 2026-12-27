@@ -500,3 +500,30 @@ test('The two kerchief ends turn independently, clear the neck and settle with t
   assert.deepEqual(tails.matrixWorld, still)
   assert.deepEqual(short.matrixWorld, tucked)
 })
+
+test('The laundry collar and button stay above the linen when the porter interrupts', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  frame(0)
+  const torso = scene.getObjectByName('Torso')
+  const { position, finishKind } = torso.geometry.attributes
+  const collar = []
+  for (let i = 0; i < position.count; i++) {
+    if (Math.abs(finishKind.getX(i) - .83) < .001 && Math.abs(finishKind.getZ(i) - .74) < .001)
+      collar.push(i)
+  }
+  assert.ok(collar.length > 0)
+  const top = scene.getObjectByName('Fresh linen').children.at(-1)
+  top.geometry.computeBoundingBox()
+  const point = new Vector3()
+  const transform = top.matrixWorld.clone()
+  let gap = Infinity
+  for (let i = 0; i < 18 * 60; i++) {
+    frame(i / 60, false, i > 720 && i < 910)
+    transform.copy(top.matrixWorld).invert().multiply(torso.matrixWorld)
+    for (const j of collar) {
+      point.fromBufferAttribute(position, j).applyMatrix4(transform)
+      gap = Math.min(gap, top.geometry.boundingBox.distanceToPoint(point))
+    }
+  }
+  assert.ok(gap > .35, 'linen clearance ' + gap)
+})
