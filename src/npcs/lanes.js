@@ -162,19 +162,41 @@ export function len(scene, person, scale) {
       10,
       (v) => (v[0] += x),
     )
-    body.oval(0xb43021, x, y + 6.7, -9.6, 0.86, 0.74, 0.46)
+    // Two bands of vermilion worked around each neck.
+    for (const dy of [6.13, 7.21]) {
+      body.loft(0xb73527, [[y + dy, .98, .86, -9.14], [y + dy + .59, .92, .82, -9.14]], 12,
+        (v) => (v[0] += x))
+    }
   }
-  body.oval(ink, 1, 12, -9.6, 4, 4, 2)
-  // The emblem's ball is drilled with three holes and catches a glint.
-  for (const [x, y] of [
-    [0.2, 13.3],
-    [1.9, 13.5],
-    [1.3, 11.9],
-  ]) {
-    const d = ((x - 1) ** 2 + (y - 12) ** 2) / 16
-    body.oval(0x4d535c, x, y, -9.6 - 2 * Math.sqrt(1 - d) + 0.06, 0.52, 0.52, 0.16)
+  // A couched gold thread around the felt, a raised running stitch
+  // inside the border and three dark eyelets in the nap.
+  body.oval(0x12334c, 0, 12, -9.6, 4, 4, 1.8, 0, 22)
+  const disc = (x, y, lift) => [x, y + 12, -9.6 - 1.8 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / 16)) - lift]
+  const hem = (r, t, h) => disc(r * cos(t), r * sin(t), h)
+  body.stroke(0xe6b665, Array.from({ length: 29 }, (_, i) => hem(3.9, i * PI / 14, .34)), .24, undefined, 1, 5, 32)
+  for (let i = 0; i < 26; i++) {
+    const a = i * PI / 13
+    body.panel(0xc3dbb9, [[hem(3.26, a, .08), hem(3.66, a + .07, .09)], [hem(3.26, a + .08, .08), hem(3.66, a + .15, .09)]])
   }
-  body.oval(0x6a7480, -1.1, 14, -10.75, 0.85, 0.3, 0.2, 0.7)
+  for (const [x, y] of [[-.91, 1.31], [.94, 1.45], [.43, -.11]]) {
+    body.oval(0x8db9c8, ...disc(x, y, .08), .64, .59, .2, 0, 8)
+    body.oval(0x0d1724, ...disc(x, y, .24), .44, .43, .17, 0, 8)
+  }
+  body.stroke(0x2b8696, [
+    disc(-2.94, -.54, .14), disc(-1.6, -1.12, .17), disc(.65, -1.3, .17), disc(2.59, -.9, .14),
+  ], .34, [0, 0, 1], .46)
+  body.stroke(0x79d6cd, [
+    disc(-2.82, -.52, .21), disc(-2.7, .81, .23), disc(-1.92, 1.88, .22),
+  ], .23)
+  for (const s of sides) {
+    const star = (x, y) => [s * (3.8 + x), 23.15 + y, -9.5]
+    body.panel(0xffcb69, [
+      [star(-.21, .07), star(.19, -.07)],
+      [star(.27, 1.28), star(.82, 1.23)],
+      [star(1.52, 2.21), star(1.64, 2.21)],
+    ])
+    body.stroke(ivory, [star(.95, -.27), star(1.59, .19), star(2.16, .62)], .17)
+  }
   for (const { upper, lower, s } of limbs) {
     stripe(upper, 0xf6b142, -10, 5.75, 5.3, 0.67)
     if (s < 0) stripe(lower, ink, -16, 3.7, 3.66, 5)

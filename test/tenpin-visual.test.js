@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4, Scene, Texture, Vector3 } from 'three'
+import { Color, Matrix4, Scene, Texture, Vector3 } from 'three'
 import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
@@ -46,6 +46,38 @@ function alley() {
     else globalThis.document = original
   }
 }
+
+test('The stitched ball stays centered between the pins through the approach and release', () => {
+  const { step, torso } = alley()
+  const { color } = torso.geometry.attributes
+  const thread = new Color(0xc3dbb9)
+  const stitches = []
+  for (let i = 0; i < color.count; i++) {
+    // The cloth pass shades each vertex. Compare pigment ratios.
+    const shade = color.getY(i) / thread.g
+    if (shade > 0 && Math.abs(color.getX(i) - shade * thread.r) < 1e-5 &&
+        Math.abs(color.getZ(i) - shade * thread.b) < 1e-5) stitches.push(i)
+  }
+  assert.equal(stitches.length, 26 * 4)
+  const point = new Vector3()
+  for (const i of stitches) {
+    torso.getVertexPosition(i, point)
+    const radius = Math.hypot(point.x, point.y - 12)
+    assert.ok(radius > 3.2 && radius < 4.12)
+  }
+  // The shoulder stretches the ring as he bowls. Check coverage and depth.
+  for (const t of [0, 2, 4, 6, 8, 10, 12]) {
+    step(t, t === 12 ? { lanes: 'won' } : {}, t === 12)
+    const sectors = new Set()
+    for (const i of stitches) {
+      torso.getVertexPosition(i, point)
+      const { x, y, z } = point
+      assert.ok(z < -10.3)
+      sectors.add(Math.floor(13 * (Math.atan2(y - 12, x) + Math.PI) / Math.PI) % 26)
+    }
+    assert.equal(sectors.size, 26)
+  }
+})
 
 test('Lennart’s side part clears his eyes and the folded collar leaves room for the scoring pencil', () => {
   const { torso, pencil, step } = alley()
