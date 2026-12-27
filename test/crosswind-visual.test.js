@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Raycaster, Scene, Vector3 } from 'three'
 import { conductor, windingGear } from '../src/crosswind.js'
 import { ground } from '../src/navigation.js'
 import { things } from '../src/things.js'
@@ -62,6 +62,42 @@ test('The Winding House roller catches one notch per knock, independent of frame
   assert.ok(angle(3.26) < catchAngle)
   for (let i = 0; i < 240; i++) tick(i / 60)
   assert.equal(angle(3.065), halfway)
+})
+
+test('The pawl follows each tooth and sits back in its pocket during recoil', () => {
+  const scene = new Scene()
+  const tick = windingGear(scene)
+  const wheel = scene.getObjectByName('Roller')
+  const pawl = scene.getObjectByName('Ratchet pawl')
+  const ray = new Raycaster()
+  assert.ok(pawl.geometry.attributes.position.array.every(Number.isFinite))
+  const pivot = pawl.position.clone()
+  const angle = (time) => {
+    tick(time)
+    assert.ok(pawl.position.equals(pivot))
+    return pawl.rotation.z
+  }
+  // Cast towards the axle in the plane of the nose. Leave just enough
+  // room between its centre and the track for the rounded metal tip.
+  for (let frame = 0; frame <= 96; frame++) {
+    const lift = angle(2.92 + frame / 240)
+    assert.ok(lift >= 0 && lift < 0.27)
+    if (frame >= 70) assert.equal(lift, 0)
+    scene.updateMatrixWorld()
+    const tip = pawl.localToWorld(new Vector3(16, -6, 0))
+    const centre = wheel.localToWorld(new Vector3(0, 0, pawl.position.z - wheel.position.z))
+    const inward = centre.sub(tip).normalize()
+    ray.set(tip.addScaledVector(inward, -1), inward)
+    const gap = ray.intersectObject(wheel, false)[0]?.distance - 1
+    assert.ok(gap > 0.2 && gap < 0.5, 'tooth clearance at frame ' + frame + ': ' + gap)
+  }
+  const peak = angle(3.13)
+  assert.ok(peak > 0.2)
+  for (let i = 1; i <= 6; i++) {
+    assert.ok(Math.abs(angle(3.13 + i * 3.2) - peak) < 1e-9)
+    assert.equal(angle(3.3 + i * 3.2), 0)
+  }
+  assert.equal(angle(3.13), peak)
 })
 
 test('Nine leather grips hang from the painted rail and lag the start of the car', () => {

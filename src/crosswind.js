@@ -420,6 +420,46 @@ export function windingGear(scene) {
     ],
     1.4,
   )
+  // Each flank follows the tip of the pawl as the roller pulls through
+  // a sixth of a turn. The short return drops it into a flat seat deep
+  // enough to accommodate the rebound without lifting it a second time.
+  const pitch = Math.PI / 3
+  const rise = (u) => 0.23 * Math.min(1, Math.max(0, (u - 0.09) / 0.69))
+    * Math.min(1, Math.max(0, (0.96 - u) / 0.12))
+  const steps = [0, 0.09, 0.21, 0.36, 0.51, 0.66, 0.78, 0.84, 0.88, 0.92, 0.96]
+  const pinX = -16, pinY = 22.5
+  const track = steps.map((u) => {
+    const beta = rise(u)
+    const x = pinX + 16 * cos(beta) + 6 * sin(beta)
+    const y = pinY + 16 * sin(beta) - 6 * cos(beta)
+    return [Math.atan2(y, x) + pitch * u, Math.hypot(x, y) - 0.31]
+  })
+  const finish = [black, iron, worn, brass, bronze, black]
+  const depth = [1.4, 1.4, 5.18, 5.5, 5.5, 4.93]
+  wheel.grid(depth.length, 6 * steps.length, (row, j) => {
+    const [offset, r] = track[j % steps.length]
+    const a = offset + pitch * Math.floor(j / steps.length)
+    const radius = [14.1, r, r, r - 0.34, 14.52, 14.1][row]
+    return wheel.vertex(finish[row], radius * cos(a), radius * sin(a), depth[row])
+  })
+  for (let i = 0; i < 6; i++) {
+    const a = pitch * (i + 0.22)
+    wheel.oval(black, 16.5 * cos(a), 16.5 * sin(a), 5.47, 1.23, 1.23, 0.23, 0, 7)
+    wheel.oval(worn, 16.5 * cos(a), 16.5 * sin(a), 5.68, 0.84, 0.84, 0.28, 0, 6)
+  }
+
+  // Carry the pin back through the cheek of the painted bearing.
+  const dog = new Tailored(bearing, wheel.material, 'Ratchet pawl', pinX, pinY, 7.78)
+  dog.fabric = [0.39, 0.56, 0.35]
+  dog.stroke(iron, [[0, 0, -17], [0, 0, -1.91], [0, 0, 1.61]], 3.63, null, 1, 16, 4)
+  hoop(dog, bronze, 0, 0, -14.13, 3.86, 0.94)
+  hoop(dog, brass, 0, 0, -1.91, 3.64, 0.56)
+  dog.stroke(iron, [[0, 0, 0], [6, 0, 0], [13, -1.5, 0], [16, -6, 0, 0.15]], 2.34, [0, 0, 1], 0.59)
+  dog.stroke(worn, [[0, 0.61, 1.45], [6, 0.54, 1.52], [13, -1.21, 1.42], [15.87, -5.67, 0.33, 0.42]], 0.56)
+  hoop(dog, brass, 0, 0, 1.54, 2.86, 0.71)
+  dog.oval(worn, 0, 0, 1.87, 1.89, 1.89, 0.72, 0, 6)
+  box(dog, black, 0, 0, 2.51, 2.68, 0.56, 0.21)
+  dog.finish()
   wheel.finish()
   return (seconds) => {
     const turn = (seconds + 0.28) / 3.2
@@ -429,5 +469,7 @@ export function windingGear(scene) {
     wheel.rotation.z =
       (-Math.PI / 3) *
       (Math.floor(turn) + stroke * stroke * (3 - 2 * stroke) + 0.075 * sin(recoil * 26) * Math.exp(-recoil * 10))
+    const index = -wheel.rotation.z / pitch
+    dog.rotation.z = rise(index - Math.floor(index))
   }
 }
