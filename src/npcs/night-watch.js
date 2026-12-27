@@ -42,17 +42,40 @@ export function watchUniform(body, head, hair) {
     if (!row) v[1] += 0.29 * cos(9 * a) + 0.19 * sin(5 * a)
     v[3] *= 0.94 + 0.21 * sin(12 * a + row * 0.72)
   })
-  for (const s of sides) {
-    for (let j = 0; j < 5; j++) {
-      const a = 0.22 + j * 0.16 + 0.047 * sin(1.8 * j)
-      head.stroke(j % 3 ? 0x443532 : 0x736456, [
-        [s * 6.9 * cos(a), 8.84 + 0.81 * cos(3 * j), -4.79 - 3.43 * sin(a), 0.15],
-        [s * 7.34 * cos(a), 7.8, -4.78 - 3.75 * sin(a)],
-        [s * 7.22 * cos(a + 0.07 + 0.04 * sin(j)), 5.8, -4.81 - 3.72 * sin(a + 0.08), 0.75],
-        [s * 6.81 * cos(a + 0.22), 3.27 + 1.64 * sin(4 * j), -4.85 - 3.36 * sin(a + 0.22), 0.06],
-      ], 0.19 + 0.07 * cos(j), [0, 0, 1], 0.79, 4)
-    }
+  // The cap presses the part flat. Lift short waves over the nape,
+  // leaving a little more grey above each of the receiver cups.
+  head.fabric = [.54, -1, .48]
+  const rows = [
+    [10.52, 6.62, 3.04, .18], [9.23, 7.08, 3.52, .86],
+    [7.26, 7.39, 3.72, 1], [5.51, 7.34, 3.64, .95],
+    [3.41, 6.98, 3.39, .8], [1.35, 6.28, 2.99, .56],
+    [-.71, 4.62, 2.18, .06],
+  ]
+  for (let i = -8; i <= 8; i++) {
+    const a = i * .179 + .023 * cos(i * 4.7)
+    const side = sin(a)
+    const axis = [side, 0, -cos(a)]
+    const thickness = .87 + .155 * sin(i * 2.37)
+    const wave = rows.map(([y, w, depth, width], j) => {
+      const t = j / 6
+      const sweep = a + .23 * sin(t * 4.53 + .74 * side + .25 * sin(i)) + .079 * cos(6.9 * t + i * .76)
+      return [
+        w * sin(sweep),
+        y + t * t * (1.64 * side * side + .71 * cos(i * 2.25)),
+        -4.77 - depth * cos(sweep),
+        width,
+      ]
+    })
+    const grey = Math.abs(i) >= 5
+    head.stroke(grey ? 0x51433c : i % 3 ? hair : 0x42312a, wave, thickness, axis, .63, 6, 10)
+    if (!grey && i % 3 !== 1 && i !== -2) continue
+    const glint = wave.map(([x, y, z, w], j) => {
+      const r = .61 * thickness * w
+      return [x + r * side, y, z - r * cos(a), w * (.54 + .49 * sin(j * 1.37 + i))]
+    })
+    head.stroke(grey ? 0xaea390 : 0x786251, glint, .145, axis, .66, 4, 8)
   }
+  head.fabric = null
   // Raised back collar. A glimpse of the shirt separates it from his hair.
   body.loft(0x97a9b4, [[33, 5.52, 5.47], [37, 4.97, 4.92, 0.56]], 18)
   body.loft(0x1b2c3e, [

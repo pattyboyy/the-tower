@@ -275,3 +275,27 @@ test('The wrist loop stays pinned to the cap, clears the desk and settles flat w
   tick(18.1, true)
   assert.deepEqual(loop.matrixWorld, rest)
 })
+
+test('Dag\'s nape follows his head turn and stays inside the headset cups', () => {
+  const { tick, headset } = setup()
+  tick(.12)
+  const head = headset.parent
+  const { position, finishKind } = head.geometry.attributes
+  const nape = new Vector3()
+  let low = 0
+  for (let i = 0; i < position.count; i++) {
+    if (finishKind.getY(i) >= 0 || position.getZ(i) > -5) continue
+    assert.ok(Math.abs(position.getX(i)) < 8.2)
+    if (position.getZ(i) < nape.z) nape.fromBufferAttribute(position, i)
+    low = Math.min(low, position.getY(i))
+  }
+  assert.ok(nape.z < -8.8 && nape.z > -9.5)
+  assert.ok(low < -.6 && low > -1.8)
+  const atDesk = head.localToWorld(nape.clone())
+  tick(6)
+  assert.ok(head.localToWorld(nape.clone()).distanceTo(atDesk) > 2)
+  tick(9, true)
+  const held = head.localToWorld(nape.clone())
+  tick(17, true)
+  assert.ok(head.localToWorld(nape.clone()).distanceTo(held) < .001)
+})
