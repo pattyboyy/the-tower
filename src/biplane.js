@@ -1,4 +1,4 @@
-import { DoubleSide, Group, MeshStandardMaterial, ReplaceStencilOp } from 'three'
+import { DoubleSide, Float32BufferAttribute, Group, MeshBasicMaterial, MeshStandardMaterial, ReplaceStencilOp } from 'three'
 import { point, world } from './navigation.js'
 import { Section, pigmentMap } from './porter-mesh.js'
 
@@ -91,6 +91,7 @@ export function biplane(scene) {
   prop.oval(brass, 0, 0, .37, 1.6, 1.6, 1.79, 0, 10)
   prop.finish()
 
+  blocks(toys, material)
   const birds = mobile(toys, material)
   // Short pendulum swing, slower twist in the cord and a loose propeller.
   return (t) => {
@@ -181,4 +182,80 @@ function mobile(toys, material) {
       bird.rotation.y = angle + .42 * Math.sin(.72 * time + angle * 3)
     }
   }
+}
+
+// Small turned and painted blocks on the back edge of the first table.
+// Point the long edge along the grain of the painted top.
+function blocks(toys, material) {
+  const tower = new Section(toys, material, 'Beech blocks')
+  tower.position.set(...world(point(257, 449.2, 31)))
+  tower.rotation.y = -.73
+  const maple = 0xc99157, cream = 0xe8bb7d, red = 0xa83524, blue = 0x2e6264, gold = 0xdf9734
+  const edges = [[-1, 1], [1, 1], [1, -1], [-1, -1]]
+  function brick(color, x, y, z, w, h, d, angle = 0) {
+    const c = Math.cos(angle), s = Math.sin(angle)
+    // Thin exposed beech under the lacquer at the rounded edges.
+    const layers = [[0, .46, .52], [.33, .16, .91], [h - .36, .16, 1], [h, .45, 1.12]]
+    tower.grid(4, 12, (r, i) => {
+      const [dy, cut, tone] = layers[r]
+      const [sx, sz] = edges[Math.floor(i / 3)]
+      const a = i % 3, even = Math.floor(i / 3) % 2 === 0
+      const u = sx * (w / 2 - cut + (a === 1 ? .08 : (even ? a === 0 : a === 2) ? .14 : -.41))
+      const v = sz * (d / 2 - cut + (a === 1 ? .08 : (even ? a === 2 : a === 0) ? .14 : -.41))
+      const wear = (i + 3 * r + Math.floor(x)) % 7 === 0
+      return tower.vertex(wear && r === 3 ? maple : color, x + c * u + s * v, y + dy, z + c * v - s * u, tone)
+    }, true, true)
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 8.3
+    brick(side < 0 ? red : blue, x, 0, 0, 8.6, 8.5, 8.6, .06 * side)
+  }
+  brick(maple, 0, 8.5, 0, 25, 4, 8.8, -.016)
+  brick(blue, -7.7, 12.5, 0, 9, 8.6, 8.6, -.11)
+  brick(cream, -7.8, 21.1, 0, 9, 8.6, 8.6, .04)
+  tower.loft(red, [[29.7, 5.8, 5.8, 0, .76, -7.8], [30.5, 5.8, 5.8, 0, 1, -7.8],
+    [40.6, .43, .43, 0, 1.22, -7.8]], 19)
+  tower.oval(gold, -7.8, 40.5, 0, 1.16, 1.21, 1.16, 0, 9)
+  tower.loft(gold, [[12.5, 3.9, 3.9, 0, .65, 7], [13, 4.3, 4.3, 0, 1, 7],
+    [22.1, 4.3, 4.3, 0, 1, 7], [22.5, 4, 4, 0, 1.24, 7]], 18)
+  brick(red, 7, 22.5, 0, 9.6, 3.43, 9.6, -.26)
+  tower.oval(0x642721, 6.7, 25.96, .44, 2.67, .09, 2.53, 0, 12)
+  tower.oval(cream, 7, 29.48, 0, 3.7, 3.7, 3.7, 0, 14)
+  // Faded round windows stamped on the two visible faces.
+  for (const [x, y, angle] of [[-7.8, 25.4, .04], [-7.7, 16.8, -.11]]) {
+    for (const turn of [angle, angle + Math.PI / 2]) {
+      const light = Math.sin(turn), front = Math.cos(turn)
+      const face = turn === angle ? 4.37 : 4.57
+      const paint = y > 20 ? blue : cream
+      // One thin transfer parallel to the side of the block, with a
+      // broken ochre keyline around the ink. No raised rim on the stamp.
+      tower.grid(4, 16, (j, i, a) => {
+        const r = [.02, 1.89, 2.14, 2.69][j]
+        const u = r * Math.sin(a)
+        const v = r * Math.cos(a)
+        const chip = (i + Math.floor(y) + j) % 13 === 0
+        return tower.vertex(chip && j > 1 ? maple : j < 2 ? paint : gold,
+          x + face * light + u * front, y + v, face * front - u * light, chip ? .74 : .97)
+      })
+    }
+  }
+  for (const y of [14.9, 19.8])
+    tower.loft(red, [[y, 4.38, 4.38, 0, .78, 7], [y + .75, 4.38, 4.38, 0, 1, 7]], 18)
+  tower.finish()
+
+  // The rear window throws two short shadows across the painted tabletop.
+  // Let the walnut stain show through the softer outer rings.
+  const shade = new Section(tower, new MeshBasicMaterial({
+    transparent: true, vertexColors: true, depthWrite: false, side: DoubleSide,
+  }), 'Block shadows')
+  const rgba = []
+  for (const x of [-8.3, 8.3]) {
+    shade.grid(4, 16, (row, i, angle) => {
+      const r = [.001, .51, .77, 1][row]
+      rgba.push(.023, .009, .005, [.86, .64, .29, 0][row])
+      return shade.vertex(0xffffff, x + 6.9 * r * Math.sin(angle) - 1.2, .06, 4 + 9.65 * r * Math.cos(angle))
+    }, true, false)
+  }
+  shade.finish()
+  shade.geometry.setAttribute('color', new Float32BufferAttribute(rgba, 4))
 }

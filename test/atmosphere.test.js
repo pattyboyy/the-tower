@@ -1693,6 +1693,40 @@ test('The two loads rest on the postal pans behind the porter and leave the slot
   }
 })
 
+test('The wooden tower and its shadows stay on the play table underneath the swinging plane', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
+  const blocks = scene.getObjectByName('Beech blocks')
+  const shadows = blocks.getObjectByName('Block shadows')
+  assert.equal(blocks.material, scene.getObjectByName('Wooden biplane').material)
+  assert.equal(shadows.material.depthWrite, false)
+  assert.equal(shadows.geometry.attributes.color.itemSize, 4)
+  const p = { x: 222, y: 513, h: 0 }
+  const player = { illuminate() {} }
+  const v = new T.Vector3()
+  const table = (mesh) => {
+    const pos = mesh.geometry.attributes.position
+    const points = []
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
+      if (v.y > 31.3) continue
+      const x = v.x + 512, y = v.z * sin + 700 - v.y * cos
+      assert.ok(x >= 230 && x <= 279 && y >= 439 + Math.abs(x - 256) * .4 && y <= 468 - Math.abs(x - 245) * .4)
+      points.push([x, y])
+    }
+    assert.ok(points.length)
+    return points
+  }
+  const pose = (time, reduced) => {
+    draw(time, p, player, 2, reduced)
+    scene.updateMatrixWorld(true)
+    return [table(blocks), table(shadows)]
+  }
+  const start = pose(0, false)
+  assert.deepEqual(pose(1.7, false), start)
+  assert.deepEqual(pose(7.1, true), start)
+})
+
 test('The Daycare biplane swings between the ladder and mural with its hook fixed', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
