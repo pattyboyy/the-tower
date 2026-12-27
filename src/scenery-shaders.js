@@ -163,6 +163,48 @@ export const scenery = {
     rgb=mix(glints,light,clamp(rim*(.27+.68*param)+.23*slope,0.,1.));
     a=mask;
   `,
+  lifeRing: `
+    // The fence recedes up the bridge. The cork face sits proud of the mesh.
+    vec2 d=q-vec2(454.25,246.25);
+    vec2 p=vec2(d.x/.81,(d.y+.565*d.x)/.93);
+    float radius=length(p);
+    vec2 dir=p/max(radius,.001);
+    float angle=atan(p.y,p.x);
+    float aa=clamp(.62*fwidth(radius),.075,1.2);
+    float salt=noiseAt(q*2.84)-.5;
+    float edge=radius-8.8+salt*.19;
+    float face=1.-smoothstep(2.06-aa,2.06+aa,abs(edge));
+    float rear=1.-smoothstep(1.94-aa,2.16+aa,abs(length(p+vec2(1.22,.75))-8.8));
+    float shade=bell((length(p+vec2(2.15,-.1))-8.8)*.3);
+    vec3 wall=paint(q)*(1.-.49*shade);
+
+    // A loop over the top rail and four arcs of grab line.
+    float span=clamp((p.y+26.)/16.,0.,1.);
+    float sling=abs(abs(p.x+.15*sin(span*3.14))-(.51+.88*span));
+    float knot=1.-smoothstep(.78-aa,1.04+aa,length(vec2(p.x*.78,(p.y+25.15)*.72)));
+    float hanger=(1.-smoothstep(.34-aa,.34+aa,sling))*step(-26.45,p.y)*step(p.y,-9.);
+    float wave=sin(2.*angle+.65);
+    float cord=abs(radius-10.52-(2.1+.72*dir.y)*wave*wave);
+    float line=(1.-smoothstep(.23-aa,.34+aa,cord));
+    vec3 rope=vec3(.75,.65,.5)*(.78-.15*dir.y+.11*sin(angle*108.+p.y*2.));
+    wall*=1.-.42*max(bell((cord+.22)*1.65),hanger);
+    rope*=1.+.18*hanger*sin(p.y*8.+p.x*3.);
+    wall=mix(wall,rope,max(line,hanger));
+    wall=mix(wall,vec3(.52,.39,.24)*(.8+.28*sin(p.y*9.)),knot);
+    float bands=1.-smoothstep(.32-aa*.14,.38+aa*.14,abs(wave));
+    vec3 canvas=mix(vec3(.72,.255,.113),vec3(.79,.747,.63),bands);
+    vec3 normal=vec3(dir*edge*.48,sqrt(max(0.,1.-edge*edge*.23)));
+    float light=dot(normal,vec3(-.35,-.76,.58));
+    float wear=.95+.29*salt+.22*(noiseAt(q*.82)-.5);
+    vec3 lit=canvas*wear*(.73+.42*light-.15*dir.y);
+    lit+=vec3(.15,.21,.21)*pow(max(0.,light),11.);
+    lit+=vec3(.68,.12,.032)*param*max(0.,normal.x-normal.y);
+    float seam=bell((abs(wave)-.38)*33.);
+    lit*=1.-seam*.21;
+    lit=mix(lit,vec3(.67,.53,.32),.52*smoothstep(.25,.49,salt)*bell(edge*.48));
+    rgb=mix(mix(wall,canvas*.4,rear),lit,face);
+    a=max(max(face,rear),max(max(max(line,hanger),knot),step(.002,shade)));
+  `,
   storageTube: `
     // The casing hides all but a sliver of glass below the metal lip.
     vec2 d=q-vec2(617.,214.4);

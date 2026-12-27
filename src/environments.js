@@ -952,6 +952,8 @@ export const environments = {
     shaft(626, 230, 539, 333, 20, 115, ice, 0.28)
     const alarm = lamp(511, 163, 134, red, 0.39, 'alarm')
     const glass = patch('alarmGlass', rect(486, 178, 112, 134), red, 1)
+    const buoy = patch('lifeRing', rect(454, 240, 28, 45), red, 1)
+    buoy.material.uniforms.param = alarm
     glass.material.uniforms.alarmPower = alarm
     basin.material.uniforms.alarmPower = alarm
     plume(450, 618, 221, 175, 0xaadbe0, 0.22, 0.61, 0.29)

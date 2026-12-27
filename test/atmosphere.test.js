@@ -1480,6 +1480,11 @@ test('The storage beacon drives the glass, coat and flooded aisle from one held 
   const alarm = wall.material.uniforms.alarmPower
   assert.equal(alarm, lamp.material.uniforms.amount)
   assert.equal(alarm, water.material.uniforms.alarmPower)
+  const ring = scene.getObjectByName('Atmosphere • lifeRing')
+  assert.equal(ring.material.uniforms.param, alarm)
+  assert.equal(ring.material.uniforms.amount.value, 1)
+  assert.equal(ring.material.stencilFuncMask, 1)
+  assert.equal(ring.material.stencilRef, 0)
   assert.equal(wall.material.stencilFuncMask, 1)
   assert.equal(wall.material.stencilRef, 0)
   assert.equal(water.material.stencilWriteMask, 2)
@@ -1569,6 +1574,7 @@ test('The pool, junction and baths keep their own water lighting', () => {
     const water = scene.getObjectByName('Atmosphere • water')
     assert.equal(water.material.uniforms.alarmPower, undefined)
     assert.equal(scene.getObjectByName('Atmosphere • alarmGlass'), undefined)
+    assert.equal(scene.getObjectByName('Atmosphere • lifeRing'), undefined)
   }
 })
 
