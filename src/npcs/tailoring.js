@@ -80,6 +80,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
   const style = cuts[name][3]
   const stripe = !leg && sleeveStripes[name]
   const swim = !leg && name === 'Maris'
+  const petraKnit = !leg && name === 'Petra'
   const facing = !leg && name === 'Ada'
   const legTape =
     leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
@@ -222,6 +223,14 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         else if (Math.abs(x * 0.91 + dy - 2.41) < 0.58) cloth = 0xd99c75
         else cloth = 0x411f32
       }
+      let yarn = 1
+      if (petraKnit) {
+        const row = distance + 0.64 * cos(2 * a) + side * 0.35 * sin(a)
+        const band = cos((row + 16.83) * 0.91)
+        const stitch = cos(12 * a + 0.87 * sin(1.56 * row))
+        cloth = band > 0.42 ? 0x793852 : band < -0.26 ? 0x431a34 : 0x60243e
+        yarn = 1 + 0.18 * stitch
+      }
       if (facing) cloth = adaSleeve(cloth, distance, Math.abs(j - (side < 0 ? 21 : 7)))
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
@@ -230,7 +239,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         x,
         -length - distance,
         depth,
-        tone * (tape ? 1 : seam) * light * (1 + (ripple + pucker) * 3.14 + (fold ? 0.19 : 0)),
+        tone * yarn * (tape ? 1 : seam) * light * (1 + (ripple + pucker) * 3.14 + (fold ? 0.19 : 0)),
       )
     },
     true,
@@ -525,6 +534,14 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [-15.43, 4.7, 5.11], [-14.57, 4.64, 5], [-13.48, 4.51, 4.88],
       [-12.39, 4.41, 4.75], [-11.3, 4.31, 4.62], [-10.21, 4.21, 4.46],
       [-9.35, 4.16, 4.42], [-8.9, 4.19, 4.46, 0, 1, 0xcc8f70], [-8.48, 4.11, 4.38])
+  }
+  if (name === 'Petra') {
+    // Round the outer shoulder under the apron strap. A broad repeat of
+    // plum and burgundy follows the bent arm down to the ribbed cuff.
+    rows.splice(0, 5,
+      [-24.83, 0.84, 1.25], [-24.41, 2.71, 3.13], [-23.37, 4.24, 4.74],
+      [-21.6, 4.71, 5.11], [-20.15, 5.01, 5.37], [-17, 4.98, 5.32])
+    checkRows(rows, [-18.45, -14.91, -11.45, -8.69, -2.36, 4.2, 7.93, 11.26])
   }
   if (name === 'Olaf') checkRows(rows, cooperChecks)
   if (name === 'Milo') checkRows(rows, travellerChecks)

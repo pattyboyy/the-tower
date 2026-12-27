@@ -2480,6 +2480,39 @@ test('Ines keeps the green flag under her case arm through the signal and lamp i
   assert.deepEqual([local(flag, -26), local(flag, 21), local(bag, -8), local(lantern)], rest)
 })
 
+test('Both of Petra\'s plum sleeves carry the stripes through the elbow as she polishes', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const sleeves = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  pose(19.5)
+  for (const { geometry } of sleeves) {
+    const { color } = geometry.attributes
+    // Follow each column of stitches from the cuff to the shoulder.
+    // Ignore the two extra rings used for the flat end normals.
+    const cols = 28
+    for (let j = 0; j < cols; j++) {
+      let dark = false, repeats = 0
+      for (let i = j; i < color.count - 2 * cols; i += cols) {
+        const plum = color.getZ(i) > 0.55 * color.getX(i)
+        if (plum && !dark) repeats++
+        dark = plum
+      }
+      assert.ok(repeats >= 6 && repeats <= 7)
+    }
+  }
+  const positions = () => sleeves.map((s) => s.geometry.attributes.position.array.slice())
+  const bent = positions()
+  pose(20.1)
+  positions().forEach((p, side) => {
+    assert.ok(p.every(Number.isFinite))
+    assert.ok(p.some((v, i) => Math.abs(v - bent[side][i]) > 0.1))
+  })
+  pose(20.2, true)
+  const resting = positions()
+  pose(23, true)
+  positions().forEach((p, side) => assert.ok(p.every((v, i) => v === resting[side][i])))
+})
+
 test('Petra carries a red crayon and pencil inside the stitched pocket as she works', () => {
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const apron = scene.getObjectByName('Torso')
