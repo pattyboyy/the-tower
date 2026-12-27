@@ -13,6 +13,33 @@ export const stairGlass = `
     float sky=stairSky(time);
     float wet=softNoise(vec2(.14*q.x,.026*q.y-.35*time));
     vec3 glass=base*mix(vec3(.66,.81,.91),vec3(1.),sky*.63+.31*wet);
+    // Wired safety glass. Runs of wire recede with the lintel, with
+    // each intersection behind the rain on the near face of the glass.
+    float paneX=q.x-456.;
+    float paneY=q.y-.52*paneX;
+    vec2 weave=vec2(paneX*.068+paneY*.044,paneX*.068-paneY*.044);
+    vec2 pitch=fwidth(weave);
+    vec2 strands=1.-smoothstep(.008-.56*pitch,.008+.56*pitch,abs(fract(weave+.5)-.5));
+    float thread=1.-(1.-strands.x)*(1.-strands.y);
+    float jamb=smoothstep(419.,423.,q.x);
+    float sill=q.y<450.?min(q.y-123.-.56*paneX,343.+1.41*paneX-q.y):min(q.y-520.,582.+1.19*paneX-q.y);
+    float mask=jamb*smoothstep(.5,3.,sill);
+    float band=paneY-(q.y<450.?198.:545.);
+    float y=abs(band);
+    float edgeWidth=max(.27,fwidth(band)*.45);
+    float x=abs(mod(paneX+6.15,12.3)-6.15);
+    float diamond=x+.64*y;
+    float lozenge=1.-smoothstep(4.76-edgeWidth,4.76+edgeWidth,diamond);
+    float border=abs(y-9.);
+    float stripe=1.-smoothstep(.53-edgeWidth,.53+edgeWidth,border);
+    // Taper the rails before the stair stringer crosses the lower pane.
+    float rail=stripe*(1.-smoothstep(26.,28.,abs(paneX)));
+    lozenge*=1.-smoothstep(29.,31.,abs(paneX));
+    float etch=.53*rail+.76*lozenge*(.75+.25*smoothstep(1.,2.,diamond));
+    vec3 enamel=mix(vec3(.034,.085,.125),vec3(.19,.36,.38),wet);
+    glass=mix(glass,glass*.31,mask*thread*.46);
+    glass=mix(glass,enamel,mask*etch);
+    glass+=mask*lozenge*.13*tint*bell((diamond-2.77)*1.68);
     float gust=.14+.041*sin(.73*time);
     vec2 wind=vec2(q.x+gust*(q.y-305.),q.y);
     vec2 lane=wind/vec2(5.4,65.);

@@ -2678,7 +2678,22 @@ test('Stair rain pauses on both panes and landings while floor contact follows t
   assert.equal(turns.material.stencilFuncMask, 1)
   assert.equal(turns.material.stencilRef, 0)
   const { time, stairFoot } = turns.material.uniforms
-  for (const pane of glass) assert.equal(pane.material.uniforms.time, time)
+  // Both rails of the enamel band stay within each painted pane.
+  scene.updateMatrixWorld(true)
+  for (const [i, pane] of glass.entries()) {
+    assert.equal(pane.material.uniforms.time, time)
+    assert.equal(pane.material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(pane.material.stencilRef, 0)
+    for (const dx of [-28, 28]) {
+      for (const dy of [-9, 9]) {
+        const y = (i ? 545 : 198) + 0.52 * dx + dy
+        const from = new T.Vector3(...world(point(456 + dx, y)))
+        from.y = 1
+        const ray = new T.Raycaster(from, new T.Vector3(0, -1, 0))
+        assert.ok(ray.intersectObject(pane, false).length)
+      }
+    }
+  }
   const foot = stairFoot.value
   const player = { illuminate() {} }
   draw(2, { x: 491, y: 691, h: 112 }, player, 1, false)
