@@ -149,6 +149,7 @@ export function benji(scene, p, scale) {
   ])
     box(letter, 0x574a55, -1.6, y, 0.3, w, 0.5, 0.1)
   envelopes(bundle, letter)
+  const letterSeat = grip(bundle, 0, 0, 3.24)
   const route = mailRoute(scale, root)
   root.userData.walks = true
   const clock = mailClock(scene, route, 'benjamin')
@@ -197,9 +198,10 @@ export function benji(scene, p, scale) {
       }
     }
     const { visit, extra, away, foot, bob, shift, stop, lag, travel, leadTurn } = step
-    if (task === 'round') letters ??= late ? time - 60 : time
+    const settle = 1.1
+    if (task === 'round') letters ??= late ? time - 60 - settle : time
     else letters = null
-    const posting = letters === null ? 0 : ease(time - letters, 0.2, 1.1)
+    const posting = letters === null ? 0 : ease(time - letters, 0.2, settle)
     const offer = rest === null ? mailBeat(away).offer : 1 - ease(rest, taken, taken + 1)
     const weigh = extra > 3 && rest === null ? windowed(stop, 2.1, 2.88, 4.21, 5.3) : 0
     // Pressed flat, it still gets looked at.
@@ -248,19 +250,34 @@ export function benji(scene, p, scale) {
     parcel.scale.set(...flat.map((k) => lerp(1, k, folded)))
     if (paper) parcel.position.y += 1.5 * (1 - offer) - 0.5 * glance
     const empty = rest === null ? 0 : windowed(rest, passed, passed + 0.7, taken - 1, taken - 0.25)
-    const turnTime = (time - (letters ?? time)) % 6.4
-    const reading = posting * windowed(turnTime, 1.2, 2, 4, 4.7)
-    const drawn = posting * windowed(turnTime, 0.5, 1.2, 4.6, 5.3)
     bundle.visible = letter.visible = posting >= 0.5
+    const turnTime = Math.max(0, time - (letters ?? time) - settle) % 6.4
+    // Reach the corner before lifting it. Clear the binding before the
+    // wrist turns, then lower the paper squarely back against the bundle.
+    const reach = posting * windowed(turnTime, 0.08, 0.66, 5.67, 6.31)
+    const peel = posting * windowed(turnTime, 0.68, 1.34, 4.92, 5.65)
+    const aside = posting * windowed(turnTime, 0.97, 1.84, 4.57, 5.32)
+    const reading = posting * windowed(turnTime, 1.5, 2.38, 4.01, 4.96)
+    const scan = reading * (windowed(turnTime, 2.06, 2.81, 2.95, 3.67) - 0.52 * windowed(turnTime, 3.07, 3.85, 4, 4.44))
+    const [x, y, z] = letterSeat
     letter.position.set(
-      lerp(9, -3, reading) - 3 * drawn,
-      64 + 3.2 * drawn + 6 * reading,
-      17.4 + 5.5 * reading,
+      x - 1.4 * peel - 13.8 * aside + 1.22 * reading + 0.71 * scan,
+      y + 2.31 * peel + 1.26 * aside + 8.52 * reading - 1.16 * scan,
+      z + 4.82 * peel + 0.87 * aside + 1.3 * reading,
     )
-    letter.rotation.set(-0.42 - 0.1 * reading, -0.24 * (1 - reading), 0.1 * (1 - reading))
-    head.rotation.x += 0.16 * reading
-    head.rotation.y -= 0.12 * reading
-    r.focus *= 1 - 0.9 * reading
+    letter.rotation.set(
+      -0.42 + 0.08 * peel - 1.17 * reading + 0.104 * scan,
+      -0.24 + 0.19 * aside + 0.23 * reading,
+      0.1 - 0.21 * peel + 0.34 * reading - 0.17 * scan,
+    )
+    // Lead the page with his gaze, lean over the address, then listen.
+    const follow = posting * windowed(turnTime, 0, 0.48, 5.46, 6.21)
+    body.rotation.y += 0.097 * (reach - aside) - 0.043 * reading
+    body.rotation.x += 0.046 * reading
+    head.rotation.x += 0.37 * follow - 0.17 * reading + 0.035 * scan
+    head.rotation.y += 0.17 * follow - 0.38 * aside + 0.067 * scan
+    head.rotation.z -= 0.081 * reading - 0.043 * scan
+    r.focus *= 1 - 0.88 * follow
     for (const s of sides) {
       const at = foot(s)
       // Four short steps on the spot to turn round for the door.
@@ -268,7 +285,7 @@ export function benji(scene, p, scale) {
       const hold = grip(parcel, s * 12.54, -5.22, 0.45)
       const idle = [s * 13, 55 + bob, 15]
       const post =
-        s > 0 ? [9, 59, 15] : blend([-8, 58, 17], grip(letter, -6.5, -2, 0.4), Math.max(drawn, reading))
+        s > 0 ? [9, 59, 15] : blend([-8, 58, 17], grip(letter, -6.5, -2, 0.4), reach)
       pose(s, at, blend(blend(hold, idle, empty), post, posting), [s * 0.86, -1, -0.69], s * 0.35)
       const hand = limbs[s > 0 ? 1 : 0].hand
       const free = hand.quaternion.clone()
@@ -286,7 +303,8 @@ export function benji(scene, p, scale) {
       smile: 0.57 * greet + 0.73 * thanks,
       brow: 0.39 * greet + 0.77 * rebound + 0.62 * query,
       effort: 0.48 * weigh,
-      y: -0.83 * watch - 0.74 * inspect + 0.25 * nod,
+      x: 0.27 * scan,
+      y: -0.83 * watch - 0.74 * inspect + 0.25 * nod - 0.49 * follow,
       jaw: 0.25 * rebound,
     }
     r.hands = sides.map((s) => ({

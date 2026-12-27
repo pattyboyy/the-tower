@@ -317,3 +317,43 @@ test('The dispatch satchel swings on its strap through the counter turn and rest
   room.run(1, letters, null, undefined, true)
   assert.ok(bag.matrixWorld.equals(held))
 })
+
+test('Benjamin takes the corner before separating the envelope and carries it back to the binding', () => {
+  const room = hall()
+  const letter = room.find('Envelope')
+  const bundle = room.find('Bundle of letters')
+  const hand = room.boy.getObjectByName('Fingers')
+  const relative = new Matrix4(), corner = new Vector3()
+  const facts = { ...parcel, boy: 'round' }
+  let previous, held = false, released = false
+  room.run(0.3)
+  assert.ok(!letter.visible && !bundle.visible)
+  room.run(8, facts, null, () => {
+    assert.equal(letter.visible, bundle.visible)
+    if (!letter.visible) return
+    assert.ok(!room.find('String-tied parcel').visible)
+    relative.copy(bundle.matrixWorld).invert().multiply(letter.matrixWorld)
+    const offset = new Vector3().setFromMatrixPosition(relative)
+    const grip = letter.localToWorld(corner.set(-6.5, -2, 0.4))
+    const distance = hand.worldToLocal(grip).length()
+    if (previous) assert.ok(letter.position.distanceTo(previous) < 1.4, 'Envelope jumps')
+    previous = letter.position.clone()
+    if (distance > 3) {
+      assert.ok(Math.hypot(offset.x, offset.y) < 0.1 && Math.abs(offset.z - 3.24) < 0.1)
+      released = true
+    } else if (letter.position.y > 75) {
+      assert.ok(distance < 0.01)
+      held = true
+    }
+    // The topmost knot of the binding stands 2.675 units above the centre.
+    for (const x of [-7, 0, 7]) for (const y of [-4.5, 0, 4.5]) {
+      const p = corner.set(x, y, -0.25).applyMatrix4(relative)
+      if (Math.abs(p.x) < 7.6 && Math.abs(p.y) < 5.4) assert.ok(p.z > 2.68)
+    }
+  })
+  assert.ok(held && released)
+  room.run(0.2, facts, null, undefined, true)
+  const still = letter.matrixWorld.clone()
+  room.run(1, facts, null, undefined, true)
+  assert.ok(letter.matrixWorld.equals(still))
+})
