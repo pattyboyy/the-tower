@@ -1,6 +1,6 @@
-import { MathUtils } from 'three'
+import { MathUtils, Matrix4, Vector3 } from 'three'
 import { apron } from './rounds.js'
-import { sides, gold, ink, stripe, windowed } from './workshop.js'
+import { ease, PI, sides, gold, ink, stripe, windowed } from './workshop.js'
 
 const { sin, cos } = Math
 const { lerp, smoothstep } = MathUtils
@@ -223,4 +223,93 @@ export function filePass(file, t, u, action, sight, test, shave) {
   file.position.set(16 - 13 * load + sight + 3 * test, lerp(55, y, load), z)
   file.rotation.set(0.052, 0, -0.048 * load)
   return stroke
+}
+
+// Seat the hand on the working axis. A broad file handle needs an open
+// fist, while the other hand closes around the much thinner skate.
+export function benchGrip(hand, skin, side, arm) {
+  const filing = side > 0
+  const radius = filing ? 1.73 : 1.29
+  const heel = filing ? -1.13 : 0
+  const starts = hand.userData.digits = []
+  const tips = hand.userData.tips = []
+  hand.loft(skin, [
+    [radius - 0.1, 0.78, 1.97, heel],
+    [radius + 0.28, 1.81, 2.75, heel],
+    [radius + 1.02, 2.01, 2.95, heel],
+    [radius + 1.88, 1.77, 2.41, heel - 0.37],
+    [radius + 2.57, 1.41, 1.92, heel - 0.8],
+    [radius + 2.95, 0.83, 1.26, heel - 0.95],
+  ], 16)
+  for (let i = 0; i < 4; i++) {
+    const z = heel + (i - 1.5) * 1.38
+    const r = [0.61, 0.68, 0.74, 0.67][i]
+    const arc = radius + r - (filing ? 0.09 * i : 0)
+    const end = [1.82, 2.18, 2.34, 2.12][i] + (filing ? 0 : 0.31)
+    const path = []
+    starts.push(hand.vertices.length / 3)
+    for (let j = 0; j <= 10; j++) {
+      const a = -1.1 + (end + 1.1) * j / 10
+      const reach = arc + (j < 3 ? 0.62 * (1 - j / 3) : 0)
+      path.push([side * reach * cos(a), -reach * sin(a), z, j === 10 ? 0.31 : j === 9 ? 0.84 : 1])
+    }
+    const nail = end - 0.28
+    hand.oval(0xefa681, side * (arc + 0.52) * cos(nail), -(arc + 0.52) * sin(nail), z, 0.15, 0.41, 0.39, -side * nail, 8)
+    hand.oval(0x935641, side * (arc + r * 0.94), 0, z, 0.063, 0.068, 0.42, 0, 7)
+    hand.stroke(skin, path, r, [0, 0, 1], 0.97, 9, 14)
+    tips.push(hand.vertices.length / 3 - 9)
+  }
+  starts.push(hand.vertices.length / 3)
+  const x = -side * (radius + (filing ? 0.41 : 0.71))
+  hand.stroke(skin, [
+    [-side * 0.8, radius + 1.38, heel + 0.12, 1.34],
+    [x * 0.72, radius + 0.67, heel + 1.37, 1.22],
+    [x, radius * 0.53, heel + 2.12],
+    [x * 1.04, 0.17, heel + 2.91, 0.9],
+    [x * 0.91, -0.58, heel + 3.47, 0.68],
+    [x * 0.78, -0.86, heel + 3.66, 0.31],
+  ], 0.93)
+  hand.oval(0xf0b28f, x * 1.01 - side * 0.67, -0.18, heel + 3.14, 0.17, 0.46, 0.53, -side * 0.32, 9)
+
+  // Paired folds across the heel of the thumb.
+  for (const offset of [0, 0.24]) {
+    hand.stroke(0x9e5f46, [
+      [x - side * 0.73, 0.89 + offset, heel + 2.58, 0.1],
+      [x - side * 0.91, 0.69 + offset, heel + 2.37],
+      [x - side * 0.73, 0.39 + offset, heel + 2.15, 0.1],
+    ], 0.069)
+  }
+  // Shade the webs, leaving a warm ridge over each knuckle.
+  for (let i = starts[0]; i < starts[4]; i++) {
+    const k = 3 * i
+    const web = cos(PI * (hand.vertices[k + 2] - heel) / 1.38) ** 4
+    const heat = Math.exp(-0.94 * hand.vertices[k + 1] ** 2)
+    const shade = 1.04 - 0.52 * web
+    hand.pigment[k] *= shade
+    hand.pigment[k + 1] *= shade * (1 - 0.27 * heat)
+    hand.pigment[k + 2] *= shade * (1 - 0.33 * heat)
+  }
+  const along = new Vector3(), across = new Vector3(), palm = new Vector3()
+  const basis = new Matrix4()
+  let rest, normals
+  return (phase, { tool, load }) => {
+    along.set(filing ? 0 : 1, 0, filing ? 1 : 0).applyQuaternion(tool.quaternion)
+    across.subVectors(arm.position, hand.position).cross(along).normalize()
+    palm.crossVectors(along, across)
+    hand.quaternion.setFromRotationMatrix(basis.makeBasis(across, palm, along))
+    const { position, normal } = hand.geometry.attributes
+    rest ??= position.array.slice()
+    normals ??= normal.array.slice()
+    // Close from the little finger through to the index on the push.
+    for (let i = 0; i < 4; i++) {
+      const a = side * (0.15 - 0.19 * ease(load, 0.08 * i, 0.87 + i * 0.04) + 0.023 * sin(phase - 0.6 * i))
+      const c = cos(a), s = sin(a)
+      for (let v = starts[i]; v < starts[i + 1]; v++) {
+        const k = 3 * v
+        position.setXY(v, c * rest[k] - s * rest[k + 1], s * rest[k] + c * rest[k + 1])
+        normal.setXY(v, c * normals[k] - s * normals[k + 1], s * normals[k] + c * normals[k + 1])
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true
+  }
 }

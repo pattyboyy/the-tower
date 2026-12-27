@@ -36,7 +36,7 @@ import {
 } from './workshop.js'
 import { apron, jacket, snaps, stations, pivotFoot, workBoot } from './rounds.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
+import { benchApron, benchGrip, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
 // The wide Marcel wave doubles back at the temple and rolls into a low knot.
 function fingerWaves(head, hair) {
@@ -491,6 +491,7 @@ export function otto(scene, p, scale) {
     shirt = 0x56626b
   const { body, head, root, limbs, part, pose, finish } = figure(scene, p, scale, {
     yaw: -1.37,
+    carryingHand: benchGrip,
     shirt,
     hair,
     skin: 0xe2a77a,
@@ -588,7 +589,9 @@ export function otto(scene, p, scale) {
     cuts.push([first, filings.vertices.length / 3])
   }
   const curls = new Float32Array(filings.vertices)
+  let pressure = 0
   function shave(phase, load) {
+    pressure = load * (0.5 + 0.5 * cos(phase))
     const turn = (phase + 1) % (2 * PI)
     filings.visible = load > 0.96 && turn < 4.35
     if (!filings.visible) return
@@ -676,8 +679,13 @@ export function otto(scene, p, scale) {
     blade.rotateOnWorldAxis(vertical, turn)
     file.position.applyAxisAngle(vertical, turn)
     file.rotateOnWorldAxis(vertical, turn)
-    pose(-1, [-8, 5.6, 2], grip(blade, -9, 0, 0))
-    pose(1, [9, 5.6, -6], file.position.toArray())
+    // Set the wrists behind the palms, then anchor the fingers to the
+    // tools. The supporting wrist rolls under the steel as he raises it.
+    const lift = Math.max(verify, sight, test)
+    pose(-1, [-8, 5.6, 2], grip(blade, -9.6, 1.31 - 3.16 * lift, -2.54))
+    pose(1, [9, 5.6, -6], grip(file, 2.42, 1.28 + 0.88 * (1 - action + sight + test), -1.75))
+    limbs[0].hand.position.fromArray(grip(blade, -9, 0, 0))
+    limbs[1].hand.position.copy(file.position)
     r.face = {
       effort: 0.6 * action + 0.4 * sight,
       wink: 0.83 * sight,
@@ -686,8 +694,8 @@ export function otto(scene, p, scale) {
       x: 0.23 * stroke,
     }
     r.hands = [
-      { curl: 0.56 + 0.2 * action, roll: 0.12 * sight },
-      { curl: 0.72 + 0.14 * action, bend: 0.098 * stroke, roll: 0.08 * stroke },
+      { tool: blade, load: 0.35 * lift + 0.68 * pressure },
+      { tool: file, load: pressure },
     ]
   })
 }

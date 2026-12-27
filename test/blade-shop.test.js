@@ -224,3 +224,36 @@ test("Otto's swept crown stays rounded above his ears and clear of the reading l
     assert.deepEqual(nape, [true, true])
   }
 })
+
+test('Otto keeps both grips through inspection and tightens the file hand on the cut', () => {
+  const { pose, hands, blade, file } = shop()
+  const point = new Vector3(), pad = new Vector3()
+  function tip(hand, index) {
+    const start = hand.userData.tips[index]
+    pad.set(0, 0, 0)
+    for (let i = start; i < start + 9; i++) {
+      pad.addScaledVector(point.fromBufferAttribute(hand.geometry.attributes.position, i), 1 / 9)
+    }
+    return pad
+  }
+  for (let i = 0; i < 25.32 * 12; i++) {
+    pose(i / 12)
+    for (let j = 0; j < 4; j++) {
+      const support = blade.worldToLocal(hands[0].localToWorld(tip(hands[0], j)))
+      assert.ok(support.x > -12 && support.x < -6)
+      const edge = Math.hypot(support.y, support.z)
+      assert.ok(edge > 1.8 && edge < 2.12)
+      const grip = file.worldToLocal(hands[1].localToWorld(tip(hands[1], j)))
+      assert.ok(grip.z > -4 && grip.z < 1.4)
+      const radius = Math.hypot(grip.x, grip.y)
+      assert.ok(radius > 2.07 && radius < 2.4)
+    }
+  }
+  function curl(t, quiet = false) {
+    pose(t, quiet)
+    const finger = tip(hands[1], 0)
+    return Math.atan2(finger.y, finger.x)
+  }
+  assert.ok(curl(1.68) - curl(1.94) > 0.13)
+  assert.equal(curl(1.68, true), curl(10.83, true))
+})
