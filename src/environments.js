@@ -810,6 +810,7 @@ export const environments = {
     lamp(431, 319, 213, ice, 0.16, 'passing')
     glint(293, 486, 206, 88, blue, 0.17, 0.61, 44)
     plume(483, 699, 146, 181, blue, 0.22, 0.69, -0.25)
+    patch('turnCage', rect(556.6, 554, 68, 96), gold, 1, 1, 0, 0)
     // Roof access, eighth floor, ground. Follow the rake of each plaster wall.
     quadBatch('stairSigns', [
       rect(323, 99, 45, 52, 12),

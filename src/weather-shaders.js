@@ -402,6 +402,44 @@ const fragments = {
     rgb=mix(rgb,metal,rim);
     a=fade;
   `,
+  turnCage: `
+    // At the end of the wire over the warm lower turn. A weatherproof
+    // oval lamp with ribbed glass and a guard that follows the dome.
+    vec2 d=q-vec2(556.6,552.);
+    float aa=clamp(.54*fwidth(d.x),.16,.86);
+    vec3 base=paint(q);
+    float power=.94+.05*sin(1.39*t)+.023*sin(4.1*t+.21);
+    float dust=noiseAt(q*1.62);
+    float halo=bell(length(d*vec2(.041,.031)));
+    float glow=power*halo;
+    // Set the iron foot back against the plaster, with a short cast shadow.
+    vec2 back=d-vec2(1.9,1.);
+    back.y-=.33*back.x;
+    float plateDist=length(vec2(back.x,max(abs(back.y)-4.4,0.)));
+    float shade=1.-smoothstep(6.2,9.2,plateDist);
+    float plateMask=1.-smoothstep(6.4-aa,6.4+aa,plateDist);
+    vec3 iron=vec3(.074,.06,.051)*(.52+.92*dust);
+    iron+=vec3(.32,.217,.103)*bell((plateDist-5.82)*2.3)*(.64+.079*back.x);
+    vec2 v=d;
+    v.y-=.33*d.x;
+    float shell=length(vec2(v.x,max(abs(v.y)-4.,0.)));
+    float lip=1.-smoothstep(6.15-aa,6.15+aa,shell);
+    float glass=1.-smoothstep(4.66-aa,4.66+aa,shell);
+    vec3 enamel=vec3(.097,.065,.04)*(.6+.82*dust);
+    enamel+=vec3(.39,.235,.105)*bell((shell-5.36)*3.)*(.59+.081*v.x);
+    vec3 lens=vec3(1.,.66,.24)+vec3(.17,.31,.53)*bell(.26*(v.x+1.));
+    lens*=power*(.92+.078*cos(3.4*v.y));
+    float arch=1.-.105*max(abs(v.y)-4.,0.);
+    float bars=min(abs(abs(v.x)-2.42*arch),abs(abs(v.y+.09*v.x*v.x)-3.69));
+    float cage=1.-smoothstep(.41-aa,.41+aa,bars);
+    vec3 bulb=mix(lens,enamel+.06,cage);
+    float fleck=.91+.18*dust;
+    rgb=expose(base,tint,2.46*glow*fleck,.093)*(1.-.56*shade);
+    rgb=mix(rgb,iron,plateMask);
+    rgb=mix(rgb,mix(enamel,bulb,glass),lip);
+    rgb+=vec3(.28,.13,.031)*power*bell(length(d)*.104);
+    a=fade*min(1.,halo*7.+lip);
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

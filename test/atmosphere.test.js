@@ -3873,6 +3873,30 @@ test('The two gallery shades follow the sloping rails and pause with the sun', (
   assert.equal(time.value, 6)
 })
 
+test('The lower turn lamp covers the wire end and holds its light when motion is reduced', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'stairs', locations.stairs)
+  const lamp = scene.getObjectByName('Atmosphere • turnCage')
+  const { time } = lamp.material.uniforms
+  assert.equal(lamp.material.stencilFuncMask, 1)
+  assert.equal(lamp.material.stencilRef, 0)
+  const corners = lamp.geometry.attributes.position
+  const box = new T.Box2()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(corners, i))
+    box.expandByPoint(new T.Vector2(x, y))
+  }
+  assert.ok(box.containsPoint(new T.Vector2(558, 547)))
+  assert.ok(box.containsPoint(new T.Vector2(557, 563)))
+  assert.ok(box.min.y > 500 && box.max.y < 610)
+  const update = (t, reduced) => draw(t, { x: 491, y: 691, h: 112 }, { illuminate() {} }, 1.72, reduced)
+  update(1.4, false)
+  update(2.8, true)
+  assert.equal(time.value, 1.4)
+  update(4.2, false)
+  assert.equal(time.value, 4.2)
+})
+
 test('The concourse light holds on the tied letters during reduced motion and misses the porter', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'archive', locations.archive)
