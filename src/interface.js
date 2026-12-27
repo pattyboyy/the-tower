@@ -1,3 +1,4 @@
+import { controlGuide } from './control-guide.js'
 import { floorSign } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
@@ -1669,32 +1670,11 @@ export function gameUI(view, walk, callCat) {
     )
   }
   function settings() {
-    const bindings = [
-      ['Walk', 'Click or tap'],
-      ['Run', 'Double-click or double-tap'],
-      ['Investigate', 'Select an object'],
-      ['Talk', 'Select a person or name'],
-      ['Highlight doors and objects', '<kbd>Tab</kbd> or eye icon'],
-      ['Choose a highlighted exit', '<kbd>← / →</kbd> then <kbd>Enter</kbd>'],
-      ['Porter’s routes', '<kbd>R</kbd>'],
-      ['Zoom', 'Scroll or pinch'],
-      ['Reset zoom', '<kbd>Space</kbd>'],
-      ['Full room', '<kbd>0</kbd>'],
-      ['Journal / Character', '<kbd>J / C</kbd>'],
-      ['What you have / On your mind', '<kbd>I / M</kbd>'],
-      ['Hide or show interface', '<kbd>H</kbd>'],
-      ['Choose a reply', 'Number keys'],
-      ['Back / Pause', '<kbd>Esc</kbd>'],
-    ]
     open(
       'settings',
       'Controls',
       'Paused',
-      '<section class="control-guide"><dl>' +
-        bindings
-          .map(([action, input]) => '<div><dt>' + action + '</dt><dd>' + input + '</dd></div>')
-          .join('') +
-        '</dl></section>',
+      controlGuide,
       [
         ['Resume', close, 'resume'],
         [

@@ -14,6 +14,12 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
   await expect(close).toBeFocused()
   await expect(options.locator('em')).toHaveText(['1', '2', '3', '4', '5', '6'])
   await expect(panel.locator('dt')).toHaveCount(15)
+  const marks = panel.locator('dt svg[aria-hidden="true"][focusable="false"]')
+  await expect(marks).toHaveCount(15)
+  expect(await marks.evaluateAll(icons => {
+    const paths = icons.map(icon => icon.querySelector('path'))
+    return paths.every(path => path.getTotalLength() > 0) && new Set(paths.map(path => path.getAttribute('d'))).size === 15
+  })).toBe(true)
   await expect(panel.locator('time')).toHaveText(await page.locator('#clock').innerText())
   await page.evaluate(() => document.fonts.ready)
   const thumb = (index) => options.nth(index).evaluate((btn) => {
@@ -40,10 +46,15 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
         }
         const choices = [...sheet.querySelectorAll('.choice')].filter(visible).length
         const excess = sheet.scrollWidth - sheet.clientWidth
+        const clear = [...sheet.querySelectorAll('dt')].every(term =>
+          term.getBoundingClientRect().right <= term.nextElementSibling.getBoundingClientRect().left &&
+          term.scrollWidth <= term.clientWidth + 1
+        )
         sheet.scrollTop = sheet.scrollHeight
-        return { choices, excess, last: visible(sheet.querySelector('dl > div:last-child')) }
+        return { choices, excess, clear, last: visible(sheet.querySelector('dl > div:last-child')) }
       }, size)
       expect(result.excess, [width, size].join(' / ')).toBe(0)
+      expect(result.clear, [width, size].join(' / ')).toBe(true)
       expect(result.last).toBe(true)
       expect(result.choices).toBeGreaterThanOrEqual(size === 16 && height >= 390 ? 6 : 1)
       await expect(close).toBeInViewport({ ratio: 1 })

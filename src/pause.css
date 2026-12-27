@@ -271,3 +271,38 @@
     width: 54px;
   }
 }
+
+/* Keep the engraving with the label as the shortcut column wraps. */
+.control-guide dt {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.control-guide dt svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #eabc76;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.control-guide dl > div:nth-child(5),
+.control-guide dl > div:nth-child(8),
+.control-guide dl > div:nth-child(11),
+.control-guide dl > div:nth-child(14) {
+  border-top-color: #c2a16a85;
+}
+@media (max-width: 360px) {
+  .control-guide dt {
+    gap: 5px;
+  }
+  .control-guide dt svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+.control-guide dl > div:hover {
+  background: linear-gradient(90deg,#dbc18b12,transparent);
+}
