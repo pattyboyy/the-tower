@@ -339,7 +339,7 @@ export function stageFedora(head, hair) {
   head.fabric = null
 
   const first = head.vertices.length / 3
-  const felt = 0x462c27, binding = 0xca8246, wine = 0x801828
+  const felt = 0x34222a, binding = 0xc27d42, wine = 0x801828
   // Height, width, depth, colour, value, brim curl, pinch.
   const rows = [
     [9.56, 7.96, 8.42, felt, 0.37],
@@ -351,15 +351,19 @@ export function stageFedora(head, hair) {
     [10.35, 9, 9.24, felt, 0.61, 0.09],
     [10.56, 8.61, 8.95, wine, 0.44],
     [10.94, 8.66, 8.97, wine, 1],
+    [11.36, 8.63, 8.96, wine, 0.79],
+    [11.53, 8.58, 8.92, wine, 0.57],
+    [11.78, 8.67, 9.02, wine, 1.34],
     [12.56, 8.52, 8.86, wine, 1.08],
     [12.77, 8.39, 8.72, 0xbe4737, 1],
     [12.91, 8.21, 8.55, felt, 0.64],
+    [14.03, 8.19, 8.49, felt, 0.84, 0, 0.54],
     [15.78, 8.08, 8.45, felt, 0.94, 0, 1.34],
     [17.47, 7.86, 8.2, felt, 1.23, 0, 1.22],
-    [18.12, 7.34, 7.82, felt, 1.39, 0, 0.91],
-    [18.16, 6.56, 7.13, felt, 1.04, 0, 0.62],
-    [17.28, 5.87, 6.59, felt, 0.53, 0, 0.41],
-    [15.51, 4.98, 5.74, felt, 0.26],
+    [19.08, 7.16, 7.91, felt, 1.78, 0, 0.91],
+    [19.07, 6.38, 7.33, felt, 1.36, 0, 0.62],
+    [17.39, 5.33, 6.92, felt, 0.41, 0, 0.41],
+    [15.51, 4.52, 5.81, felt, 0.26],
     [15.62, 3.96, 4.94, felt, 0.49],
     [16.13, 2.43, 4.3, felt, 0.61],
     [16.31, 1.12, 3.21, felt, 0.78],
@@ -368,12 +372,38 @@ export function stageFedora(head, hair) {
     const [y, w, d, color, shade, curl = 0, pinch = 0] = rows[r]
     const u = sin(a), v = cos(a)
     const crease = pinch * Math.exp(-(((v - 0.78) / 0.15) ** 2))
-    const roll = 1.95 * u * u - 0.51 * v + 1.02 * sin(2 * a)
-    const x = u * (w - crease - 1.42 * pinch * v)
-    return head.vertex(color, x, y + 0.046 * x + curl * roll + pinch * (0.79 * v - 0.39) - 0.48 * crease,
+    const roll = 2.08 * u * u - 0.19 * v - 0.63 * u + 0.64 * sin(2 * a)
+    const x = u * (w - crease - 1.84 * pinch * v)
+    return head.vertex(color, x, y + 0.046 * x + curl * roll + pinch * (1.49 * v - 0.26 + 0.39 * u) - 0.55 * crease,
       (d - crease) * v, shade * (1 - 0.52 * crease))
   }, true, true)
-  head.oval(0x671724, 8.37, 12.04, 2, 0.62, 1.35, 2.3, 0, 9)
-  head.oval(brass, 8.93, 12.1, 1.96, 0.32, 0.84, 0.61, 0, 8)
+  // The two folded ends follow the ribbon around the right temple.
+  // A tight wrap hides the joins behind a small brass stud.
+  head.fabric = [0.43, 0, 0.69]
+  const tie = (a, rise, lift) => {
+    const x = (8.59 + lift) * sin(a)
+    return [x, 11.86 + 0.046 * x + rise, (8.88 + lift) * cos(a)]
+  }
+  const temple = 1.17
+  for (const side of [-1, 1]) {
+    head.grid(15, 7, (r, i) => {
+      const t = r * PI / 14, across = (i - 3) / 3
+      const turn = sin(t), tuck = sin(2 * t)
+      const pleat = cos(across * 5) * turn
+      const a = temple + side * (0.06 + 0.49 * turn)
+      const rise = across * (0.57 + 1.02 * turn) + 0.76 * turn + 0.08 * side
+      const lift = 0.14 + 1.03 * turn + 0.57 * tuck + 0.19 * pleat
+      return head.vertex(i === 0 || i === 6 ? 0xe69556 : 0x881d30,
+        ...tie(a, rise, lift), 1.06 + 0.54 * tuck + 0.29 * pleat)
+    }, false)
+  }
+  head.grid(6, 7, (r, i) => {
+    const u = (i - 3) / 3, v = r / 5
+    return head.vertex(0x982634, ...tie(temple + u * 0.092, v * 2.24 - 1.04,
+      0.94 - 0.38 * u * u - 0.21 * cos(v * 2 * PI)), 1.13 - 0.57 * u * u)
+  }, false)
+  head.fabric = null
+  head.oval(0x4a1721, ...tie(temple, 0.08, 1.11), 0.52, 0.97, 0.75, 0, 10)
+  head.oval(brass, ...tie(temple, 0.08, 1.47), 0.45, 0.69, 0.53, 0, 10)
   head.userData.headband = [first, head.vertices.length / 3]
 }

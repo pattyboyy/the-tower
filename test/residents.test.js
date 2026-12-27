@@ -1158,6 +1158,36 @@ test('The near trouser crease stays behind the checked jacket through the turn',
   }
 })
 
+test('Ivar’s ribbon clears the rolled felt on both sides of the brass stud', () => {
+  const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
+  pose(16.5)
+  const hat = scene.getObjectByName('Mouthpiece').parent.parent
+  const [start, end] = hat.userData.headband
+  const { position, finishKind } = hat.geometry.attributes
+  const down = hat.localToWorld(new Vector3(0, -1, 0)).sub(hat.getWorldPosition(new Vector3())).normalize()
+  const ray = new Raycaster()
+  const point = new Vector3()
+  let front = 0, back = 0
+  // The felt shell precedes the ribbon. Exclude the stud and its backing,
+  // which overlap the wrap by design.
+  let shellEnd = end
+  for (let i = start; i < end; i++) {
+    if (Math.abs(finishKind.getX(i) - 0.43) > 0.001) continue
+    shellEnd = Math.min(shellEnd, i)
+    point.fromBufferAttribute(position, i)
+    if (point.y > 12 || Math.hypot(point.x, point.z) < 9.3) continue
+    const { x, y, z } = point
+    ray.set(hat.localToWorld(point.set(x, 22, z)), down)
+    const felt = ray.intersectObject(hat, false).find(({ face }) =>
+      face.a >= start && face.a < shellEnd)
+    assert.ok(felt)
+    assert.ok(y - hat.worldToLocal(felt.point).y > 0.15, 'ribbon touches the brim')
+    if (z > 5) front++
+    if (z < 2) back++
+  }
+  assert.ok(front > 2 && back > 2)
+})
+
 test('Ivar keeps the cup clear of his moustache and the brim steady over loose curls', () => {
   const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
   const cup = scene.getObjectByName('Mouthpiece')
