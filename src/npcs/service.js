@@ -469,10 +469,39 @@ function pinnedHair(head, hair, part) {
   return { curl: wisp, bow }
 }
 
+// The apron sits over a gathered cotton blouse. Let out most of the
+// cloth on the outer arm so the pleats clear the straps as she pours.
+function blouse(arm, side, shirt) {
+  const pattern = [
+    // height, half width, depth, inward offset, fullness, tone
+    [-13.22, 3.94, 4.03, 0, 0, .54], [-13.34, 4.57, 4.98, 0, 0, .74],
+    [-13.05, 4.73, 5.12, 0, 0, 1], [-12.63, 4.76, 5.16, 0, 0, 1.12],
+    [-11.5, 4.79, 5.22, 0, .04, .93], [-11.21, 4.78, 5.19, 0, 0, .67],
+    [-10.74, 5.09, 5.48, 0, .48, .84], [-9.63, 5.39, 5.76, 0, .83, .92],
+    [-7.31, 5.53, 6.04, 0, .97, 1], [-4.12, 5.68, 6.09, 0, .88, .97],
+    [-1.04, 5.94, 6.18, .37, .91, 1], [1.82, 5.72, 6.03, 1.21, 1, 1.04],
+    [3.94, 4.69, 5.17, 2.03, .86, 1], [4.86, 3.34, 3.93, 2.46, .63, .88],
+    [4.77, 1.98, 2.57, 2.52, .18, .74], [4.14, .76, 1.11, 2.53, 0, .7],
+  ]
+  arm.fabric = [.78, 0, .86]
+  arm.grid(pattern.length, 48, (i, j, a) => {
+    const [y, w, depth, inset, fullness, tone] = pattern[i]
+    const out = side * sin(a)
+    const fold = cos(9 * a + side * (.22 * y + .64 * sin(3 * a) + .53 * cos(.47 * y))) + .28 * sin(13 * a + side)
+    const puff = fullness * (.59 + .41 * out)
+    const rise = puff * (.77 + .61 * fold)
+    const cloth = i === 2 ? 0x964b31 : i === 3 ? 0xffe1a3 : shirt
+    return arm.vertex(cloth, (w + rise) * sin(a) - side * inset,
+      y + puff * (.34 * fold + .44 * out), (depth + .89 * rise) * cos(a),
+      tone * (1 + .33 * fold * fullness))
+  }, true, true)
+  arm.fabric = null
+}
+
 export function sora(scene, p, scale) {
   const hair = 0x251d24,
     shirt = 0xf1cb87
-  const { root, body, head, part, fixture, pose, finish } = figure(scene, p, scale, {
+  const { root, body, head, part, fixture, limbs, pose, finish } = figure(scene, p, scale, {
     yaw: 0.48,
     shirt,
     hair,
@@ -484,6 +513,7 @@ export function sora(scene, p, scale) {
   })
   jacket(body, shirt)
   saraApron(body)
+  for (const { upper, s } of limbs) blouse(upper, s, shirt)
   hairline(head, hair, 6, -1)
   // Cover the temple beneath the swept fringe as she leans over the jug.
   head.fabric = [0.78, -0.64, 0.44]

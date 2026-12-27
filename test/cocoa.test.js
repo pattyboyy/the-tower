@@ -161,3 +161,35 @@ test('The milk eddy follows the wrist, then stays under the last drop as the jug
   pose(3, true)
   assert.ok(!eddy.visible)
 })
+
+test('Sara\'s gathered sleeves clear the mug and jug through the pour and refill', () => {
+  const { pose, torso, cup, jug } = service()
+  const arms = torso.parent.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  const point = new Vector3()
+  const toVessel = new Matrix4()
+  pose(10.4)
+  for (const arm of arms) {
+    const { finishKind, position } = arm.geometry.attributes
+    const side = Math.sign(arm.position.x)
+    const sleeve = []
+    let outer = 0
+    for (let j = 0; j < position.count; j++) {
+      if (Math.abs(finishKind.getX(j) - .78) > .001 || Math.abs(finishKind.getZ(j) - .86) > .001) continue
+      sleeve.push(j)
+      outer = Math.max(outer, side * position.getX(j))
+    }
+    assert.ok(outer > 6.4 && outer < 7.8)
+    for (let t = 0; t <= 24; t += .25) {
+      pose(t)
+      for (const vessel of [cup, jug]) {
+        toVessel.copy(vessel.matrixWorld).invert().multiply(arm.matrixWorld)
+        for (const j of sleeve) {
+          point.fromBufferAttribute(position, j).applyMatrix4(toVessel)
+          const beyondRim = Math.max(0, Math.abs(point.y) - 6)
+          assert.ok(Math.hypot(point.x, point.z, beyondRim) > 6)
+        }
+      }
+    }
+  }
+})
