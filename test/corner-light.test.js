@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, Texture, Vector2 } from 'three'
+import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, Texture, Triangle, Vector2, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
-import { cornerProjection } from '../src/corner-light.js'
+import { chairThrow, cornerProjection } from '../src/corner-light.js'
 import { locations } from '../src/locations.js'
-import { point } from '../src/navigation.js'
+import { point, world } from '../src/navigation.js'
 
 function setup(name = 'corner') {
   const scene = new Scene()
@@ -75,6 +75,33 @@ test('The two brass lamps share a masked layer and keep the shadow live with tim
   }
   draw(6, 248, 436)
   assert.equal(time.value, 6)
+})
+
+test('The folded blanket fits the window layer and holds its fringe when the sweep pauses', () => {
+  const { layer, draw } = setup()
+  const { material, geometry } = layer('cornerLight')
+  assert.ok(material.fragmentShader.includes(chairThrow))
+  assert.equal(material.uniforms.time, layer('rain').material.uniforms.time)
+  const positions = geometry.attributes.position
+  const triangles = []
+  for (let i = 0; i < geometry.index.count; i += 3) {
+    const vertices = [0, 1, 2].map((j) => new Vector3().fromBufferAttribute(positions, geometry.index.getX(i + j)))
+    triangles.push(new Triangle(...vertices))
+  }
+  // Seat fold, ends of the armrest and both ends of the hanging edge.
+  for (const [x, y] of [[489, 226], [494, 237], [517, 233], [498, 261], [521, 256]]) {
+    const site = new Vector3(...world(point(x, y)))
+    assert.ok(triangles.some((triangle) => triangle.containsPoint(site)))
+  }
+  draw(1.2, 437, 286)
+  const { time, sashPhase } = material.uniforms
+  const phase = sashPhase.value.clone()
+  draw(4, 470, 290, true)
+  assert.equal(time.value, 1.2)
+  assert.deepEqual(sashPhase.value, phase)
+  draw(5, 470, 290)
+  assert.equal(time.value, 5)
+  assert.notDeepEqual(sashPhase.value, phase)
 })
 
 test('The neighbouring corridor keeps its own passing lamp without the corner projection', () => {

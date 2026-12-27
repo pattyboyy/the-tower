@@ -22,6 +22,60 @@ export const cornerCoat = `
     color += vec3(.23,.62,1.)*sweep*(.19+.95*sashPhase.y)*(lit+.9*sashRim*(.15+sqrt(base)));
 `
 
+export const chairThrow = `
+      // The wool folds over the near arm of the chair. Work in the
+      // coordinates of the sloping rail so the checks turn with the cloth.
+      if (q.x>479. && q.x<528. && q.y>213. && q.y<273.) {
+        vec2 arm=q-vec2(506.,235.);
+        float y=arm.y+.156*arm.x;
+        float back=min(0.,y);
+        float bunch=smoothstep(1.,8.,-back);
+        float x=arm.x-.69*back-.078*max(y,0.);
+        x+=bunch*1.16*sin(.51*x+.39*y);
+        float belly=smoothstep(0.,16.,y);
+        float fold=sin(.68*x-.13*y)+.48*sin(1.59*x+.16*y);
+        float width=10.85+.47*fold-.09*abs(back);
+        float fringe=smoothstep(14.,20.,y);
+        float nap=fringe*(.38*sin(1.53*t+.18*x)+.23*sin(3.21*x));
+        float warp=x+.81*fold+.06*belly*y+nap+.23*bunch*y;
+        float hem=17.3+.61*fold+1.91*sin(.24*x+1.)-.29*x;
+        float top=-8.1+1.14*sin(.43*x)+.72*cos(x*.94)+.18*x;
+        float crest=bell((y-top-1.22)*.87);
+        float tuck=bell((y-top-2.82)*1.07);
+        float cut=max(abs(x+nap)-width,max(top-y,y-hem));
+        float aa=min(.6,.43*fwidth(q.x));
+        float wool=1.-smoothstep(-.31-aa,.27+aa,cut);
+        float castEdge=max(abs(x-1.53)-width,max(top-y+.82,y-hem-2.));
+        float shade=.74*(1.-smoothstep(-.94,2.25,castEdge));
+
+        // Ease only the loose ends and merge the tassels at room scale.
+        float thread=(x+nap+.09*(y-hem))*.94;
+        float strand=abs(fract(thread)-.5);
+        float tail=1.-smoothstep(1.55,2.24,y-hem+.81*sin(floor(thread)*17.));
+        float fibres=mix(1.-smoothstep(.04,.44,strand),.44,smoothstep(.095,.43,aa));
+        float tuft=fibres*tail*smoothstep(-.7,.1,y-hem);
+        tuft*=1.-smoothstep(-.7,.25,abs(x)-width);
+
+        // Rust and indigo bands under a fine gold overcheck.
+        vec2 cell=vec2(warp,y+.54*fold+back*.96+.93*crest-.73*tuck);
+        vec2 dist=abs(fract((cell+2.)/9.)-.5)*9.;
+        vec2 stripe=1.-smoothstep(vec2(.95-aa),vec2(1.42+aa),dist);
+        vec2 silk=1.-smoothstep(vec2(.02),vec2(.41+aa),abs(dist-2.12));
+        vec3 yarn=mix(vec3(.68,.225,.117),vec3(.08,.11,.17),.49*(stripe.x+stripe.y));
+        yarn=mix(yarn,vec3(1.,.73,.33),.52*max(silk.x,silk.y)/(1.+2.1*aa));
+        yarn=mix(yarn,vec3(.92,.64,.35),.8*bell((y-hem+1.15)*2.7));
+        float rib=.72+.22*fold+.16*cos(.7*x-.14*y)+.19*crest-.36*tuck;
+        float rim=bell((y+.46)*.73);
+        float fuzz=.98+(.58-.74*aa)*(noiseAt(q*2.6)-.5);
+        float lamp=pass*bell((x+4.-drift*15.)*.086);
+        vec3 cloth=mix(yarn,vec3(.92,.62,.33),tuft)*rib*fuzz;
+        cloth=cloth*(.72+.22*rim)+blue*(.155+.25*lamp)*fuzz*(rim+.24+.18*fold+.7*crest+.27*bunch);
+        vec3 ground=mix(base,rgb,a);
+        rgb=mix(ground*(1.-shade),cloth,max(wool,tuft));
+        a=1.;
+      }
+`
+
 export const cornerLight = `
     float pass = sashPhase.y;
     float drift = sashPhase.x;
@@ -82,6 +136,7 @@ export const cornerLight = `
       rgb=expose(base,blue,level,.126);
       a=smoothstep(376.,395.,q.x)*(1.-smoothstep(517.,534.,q.x))*smoothstep(.012,.09,grainLight);
       a*=smoothstep(0.,.055,level);
+      ${chairThrow}
     }
 `
 
