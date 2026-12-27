@@ -989,7 +989,7 @@ svg.throws {
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.hire-line, .peg-label, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.hire-line, .peg-label, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -998,7 +998,7 @@ svg.throws {
   pointer-events: none;
 }
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
-  #game #panel.conversation:has(.hire-line, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
+  #game #panel.conversation:has(.hire-line, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
   #game #panel.conversation:has(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
@@ -1255,14 +1255,14 @@ svg.throws {
 }
 @media (max-height: 420px) {
   .conversation:has(.piano-drawer) .notice { margin-bottom: 2px; }
-  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .said {
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .said {
     margin-bottom: 5px;
     line-height: 1.25;
   }
-  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .log + .choice { margin-top: 0; }
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .log + .choice { margin-top: 0; }
 }
 @media (max-height: 600px) {
-  #panel.conversation :is(.claim-ticket, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link) {
+  #panel.conversation :is(.claim-ticket, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link) {
     max-height: 16vh;
     margin-bottom: 6px;
   }
@@ -1421,18 +1421,18 @@ svg.throws {
   to { transform: none; }
 }
 @media (max-height: 620px) {
-  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) { max-height: 96%; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .said { line-height: 1.23; margin-bottom: 6px; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice { margin-block: 3px; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .log + .choice { margin-top: 0; }
+  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) { max-height: 96%; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .said { line-height: 1.23; margin-bottom: 6px; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice { margin-block: 3px; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .log + .choice { margin-top: 0; }
 }
 
 @media (min-width: 581px) and (max-height: 440px) {
-  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) {
+  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) {
     width: min(500px, 67vw);
     max-height: 100%;
   }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice {
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice {
     display: inline-block;
     margin-right: 11px;
     padding-left: 6px;
@@ -1675,3 +1675,30 @@ svg.throws {
 @keyframes vale-face { from { visibility: visible; } 50%, to { visibility: hidden; } }
 @keyframes vale-back { from { visibility: hidden; } 50%, to { visibility: visible; } }
 @keyframes vale-lips { from { opacity: 0; } to { opacity: 1; } }
+
+.swan-rack.playing .swan-blank { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .swan-rack.playing .swan-tag { animation: swan-read 1.06s ease-in-out both; }
+  .swan-rack.playing .swan-blank { animation: swan-hide 1.06s step-end both; }
+  .swan-rack.playing .swan-paid { animation: swan-show 1.06s step-end both; }
+  .swan-rack.playing .swan-boots { animation: swan-tug 1.32s ease-in-out both; }
+}
+@keyframes swan-read {
+  from { transform: rotate(-9deg) scale(.56); }
+  38% { transform: rotate(4deg) scale(.008, .85); }
+  76% { transform: rotate(-3deg) scale(1.04); }
+  to { transform: none; }
+}
+@keyframes swan-hide {
+  from { visibility: visible; }
+  38%, to { visibility: hidden; }
+}
+@keyframes swan-show {
+  from { visibility: hidden; }
+  38%, to { visibility: visible; }
+}
+@keyframes swan-tug {
+  from, to { transform: none; }
+  28% { transform: rotate(-3deg); }
+  66% { transform: rotate(1.5deg); }
+}
