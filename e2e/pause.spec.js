@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('Pause keeps the actions in reach and the entire control guide readable', async ({ page }) => {
-  test.setTimeout(90000)
+  test.setTimeout(210000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
@@ -71,6 +71,23 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
   }
   await page.keyboard.press('Enter')
   await expect(panel).toHaveAttribute('data-mode', 'confirm')
+  await expect(panel).toHaveAccessibleName('Restart story?')
+  await expect(close).toBeFocused()
+  await expect(options.locator('em')).toHaveText(['1', '2'])
+  for (const [width, height] of [[960, 640], [280, 520], [568, 320]]) {
+    await page.setViewportSize({ width, height })
+    const box = await panel.boundingBox()
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2)
+    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(2)
+    await close.click({ trial: true })
+    for (const choice of await options.all()) {
+      await expect(choice).toBeInViewport({ ratio: 1 })
+      expect((await choice.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    }
+  }
+  await page.keyboard.press('Tab')
+  await expect(options.first()).toBeFocused()
+  await expect(options.first()).toContainText('Keep playing')
   await page.keyboard.press('1')
   await expect(panel).toBeHidden()
   await page.keyboard.press('Escape')
