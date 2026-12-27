@@ -71,6 +71,7 @@ function gardenBow(m, base, width, radius) {
 // edge and a separate grosgrain ribbon. +Z is the front of the hat.
 export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
   const straw = m.userData.profile === 'Fern'
+  const asta = m.userData.profile === 'Arden'
   const traveller = m.userData.profile === 'Milo'
   // The side Malte pulls down rides low. Let the opposite side roll up,
   // keeping the lifted front clear of his glasses as he reads.
@@ -102,6 +103,18 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
     const bend = brim ? (curl + lift) * (i === 0 || i === 5 ? 0.28 : 1) : 0
     v[1] += bend + base
     if (i >= 10 && !straw) v[1] -= 0.97 * cos(a) ** 2
+    if (asta && i > 0 && i < 5) {
+      // Leave the edge under the fingertips intact. Sweep the opposite
+      // side up in a curl and catch the flash on the rolled piping.
+      const side = sin(a), front = cos(a)
+      const free = Math.min(1, Math.max(0, 2 * (side + 0.76)))
+      const cheek = Math.max(0, front)
+      const rise = Math.max(0, side)
+      v[0] += free * side * (0.74 + 1.53 * cheek)
+      v[2] += free * front * (0.48 + 1.74 * cheek)
+      v[1] += free * (1.64 * rise ** 2 + 0.48 * cheek - 0.84 * sin(2 * a))
+      v[3] *= i === 3 ? 2.41 : i === 2 ? 1.34 : 1
+    }
     if (traveller) shapeFelt(v, a, i)
     if (straw) v[3] *= 0.95 + 0.105 * cos(18 * a + i * 0.51)
   }

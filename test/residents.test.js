@@ -542,6 +542,29 @@ test('Asta’s plume flexes from the pin and comes to rest after she sits', () =
   }
 })
 
+test('The far side of Asta’s felt brim curls up while the near edge stays in her pinch', () => {
+  const { scene, pose } = model(residentsIn('lighting').find((p) => p.profile === 'Arden'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const hand = scene.getObjectByName('Fingers')
+  const rim = []
+  const vertex = new Vector3()
+  const finger = new Vector3()
+  let raised = 0
+  for (let i = 0; i < head.geometry.attributes.position.count; i++) {
+    head.getVertexPosition(i, vertex)
+    const { x, y, z } = vertex
+    if (x > 15 && y > 14 && y < 16 && Math.abs(z) < 4) raised++
+    if (x < -12 && y > 11 && y < 14 && z > 1 && z < 8) rim.push(i)
+  }
+  assert.ok(raised >= 8)
+  for (let frame = 320; frame <= 400; frame++) {
+    pose(frame / 60)
+    hand.getVertexPosition(hand.userData.tips[1], finger)
+    head.worldToLocal(hand.localToWorld(finger))
+    assert.ok(rim.some((i) => head.getVertexPosition(i, vertex).distanceTo(finger) < 0.7), 'pinch at ' + frame)
+  }
+})
+
 test('Asta holds the rolled brim through the second flash and both shutter cues stay dark with motion reduced', () => {
   const [asta, frank] = residentsIn('lighting').map(model)
   const light = frank.scene.getObjectByName('Camera flash')
