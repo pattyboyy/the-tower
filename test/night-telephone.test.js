@@ -299,3 +299,24 @@ test('Magnus wraps the handle and returns smoothly from interrupted taps and fol
     }
   }
 })
+
+test('The bell housing stays within the desk footprint and the dial holds through the offer', () => {
+  const { tick, part } = desk()
+  const phone = part('Desk telephone')
+  const dial = part('Dial')
+  tick(0)
+  const start = dial.matrixWorld.clone()
+  const p = phone.geometry.attributes.position
+  let lip = 0
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i)
+    assert.ok(y >= 0 && y < 7.1)
+    assert.ok(Math.abs(p.getX(i)) < 5.9 && Math.abs(p.getZ(i)) < 4.6)
+    if (y < 1 && Math.abs(p.getZ(i)) > 4.4) lip++
+  }
+  assert.ok(lip > 0)
+  for (const beat of ['wait', 'slip', 'square', undefined]) {
+    tick(4, beat)
+    assert.ok(dial.matrixWorld.equals(start))
+  }
+})

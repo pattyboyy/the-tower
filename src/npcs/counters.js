@@ -478,24 +478,42 @@ export function marcel(scene, person, scale) {
   const phone = part(root, 'Desk telephone', 16, 42.7, 29.5)
   phone.rotation.y = -1
   phone.scale.setScalar(1.25)
-  phone.loft(
-    ink,
-    [
-      [0, 5.2, 4.3],
-      [0.6, 5.4, 4.5],
-      [1.5, 5.1, 4.2],
-      [3, 3.9, 3.3, -0.3],
-      [4.4, 3.2, 2.7, -0.5],
-      [5, 2.6, 2.2, -0.5, 1.2],
-      [5.1, 1.2, 1, -0.5, 1.2],
-    ],
-    20,
-  )
-  phone.stroke(
-    0xb9944a,
-    Array.from({ length: 17 }, (_, i) => [5.35 * cos((i * PI) / 8), 0.35, 4.45 * sin((i * PI) / 8)]),
-    0.18,
-  )
+  // A stepped Bakelite foot, a brass bead and the slots over the bell.
+  // Keep the original footprint, dial boss and cradle sockets.
+  const shell = [
+    [0, 5.2, 4.3, 0, ink],
+    [0.38, 5.4, 4.5, 0, ink],
+    [0.63, 5.43, 4.53, 0, 0x886235],
+    [0.81, 5.39, 4.49, 0, 0xf8c675],
+    [0.96, 5.26, 4.38, 0, 0x463634],
+    [1.1, 5.05, 4.16, 0, ink],
+    [1.31, 4.94, 4.08, 0, 0x514548],
+    [1.55, 4.89, 4.05, 0, 0x382e31],
+    [3, 3.9, 3.3, -0.3, ink],
+    [4.17, 3.38, 2.81, -0.48, 0x59433a],
+    [4.43, 3.18, 2.72, -0.5, ink],
+    [5, 2.6, 2.2, -0.5, 0x392c32],
+    [5.1, 1.2, 1, -0.5, ink],
+  ]
+  phone.grid(shell.length, 48, (i, j, a) => {
+    const [y, w, d, z, color] = shell[i]
+    const sheen = Math.pow(Math.max(0, cos(a - 0.74)), 72)
+    const shine = Math.pow(Math.max(0, cos(a - 1.9)), 48)
+    return phone.vertex(color, w * sin(a), y, z + d * cos(a), 0.89 + 1.7 * sheen + 1.66 * shine)
+  }, true, true)
+  for (const s of [-1, 1]) {
+    for (let j = -2; j <= 2; j++) {
+      const a = s * (1.37 + 0.2 * j)
+      const top = 3.95 - j * j * 0.17
+      const t = (top - 3) / 0.95
+      const path = [
+        [1.76, 4.83, 3.99, -0.04],
+        [3, 3.98, 3.38, -0.3],
+        [top, 3.98 - 0.44 * t, 3.38 - 0.42 * t, -0.3 - 0.15 * t],
+      ]
+      phone.stroke(0x0e0b11, path.map(([y, w, d, z]) => [w * sin(a), y, z + d * cos(a)]), 0.16)
+    }
+  }
   for (const s of [-1, 1]) {
     // The empty cradle: a saddle with two horns, and the hook switch.
     phone.oval(ink, s * 2.5, 5.3, -0.5, 0.95, 0.8, 1.9)
