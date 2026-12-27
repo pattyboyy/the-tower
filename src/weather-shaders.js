@@ -2059,7 +2059,13 @@ const fragments = {
     vec2 fold=rot*load;
     vec3 base=paint(q);
     vec2 at=fold*min(1.,.82/max(.01,length(fold)));
-    vec3 cloth=paint(q+toPaint*(at-c));
+    #ifdef THROUGH_DOOR
+      // Only the folds just inside the left porthole are visible in
+      // the corridor painting. Keep the bright doorpost out of the wash.
+      vec3 cloth=paint(vec2(565.05,117.8)+vec2(1.94*at.x,4.1*at.y+1.2*at.x));
+    #else
+      vec3 cloth=paint(q+toPaint*(at-c));
+    #endif
     float crease=softNoise(fold*5.3+phase);
     float bend=fold.y+.16*sin(fold.x*5.+turn*.64)+.17*fold.x+.09*(crease-.5);
     float pleat=fold.x+.09*sin(7.*fold.y+turn)+.12*rise;
@@ -2097,6 +2103,13 @@ const fragments = {
     float rim=bell(22.*(r-.737))*(.45+.55*abs(pane.y));
     rgb+=tint*(lamp*(.34*glint+.16*window)+.23*rim);
     a=1.-smoothstep(.69,.89,r);
+    #ifdef THROUGH_DOOR
+      // The left jamb leans out over the drum. The other machine is
+      // partly hidden by the bright upright and the hinge of its port.
+      float jamb=min(565.06,559.14+.236*(q.y-104.62));
+      float opening=smoothstep(jamb,jamb+.24,q.x)*(1.-smoothstep(586.04,586.48,q.x));
+      a*=opening;
+    #endif
   `,
   crt: `
     // The original still and a recorded room share the same phosphor and glass.

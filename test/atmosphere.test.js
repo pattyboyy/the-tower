@@ -2916,6 +2916,38 @@ test('Vault candles share their light with the pear and freeze behind the visito
   assert.notEqual(frame(8)[1], last[1])
 })
 
+test('Through the laundry door the same two machines spin behind the frame and freeze on reduced motion', () => {
+  const drums = (room) => {
+    const scene = new T.Scene()
+    const draw = atmosphere(scene, new T.Texture(), room, locations[room])
+    const ports = scene.getObjectsByProperty('name', 'Atmosphere • drum')
+    return { ports, draw }
+  }
+  const { ports, draw } = drums('utility')
+  const inside = drums('laundry').ports
+  assert.equal(ports.length, 2)
+  for (const [i, port] of ports.entries()) {
+    const { material } = port
+    const { time, phase, speed } = material.uniforms
+    const match = inside[i].material
+    assert.equal(material.defines.THROUGH_DOOR, 1)
+    assert.equal(match.defines.THROUGH_DOOR, undefined)
+    assert.equal(phase.value, match.uniforms.phase.value)
+    assert.equal(speed.value, match.uniforms.speed.value)
+    assert.equal(time, ports[0].material.uniforms.time)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(port.geometry.index.count, 6)
+  }
+  const read = (t, quiet) => {
+    draw(t, { x: 565, y: 231, h: 0 }, { illuminate() {} }, 1, quiet)
+    return ports[0].material.uniforms.time.value
+  }
+  const held = read(3, false)
+  assert.equal(read(4, true), held)
+  assert.notEqual(read(5, false), held)
+})
+
 test('Both extractors stay inside their painted grilles and stop with the corridor clock', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'utility', locations.utility)

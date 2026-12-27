@@ -373,6 +373,12 @@ export function atmosphere(scene, map, name, room) {
     // Register after the lamps to keep their phase, but draw behind the steam.
     patch('extractor', rect(532, 109.1, 16.8, 20.8, -3.9), 0xffddaf, 1, 2.2, 0, 0).renderOrder = -101
     patch('extractor', rect(720, 85, 15.1, 18.8, 3.3), 0xc9f7ff, 1, -1.57, 0, 0.42).renderOrder = -101
+    // Match the first two machines on the other side of the laundry door.
+    for (const [x, y, rate, phase] of [[558.55, 119.08, 1.28, 0], [590.66, 132.68, -1.06, 1.73]]) {
+      const port = patch('drum', rect(x, y, 25.2, 28.8, 8.2), 0xc9f7ff, 0.89, rate, 0.72, phase)
+      port.material.defines = { THROUGH_DOOR: 1 }
+      port.renderOrder = -101
+    }
   }
   if (name === 'hall') {
     // Register after the hallway lamps so their phases stay put. Lay the
