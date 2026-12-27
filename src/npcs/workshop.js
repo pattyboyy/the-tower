@@ -552,26 +552,58 @@ export function hairline(m, c, length, part = 1, temple = 1) {
     }
     return
   }
-  if (name === 'Raoul' || name === 'Marcel') {
-    const q = name === 'Raoul' ? -1 : 1
+  if (name === 'Raoul') {
+    // Sweep the hair from the high part over the brow and tuck the ends behind the temple.
+    for (let j = 0; j < 8; j++) {
+      const u = j / 7
+      const rise = sin(u * PI)
+      const wave = cos(2.82 * j)
+      const curl = [
+        [4.78 - 1.93 * u, 11.64 + 3.42 * u, 5.46 - 5.74 * u, 0.14],
+        [3.48 - 0.78 * u, 12.28 + 2.64 * u, 6.12 - 5.44 * u, 0.86],
+        [0.76 - 1.26 * u, 12.99 + 2.32 * u + 0.43 * rise, 6.97 + 0.15 * wave - 5.76 * u + 0.47 * rise],
+        [-2.13 - 1.12 * u, 12.66 + 2.76 * u + 0.68 * rise + 0.17 * wave, 7.07 + 0.16 * wave - 5.45 * u + 0.23 * rise],
+        [-4.53 - 0.58 * u, 11.27 + 3.19 * u + 0.26 * wave, 6.15 - 5.04 * u],
+        [-6.08 - 0.34 * u, 9.69 + 2.93 * u + 0.29 * wave, 4.66 - 4.6 * u, 0.93],
+        [-7.22, 8.83 + 2.49 * u, 2.12 - 4.44 * u, 0.57],
+        [-6.8, 8.04 + 1.18 * u, -1.59 - 3.69 * u, 0.05],
+      ]
+      const ridge = 0.82 + 0.15 * wave
+      m.stroke(j % 3 ? c : 0x211a1c, curl, ridge, [0, 0.68, 0.73], 0.98, 8)
+      if (j === 2 || j === 3 || j === 6) m.stroke(shine, curl.map(([x, y, z, w = 1]) =>
+        [x - 0.19 * w, y + 0.67 * ridge * w, z + 0.69 * ridge * w, w]), 0.078, undefined, 1, 5)
+    }
+    for (const s of sides) {
+      // A little silver shows in the short hair above the ears.
+      for (let j = 0; j < 6; j++) {
+        const u = j / 5
+        const lock = [
+          [s * 5.05, 10.87 + 1.79 * u, 4.99 - 0.53 * u, 0.17],
+          [s * 6.64, 8.52 + 2.66 * u, 3.67 - 0.44 * u],
+          [s * 7.37, 7.57 + 2.82 * u + 0.14 * cos(j * 2.53), 1.63 - 0.82 * u],
+          [s * 7.51, 7.58 + 3.17 * u, -1.21 - 0.71 * u],
+          [s * 6.66, 7.19 + 2.51 * u, -3.65 - 0.38 * u, 0.86],
+          [s * 4.32, 4.22 + 2.48 * u, -6.61, 0.08],
+        ]
+        m.stroke(j < 2 ? 0x4b413c : c, lock, 0.87, [s, 0, 0.19], 0.78, 6)
+        m.stroke([0x887766, 0xb8a28b, 0x6d6154, shine, c, shine][j], lock.map(([x, y, z, w = 1]) =>
+          [x + s * 0.69 * w, y + 0.11 * sin(j + z), z + 0.22 * w, w * (0.7 + 0.3 * sin(j + z))]), j < 3 ? 0.13 : 0.069, undefined, 1, 4)
+      }
+    }
+    return
+  }
+  if (name === 'Marcel') {
     for (let i = 0; i < 8; i++) {
       const u = i / 7
       const row = [
-        [6.4 * q, 9 + u, 2.4, 0.11],
-        [4.28 * q, 10.51 + 3 * u, 5.58],
-        [1.32 * q, 10.17 + 4.5 * u, 7.25 + 0.89 * sin(u * PI)],
-        [q * -2.61, 10.53 + u * 4.5 + 0.53 * q, 7.32 - u * 1.15],
-        [q * -5.96, 9.72 + 2.39 * u, 4.5, 0.75],
-        [-6.81 * q, 6.41 + 1.55 * u, 2.4, 0.06],
+        [6.4, 9 + u, 2.4, 0.11],
+        [4.28, 10.51 + 3 * u, 5.58],
+        [1.32, 10.17 + 4.5 * u, 7.25 + 0.89 * sin(u * PI)],
+        [-2.61, 10.53 + u * 4.5 + 0.53, 7.32 - u * 1.15],
+        [-5.96, 9.72 + 2.39 * u, 4.5, 0.75],
+        [-6.81, 6.41 + 1.55 * u, 2.4, 0.06],
       ]
-      if (name === 'Marcel') for (const p of row) p[1] -= 0.98 * u
-      // The waiter's wave leans back onto the crown as it rises. Stacked
-      // straight up it stood off the head like a fin from the side.
-      if (name === 'Raoul')
-        row.forEach((p, k) => {
-          p[1] += [0, 1.53, 1.85, 1.78, 0.61, 0][k] * (1 - u) - 0.6 * u
-          p[2] -= [0, 1.9, 3.2, 3.2, 1.9, 0][k] * u * u
-        })
+      for (const p of row) p[1] -= 0.98 * u
       m.stroke(c, row, 1.05, [0, 0, 1], 0.69, 9)
       if (i % 2)
         m.stroke(
@@ -579,20 +611,6 @@ export function hairline(m, c, length, part = 1, temple = 1) {
           row.map(([x, y, z, w = 1]) => [x, y + 0.28 * w, z + 0.62 * w, w]),
           0.092,
         )
-    }
-    if (name === 'Raoul') {
-      // Silver at the temples, combed behind each ear.
-      for (const s of sides) {
-        for (let j = 0; j < 7; j++) {
-          const u = j / 6
-          m.stroke(j % 2 ? 0x77685d : 0x554639, [
-            [s * 6.11, 11.74 + 0.84 * u, 3.63, 0.03],
-            [s * 6.96, 9.52 + 1.84 * u, 3.27],
-            [s * 7.33, 7.09 + 2.36 * u, 1.49],
-            [s * 7.18, 6.83 + 1.22 * u, -1.68, 0.04],
-          ], 0.14, [s, 0, 0.31], 0.76)
-        }
-      }
     }
     return
   }

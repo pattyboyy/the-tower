@@ -168,3 +168,23 @@ test('The waiter’s moustache follows both corners of his smile and the bow sta
     }
   }
 })
+
+test('Rolf’s combed hair covers both temples through the turn and bow', () => {
+  const { head, sample } = restaurant()
+  const ray = new Raycaster()
+  const colors = head.geometry.attributes.color
+  // Sample the narrow strip where the scalp used to show above the right ear.
+  for (const t of [0.3, 11.7, 17]) {
+    sample(t)
+    for (const side of [-1, 1]) {
+      const direction = new Vector3(-side, 0, 0).transformDirection(head.matrixWorld)
+      for (const y of [10.5, 10.75]) {
+        for (const z of [-1.25, -0.25, 0, 0.5]) {
+          ray.set(head.localToWorld(new Vector3(20 * side, y, z)), direction)
+          const [hit] = ray.intersectObject(head, false)
+          assert.ok(hit && colors.getX(hit.face.a) < 0.4, `scalp at ${side}, ${y}, ${z} during ${t}`)
+        }
+      }
+    }
+  }
+})
