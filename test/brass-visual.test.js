@@ -197,3 +197,36 @@ test('The booth samples the bandstand lights at the glassware and holds with the
   step(2)
   assert.deepEqual(light, cool)
 })
+
+test("Selma's bracelet follows the free arm and holds through a pause", () => {
+  const { step, fan } = club()
+  const arm = fan.parent.getObjectsByProperty('name', 'Forearm')[0]
+  const shoulder = fan.parent.getObjectsByProperty('name', 'Shoulder')[0]
+  const finger = fan.parent.getObjectsByProperty('name', 'Fingers')[0]
+  const pos = finger.geometry.attributes.position
+  const index = finger.userData.tips[3]
+  const sample = () => {
+    const start = arm.localToWorld(new Vector3(-6, -15, 8))
+    const ray = new Raycaster(start, new Vector3(0.6, 0, -0.8).transformDirection(arm.matrixWorld))
+    const jewel = ray.intersectObject(arm, false)[0]
+    const wrist = ray.intersectObject(shoulder, false)[0]
+    assert.ok(jewel && wrist)
+    const relief = (wrist.distance - jewel.distance) / locations.jazz.playerScale
+    assert.ok(relief > 0.4 && relief < 1.8)
+    return [...jewel.point, ...new Vector3().fromBufferAttribute(pos, index)]
+  }
+  step(3)
+  const first = sample()
+  step(3.3)
+  const next = sample()
+  assert.notDeepEqual(first.slice(0, 3), next.slice(0, 3))
+  assert.notDeepEqual(first.slice(3), next.slice(3))
+  for (const time of [5, 12, 14.5, 17.8, 18.55, 19.4, 22]) {
+    step(time)
+    sample()
+  }
+  step(23, true)
+  const held = sample()
+  step(28, true)
+  assert.deepEqual(sample(), held)
+})

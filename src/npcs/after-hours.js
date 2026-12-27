@@ -1,5 +1,5 @@
 import { pinnedCurls, readingGlasses, atlasTie } from './mira.js'
-import { earDrop, fingerWaves, necklace } from './selma.js'
+import { bracelet, earDrop, fingerWaves, necklace } from './selma.js'
 import { Vector3, Quaternion, Euler, Float32BufferAttribute } from 'three'
 import {
   figure,
@@ -955,6 +955,7 @@ export function selma(scene, person, scale) {
   )
   stripe(body, gold, 8, 9.82, 7.69, 1.36)
   necklace(body, ivory, gold)
+  bracelet(limbs[0].lower, gold, ivory)
   fingerWaves(head, hair)
   head.oval(0x572d21, -3.96, 4.15, 5.96, 0.26, 0.24, 0.19, 0, 8)
   for (const s of sides) {
@@ -1031,7 +1032,11 @@ export function selma(scene, person, scale) {
       x: -0.49 * enjoy - 0.63 * (glance(t + 0.31) - turn),
     }
     r.hands = [
-      { curl: 0.15 + 0.11 * rest, spread: 0.27 * salute },
+      {
+        curl: 0.2 + 0.12 * rest,
+        spread: 0.19 * salute,
+        notes: [0.24 * tap, 0.16 * tap, 0.07 * tap, -0.12 * tap],
+      },
       { curl: 0.46, pinch: 0.65 },
     ]
   })

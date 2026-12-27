@@ -229,3 +229,29 @@ export function earDrop(head, side, gold, ivory) {
     side * (8.06 + 0.78 * u + 0.63 * d), v - 1.13, 2 - 0.63 * u + 0.78 * d,
   ], gold, ivory)
 }
+
+// The pear cut repeats the necklace on the wrist that marks the beat.
+export function bracelet(arm, gold, ivory) {
+  arm.loft(0x154f45, [
+    [-16.95, 2.31, 2.65, 0, 0.54],
+    [-16.8, 2.52, 2.88],
+    [-13.17, 2.81, 3.17],
+    [-13, 2.53, 2.97, 0, 0.73],
+  ], 24)
+  for (const [y, r] of [[-16.71, 2.59], [-13.3, 2.88]]) {
+    arm.loft(gold, [
+      [y - 0.28, r - 0.11, r + 0.25, 0, 0.57],
+      [y - 0.12, r, r + 0.36],
+      [y + 0.15, r, r + 0.36, 0, 1.36],
+      [y + 0.27, r - 0.11, r + 0.25],
+    ], 24)
+  }
+  for (let i = 2; i <= 14; i++) {
+    const a = i * Math.PI / 8 - 0.65
+    arm.oval(i % 2 ? gold : ivory, 2.69 * Math.sin(a), -15, 2.98 * Math.cos(a), 0.5, 0.51, 0.5, 0, 7)
+  }
+  emerald(arm, (u, v, d) => {
+    const r = 3.04 + d + 0.08 * v
+    return [0.8 * u - 0.6 * r, -15 + v, 0.6 * u + 0.8 * r]
+  }, gold, ivory)
+}
