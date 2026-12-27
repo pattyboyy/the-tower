@@ -3953,3 +3953,26 @@ test('The sealed letter stays on the brass postbox, behind the player, and holds
     assert.equal(time.value, expected)
   }
 })
+
+test('The wet locker tiles follow the failing lamp and still shade moving feet when the flicker is held', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'locker', locations.locker)
+  const layer = (name) => scene.children.find((mesh) => mesh.name.endsWith(' ' + name))
+  const tiles = layer('lockerTiles')
+  const { param, contactPoint } = tiles.material.uniforms
+  assert.equal(param, layer('lamp').material.uniforms.amount)
+  assert.equal(tiles.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(tiles.material.stencilFuncMask & 1, 1)
+  assert.equal(tiles.material.stencilRef & 1, 0)
+  const step = (t, x, reduced) => draw(t, point(x, 711), { illuminate() {} }, 1, reduced)
+  step(0.1, 405, false)
+  const lit = param.value
+  step(1.72, 451, false)
+  const dim = param.value
+  assert.ok(lit > 0.3 && dim < 0.05)
+  step(4, 473, true)
+  assert.equal(param.value, dim)
+  assert.deepEqual(contactPoint.value.toArray(), [473, 711])
+  step(5, 484, false)
+  assert.ok(param.value > 0.3)
+})

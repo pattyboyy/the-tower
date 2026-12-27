@@ -2687,7 +2687,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boilerTile', 'hiveTiles', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'lockerTiles', 'hiveTiles', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''

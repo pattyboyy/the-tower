@@ -535,12 +535,12 @@ export const environments = {
     plume(544, 770, 310, 169, ice, 0.14, 0.57, 0.13)
     lamp(737, 705, 114, ice, 0.31, 'neon')
   },
-  locker({ lamp, shaft, plume, glint, patch, ripple }) {
+  locker({ lamp, shaft, plume, glint, patch, ripple, rect }) {
     plume(770, 464, 113, 181, ice, 0.49, 0.85, -0.23)
     plume(704, 540, 231, 121, ice, 0.29, 0.76, -0.26)
     shaft(768, 338, 623, 586, 41, 146, blue, 0.21)
     glint(668, 517, 231, 92, ice, 0.32, 0.81, -66)
-    lamp(451, 376, 148, ice, 0.32, 'tube')
+    const bulb = lamp(451, 376, 148, ice, 0.32, 'tube')
     glint(440, 464, 226, 106, blue, 0.2, 0.61, -66)
     // The separate ceiling leak lands on the lower lip of this pool.
     patch('lockerGlass', [
@@ -551,6 +551,8 @@ export const environments = {
     patch('showerTray', [
       90, 689, 140, 655, 159, 665, 159, 554, 166, 554, 166, 669, 195, 686, 146, 716,
     ], 0xb6ebfa, 1, 1, 0, 0)
+    const tiles = patch('lockerTiles', rect(516, 673, 270, 124, -78.3), ice, 1, 1, 0, 0)
+    tiles.material.uniforms.param = bulb
   },
   library({ shaft, lamp, glint, scatter, windowLight, patch }) {
     shaft(875, 427, 350, 815, 69, 262, gold, 0.26, 0.55)

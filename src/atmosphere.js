@@ -179,7 +179,7 @@ export function atmosphere(scene, map, name, room) {
     }
     if (kind === 'consoleGlow') keys = keyContacts(scene, material.uniforms)
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (['hiveTiles', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'boilerTile'].includes(kind)) {
+    if (['hiveTiles', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'lockerTiles', 'boilerTile'].includes(kind)) {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }

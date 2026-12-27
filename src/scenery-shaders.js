@@ -1247,6 +1247,31 @@ export const scenery = {
     rgb=mix(rgb,tile*vec3(.61,.68,.8),max(shade,.56*bar));
     a=light*smoothstep(.2,3.,depth)*(1.-smoothstep(28.,76.,depth));
   `,
+  lockerTiles: `
+    // Two caged lamps, reflected in the strip of wet tile in front
+    // of the benches. Only the middle lamp has the failing ballast.
+    float farLamp=step(516.,q.x);
+    vec2 d=q-mix(vec2(451.,711.),vec2(582.,635.),farLamp);
+    float power=mix(max(0.,param)/.32,.67,farLamp);
+    vec3 stone=paint(q);
+    float grout=lum(stone)-lum(blurPaint(q,2.8));
+    float rough=softNoise(q*vec2(.29,.72))-.5;
+    float film=softNoise(q*vec2(.055,.083));
+    float wet=smoothstep(.14,.68,film+.19*rough+4.8*grout);
+    vec2 glass=d+vec2(rough*6.,rough*6.+grout*43.);
+    glass.y-=glass.x*.53;
+    float rim=length(glass/vec2(7.,6.));
+    float cage=.71*bell((glass.y+.7)*1.15)+.29*bell((abs(glass.x)-3.5)*1.2);
+    float bulb=(1.-smoothstep(.65,1.16,rim))*(1.-cage);
+    float streak=bell(glass.x*.105)*bell(glass.y*.026);
+    float halo=bell(d.x*.027)*bell(d.y*.021);
+    vec2 foot=q-contactPoint;
+    float shade=bell(foot.x*.043)*bell((foot.y-9.)*.032);
+    float shine=(.17*halo+.33*streak+.61*bulb)*(.16+.84*wet);
+    shine*=1.-smoothstep(49.,65.,abs(d.x));
+    rgb=stone+(1.-stone)*mix(tint,vec3(1.,.96,.79),bulb)*shine*power*(1.-.96*shade);
+    a=fade*smoothstep(0.,.18,edge(p.x))*smoothstep(0.,.19,edge(p.y));
+  `,
   postalStone: `
     vec3 stone=paint(q);
     float l=lum(stone);
