@@ -513,6 +513,7 @@ export function atmosphere(scene, map, name, room) {
   }
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
+  if (name === 'laundry') patch('powderCarton', rect(107, 371, 62, 67), 0xffffff, 1, 1, 0, 0)
   const vent = name === 'bathhouse' && patch('ventSteam', rect(704, 303, 65, 71), 0xffcd97, 1, 1, 0, 0)
   if (vent) {
     // The arch and two sides of the column catch different colours from

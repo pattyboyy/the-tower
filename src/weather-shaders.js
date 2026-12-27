@@ -894,6 +894,70 @@ const fragments = {
     rgb=mix(base*.26,towel,cloth);
     a=fade*max(cloth,.79*shade);
   `,
+  powderCarton: `
+    // A faded orange sunrise on the front panel, a sea-green gusset
+    // and a pinched card top. The washer catches the spill of powder.
+    vec2 d=(q-vec2(101.,390.))/.86;
+    float x=d.x;
+    float f=-d.y-.5*x;
+    float s=-d.y+.63*x;
+    float l=mix(s,f,step(0.,x));
+    float high=26.;
+    float printed=min(min(x+11.,20.-x),min(l,high-l));
+    float card=smoothstep(-.21,.21,printed);
+    float tooth=softNoise(q*3.)-.5;
+    float wear=.73+.18*tooth+.18*softNoise(.38*q);
+    vec3 ink=vec3(.13,.44,.51);
+    vec3 stock=vec3(.94,.85,.64);
+    vec3 red=vec3(.88,.26,.1);
+    vec2 v=vec2(x-10.,f-14.);
+    float r=length(v);
+    float ray=cos(atan(v.y,v.x+.00001)*17.);
+    vec3 face=mix(red,vec3(.98,.64,.17),.39+.25*ray);
+    face=mix(face,stock,1.-smoothstep(7.3,7.73,r));
+    face=mix(face,ink,1.-smoothstep(6.3,6.6,r));
+    float roll=6.6+.27*(x-10.)+1.43*sin(x*.31);
+    face=mix(face,stock,1.-smoothstep(.8,1.5,abs(f-roll)));
+    face=mix(face,ink,1.-smoothstep(roll-1.32,roll-.95,f));
+    // A white four-point sparkle over two soap bubbles.
+    vec2 star=abs(v-vec2(-1.27,1.05));
+    float flare=sqrt(star.x)+sqrt(star.y);
+    float bubble=abs(length(v-vec2(2.52,-2.2))-1.91);
+    float dot2=length(v-vec2(-3.2,-3.1));
+    face=mix(face,stock,max(max(1.-smoothstep(1.91,2.14,flare),bell(bubble*2.36)),1.-smoothstep(1.,1.35,dot2)));
+    face+=.21*bell((f-23.8)*1.51)+.12*bell((f-1.21)*1.41);
+    vec3 spine=mix(ink,stock,.43*bell((s-22.)*.5)+.37*bell((s-4.)*.41));
+    spine*=.53+.12*cos(x*1.57);
+    vec3 dye=mix(spine,face*.85,smoothstep(-.13,.13,x));
+    dye+=.19*bell(x*2.4);
+    float boxEdge=bell((x-18.76)*2.)+bell((x+9.82)*1.74);
+    dye*=1.-.31*boxEdge;
+    dye+=.11*bell((x-19.32)*2.);
+    float slope=min(high+12.43-f,high+22.6-s);
+    float top=smoothstep(-.18,.18,min(l-high+.12,slope));
+    float ridge=(f-high)/12.43;
+    vec3 lid=mix(stock,red,.33+.25*smoothstep(.51,.56,ridge));
+    float flap=f-6.7-high;
+    lid*=1.-.67*bell(flap*1.54);
+    lid+=.22*bell((flap+.81)*3.);
+    float tab=abs(x-4.1+.92*flap);
+    lid=mix(lid,stock*.68,(1.-smoothstep(2.5,3.,tab))*(1.-smoothstep(2.,2.42,abs(flap-.5))));
+    lid-=.17*bell((tab-2.84)*3.)*bell(flap*.54);
+    vec3 base=paint(q);
+    float shade=bell((d.x-2.)*.061)*bell((d.y+.43*d.x+3.)*.17);
+    float foot=smoothstep(-1.41,1.1,min(min(x+12.,20.3-x),min(l+.84,12.4-l)));
+    shade=max(foot,shade);
+    vec3 wash=base*(1.-.92*shade);
+    float glint=bell((x+.13*l-13.4-8.*sin(t*.94))*.35);
+    vec3 packet=mix(dye,lid,top)*wear;
+    packet+=vec3(.085,.109,.123)*glint*bell((l-15.)*.074)*smoothstep(0.,9.,x);
+    vec2 dust=d-vec2(5.1,2.45);
+    float spill=bell((dust.x+2.*sin(dust.y))*.119)*bell((dust.y+.44*dust.x)*.54);
+    wash=mix(wash,stock,spill*clamp(.32+1.18*tooth,0.,1.));
+    float shape=max(card,top);
+    rgb=mix(wash,packet,shape);
+    a=fade*max(shape,smoothstep(.01,.15,max(shade,spill)));
+  `,
   ventSteam: `
     // A draught pulls two rows of vapour away from the hot door.
     // Sample pressure at emission so the crest keeps rising after shutoff.

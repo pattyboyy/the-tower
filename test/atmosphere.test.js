@@ -3430,6 +3430,36 @@ test('The fluorescent pair and washer tops follow the coat light through a dip a
   assert.ok(frame(6.1) > 0.85 * bright)
 })
 
+test('The powder carton stays on the left washer and its foil gleam pauses with the drums', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'laundry', locations.laundry)
+  const carton = scene.getObjectByName('Atmosphere \u2022 powderCarton')
+  const drum = scene.getObjectByName('Atmosphere \u2022 drum')
+  const { time, plate } = carton.material.uniforms
+  assert.equal(time, drum.material.uniforms.time)
+  assert.equal(plate.value, map)
+  assert.equal(carton.material.stencilFuncMask, 1)
+  assert.equal(carton.material.stencilRef, 0)
+  assert.equal(carton.material.stencilWriteMask, 0)
+  const position = carton.geometry.attributes.position
+  for (let i = 0; i < position.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(position, i))
+    assert.ok(Math.abs(Math.abs(x - 107) - 31) < .001)
+    assert.ok(Math.abs(Math.abs(y - 371) - 33.5) < .001)
+  }
+  const pass = (t, quiet) => {
+    draw(t, point(207, 476), { illuminate() {} }, 2.1, quiet)
+    return time.value
+  }
+  const first = pass(1, false)
+  const next = pass(1.5, false)
+  assert.notEqual(first, next)
+  assert.equal(pass(4, true), next)
+  assert.equal(pass(8, true), next)
+  assert.notEqual(pass(9, false), next)
+})
+
 test('Only the five laundromat doors share the fluorescent dip, with the load and light held together', () => {
   for (const [id, rates] of [['laundry', [1.28, -1.06, 1.02, 1.33, -0.87]], ['linen', [1.31, -1.5, 1.73]]]) {
     const scene = new T.Scene()
