@@ -400,6 +400,9 @@ export function atmosphere(scene, map, name, room) {
     patch('teaRings', rect(490, 228, 40, 26), 0x984521, 0.99, 1, 0, 0)
     const morning = patch('breakfastWindow', [308, 344, 379, 298, 526, 380, 455, 426], 0xffe6b4, 0.89, 1, 0, 0)
     morning.material.uniforms.ginghamEdge = hemLight
+    const sink = patch('kitchenSink', rect(530, 254, 65, 44), 0xfff8cf, 1, 1, 0, 0)
+    // Share the telephone's release time, including completed saves.
+    sink.material.uniforms.param = scene.userData.breakfastTime ??= { value: 0 }
   }
   if (name === 'twelve') {
     // Keep the phases of the original lamps and sweep by adding these last.

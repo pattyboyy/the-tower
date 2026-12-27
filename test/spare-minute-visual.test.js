@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Scene, Texture, Vector3 } from 'three'
+import { atmosphere } from '../src/atmosphere.js'
 import { spareMinute } from '../src/npcs/torsten.js'
 import { locations } from '../src/locations.js'
 import { cast } from '../src/npcs/index.js'
@@ -46,6 +47,36 @@ function fixture(onLanding = false) {
     else globalThis.document = previous
   }
 }
+
+test('The drop over the enamel cup stays suspended until the minute ends and falls only once', () => {
+  for (const outcome of ['caught', 'let', 'broken']) {
+    const { tick, scene } = fixture()
+    atmosphere(scene, new Texture(), 'minute', locations.minute)
+    const tap = scene.getObjectByName('Atmosphere • kitchenSink')
+    const age = tap.material.uniforms.param
+    assert.equal(tap.material.stencilFuncMask, 1)
+    tick(20)
+    assert.equal(age.value, 0)
+    tick(0.19, outcome)
+    assert.equal(age.value, 0.19)
+    tick(0.15, outcome)
+    assert.ok(Math.abs(age.value - 0.34) < 1e-6)
+    tick(10, outcome)
+    assert.equal(age.value, 3)
+    tick(1, outcome, false)
+    assert.equal(age.value, 3)
+  }
+  for (const reduced of [false, true]) {
+    const { tick, scene } = fixture()
+    atmosphere(scene, new Texture(), 'minute', locations.minute)
+    const age = scene.getObjectByName('Atmosphere • kitchenSink').material.uniforms.param
+    if (reduced) tick(2)
+    if (reduced) tick(0.01, 'caught', true, true)
+    else tick(0.01, 'caught', false)
+    assert.equal(age.value, 3)
+  }
+})
+
 function pose(group) {
   group.updateWorldMatrix(true, true)
   const result = []

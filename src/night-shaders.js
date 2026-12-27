@@ -293,6 +293,48 @@ export const night = {
     rgb+=gloss*vec3(.81,.64,.44);
     a=min(1.,stain*1.5+2.*contact+2.5*gloss);
   `,
+  kitchenSink: `
+    // The cold window breaks into bands on the brushed steel. Keep
+    // the reflection inside the basin, behind the two painted cups.
+    vec3 base=paint(q);
+    vec2 b=q-vec2(525.,254.);
+    vec2 box=abs(vec2(.55*b.x+b.y,.55*b.x-b.y));
+    float basin=(1.-smoothstep(13.,18.,max(box.x,box.y)))*(1.-smoothstep(537.,541.,q.x));
+    float bars=bell((b.x+.44*b.y-3.)/5.)+.57*bell((b.x+.44*b.y+5.)/2.5);
+    float shine=bars*basin*(.37+.49*noiseAt(q*vec2(.71,2.3)));
+    vec3 silver=vec3(.64,.89,.97);
+    rgb=expose(base,silver,shine*1.5,.09);
+    a=basin*.82;
+
+    // One bead, arrested in midair. Gravity resumes with the cup.
+    float fall=max(0.,param-.16);
+    float hit=fall-.173;
+    vec2 d=q-vec2(544.55,248.+420.*fall*fall);
+    d.y/=1.28+.45*smoothstep(.01,.16,fall);
+    float r=length(d);
+    float bead=(1.-smoothstep(1.04,1.54,r))*(1.-step(0.,hit));
+    vec3 glass=mix(base*.27,silver,.56*bell((r-1.)*3.));
+    glass+=tint*bell(length(d+vec2(.44,.47))*1.68);
+    rgb=mix(rgb,glass,bead);
+    a=max(a,bead);
+
+    // The reflected window trembles inside the nearer enamel rim.
+    vec2 u=q-vec2(544.,260.55);
+    u.y=(u.y+.19*u.x)*2.14;
+    float radius=length(u);
+    float water=1.-smoothstep(4.02,5.17,radius);
+    float wave=step(0.,hit)*exp(-3.*max(hit,0.));
+    float crest=radius-23.*hit;
+    float ring=bell(crest)+.57*bell(crest+3.2);
+    float shineLine=bell((u.x+.43*u.y-1.6+wave*sin(crest*1.7))/1.37);
+    vec3 pool=base*vec3(.41,.53,.62)+silver*(.15+.41*shineLine+.59*wave*ring);
+    rgb=mix(rgb,pool,water);
+    a=max(a,water*.91);
+    float jet=step(0.,hit)*bell((hit-.081)/.057);
+    float splash=jet*bell(length((q-vec2(544.55,260.-5.2*jet))*vec2(.86,.48)));
+    rgb=mix(rgb,tint,sqrt(splash));
+    a=max(a,sqrt(splash));
+  `,
   milkyGlass: `
     vec2 d=q-vec2(415.6,181.1);
     vec3 base=paint(q);

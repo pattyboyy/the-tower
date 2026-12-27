@@ -575,6 +575,7 @@ export function spareMinute(scene, scale) {
     look: { x: 258, y: 324, h: 0 },
   }
   const { root, body, head, part, pose, fixture, finish } = manager(scene, person, scale, true)
+  const minute = scene.userData.breakfastTime ??= { value: 0 }
   const ring = wallPhone(fixture, part)
   const cream = 0xfffcdf,
     bottle = 0x266364,
@@ -722,7 +723,8 @@ export function spareMinute(scene, scale) {
     if (!end) held = true
     if (end && !speaking) held = false
     if (end) elapsed = reduced || !held ? 3 : Math.min(3, elapsed + dt)
-    ring(end ? elapsed : 0)
+    minute.value = end ? elapsed : 0
+    ring(minute.value)
     const caught = end === 'caught'
     spill.visible = false
     root.visible = held
