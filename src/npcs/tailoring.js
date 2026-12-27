@@ -830,6 +830,49 @@ function danceShoe(foot, gold) {
   foot.oval(0xffedb2, 0, -0.15, 9.76, 0.86, 0.87, 0.86, 0, 9)
 }
 
+// The ivory vamp follows the existing last. Cut two scallops into
+// the oxblood toe, then carry the dark leather around the heel.
+function stageOxford(foot, start, columns) {
+  const toe = [4.34, 3.89, 3.45, 3.72, 3.34, 2.39, 1.34, 0.62, 0.12]
+  const heel = [6.57, 6.32, 6.08, 5.58, 4.61, 3.56, 2.51, 1.15, 0.09]
+  const courses = [0, 0.25, 0.46, 0.64, 0.77, 0.86, 0.92, 0.97, 1]
+  const calf = [0x211519, 0x401d20, 0x532125, 0x773030, 0x5e2323, 0x391616, 0xca8554, 0x4b2420, 0x1e1215]
+  const surface = (j, h, lift) => {
+    const k = start + 3 * (Math.floor(h) * columns + (columns + j) % columns)
+    const sample = axis => MathUtils.lerp(foot.vertices[k + axis], foot.vertices[k + 3 * columns + axis], h % 1)
+    const a = 2 * PI * j / columns
+    return [sample(0) + lift * sin(a), sample(1) + lift * h * 0.23, sample(2) + lift * cos(a)]
+  }
+  for (const back of [false, true]) {
+    foot.grid(courses.length, 17, (row, i) => {
+      const j = (back ? columns / 2 : 0) + i - 8
+      const h = (back ? heel : toe)[Math.abs(i - 8)] * courses[row]
+      const lift = row === 8 ? 0.03 : row === 7 ? 0.18 : 0.13
+      return foot.vertex(calf[row], ...surface(j, h, lift))
+    }, false)
+  }
+  // A dark tongue beneath the crossed cord, with a piped facing on each side.
+  const rows = [4.49, 4.66, 4.9, 5.18, 5.49, 5.84, 6.2, 6.58]
+  foot.grid(rows.length, 7, (r, j) => {
+    const edge = Math.abs(j - 3)
+    const c = edge === 3 ? 0x935433 : edge === 0 ? 0x25141c : 0x451d1b
+    return foot.vertex(c, ...surface(j - 3, rows[r] + 0.035 * edge, 0.16))
+  }, false)
+  const holes = [4.73, 5.21, 5.73, 6.23]
+  for (const s of [-1, 1]) {
+    for (const [i, h] of holes.entries()) {
+      foot.oval(0xcc914b, ...surface(s * 2, h, 0.22), 0.31, 0.19, 0.31, 0, 6)
+      if (i === 0) continue
+      const last = holes[i - 1]
+      foot.stroke(s < 0 ? 0x995d3f : 0xecc584, [
+        surface(s * 2, last, 0.29),
+        surface(0, (last + h) / 2, s < 0 ? 0.32 : 0.51),
+        surface(-s * 2, h, 0.29),
+      ], 0.119)
+    }
+  }
+}
+
 export function oxford(foot, shoe, lace) {
   const name = foot.parent.userData.profile,
     style = cuts[name][4]
@@ -858,7 +901,7 @@ export function oxford(foot, shoe, lace) {
   const upper = foot.vertices.length
   const columns = 30
   foot.loft(
-    shoe,
+    name === 'Ivo' ? 0xc5aa80 : shoe,
     [
       [-4.04, 4.63, 9.96, 3.72, 0.78],
       [-3.36, 4.73, 9.91, 3.78],
@@ -960,6 +1003,7 @@ export function oxford(foot, shoe, lace) {
       )
     }
   }
+  if (name === 'Ivo') return stageOxford(foot, upper, columns)
   if (name === 'Benji') toeCap(foot, upper, columns)
   if (name === 'Kat' || name === 'Benji') return postalBoot(foot, name === 'Benji')
   for (let i = 0; i < (boot ? 6 : 4); i++) {

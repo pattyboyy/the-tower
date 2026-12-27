@@ -1254,6 +1254,34 @@ test('Ivar’s ribbon clears the rolled felt on both sides of the brass stud', (
   assert.ok(front > 2 && back > 2)
 })
 
+test('Ivar keeps both two-tone shoes planted while he plays and lowers the horn', () => {
+  const player = residents.find((p) => p.profile === 'Ivo')
+  const { scene, pose } = model(player)
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  assert.equal(shoes.length, 2)
+  const v = new Vector3()
+  for (const foot of shoes) {
+    const { position, color } = foot.geometry.attributes
+    let vamp = 0, cap = 0
+    const sole = []
+    for (let i = 0; i < position.count; i++) {
+      const { x, y, z } = v.fromBufferAttribute(position, i)
+      if (y < -5.59) sole.push(i)
+      if (y > -3.8 && y < -0.5 && Math.abs(x) > 3.6 && z > 3 && z < 9 && color.getY(i) > 0.17) vamp++
+      if (z > 12.5 && y > -4 && color.getY(i) < 0.04) cap++
+    }
+    assert.ok(vamp > 15 && cap > 5)
+    assert.ok(sole.length > 12)
+    for (const t of [0, 4, 9, 14, 17, 19, 23, 30]) {
+      pose(t)
+      for (const i of sole) {
+        v.fromBufferAttribute(position, i).applyMatrix4(foot.matrixWorld)
+        assert.ok(Math.abs(v.y - player.look.h) < 0.001)
+      }
+    }
+  }
+})
+
 test('Ivar keeps the cup clear of his moustache and the brim steady over loose curls', () => {
   const { scene, pose } = model(residents.find((p) => p.profile === 'Ivo'))
   const cup = scene.getObjectByName('Mouthpiece')
