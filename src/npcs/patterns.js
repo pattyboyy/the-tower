@@ -181,12 +181,18 @@ function textile(name, base, hem) {
     }
   }
   if (name === 'Leon') {
-    // The cream yoke dips towards the centre of the chest.
+    // Repeat twelve lozenges across the folded yoke, with a narrow
+    // ochre border matching the small stripe on each sleeve.
     const wool = tint(0xffe4b6, 0.83)
+    const honey = tint(0xe9b87c, 0.86)
     return (a, y) => {
-      const d = abs(y + 2.7 * cos(a) ** 2 - 26.1)
-      const rib = 0.93 + 0.07 * cos(38 * a)
-      return blend(fabric, wool, 1 - fade(d, 1.45, 2.21)).multiplyScalar(rib)
+      const depth = y + 2.7 * cos(a) ** 2 - 26.1
+      const d = abs(depth)
+      const rib = 0.92 + 0.09 * cos(34 * a)
+      const diamond = d + 3.9 * abs(sin(6 * a))
+      const stitch = blend(dark, wool, fade(diamond, 2.05, 2.73))
+      const stripe = blend(stitch, fabric, fade(d, 2.49, 2.93))
+      return stripe.lerp(honey, 0.88 * peak((depth + 4.01) / 0.44)).multiplyScalar(rib)
     }
   }
   if (motley.includes(name))

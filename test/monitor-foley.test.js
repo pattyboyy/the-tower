@@ -120,3 +120,43 @@ test('The headphone lead follows the socket down to the collar and back, anchore
   pose(29, null, true, stopped)
   assert.deepEqual(pos.array, still)
 })
+
+test('Both of Leon’s bands are knitted into each sleeve from the shoulder to the elbow', () => {
+  const { cans, pose } = recordist()
+  const sleeves = cans.parent.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  pose(7.68)
+  for (const { geometry } of sleeves) {
+    // Count the connected rows of light wool and check that each row
+    // shares its edges with the burgundy sleeve, even under compression.
+    const { position, color } = geometry.attributes
+    const edges = Array.from({ length: position.count }, () => new Set())
+    const index = geometry.index.array
+    for (let i = 0; i < index.length; i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const a = index[i + j], b = index[i + (j + 1) % 3]
+        edges[a].add(b)
+        edges[b].add(a)
+      }
+    }
+    const wool = new Set(edges.map((_, i) => i).filter((i) => color.getY(i) > 0.4 * color.getX(i)))
+    let bands = 0
+    while (wool.size) {
+      const band = new Set([wool.values().next().value])
+      let above = false, below = false
+      for (const i of band) {
+        wool.delete(i)
+        for (const j of edges[i]) {
+          if (wool.has(j)) band.add(j)
+          else if (!band.has(j)) {
+            if (position.getY(j) > position.getY(i)) above = true
+            if (position.getY(j) < position.getY(i)) below = true
+          }
+        }
+      }
+      assert.ok(above && below, 'floating trim')
+      bands++
+    }
+    assert.equal(bands, 2)
+  }
+})

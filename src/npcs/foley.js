@@ -9,7 +9,6 @@ import {
   grip,
   ink,
   sides,
-  stripe,
   windowed,
   ease,
   lerp,
@@ -316,7 +315,7 @@ function headphoneCord(lead, body, cans) {
 export function leon(scene, p, scale) {
   const hair = 0x1b1519,
     shirt = 0x581c2a
-  const { root, body, head, limbs, part, pose, settleBody, finish } = figure(scene, p, scale, {
+  const { root, body, head, part, pose, settleBody, finish } = figure(scene, p, scale, {
     yaw: -2,
     shirt,
     hair,
@@ -327,11 +326,6 @@ export function leon(scene, p, scale) {
     build: 1.06,
   })
   jacket(body, shirt, -5, 1.07)
-  // The chest band carries on round both sleeves, knitted into the wool.
-  for (const { upper } of limbs) {
-    stripe(upper, 0xf5cfa3, -9.9, 4.9, 5.4, 2.56)
-    stripe(upper, 0xe9b87c, -11.6, 4.9, 5.4, 0.55)
-  }
   studioCrop(head, hair)
   // Studio headphones: a flat sprung band with a padded crown, wire yokes
   // and hard cups on thick felt cushions. They come off for one thing.

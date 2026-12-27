@@ -442,6 +442,17 @@ export function sleeve(upper, lower, s, o, relative = false) {
         [-16.63, 2.05, 2.42, 0, 0.67],
       ])
   }
+  if (name === 'Leon') {
+    // Keep both rings on the gathered wool. The broad band crosses the
+    // bicep, with one fine row of ochre towards the elbow.
+    const cream = 0xf5cfa3, ochre = 0xe9b87c
+    rows.splice(rows.findIndex(([d]) => d === -10), 1,
+      [-12.69, 4.45, 4.78], [-12.44, 4.49, 4.8, 0, 0.86, cream],
+      [-11.88, 4.45, 4.75, 0, 1, cream], [-10.54, 4.33, 4.59, 0, 1, cream],
+      [-9.8, 4.21, 4.45, 0, 0.93, cream], [-9.58, 4.18, 4.42],
+      [-8.86, 4.13, 4.39], [-8.65, 4.16, 4.42, 0, 1, ochre],
+      [-8.15, 4.12, 4.4, 0, 1, ochre], [-7.94, 4.06, 4.35])
+  }
   // Dye the bands into the sleeve so bends cannot expose a gap at the wrist.
   if (sleeveStripes[name]) {
     rows.splice(rows.findIndex(([d]) => d === 13), 1,
