@@ -1647,6 +1647,32 @@ const fragments = {
       a=max(a,max(moth,smoothstep(.001,.085,interruption)));
     }
   `,
+  pearlRow: `
+    // The five painted scallops are spaced by the shop fronts.
+    // Measure each fan from the hinge where the ribs come together.
+    vec2 hinge=q.x<446.?vec2(423.3,212.6):
+               q.x<487.?vec2(467.1,232.7):
+               q.x<526.?vec2(508.3,256.1):
+               q.x<564.?vec2(543.9,276.3):vec2(583.7,295.7);
+    vec2 d=q-hinge;
+    float h=-d.y;
+    vec2 v=vec2(d.x,h-6.9);
+    float radius=length(v*vec2(1.,1.03));
+    float width=min(9.6,2.4+1.21*h);
+    float shell=(1.-smoothstep(6.9,10.5,radius))*
+                (1.-smoothstep(width-1.2,width+.74,abs(d.x)))*smoothstep(-.95,1.6,h);
+    vec3 base=paint(q);
+    float pearl=lum(base);
+    float ridge=smoothstep(.22,.7,pearl);
+    float lamp=bell(length(vec2(d.x*.23,(h-3.6)*.183)));
+    float spill=bell(length(v*vec2(.07,.053)))*(1.-smoothstep(13.,18.,abs(d.x)));
+    float caustic=.5+.5*sin(h*.46+d.x*.24+1.55*sin(1.28*t+hinge.x*.06));
+    float core=shell*(.18+.74*ridge)*(.68+.32*caustic);
+    vec3 opal=mix(tint,vec3(1.,.68,.29),smoothstep(.02,.71,lamp));
+    vec3 light=opal*(core+.48*lamp)+vec3(1.,.62,.35)*.17*spill;
+    rgb=base+(1.-base)*(1.-exp(-1.6*light));
+    a=fade*smoothstep(.0,.13,core+spill);
+  `,
   bathSign: `
     // The painted blade hangs at a steeper angle than the wall behind it.
     vec2 uv=vec2(c.x*3.,c.y);

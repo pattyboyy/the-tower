@@ -4043,3 +4043,30 @@ test('The Claims Hall grille and its projection meet on the sill and stop with t
   draw(2.87, point(91, 219), { illuminate() {} }, 1, true)
   assert.equal(time.value, 1.32)
 })
+
+test('The five shell lights share one masked panel and stop with the promenade clock', () => {
+  const scene = new T.Scene()
+  const room = locations.promenade
+  const draw = atmosphere(scene, new T.Texture(), 'promenade', room)
+  const lights = scene.getObjectsByProperty('name', 'Atmosphere • pearlRow')
+  assert.equal(lights.length, 1)
+  const [{ geometry, material }] = lights
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const { time } = material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • bathSign').material.uniforms.time)
+  const p = geometry.attributes.position
+  assert.equal(p.count, 4)
+  // Each ribbed fan must fit above its bracket with room for the outer glow.
+  for (const [x, y] of [[423, 213], [466, 233], [507, 256], [545, 276], [583, 296]]) {
+    const u = (x - p.getX(0) - 512) / (p.getX(1) - p.getX(0))
+    assert.ok(u > 0 && u < 1)
+    const edge = (i, j) => 700 + sin * (p.getZ(i) * (1 - u) + p.getZ(j) * u)
+    assert.ok(y - 21 > edge(0, 1) && y + 7 < edge(3, 2))
+  }
+  for (const [t, reduced, expected] of [[2, false, 2], [5, true, 2], [9, false, 9]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    assert.equal(time.value, expected)
+  }
+})

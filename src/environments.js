@@ -341,6 +341,7 @@ export const environments = {
     scatter(274, 157, 40, 46, 4, sun, 'moth')
     lamp(77, 150, 63, ice, 0.23, 'tube')
     glint(677, 452, 123, 45, ice, 0.19, 0.57, -30)
+    patch('pearlRow', [397, 164, 611, 278, 611, 342, 397, 228], 0xa6e5db, 0.96, 1, 0, 0)
     patch('bathSign', [729, 364.3, 750.6, 355.1, 750.6, 361.9, 729, 371.1], 0xffcf78, 0.96, 1, 0, 0)
   },
   beach({ water, ripple, lamp, shaft, glint }) {
