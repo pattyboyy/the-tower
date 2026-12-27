@@ -430,7 +430,8 @@ export const environments = {
     patch('crt', rect(336, 136, 10, 10, -2), ice, 0.55)
     glint(242, 438, 156, 58, blue, 0.14, 0.46, 18)
   },
-  postal({ lamp, strip, shaft, glint, scatter }) {
+  postal({ lamp, strip, shaft, glint, scatter, patch, rect }) {
+    patch('lastCollection', rect(580, 244, 18, 21, 3.69), 0xffe8ad, 1, 1, 0, 0)
     const mint = 0xa7ffe2
     strip(268, 62, 302, 77, 8, mint, 0.72)
     lamp(285, 70, 103, mint, 0.32, 'tube')

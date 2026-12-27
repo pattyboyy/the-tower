@@ -3935,3 +3935,21 @@ test('The record beside the sofa follows the headlights and stays behind the por
   draw(8, point(501, 846), { illuminate() {} }, 1, true)
   assert.equal(wax.time.value, hold)
 })
+
+test('The sealed letter stays on the brass postbox, behind the player, and holds in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const letter = scene.children.find((mesh) => mesh.name.endsWith(' lastCollection'))
+  letter.geometry.computeBoundingBox()
+  const centre = letter.geometry.boundingBox.getCenter(new T.Vector3())
+  assert.ok(Math.abs(centre.x + 512 - 580) < 0.001)
+  assert.ok(Math.abs(centre.z * sin + 700 - 244) < 0.001)
+  assert.equal(letter.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(letter.material.stencilRef & 1, 0)
+  assert.equal(letter.material.stencilFuncMask & 1, 1)
+  const time = letter.material.uniforms.time
+  for (const [t, reduced, expected] of [[1, false, 1], [4, true, 1], [6, false, 6]]) {
+    draw(t, point(582, 291), { illuminate() {} }, 1, reduced)
+    assert.equal(time.value, expected)
+  }
+})

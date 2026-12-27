@@ -25,6 +25,47 @@ const parasolEdge = `
 
 export const scenery = {
   ...stokerFragments,
+  lastCollection: `
+    // A letter caught under the slot. Keep its top edge fixed and let
+    // the loose end curl up when a draught comes through the sorting door.
+    vec2 v=q-vec2(582.06,237.07);
+    v.y-=.41*v.x;
+    float wind=.5+.5*sin(t*2.6+.53*sin(4.3*t));
+    float lift=wind*wind*(.72+.28*sin(6.2*t));
+    float h=5.43-1.4*lift;
+    float curl=clamp(v.y/h,0.,1.);
+    float bend=curl*(2.-curl)+lift*curl*curl;
+    float u=v.x+2.17*bend;
+    float edge=max(abs(u)-3.06,max(-v.y,v.y-h-.18*u*lift));
+    float sheet=1.-smoothstep(-.08,.14,edge);
+    float shade=max(abs(v.x+1.46+.77*lift)-3.26,abs(v.y-3.64)-3.);
+    vec3 base=paint(q)*(1.-.58*(1.-smoothstep(-.46,1.,shade)));
+    vec2 paper=vec2(u,4.6*curl);
+    float seam=abs(paper.x)*.72+paper.y-3.1;
+    float trim=max(abs(u)-2.51,paper.y-4.);
+    float stripe=sin(3.82*(u-.7*paper.y));
+    vec3 ink=mix(vec3(.062,.215,.32),vec3(.79,.126,.046),step(0.,stripe));
+    vec3 stock=mix(tint,ink,smoothstep(-.05,.1,trim)*smoothstep(.13,.49,abs(stripe)));
+    stock*=1.-.48*bell((seam-.08)*5.);
+    stock+=.18*bell((seam+.13)*7.);
+    float seal=length(paper-vec2(.02,3.));
+    stock=mix(stock,vec3(.69,.076,.031)*(.61+.55*bell((seal-.45)*9.)),1.-smoothstep(.54,.7,seal));
+    stock+=vec3(.29,.19,.08)*bell(length(paper-vec2(.2,2.75))*5.);
+    float light=.32+.42*bell((curl-.26-.43*lift)*2.1)+.035*u;
+    light*=smoothstep(-.04,.69,v.y)*(.86+.28*softNoise(3.4*paper));
+    // The embossed postal wings on the access panel catch the wall lamp.
+    vec2 g=v-vec2(-.79,13.28);
+    vec2 wing=vec2(abs(g.x),g.y+.27*abs(g.x));
+    float plume=max(abs(wing.y)-.88,wing.x-2.98-.56*wing.y);
+    float boss=length(g);
+    float mark=min(max(plume,1.22-boss),boss-1.14);
+    float metal=1.-smoothstep(-.11,.13,mark);
+    float brass=.44+.21*cos(wing.y*7.)+.052*g.x;
+    brass=mix(brass,.26+.51*bell((boss-.91)*6.),step(boss,1.16));
+    base=mix(base,brass*vec3(.87,.56,.24),metal*(.64+.3*softNoise(q*2.)));
+    rgb=mix(base,stock*light,sheet);
+    a=fade*max(max(sheet,metal),1.-smoothstep(.77,1.12,shade));
+  `,
   loftRecord: `
     // An opened sleeve on the low box. Flatten the top of the box,
     // then turn the paper a few degrees underneath the record.
