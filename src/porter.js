@@ -625,8 +625,13 @@ export function porter(scene, room, scale, navigation) {
     const breathe = Math.sin(time * 2.5)
     const listenRight = rest * smoothstep(bench, 0.17, 1)
     const lean = rest * carry * (1 - brace)
-    const glance = rest * look
+    // Follow the wrist instead of scanning the room mid-glance. The
+    // eyes find the dial before the chin drops and leave a little early.
     const watch = rest * gesture
+    const read = smoothstep(watch, 0.07, 0.88)
+    const glance = rest * look * (1 - read)
+    const settle = watch * smoothstep(since, 0.56, 1.21) * (1 - smoothstep(since, 2.23, 2.77))
+    const reachAcross = 4 * watch * (1 - watch)
     // Answer a resident's greeting with a look and a nod, once per greeting,
     // whether standing or walking past.
     replied += dt
@@ -697,6 +702,13 @@ export function porter(scene, room, scale, navigation) {
       rest * (0.035 * Math.sin(time * 0.76) + 0.84 * glance) - 0.103 * drive + 0.38 * gaze + 0.24 * watch,
       -0.02 * rest + 0.03 * lean + 0.024 * shift * amount + 0.048 * bank,
     )
+    // Dip the reading shoulder as the elbow comes forward. Keep the
+    // other arm hanging free while the dial turns into the light.
+    body.rotation.y -= 0.117 * watch
+    body.rotation.x += 0.075 * watch + 0.033 * settle
+    body.rotation.z -= 0.041 * watch
+    head.rotation.z += 0.057 * watch
+    head.rotation.y += 0.062 * watch
     // Keep the eyes on Tom. The broad straw brim needs extra clearance.
     if (listenRight) {
       body.rotation.z += (veil?.visible ? 0.214 : 0.133) * listenRight
@@ -712,7 +724,7 @@ export function porter(scene, room, scale, navigation) {
       head.rotation.x -= skating * (0.115 + 0.04 * sprint)
       head.rotation.z += skating * rock * shift * 0.68
     }
-    head.rotation.x += 0.36 * watch - 0.03 * Math.abs(glance) + 0.03 * listen + 0.19 * nod
+    head.rotation.x += 0.405 * watch - 0.03 * Math.abs(glance) + 0.03 * listen + 0.19 * nod
     head.rotation.z += 0.09 * listen * tip + think * (0.05 + 0.03 * Math.sin(time * 0.43))
     head.rotation.x += think * (0.2 + 0.03 * Math.sin(time * 0.31 + 1))
     head.rotation.y -= 0.1 * think
@@ -755,12 +767,12 @@ export function porter(scene, room, scale, navigation) {
     if (inView) lid = Math.max(lid, blink(replied - 0.12))
     // Find the new mark a fraction before the head catches up. Settle
     // on the speaker between glances and lower the gaze to the wrist.
-    const lead = rest * wander * (lookAt(idle - 1.07) - look)
+    const lead = rest * wander * (1 - read) * (lookAt(idle - 1.07) - look)
     const check = heard % 4.8
     const scan = listen * (smoothstep(check, 1.3, 1.4) - smoothstep(check, 1.95, 2.1))
     focusEyes(
-      calm ? 0 : clamp(lead + 0.37 * gaze + 0.22 * reply * toward + 0.31 * watch - 0.13 * scan, -0.45, 0.45),
-      calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * watch - 0.17 * think,
+      calm ? 0 : clamp(lead + 0.37 * gaze + 0.22 * reply * toward + 0.24 * read - 0.13 * scan, -0.45, 0.45),
+      calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * read - 0.17 * think,
       calm ? 0 : lid,
     )
     // The eyebrows lead his answering nod. Let the smile arrive a
@@ -828,19 +840,24 @@ export function porter(scene, room, scale, navigation) {
         forearm.rotation.x = T.MathUtils.lerp(forearm.rotation.x, -0.29, tuck)
         forearm.rotation.z = T.MathUtils.lerp(forearm.rotation.z, -s * 0.09, tuck)
       }
+      if (s < 0) {
+        arm.rotation.x += 0.088 * watch
+        arm.rotation.z -= 0.051 * watch
+        forearm.rotation.x -= 0.08 * settle
+      }
       // Now and then the night porter turns his left wrist to read the time.
       if (s > 0 && watch > 0.001) {
         // A small turn towards his eyes as the elbow settles.
         const roll = smoothstep(since, 0.64, 1.32) * (1 - smoothstep(since, 2.4, 2.96))
-        arm.rotation.x = lerp(arm.rotation.x, -0.62, watch)
+        arm.rotation.x = lerp(arm.rotation.x, -0.679, watch) - 0.063 * settle
         arm.rotation.y = lerp(arm.rotation.y, -0.85, watch)
-        arm.rotation.z = lerp(arm.rotation.z, 0.2, watch)
+        arm.rotation.z = lerp(arm.rotation.z, 0.22, watch) + 0.15 * reachAcross
         forearm.rotation.set(
-          lerp(forearm.rotation.x, -1.85, watch),
+          lerp(forearm.rotation.x, -1.85, watch) + 0.07 * reachAcross,
           lerp(forearm.rotation.y, -0.42 - 0.16 * roll, watch),
           lerp(forearm.rotation.z, 0, watch),
         )
-        hand.rotation.set(lerp(hand.rotation.x, -0.2, watch), lerp(hand.rotation.y, -0.13, watch), hand.rotation.z)
+        hand.rotation.set(lerp(hand.rotation.x, -0.2, watch) + 0.145 * reachAcross, lerp(hand.rotation.y, -0.13, watch), hand.rotation.z)
       }
       if (s < 0 && think > 0.001) {
         arm.rotation.x = lerp(arm.rotation.x, POSE.arm[0], think)

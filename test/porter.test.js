@@ -560,6 +560,32 @@ test('Only an equipped service watch adds a dial and draws the idle glance', (t)
   assert.equal(hand.drawRange.start, bare)
 })
 
+test('Elias leans over the watch and keeps his gaze on it until the wrist starts down', (t) => {
+  const { scene, player } = model(t, 1)
+  const left = scene.getObjectsByProperty('name', 'Hand')[1]
+  const eyes = scene.getObjectByName('Eyes')
+  const coat = scene.getObjectByName('Overcoat')
+  const p = point(449, 781)
+  player.face(p, point(428, 806))
+  player.wrist('service-watch')
+  player.update(p, null, 0, false, 12.75, 12.75)
+  const rest = coat.rotation.x
+  const previous = left.getWorldPosition(new T.Vector3())
+  for (let i = 1; i <= 240; i++) {
+    const time = 12.75 + i / 60
+    player.update(p, null, 0, false, time, 1 / 60)
+    const wrist = left.getWorldPosition(new T.Vector3())
+    assert.ok(wrist.distanceTo(previous) < 4, 'continuous reach')
+    previous.copy(wrist)
+    if (time < 13.83 || time > 15.58) continue
+    const toDial = wrist.sub(eyes.getWorldPosition(new T.Vector3())).normalize()
+    const gaze = new T.Vector3(0, 0, 1).transformDirection(eyes.matrixWorld)
+    assert.ok(gaze.dot(toDial) > 0.7)
+    assert.ok(coat.rotation.x > rest + 0.06)
+  }
+  assert.ok(Math.abs(coat.rotation.x - rest) < 0.025)
+})
+
 test('He knocks when he has stopped at the door, and not before: two short, one long', (t) => {
   const { scene, player } = model(t, 0.75)
   const hands = []
