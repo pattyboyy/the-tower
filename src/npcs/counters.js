@@ -1224,10 +1224,31 @@ export function tom(scene, person, scale) {
   whiskers(head, hair)
   temples(head, hair)
   for (const { upper, s } of limbs) {
-    stripe(upper, 0x312422, -10.4, 5.01, 5.04, 2.52)
-    stripe(upper, 0xa0703c, -10.34, 5.09, 5.13, 0.32)
-    stripe(upper, 0xd39751, -8.26, 5.11, 5.12, 0.29)
-    upper.oval(gold, s * 5.03, -9.24, 0, 0.45, 0.84, 1.06)
+    // Rolled linen below the leather garter. The troughs fall at an
+    // angle and narrow where the little brass clasp presses them flat.
+    const teal = 0x174a46
+    upper.loft(0xd6c89e, [
+      [-13.91, 4.02, 4.23, 0, 0.61], [-13.82, 4.64, 4.68, 0, 0.84],
+      [-13.44, 4.99, 4.98], [-12.93, 5.14, 5.07, 0, 1.15],
+      [-12.46, 4.92, 4.9, 0, 0.65], [-12.17, 5.25, 5.23, 0, 0.88],
+      [-11.53, 5.39, 5.42, 0, 1.14], [-10.88, 5.17, 5.17],
+      [-10.38, 4.82, 4.81, 0, 0.75],
+    ], 28, (v, a, i) => {
+      const pinch = 1 - 0.71 * Math.max(0, s * sin(a))
+      v[1] += pinch * (0.52 * sin(2 * a + 0.26 * i) + 0.22 * s * cos(a))
+      v[3] *= 1 + 0.11 * sin(4 * a + 0.57 * i)
+    })
+    stripe(upper, 0x412420, -10.9, 5.19, 5.22, 3.06)
+    stripe(upper, 0xc99655, -10.69, 5.32, 5.38, 0.29)
+    stripe(upper, 0xd39751, -8.31, 5.22, 5.27, 0.3)
+    upper.oval(teal, s * 5.1, -9.27, 0, 0.54, 2.17, 2.04)
+    const ring = Array.from({ length: 25 }, (_, i) => {
+      const a = PI * i / 12
+      const r = i % 3 ? 1.25 : 1.81
+      return [s * 5.59, -9.27 + r * sin(a), r * cos(a)]
+    })
+    upper.stroke(gold, ring, 0.28, undefined, 1, 5, 24)
+    upper.oval(gold, s * 5.67, -9.27, 0, 0.28, 0.62, 0.62, 0, 8)
   }
   // Wire spring behind the ear, double brass rivet on the temple.
   const hinge = new Vector3(7.44, 8.25, 2.3)

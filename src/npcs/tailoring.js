@@ -453,6 +453,18 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [-8.86, 4.13, 4.39], [-8.65, 4.16, 4.42, 0, 1, ochre],
       [-8.15, 4.12, 4.4, 0, 1, ochre], [-7.94, 4.06, 4.35])
   }
+  if (short && name === 'Tom') {
+    // Warm the elbow, then taper the muscle belly into the two bones
+    // above the slim wrist. The watchband sits between 14.5 and 16.5.
+    const elbow = rows.findIndex(([d]) => d === -3)
+    rows.splice(elbow, rows.length - elbow - 1,
+      [-3, 3.18, 3.21], [-1.5, 3.11, 3.18, -0.11, 0.94, 0xc38563],
+      [0, 3.08, 3.27, -0.19, 0.95, 0xc47e5a], [1.4, 3.14, 3.33, -0.11, 0.96, 0xcd8861],
+      [3.15, 3.32, 3.62], [5.1, 3.49, 3.72, 0.09, 1.03],
+      [7.23, 3.36, 3.49, 0.14], [9.4, 3.05, 3.21, 0.13],
+      [12, 2.59, 2.88, 0.07], [14, 2.28, 2.5], [16, 2, 2.24],
+      [17.36, 2.12, 2.42], [17.94, 2.01, 2.29, 0, 0.92], [18.7, 1.86, 2.18])
+  }
   // Dye the bands into the sleeve so bends cannot expose a gap at the wrist.
   if (sleeveStripes[name]) {
     rows.splice(rows.findIndex(([d]) => d === 13), 1,

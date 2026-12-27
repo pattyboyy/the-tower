@@ -1978,6 +1978,31 @@ test('Mira traces a line across the atlas without pushing her hand through the p
   assert.ok(right - left > 14)
 })
 
+test('The linen rolls meet both garters and leave the brass clasps exposed as Tom winds and listens', () => {
+  const { scene, pose } = model(residentsIn('watch').find(p => p.profile === 'Tom'))
+  const sleeves = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  for (const t of [0, 2.5, 6, 10.9, 12.5, 14.6, 23]) {
+    pose(t, t === 23)
+    for (const [i, upper] of sleeves.entries()) {
+      const s = i ? 1 : -1
+      const inward = new Vector3(-s, 0, 0).transformDirection(upper.matrixWorld)
+      const edge = y => {
+        const from = upper.localToWorld(new Vector3(s * 9, y, 0))
+        const [hit] = new Raycaster(from, inward).intersectObject(upper, false)
+        assert.ok(hit)
+        return s * upper.worldToLocal(hit.point).x
+      }
+      const clasp = edge(-9.27)
+      assert.ok(clasp > 5.75 && clasp < 6.1)
+      for (const y of [-10.5, -11.5, -13]) {
+        const cuff = edge(y)
+        assert.ok(cuff > 4.78 && cuff < clasp)
+      }
+    }
+  }
+})
+
 test('The loupe pivots at the temple through an interrupted greeting and a second approach', () => {
   const person = residentsIn('watch').find((p) => p.profile === 'Tom')
   const { scene, pose } = model(person)
