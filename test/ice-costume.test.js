@@ -4,6 +4,7 @@ import { Scene, Ray, Triangle, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { locations } from '../src/locations.js'
 import { Section } from '../src/porter-mesh.js'
+import { garment } from '../src/npcs/patterns.js'
 import { iceHair, iceCollar, iceYoke } from '../src/npcs/ice-costume.js'
 
 function skater() {
@@ -29,6 +30,30 @@ function skater() {
     else globalThis.document = old
   }
 }
+
+test('Eight pairs of feathers meet across the seam and the scallops leave room between pleats', () => {
+  const scene = new Scene()
+  scene.userData.profile = 'Lune'
+  const panel = new Section(scene)
+  garment(panel, 0x183955, [[-14, 19, 18, -2], [-8, 16, 15, -1], [3, 11, 9]], 28)
+  const { grid, cols } = panel.bandSurface
+  const row = grid.findIndex(([h]) => h >= -1.6)
+  const stitch = (i) => panel.pigment[(row * cols + (i + cols) % cols) * 3 + 1]
+  const repeat = cols / 8
+  for (let i = 0; i < cols; i += repeat) {
+    assert.ok(stitch(i) > 0.33, 'pearl')
+    for (const s of [-1, 1]) {
+      assert.ok(stitch(i + 3 * s) > 0.22, 'feather')
+      assert.ok(stitch(i + 6 * s) < 0.14, 'navy ground')
+    }
+  }
+  // A compressed row can fold through the next one on the inside of a turn.
+  for (let i = cols; i < grid.length * cols; i++) {
+    const ring = Math.floor(i / cols)
+    const height = panel.vertices[i * 3 + 1] - panel.vertices[(i - cols) * 3 + 1]
+    assert.ok(height > 0.3 * (grid[ring][0] - grid[ring - 1][0]))
+  }
+})
 
 test('The seven pearls and their bezels follow the curve of the panel', () => {
   const chest = (x, y) => 11 - 0.042 * x * x - 0.13 * (y - 21)

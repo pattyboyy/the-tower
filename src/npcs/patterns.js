@@ -62,6 +62,10 @@ export const edithYoke = (a) => 22.7 - 3.3 * cos(a) ** 2
 
 // Design in cloth coordinates, before folds or animation. Repeat counts
 // are integral around the circumference, so both ends meet at the seam.
+function scallop(name, a) {
+  return (name === 'Lune' ? 1.32 : 1.69) * cos(a * (name === 'Arden' ? 12 : 16))
+}
+
 function textile(name, base, hem) {
   const fabric = new Color(base)
   const tint = (color, weight) => fabric.clone().lerp(new Color(color), weight)
@@ -119,12 +123,13 @@ function textile(name, base, hem) {
   ]
   const blend = (a, b, t) => a.clone().lerp(b, t)
   const hemDesign = hem < -20 || (name === 'Lune' && hem === -14)
+  const iceBlue = name === 'Lune' && new Color(0x71aac6)
   const velvet = name === 'Arden' && new Color(0x511832)
   const wine = name === 'Alba' && new Color(0x590f29)
   if (hemDesign)
-    return (a, y) => {
+    return (a, y, course) => {
       const d = y - hem
-      const border = d - 6.8 + 1.69 * cos(a * (name === 'Arden' ? 12 : 16))
+      const border = d - 6.8 + scallop(name, a)
       const thread = name === 'Lune' ? snow : gold
       const strength = Math.max(1 - fade(abs(border), 0.32, 0.64), 1 - fade(abs(border + 1.44), 0.14, 0.46))
       const ground = blend(dark, fabric, fade(border, -0.4, 0.36))
@@ -155,10 +160,21 @@ function textile(name, base, hem) {
         ground.lerp(gold, thread)
       }
       if (name === 'Lune') {
-        // A second row of pointed feathers shares the moving pleats.
-        const panel = 0.5 + 0.5 * cos(16 * a)
-        ground.lerp(snow, 0.32 * panel * fade(border, 0.32, 1.67) * (1 - fade(border, 1.77, 6)))
-        ground.lerp(fabric, 0.75 * (1 - fade(abs(border + 4.2), 0.41, 1.06)))
+        // Eight pairs of pinions point up from the double line of the hem.
+        // Cut the quills and the tiny drops into the same moving pleats.
+        // Follow only part of the border's rise to keep the tips smooth.
+        const rise = course - hem + 0.18 * (y - course)
+        const wing = abs(sin(4 * a))
+        const quill = abs(rise - 8.1 - 7.4 * wing) * 0.65 + abs(wing - 0.43) * 1.68
+        const barb = abs(rise - 6.56 - 7.3 * wing) * 1.18 + abs(wing - 0.52) * 2.51
+        const drop = abs(rise - 12.17) * 0.61 + wing * 3.65
+        const bead = abs(rise - 9) * 0.7 + abs(cos(4 * a)) * 3.9
+        const plume = Math.max(1 - fade(quill, 0.47, 1.2), 0.53 * (1 - fade(barb, 0.4, 1.06)))
+        ground.lerp(iceBlue, plume * fade(border, 0.72, 1.62))
+        const shaft = (1 - fade(wing, 0.015, 0.133)) * fade(rise, 6.8, 7.7) * (1 - fade(rise, 10.56, 11.2))
+        ground.lerp(iceBlue, 0.56 * shaft)
+        ground.lerp(snow, Math.max(0.67 * (1 - fade(drop, 0.38, 1.13)), 0.79 * (1 - fade(bead, 0.38, 1.18))))
+        ground.lerp(iceBlue, 0.29 * (1 - fade(abs(border + 4.2), 0.24, 0.94)))
       }
       return blend(ground, thread, strength)
     }
@@ -350,12 +366,11 @@ export function garment(m, c, rows, detail, sculpt) {
     (r, i, a) => {
       const [h, width, depth, offset, value, order] = grid[r]
       const drift = pleats
-        ? -1.69 *
-          cos(a * (name === 'Arden' ? 12 : 16)) *
+        ? -scallop(name, a) *
           fade(h - edge, 1.1, 4.8) *
           (1 - fade(h - edge, 7.7, 12))
         : 0
-      const flare = drift * (name === 'Lune' ? 0.57 : 0.29)
+      const flare = drift * (name === 'Lune' ? 0.48 : 0.29)
       const point = [(width - flare) * sin(a), h + drift, offset + (depth - flare) * cos(a), value]
       sculpt?.(point, a, order)
       const side = abs(sin(a)),
@@ -404,7 +419,7 @@ export function garment(m, c, rows, detail, sculpt) {
           0.28 * ripple +
           0.145 * tension)
       point[3] *= shade * (1 - 0.29 * neck - 0.36 * join + 0.3 * welt)
-      return m.vertex(trim ? lining : pattern(a, h + drift), ...point)
+      return m.vertex(trim ? lining : pattern(a, h + drift, h), ...point)
     },
     true,
     true,
