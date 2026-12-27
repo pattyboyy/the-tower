@@ -64,6 +64,12 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
   rail.rose = steps.amount
   rail.cool = cold.amount
   rail.mark = steps.mark
+  // Hood centres measured along the wood strip below the posters.
+  // Share their pitch with the tread reflections, in print coordinates.
+  const mounts = new Vector4(129.5, 285.7, 36, -46.1)
+  const { x, y, z, w } = mounts
+  const hood = patch('stepLamp', rect(x, y, 3 * z, 45, 1.5 * w), 0xffbe5d, 1, 1, 0, 0)
+  steps.mounts = hood.material.uniforms.mounts = { value: mounts }
   const door = lights.find((l) => l.x === 605 && l.y === 246)
   return (t, player, reduced) => {
     shoes.set(player.x, player.y)
@@ -110,7 +116,8 @@ export function marqueeUniforms(kind) {
   if (kind === 'clubSheet') return 'uniform float lift, cool;\n'
   if (kind === 'clubRail') return 'uniform float rose, cool; uniform vec2 mark;\n'
   if (kind === 'posterGlass') return 'uniform vec3 imageFoot;\n'
-  if (kind === 'pinkSteps') return 'uniform vec2 mark;\n'
+  if (kind === 'stepLamp') return 'uniform vec4 mounts;\n'
+  if (kind === 'pinkSteps') return 'uniform vec4 mounts; uniform vec2 mark;\n'
   if (kind === 'cabinet' || kind === 'coupe')
     return `
     ${kind === 'cabinet' ? 'uniform vec2 visitor;' : 'uniform vec2 mark; uniform vec4 drinks[3];'}
@@ -341,6 +348,31 @@ export const marqueeFragments = {
     rgb=base*vec3(.39,.27,.34);
     a=fade*aperture*shadow*(1.-smoothstep(62.,86.,z)*.32)*smoothstep(-70.,-48.,z);
   `,
+
+  stepLamp: `
+    vec2 d=q-mounts.xy;
+    d-=mounts.zw*clamp(floor(d.x/mounts.z+.5),-1.,1.);
+    vec2 wall=vec2(d.x*1.12,d.y+.51*d.x);
+    float r=length(wall);
+    float wear=softNoise(q*3.5);
+    float stud=bell(length(vec2(abs(wall.x)-3.94,wall.y+.43))*2.31);
+    float cone=bell(wall.x/(3.7+.52*max(wall.y,0.)))*smoothstep(-1.,4.,wall.y)*bell(wall.y*.072);
+    float wash=(.32*bell(r*.102)+.83*cone)*smoothstep(0.,.17,edge(p.y));
+    vec3 b=paint(q);
+    vec3 gold=tint;
+    float frame=1.-smoothstep(4.32,4.84,r);
+    float ring=bell((r-4.18)*4.2);
+    float lower=smoothstep(-.52,.1,wall.y);
+    float glass=lower*(1.-smoothstep(3.08,3.48,r));
+    float crown=bell((r-3.1)*2.)*bell((wall.x+1.81)*.68);
+    vec3 hood=vec3(.17,.069,.04)+gold*(.56*ring+.64*crown)+vec3(.52,.12,.09)*bell(wall.y*3.);
+    hood=hood*(.52+.65*wear)+gold*(.64*stud+.53*bell(wall.y*3.7)*bell(wall.x*.31));
+    float ribs=.5+.5*cos(wall.x*4.9);
+    vec3 lens=mix(vec3(.68,.26,.08),vec3(1.18,.91,.48),.37+.61*bell(r*.42)+.23*ribs);
+    rgb=mix(b*(1.-.62*bell((r-4.68)*.91))+wash*(b*.71+.23*gold),mix(hood,lens,glass),frame);
+    rgb+=.13*gold*bell(r*.19);
+    a=fade*min(1.,frame+3.1*wash);
+  `,
   pinkSteps: `
     // Project parallel to the painted edges. The dark joint trails the lip
     // by two print units. The wall and the rail follow a different pitch.
@@ -365,6 +397,14 @@ export const marqueeFragments = {
     float shade=bell((ray.y-.44*ray.x)*.089)*bell((ray.x-11.)*.047)*smoothstep(-8.,5.,ray.x);
     float strength=(glow+front+sheen)*spill*rough*(1.-.84*shade);
     rgb=expose(base,tint,1.77*strength,.084);
+    // The hood casts down onto the carpet, below the centre of the lens.
+    vec2 axis=vec2(-.515,1.);
+    float beam=run-dot(mounts.xy,axis)-13.7;
+    float spacing=-dot(mounts.zw,axis);
+    beam-=spacing*clamp(floor(beam/spacing+.5),-1.,1.);
+    float footlight=bell(beam*.069)*bell((span-7.)*.05)*(1.-.86*shade);
+    float pool=.12+.65*smoothstep(3.,7.,dist)+1.28*edgeGlow;
+    rgb+=footlight*pool*(.42+.58*rough)*vec3(.41,.19,.048);
     a=mask;
   `,
   posterGlass: `

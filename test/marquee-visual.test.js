@@ -186,3 +186,24 @@ test('The three poster panes share one reflection in the sloping cinema wall', (
   frame(12, stairs)
   near(image.z, 0)
 })
+
+test('The three hood lights and their reflections follow the pitch of the painted stairs', () => {
+  const { frame, object, uniforms } = passage()
+  const hood = object('stepLamp')
+  const { mounts } = uniforms('pinkSteps')
+  assert.equal(mounts, hood.material.uniforms.mounts)
+  assert.equal(hood.material.stencilFuncMask, 1)
+  assert.equal(hood.material.stencilRef, 0)
+  const { x, y, z, w } = mounts.value
+  for (const i of [-1, 0, 1]) {
+    const left = x + i * z
+    const run = y + i * w - 0.515 * left + 13.7
+    assert.ok(run > 107 && run < 300)
+    assert.ok(Math.abs(left - (92 + 0.557 * (300 - run))) < 0.25)
+  }
+  frame(2.6, stairs)
+  const power = uniforms('stepLamp').amount.value
+  frame(7, entrance, true)
+  assert.equal(uniforms('stepLamp').amount.value, power)
+  assert.deepEqual(uniforms('pinkSteps').mark.value.toArray(), [entrance.x, entrance.y])
+})
