@@ -293,6 +293,62 @@ export const night = {
     rgb+=gloss*vec3(.81,.64,.44);
     a=min(1.,stain*1.5+2.*contact+2.5*gloss);
   `,
+  loosePlaster: `
+    // Cool grit at the exposed edge, warmer powder off the old lime
+    // on the floor. Both clouds expand and drift toward the sash.
+    float age=param;
+    float puff=max(0.,age-.49);
+    vec2 lip=q-vec2(591.-age*7.,241.+age*15.);
+    vec2 pile=q-vec2(584.-puff*11.,339.-puff*14.);
+    float dust=softNoise(q*.2+vec2(age,2.*age));
+    float wisps=softNoise(q*.07+vec2(age*1.7,age));
+    float veil=smoothstep(.19,.84,.4*dust+.6*wisps);
+    float top=bell(length(lip/vec2(7.+11.*age,9.+23.*age)))
+             *smoothstep(0.,.09,age)*(1.-smoothstep(.15,1.15,age));
+    float floorDust=bell(length(pile/vec2(8.+21.*puff,4.+16.*puff)))
+             *smoothstep(0.,.18,puff)*(1.-smoothstep(.28,1.6,puff));
+    rgb=mix(vec3(.68,.72,.75),tint,floorDust);
+    float grit=smoothstep(.78,.97,noiseAt(q*1.35+vec2(age*4.,-age*19.)));
+    a=(veil+.48*grit)*(.53*top+.81*floorDust);
+
+    // Unequal chips peel from the ragged left edge of the brickwork.
+    // Drop to the carpet under gravity, then rebound once and lie flat.
+    float aa=clamp(fwidth(q.x)*.7,.22,1.1);
+    for(int i=0;i<7;i++){
+      float k=float(i);
+      float seed=fract(k*.618+.23);
+      float elapsed=age-k*.037;
+      if(elapsed<0.) continue;
+      vec2 start=vec2(589.+seed*7.,236.+1.8*k);
+      vec2 land=vec2(571.+seed*23.,326.+seed*15.+mod(k,3.)*4.);
+      float hit=sqrt((land.y-start.y)/339.);
+      float flight=min(elapsed,hit);
+      float bounce=.14+.12*seed;
+      float hop=clamp(elapsed-hit,0.,bounce);
+      float height=339.*(hit*hit-flight*flight+hop*(bounce-hop));
+      vec2 center=vec2(mix(start.x,land.x,flight/hit)+(seed-.74)*31.*hop,land.y);
+      vec2 d=q-center;
+      float size=.68+2.24*fract(k*.39+.92);
+      if(height<16. && max(abs(d.x),abs(d.y))<size*4.){
+        float shade=bell(length(d/vec2(size*1.37,size*.59)))*bell(height/8.);
+        if(shade*.68>a){rgb=vec3(.083,.058,.04);a=shade*.68;}
+      }
+      d.y+=height;
+      if(max(abs(d.x),abs(d.y))>size*1.7+aa) continue;
+      float angle=seed*6.+(flight+hop)*(seed*8.+5.);
+      vec2 u=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*d;
+      float spin=sin(angle*1.9);
+      float settle=smoothstep(.08,bounce,hop);
+      float thick=mix(.28+.48*abs(spin),.39+.18*seed,settle);
+      float edge=max(abs(u.x+.41*u.y)-size,abs(u.y)-thick*(size-.47*abs(u.x)+.31*u.x));
+      float mask=1.-smoothstep(-aa,aa,edge);
+      vec3 face=mix(vec3(.24,.21,.19),tint,.47+.31*spin);
+      face=mix(face,vec3(.44,.42,.39),.83*settle);
+      rgb=mix(rgb,face*(.67+.33*smoothstep(-.5,.5,-u.y)),mask);
+      a=max(a,mask);
+    }
+    a*=fade*(1.-smoothstep(1.19,2.08,age));
+  `,
   kitchenSink: `
     // The cold window breaks into bands on the brushed steel. Keep
     // the reflection inside the basin, behind the two painted cups.

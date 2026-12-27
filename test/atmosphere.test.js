@@ -634,6 +634,39 @@ test('The equipment gallery carries the identification signal and the storm acro
   assert.deepEqual(at(0.455, 228, 422, false, 0), {})
 })
 
+test('A nearby step dislodges plaster once, with no delayed burst after reduced motion', () => {
+  function visit() {
+    const scene = new T.Scene()
+    const draw = atmosphere(scene, new T.Texture(), 'corner', locations.corner)
+    const patch = scene.getObjectByName('Atmosphere • loosePlaster')
+    const p = { x: 554, y: 367, h: 0 }
+    assert.equal(patch.visible, false)
+    assert.equal(patch.material.stencilFuncMask, 1)
+    assert.equal(patch.material.stencilWriteMask, 0)
+    return (time, footfall, reduced = false) => {
+      draw(time, p, { footfall, illuminate() {} }, 1, reduced)
+      return patch.visible ? patch.material.uniforms.param.value : null
+    }
+  }
+  const at = visit()
+  const near = { x: 566, y: 381, h: 0 }
+  assert.equal(at(0), null)
+  assert.equal(at(1, { x: 312, y: 356, h: 0 }), null)
+  assert.equal(at(2, near), 0)
+  assert.equal(at(2.25, near), 0.25)
+  assert.equal(at(2.75, { ...near }), 0.75)
+  assert.equal(at(3.5, near), 1.5)
+  assert.equal(at(4.5, near), null)
+  assert.equal(at(22, { ...near }), null)
+  const quiet = visit()
+  assert.equal(quiet(0, near, true), null)
+  assert.equal(quiet(0.5, near), null)
+  const cancel = visit()
+  assert.equal(cancel(2, near), 0)
+  assert.equal(cancel(2.4, near, true), null)
+  assert.equal(cancel(2.7, near), null)
+})
+
 test('Colour Kitchen tap sheds two drops, rests between pairs and disappears with reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'colour', locations.colour)

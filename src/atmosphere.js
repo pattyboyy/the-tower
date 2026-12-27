@@ -475,7 +475,7 @@ export function atmosphere(scene, map, name, room) {
     const rug = patch('boothCarpet', rect(365, 250, 188, 58, 29.33), 0x45deff, 1)
     rug.material.uniforms.contactPoint = { value: boothFoot }
   }
-  let sashPhase, cornerFoot
+  let sashPhase, cornerFoot, crumble
   if (name === 'corner') {
     // Follow the sill, plaster and runner. Rain must fall over the glass.
     const outline = [492, 29, 533, 29, 533, 244, 501, 314, 444, 354, 384, 354,
@@ -490,6 +490,19 @@ export function atmosphere(scene, map, name, room) {
     ], 0xffa049, 1, 1, 0, 0)
     west.renderOrder = -101
     west.material.uniforms.contactPoint = light.material.uniforms.contactPoint
+    // A footstep on the torn runner shakes the loose edge once per
+    // visit. Cancellation retires it even if the same foot stays down.
+    const flakes = patch('loosePlaster', rect(582, 292, 108, 164), 0xffebc7, 1, 1, 0, 0)
+    flakes.visible = false
+    let shaken
+    crumble = (time, foot, reduced) => {
+      if (shaken === undefined && foot && Math.hypot(foot.x - 565, foot.y - 357) < 52) shaken = time
+      if (shaken === undefined) return
+      const age = time - shaken
+      flakes.visible = !reduced && age >= 0 && age < 2.1
+      if (flakes.visible) flakes.material.uniforms.param.value = age
+      else crumble = null
+    }
   }
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
@@ -683,6 +696,7 @@ export function atmosphere(scene, map, name, room) {
     updateDoorGlass?.()
     stairFoot?.set(p.x, p.y, p.h ?? 0)
     cornerFoot?.set(p.x, p.y)
+    crumble?.(t, player.footfall, reduced)
     boothFoot?.set(p.x, p.y)
     floorContact?.set(p.x, p.y)
     if (updateProjector) {
