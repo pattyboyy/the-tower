@@ -1,20 +1,100 @@
 import { Color } from 'three'
 import { box, cos, sin, sides, ease } from './workshop.js'
 
+// The pocket follows the curve of his left hip. Ease the gathers out
+// towards the bound waist and let the lower edge hang unevenly.
+export function gradingApron(m) {
+  const cut = [
+    [-15, 17.9, 13.66, 1, 0.52],
+    [-14.5, 18.16, 13.78, 1, 1.27],
+    [-13.9, 18.14, 13.72, 1, 0.71],
+    [-13.4, 18.1, 13.69, 1, 1.47],
+    [-10, 17.85, 13.55, 1.03, 1],
+    [-6, 17.67, 13.5, 1.1, 0.93],
+    [-2, 17.89, 13.85, 1.3, 1],
+    [2, 18.15, 14.25, 1.4, 0.95],
+    [5.8, 18.94, 14.92, 1.95, 0.61],
+    [6.25, 19.14, 15.11, 2, 1.24],
+    [8.34, 19.12, 15.13, 2, 0.9],
+    [9, 19.05, 15.12, 2, 1.11],
+  ]
+  const surface = (a, y, d = 0) => {
+    const row = Math.max(1, cut.findIndex(([height]) => height >= y))
+    const lo = cut[row - 1], hi = cut[row]
+    const t = (y - lo[0]) / (hi[0] - lo[0])
+    const span = i => lo[i] + (hi[i] - lo[i]) * t
+    const slack = (9 - y) / 24
+    const ripple = sin(11 * a + 0.074 * y) + 0.49 * cos(18 * a - 0.11 * y)
+    const depth = d + slack * (0.4 + 0.49 * ripple)
+    return [
+      (span(1) + depth) * sin(a),
+      y + slack * (0.6 * sin(4 * a) + 0.23 * ripple),
+      span(3) + (span(2) + depth) * cos(a),
+    ]
+  }
+  m.fabric = [0.72, 0, 0.55]
+  m.grid(cut.length, 60, (r, i, a) => {
+    const [y, , , , light] = cut[r]
+    const scuff = 0.94 + 0.12 * sin(a * 13 + 0.11 * y) + 0.08 * sin(27 * a - 0.4 * y)
+    return m.vertex(r === 3 || r === 10 ? 0xad7847 : 0x805034, ...surface(a, y), light * scuff)
+  }, true, true)
+
+  const place = (u, v, d) => {
+    const a = -1.93 + 0.88 * u + 0.05 * v
+    const bow = sin(Math.PI * u)
+    const y = -10.34 + 13.2 * v - 1.06 * v * bow + 1.3 * u - 1.57 * bow * (1 - v) ** 4
+    return surface(a, y, d + 0.19 + v * bow * (1.04 - 0.16 * cos(12 * u)))
+  }
+  const rows = [0, 0.044, 0.095, 0.35, 0.6, 0.82, 0.86, 0.95, 1]
+  m.grid(rows.length, 13, (r, i) => {
+    const edge = i === 0 || i === 12 || r === 0
+    const light = edge ? 0.55 : 1 + 0.26 * cos(0.97 * i + 0.3 * r)
+    const dye = r === 7 ? 0xbf8b4c : r === 6 || r === 8 ? 0x452819 : 0x754229
+    return m.vertex(dye, ...place(i / 12, rows[r], edge ? 0 : 0.26), light)
+  }, false)
+  const seam = (u, v) => place(u, v, 0.32)
+  for (const u of [0.06, 0.94]) {
+    m.stroke(0xc18d58, rows.map(v => seam(u, v)), 0.095)
+    m.oval(0xe0a850, ...place(u, 0.89, 0.45), 0.46, 0.48, 0.46, 0, 7)
+  }
+  m.stroke(0xd19c57, Array.from({ length: 13 }, (_, i) => seam((i + 0.8) / 13.6, 0.06)), 0.095)
+  // Dark tuck and a rolled edge inside the patch.
+  const rim = Array.from({ length: 13 }, (_, i) => place(i / 12, 1, 0.16))
+  m.stroke(0x422215, rim, 0.31)
+  m.stroke(0xce965a, rim.map(([x, y, z]) => [x - 0.26, y + 0.1, z]), 0.138)
+  m.fabric = null
+}
+
 // Both hinges reverse the local cloth normal. Once the folds close, use
 // the same shallow crown on all four layers so the corners hang together.
 export function apronFold(m, side, skirt) {
   const cloth = skirt ? 0x825438 : 0x875b3d
-  const rows = [-13, -12.65, -12.31, -11.94, -9.6, -6.5, -3.25, -1.1, -0.68, -0.32, 0]
-  m.grid(rows.length, 18, (r, i) => {
-    const col = i < 9 ? i : 17 - i
-    const x = 6 * side + 1.5 * col - 6
+  // As the pocket flattens, paint its welt into the outer layer.
+  // There is only 0.02 of clearance between the two folded faces.
+  const rows = [-13, -12.65, -12.31, -11.94, -10, -9, -8, -7, -6, -5, -4.5, -4, -3.5, -3, -2, -1.1, -0.68, -0.32, 0]
+  const width = side < 0 ? 17 : 9
+  m.fabric = [0.72, 0, 0.55]
+  m.grid(rows.length, 2 * width, (r, i) => {
+    const front = i < width
+    const col = front ? i : 2 * width - 1 - i
+    const x = 6 * side + 12 * col / (width - 1) - 6
     const y = rows[r]
-    const edge = col === 0 || col === 8
-    const thread = r === 2 || r === 8
-    const light = edge ? 0.66 : 0.93 + 0.09 * sin(2.56 * col + 0.24 * y)
-    return m.vertex(thread ? 0xc39158 : cloth, x, y, (edge ? 0.18 : 0.275) * (i < 9 ? 1 : -1), light)
+    const edge = col === 0 || col === width - 1
+    const thread = r === 2 || r === rows.length - 3
+    const light = edge ? 0.66 : 0.93 + 0.14 * sin(1.47 * x + 0.24 * y)
+    let dye = thread ? 0xc39158 : cloth
+    if (front && side < 0 && x >= -11.25 && x <= -4.5) {
+      const bow = sin(Math.PI * (x + 11.25) / 6.75)
+      const h = y - (skirt ? 13 : 0)
+      const rim = -5 - bow
+      if (h >= -21 - bow && h <= rim) {
+        const sewn = col === 1 || col === 10 || h > rim - 0.75 || h < -20 - bow
+        dye = sewn ? 0xc68c4d : 0x754229
+      }
+    }
+    return m.vertex(dye, x, y, (edge ? 0.18 : 0.275) * (front ? 1 : -1), light)
   }, true, true)
+  m.fabric = null
   let previous = 0, flat
   return (weight) => {
     if (weight === previous) return

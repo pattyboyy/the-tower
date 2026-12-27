@@ -439,6 +439,44 @@ test('Bengt’s buckles and shirt buttons stay proud of the cloth when the apron
   check()
 })
 
+test('The hip pocket stands clear of the apron and flattens between the folds', () => {
+  const room = studio('harvest', 'bengt')
+  const apron = room.find('Apron')
+  const pocketDepth = () => {
+    const ray = new Raycaster(
+      apron.localToWorld(new Vector3(-26, 0, 2)),
+      new Vector3(1, 0, 0).transformDirection(apron.matrixWorld),
+    )
+    const [patch, cloth] = ray.intersectObject(apron, false)
+    assert.ok(patch && cloth)
+    const gap = (cloth.distance - patch.distance) / room.scale
+    assert.ok(gap > 0.55 && gap < 2.2, 'pocket depth ' + gap)
+  }
+  room.run(1.6)
+  pocketDepth()
+  const facts = { bengt: 'gone' }
+  room.run(2, facts)
+  assert.ok(room.seen('Apron'))
+  pocketDepth()
+  room.run(6, facts)
+  const folded = room.find('Folded apron')
+  assert.equal(folded.parent, room.find('Pear crate'))
+  const layers = ['Apron half', 'Apron skirt'].flatMap(name => folded.getObjectsByProperty('name', name))
+  assert.equal(layers.length, 4)
+  for (const layer of layers) {
+    const { position } = layer.geometry.attributes
+    // Opposite faces still fit in the 0.57 spacing, even on the rounded stack.
+    const faces = new Map()
+    for (let j = 0; j < position.count; j++) {
+      const at = [position.getX(j), position.getY(j)].join(',')
+      const z = position.getZ(j)
+      if (faces.has(at)) assert.ok(Math.abs(z - faces.get(at)) < 0.57)
+      else faces.set(at, z)
+    }
+    assert.ok(faces.size > 0 && faces.size <= position.count / 2)
+  }
+})
+
 test('He takes his apron off, folds it, and goes out by the green doors', () => {
   const room = studio('harvest', 'bengt')
   room.run(7, { pear: 'struck' })

@@ -30,7 +30,7 @@ import {
 import { makeShadow } from '../porter.js'
 import { repaint, falloff } from './repaint.js'
 import { stations } from './rounds.js'
-import { apronFold, packingCase, orchardPear, pearStamp } from './orchard.js'
+import { gradingApron, apronFold, packingCase, orchardPear, pearStamp } from './orchard.js'
 
 export function kit(scene, person, scale) {
   const skin = 0xf0ae84,
@@ -357,20 +357,7 @@ export function basil(scene, person, scale) {
   // The apron comes off, so it is a thing of its own: the one he has on, and the
   // same one in his hands, hinged where he folds it.
   const worn = part(body, 'Apron')
-  // Allow for the check shirt's fitted waist. Two lines of worn stitching
-  // pick up the same light when the apron is folded.
-  worn.loft(0x835537, [
-    [-15, 17.9, 13.66, 1, 0.52],
-    [-14.5, 18.16, 13.78, 1, 1.27],
-    [-13.9, 18.14, 13.72, 1, 0.71],
-    [-13.4, 18.1, 13.69, 1, 1.47],
-    [-12.9, 18.04, 13.66, 1, 0.85],
-    [-5, 17.62, 13.5, 1.1],
-    [2, 18.15, 14.25, 1.4],
-    [6, 18.94, 14.92, 1.95, 0.71],
-    [6.25, 19.14, 15.11, 2, 1.24],
-    [9, 19.05, 15.12, 2, 0.91],
-  ], 28, fold)
+  gradingApron(worn)
   const apron = part(root, 'Folded apron')
   const leaves = sides.map((s) => {
     const half = part(apron, 'Apron half'),
