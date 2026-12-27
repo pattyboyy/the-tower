@@ -578,8 +578,44 @@ export function spareMinute(scene, scale) {
   const minute = scene.userData.breakfastTime ??= { value: 0 }
   const ring = wallPhone(fixture, part)
   const cream = 0xfffcdf,
-    bottle = 0x266364,
+    cobalt = 0x123578,
+    wash = 0x4278af,
     gilt = 0xda9e4c
+  // Underglaze on the breakfast set. Taper the brush across the flared
+  // wall, repeating the willow and arched bridge around the bowl.
+  function willow(mug, centre) {
+    const ink = (colour, rows) => {
+      mug.panel(colour, rows.map(([y, x, width]) => {
+        const r = y < 3.9 ? 3.4 + (y - 1.2) * 1.21 / 2.7 : 4.61 + (y - 3.9) * 0.31 / 2.2
+        return [-1, 0, 1].map((side) => {
+          const a = centre + (x + side * width) / 4.5
+          return [(r + 0.055) * sin(a), y, (r + 0.055) * cos(a)]
+        })
+      }))
+    }
+    ink(cobalt, [[1.29, -2.6, 1.21], [1.84, -2.54, 0.58], [3.1, -2.1, 0.31], [4.06, -2.48, 0.15]])
+    for (const offset of [-1.37, -0.53, 0.56, 1.42]) {
+      const x = -2.35 + offset
+      ink(Math.abs(offset) < 1 ? cobalt : wash, [
+        [2.4 + 0.32 * offset, x - 0.1, 0.01],
+        [3.61, x, 0.34],
+        [4.14, x - 0.26 * offset, 0.39],
+        [4.51, x - 0.68 * offset, 0.17],
+      ])
+    }
+    for (const sign of [-1, 1]) {
+      ink(cobalt, [
+        [1.4, 1.44 + sign * 1.66, 0.61],
+        [2.31, 1.44 + sign * 1.19, 0.38],
+        [2.92, 1.44 + sign * 0.47, 0.59],
+        [3.08, 1.44 + sign * 0.31, 0.31],
+      ])
+      // Raised bridge posts.
+      const post = 1.44 + sign * 1.08
+      ink(wash, [[2.36, post, 0.18], [3.36, post, 0.21]])
+      ink(wash, [[1.31, 1.4 + sign, 0.74], [1.76, 1.32 + sign, 0.02]])
+    }
+  }
   function china(parent, x, y, z) {
     const mug = part(parent, 'Stoneware', x, y, z)
     mug.loft(
@@ -595,9 +631,19 @@ export function spareMinute(scene, scale) {
       ],
       32,
     )
-    stripe(mug, bottle, 4.8, 4.95, 4.95, 0.7)
+    for (let i = 0; i < 3; i++) willow(mug, -1.7 + i * 2 * PI / 3)
+    stripe(mug, cobalt, 4.8, 4.95, 4.95, 0.85)
+    // White reserves in the blue border below the gilt lip.
+    for (let i = 0; i < 20; i++) {
+      const mark = (x, y) => {
+        const a = (i * PI) / 10 + x
+        return [4.99 * sin(a), y, 4.99 * cos(a)]
+      }
+      mug.panel(cream, [[mark(-0.112, 5.22), mark(0, 5.55)], [mark(0, 4.89), mark(0.112, 5.22)]])
+    }
+    stripe(mug, wash, 5.86, 5, 5, 0.18)
     stripe(mug, gilt, 6.43, 5.02, 5.02, 0.22)
-    stripe(mug, bottle, 0.1, 2.87, 2.87, 0.22)
+    stripe(mug, cobalt, 0.1, 2.87, 2.87, 0.22)
     const loop = Array.from({ length: 19 }, (_, i) => {
       const theta = (i / 18) * 3.7 - 0.3
       return [0, 3.85 + 1.86 * cos(theta), 4.58 + 2.7 * sin(theta)]
@@ -628,7 +674,7 @@ export function spareMinute(scene, scale) {
     [0.96, 7.21, 7.21],
     [1.21, 7.35, 7.35],
   ])
-  stripe(plate, bottle, 1.2, 7.3, 7.3, 0.21)
+  stripe(plate, cobalt, 1.2, 7.3, 7.3, 0.21)
   const clean = china(table, 0, 7.94, 0)
   clean.rotation.x = PI
   const floor = fixture([547, 368, -0.7], 'Four pieces and a handle')
@@ -643,10 +689,10 @@ export function spareMinute(scene, scale) {
   )
   const foot = part(floor, 'Foot ring', -4.8, 0, 4.4)
   foot.loft(cream, [[0, 3.3, 3.1], [0.63, 3.6, 3.4], [1.28, 2.8, 2.8], [1.8, 2.76, 2.76]], 18)
-  stripe(foot, bottle, 1.27, 2.83, 2.83, 0.35)
+  stripe(foot, cobalt, 1.27, 2.83, 2.83, 0.35)
   foot.oval(0xe7decd, 0, 1.82, 0, 1.97, 0.05, 1.97)
 
-  // Unequal arcs from the same flared wall. The gold lip and green
+  // Unequal arcs from the same flared wall. The gold lip and cobalt
   // band continue round the curve, ending at each fractured edge.
   for (const [x, z, angle, span, skew] of [
     [-5.4, -3.6, -0.31, 3.75, -0.7],
@@ -663,7 +709,11 @@ export function spareMinute(scene, scale) {
     })
     shard.panel(cream, [0, 0.37, 0.74, 1].map((t) => row(t)))
     shard.panel(0xd3bc95, [row(0, -0.16), row(0)])
-    shard.stroke(bottle, row(0.73, 0.05), 0.41, [0, 1, 0], 0.21, 6, 10)
+    // Broken brush marks run right to the torn edge of each piece.
+    const marks = [0, 0.37, 0.74].map((t) => row(t, 0.035))
+    for (const i of [1, 4, 6])
+      shard.panel(i === 4 ? cobalt : wash, marks.map((points) => points.slice(i, i + 2)))
+    shard.stroke(cobalt, row(0.73, 0.05), 0.49, [0, 1, 0], 0.21, 6, 10)
     shard.stroke(gilt, row(1), 0.21, [0, 1, 0], 1, 6, 9)
   }
 

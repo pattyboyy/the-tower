@@ -77,6 +77,34 @@ test('The drop over the enamel cup stays suspended until the minute ends and fal
   }
 })
 
+test('The blue willow pattern stays on the caught cup and breaks with the rim', () => {
+  function blueWithin(mesh, low, high) {
+    const { position, color } = mesh.geometry.attributes
+    for (let i = 0; i < color.count; i++) {
+      if (position.getY(i) <= low || position.getY(i) >= high) continue
+      if (color.getZ(i) > 3 * color.getY(i) && color.getZ(i) > 4 * color.getX(i)) return true
+    }
+    return false
+  }
+  for (const outcome of ['caught', 'let', 'broken']) {
+    const { tick, cup, plate, pile } = fixture()
+    tick(0)
+    assert.ok(blueWithin(cup, 2, 4.6))
+    tick(1, outcome)
+    tick(1, outcome, false)
+    if (outcome === 'caught') {
+      const inverted = plate.getObjectByName('Stoneware')
+      assert.equal(plate.visible, true)
+      assert.deepEqual(inverted.geometry.attributes.color.array, cup.geometry.attributes.color.array)
+    } else {
+      const pieces = pile.children.filter((part) => part.name === 'Rim fragment')
+      assert.equal(pile.visible, true)
+      assert.equal(pieces.length, 3)
+      for (const piece of pieces) assert.ok(blueWithin(piece, 0, 3))
+    }
+  }
+})
+
 function pose(group) {
   group.updateWorldMatrix(true, true)
   const result = []
