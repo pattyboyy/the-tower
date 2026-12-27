@@ -2692,6 +2692,38 @@ test('The painted sea follows the loft clock and stays within the canvas behind 
   assert.equal(time.value, 8)
 })
 
+test('Both Glass Car thresholds follow the boots and forget ripples on reduced motion', () => {
+  const scene = new T.Scene()
+  const boots = [-6, 6].map(x => {
+    const foot = new T.Group()
+    foot.name = 'Boot'
+    foot.position.set(x, 3, -890)
+    scene.add(foot)
+    return foot
+  })
+  const draw = atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)
+  const sills = scene.getObjectsByProperty('name', 'Atmosphere • sill')
+  assert.equal(sills.length, 2)
+  const { impacts, feet } = sills[0].material.uniforms
+  assert.ok(impacts && feet)
+  assert.equal(sills[1].material.uniforms.impacts.value, impacts.value)
+  const step = (t, footfall, quiet = false) =>
+    draw(t, { x: 508, y: 324, h: 0 }, { footfall, illuminate() {} }, 1, quiet)
+  const a = { x: 507, y: 321 }
+  const b = { x: 515, y: 318 }
+  step(1, a)
+  step(1.15, a)
+  step(1.3, b)
+  assert.deepEqual(impacts.value.map(r => r.toArray()), [[507, 321, 1], [515, 318, 1.3]])
+  boots[1].position.x += 11
+  step(1.6, a, true)
+  assert.equal(feet.value[1].x, 529)
+  step(2.1, a)
+  assert.ok(impacts.value.every(r => r.z < 0))
+  step(2.3, b)
+  assert.ok(impacts.value.some(r => r.z === 2.3))
+})
+
 test('The Glass Car bench and aisle share the rail clock behind passengers and below the departing tower', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)

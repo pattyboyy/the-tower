@@ -1,10 +1,12 @@
+import * as T from 'three'
+import { sin } from './navigation.js'
 import { strapWindows } from './hand-straps.js'
 
 // The car waits at the landing. Headlights down on the street travel across
 // its wet thresholds. The narrow upper strip catches only the rail and loops.
-export function cabinLights({ patch, quadBatch, rect }) {
-  patch('sill', [105, 452, 184, 411, 307, 465, 192, 522], 0xffa757, 0.87, 1, 0, 0)
-  patch('sill', [414, 312, 491, 273, 626, 336, 512, 396], 0x99eaff, 0.87, 1, 0, 3.1)
+export function cabinLights({ patch, quadBatch, rect }, scene) {
+  const front = patch('sill', [105, 452, 184, 411, 307, 465, 192, 522], 0xffa757, 0.87, 1, 0, 0)
+  const rear = patch('sill', [414, 312, 491, 273, 626, 336, 512, 396], 0x99eaff, 0.87, 1, 0, 3.1)
 
   patch('railLight', rect(374, 152, 284, 54, -72), 0xffde96, 0.82, 1, 0, 0)
   patch('railLight', rect(548, 181, 32, 42), 0xffda88, 0.78, 1, 1, 0)
@@ -12,6 +14,33 @@ export function cabinLights({ patch, quadBatch, rect }) {
   patch('upholstery', [217, 298, 391, 212, 423, 285, 232, 381], 0xff9354, 0.88, 1, 0, 0)
   patch('saloon', [207, 409, 404, 312, 415, 433, 221, 529], 0xff854a, 0.81, 1, 0, 0)
   patch('plinth', rect(684, 299, 98, 45, -4.4), 0x120b11, 0.88)
+  // Both landings share the two newest footfalls. The painted sill
+  // clips each ripple, including ones from a boot just outside the puddle.
+  const rings = [new T.Vector3(0, 0, -1), new T.Vector3(0, 0, -1)]
+  const soles = scene.getObjectsByProperty('name', 'Boot')
+  const feet = [new T.Vector2(), new T.Vector2()]
+  const sample = new T.Vector3()
+  for (const sill of [front, rear]) {
+    sill.material.uniforms.impacts = { value: rings }
+    sill.material.uniforms.feet = { value: feet }
+  }
+  let previous, next = 0
+  return (t, contact, reduced, p) => {
+    for (const [i, foot] of feet.entries()) {
+      const boot = soles[i]
+      if (boot) {
+        boot.localToWorld(sample.set(0, -3, 2))
+        foot.set(sample.x + 512, sample.z * sin + 700)
+      } else foot.set(p.x + (i ? 3 : -3), p.y)
+    }
+    if (reduced) for (const ring of rings) ring.z = -1
+    if (contact && contact !== previous) {
+      previous = contact
+      if (reduced) return
+      rings[next].set(contact.x, contact.y, t)
+      next = 1 - next
+    }
+  }
 }
 
 // The terminal's last steel upright passes the car once, as the
@@ -441,6 +470,30 @@ export const crosswind = {
     }
     float light=(.57+.76*shimmer)*pool*shaft+1.54*rain;
     rgb=expose(base,tint,light,.116);
+    // A broken reflection of the warm windows and the blue transom.
+    // Smear vertically across the print, keeping the wet plank grain.
+    float split=phase>0.?1.:0.;
+    float grainShift=2.*n-1.48;
+    float pane=p.x+.23*(h-.3)+.048*grainShift+.011*sin(2.3*q.y+1.1*q.x);
+    float streak=bell((pane-.31)*22.)+.62*bell((pane-.47)*36.)+.29*bell((pane-.33)*6.);
+    float transom=bell((pane-.68)*18.)+.53*bell((pane-.77)*33.);
+    vec3 street=mix(vec3(1.,.48,.18),vec3(.58,.81,.99),split);
+    float gloss=smoothstep(.03,.24,lum(base))*(.41+.75*shimmer)*(1.-.72*smoothstep(.41,.77,lum(base)));
+    vec3 reflection=street*streak+.58*vec3(.58,.92,1.)*transom;
+    float boots=0.,wake=0.;
+    for(int i=0;i<2;i++){
+      vec2 d=q-feet[i];
+      float leg=bell((d.x+2.1*grainShift)*.17)*smoothstep(-1.,6.,d.y)*bell(d.y*.037);
+      boots=max(boots,leg);
+      float age=time-impacts[i].z;
+      if(impacts[i].z>=0.&&age>=0.&&age<.76){
+        float ripple=length((q-impacts[i].xy)*vec2(1.,2.35))+.86*grainShift-4.-34.*age;
+        wake+= (bell(ripple*.64)+.47*bell((ripple+5.)*.82))*(1.-smoothstep(.06,.76,age));
+      }
+    }
+    rgb+=.47*pool*gloss*reflection;
+    rgb=mix(rgb,base*.42,boots*.87);
+    rgb+=vec3(.62,.82,.91)*wake*.5*gloss;
     a=fade*smoothstep(.018,.11,lum(base));
   `,
 }

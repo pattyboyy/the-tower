@@ -2378,7 +2378,8 @@ export function fragmentShader(kind) {
   const hire = kind === 'hireDesk' ? 'uniform vec3 hirePoints[5];\n' : ''
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
-  const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
+  const threshold = kind === 'sill' ? 'uniform vec3 impacts[2]; uniform vec2 feet[2];\n'
+    : kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
   const west = kind === 'sortingLight' ? shadowProjection
     : kind === 'westLift' ? westLight + 'uniform sampler2D reflection; uniform vec2 feet; uniform float scale;\n'
     : kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
@@ -2392,5 +2393,5 @@ export function fragmentShader(kind) {
   const platform = kind === 'guardTrace' ? guardProjection : ''
   const table = kind === 'tableGlass' ? 'uniform vec3 stage;\n' : ''
   const garden = kind === 'gardenFloor' ? gardenLight : ''
-  return hire + garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + east + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + utility + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
+  return hire + garden + table + platform + board + stairs + landing + news + corner + booth + alarm + west + reader + threshold + tunnel + loft + cafe + palms + basin + watcher + score + trails + brass + utility + playroom + kitchen + swing + blossom + orchard + cloth + varyings + shore + cinema + candles + passage + steel + deck + marqueeUniforms(kind) + common + fragments[kind] + '\n gl_FragColor=vec4(rgb,clamp(a*abs(amount),0.,1.)); }'
 }

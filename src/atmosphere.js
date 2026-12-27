@@ -418,7 +418,7 @@ export function atmosphere(scene, map, name, room) {
   if (name === 'pendulum') pendulum(fx)
   const signals = name === 'platform' && platformLights(scene, fx)
   if (name === 'beach') boardwalkLights(fx)
-  if (name === 'gondola') cabinLights(fx)
+  const carriage = name === 'gondola' ? cabinLights(fx, scene) : null
   // Cabin lamps sample the original print. Lay moving traffic over
   // those pools, but under the departure tower. Keep the old order
   // for the static street so reduced motion shows the same painting.
@@ -699,6 +699,7 @@ export function atmosphere(scene, map, name, room) {
     sortingDoor?.(clock.value)
     scenic?.update(p)
     updateStage(clock.value, player.footfall, reduced, p)
+    carriage?.(clock.value, player.footfall, reduced, p)
     fan?.(clock.value)
     updateShore?.()
     updateDoorGlass?.()
