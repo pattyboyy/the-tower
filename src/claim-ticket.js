@@ -2,8 +2,19 @@
 // clips use one outline so the fibres and the ink meet at the tear.
 const tear = 'M110 108l19 -2 8 4 19 -7 9 4 16 -3 4 4 18 -2 13 4 28 -6 10 4 5 -3 14 3 21 -4 7 3 15 -4 6 3 12 -1 15 5 9 -6 25 2 5 -4 18 5 11 -4 17 2 12 -3 4 6 39 -4H538'
 
-export function claimTicket(matched, companion, animate) {
-  const half = (top) => `
+const cardStock = `
+      <linearGradient id="claim-stock" x2=".85" y2=".66">
+        <stop stop-color="#b37443"/><stop offset=".32" stop-color="#f2ce90"/><stop offset=".68" stop-color="#e1b274"/><stop offset="1" stop-color="#c38b56"/>
+      </linearGradient>
+      <linearGradient id="claim-brass" x2=".3" y2="1">
+        <stop stop-color="#ffdf9d"/><stop offset=".51" stop-color="#ac682f"/><stop offset="1" stop-color="#e4ae62"/>
+      </linearGradient>
+      <filter id="claim-grain"><feTurbulence baseFrequency=".61" numOctaves="3" stitchTiles="stitch"/></filter>
+      <clipPath id="claim-width"><rect x="132" width="368" height="198"/></clipPath>
+      <clipPath id="claim-base"><path d="${tear}V203H110Z"/></clipPath>`
+
+function half(top, matched = false) {
+  return `
     <g clip-path="url(#claim-${top ? 'top' : 'base'})">
       <path d="M132 71L185 30H500V178H185L132 137Z" fill="#432921" stroke="#2c180e" stroke-width="5"/>
       <path d="M132 68L185 27H500V175H185L132 134Z" fill="url(#claim-stock)" stroke="#edc081" stroke-width="2"/>
@@ -28,19 +39,18 @@ export function claimTicket(matched, companion, animate) {
       <rect x="130" y="26" width="372" height="151" filter="url(#claim-grain)" opacity=".23"/>
       <path clip-path="url(#claim-width)" d="${tear}" stroke="${top ? '#693a26' : '#ffe4b0'}" stroke-width="${matched ? 1.05 : 3.5}" fill="none"/>
     </g>`
+}
+
+export function bedTag() {
+  return `<defs>${cardStock}</defs>${half(false)}`
+}
+
+export function claimTicket(matched, companion, animate) {
   return `<svg class="claim-ticket${matched && animate ? ' fitting' : ''}" viewBox="0 0 540 210" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="claim-stock" x2=".85" y2=".66">
-        <stop stop-color="#b37443"/><stop offset=".32" stop-color="#f2ce90"/><stop offset=".68" stop-color="#e1b274"/><stop offset="1" stop-color="#c38b56"/>
-      </linearGradient>
-      <linearGradient id="claim-brass" x2=".3" y2="1">
-        <stop stop-color="#ffdf9d"/><stop offset=".51" stop-color="#ac682f"/><stop offset="1" stop-color="#e4ae62"/>
-      </linearGradient>
-      <filter id="claim-grain"><feTurbulence baseFrequency=".61" numOctaves="3" stitchTiles="stitch"/></filter>
-      <clipPath id="claim-width"><rect x="132" width="368" height="198"/></clipPath>
+      ${cardStock}
       <path id="claim-loop" d="M175 99C148 78 95 75 85 95C82 105 118 122 173 99" fill="none"/>
       <clipPath id="claim-top"><path d="${tear}V0H110Z"/></clipPath>
-      <clipPath id="claim-base"><path d="${tear}V203H110Z"/></clipPath>
     </defs>
     <rect x="2" y="2" width="536" height="206" rx="6" fill="#412820" stroke="#a47446" stroke-width="2"/>
     <rect x="10" y="10" width="520" height="190" rx="4" fill="#38241f" stroke="#b38257" stroke-width="1.8" stroke-dasharray="6 5"/>
@@ -55,8 +65,8 @@ export function claimTicket(matched, companion, animate) {
       <path d="M-5 3L5 -3" stroke="#492921" stroke-width="3"/>
     </g>`).join('')}
     <g transform="rotate(-2 270 104) translate(0 -5)">
-      ${half(true)}
-      ${matched || companion ? `<g class="claim-other" transform="${matched ? 'translate(0 0)' : 'translate(9 13) rotate(1 315 110)'}">${half(false)}</g>` : ''}
+      ${half(true, matched)}
+      ${matched || companion ? `<g class="claim-other" transform="${matched ? 'translate(0 0)' : 'translate(9 13) rotate(1 315 110)'}">${half(false, matched)}</g>` : ''}
       <use href="#claim-loop" stroke="#321c15" stroke-width="10"/>
       <use href="#claim-loop" stroke="#bd7f52" stroke-width="5"/>
       <use href="#claim-loop" stroke="#f6ce89" stroke-width="2.4" stroke-dasharray="3 4"/>

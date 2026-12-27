@@ -27,6 +27,7 @@ import { shiftLedger } from './shift-ledger.js'
 import { deskSaucer } from './desk-saucer.js'
 import { clockRack } from './clock-rack.js'
 import { fifthPrint } from './fifth-print.js'
+import { coverlet } from './coverlet.js'
 import { claimTicket } from './claim-ticket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
@@ -769,6 +770,7 @@ export function gameUI(view, walk, callCat) {
       }
       if (obj.id === 'eastdoor') passages[0].inset = eastRoom(seen(obj), past.length > 0, s.facts.occupancy, reduced())
       if (obj.id === 'blotter') passages[0].inset = deskBlotter(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'bed') passages[0].inset = coverlet(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'bath') passages[0].inset = washbasin(seen(obj), past.length > 0, reduced())
       if (obj.id === 'window') {
         const firstBreath = past.length > 0 && !progress.rolls.window && !reduced()
