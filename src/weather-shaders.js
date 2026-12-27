@@ -1814,26 +1814,33 @@ const fragments = {
     float turn=t*1.72;
     float angle=turn+.46*sin(turn);
     mat2 rot=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
-    float tumbling=.5+.5*sin(2.*turn);
-    float lift=(1.-smoothstep(.19,.88,r))*(.14+.38*tumbling);
-    vec2 load=c-vec2(.1*sin(turn+c.y*4.),lift);
+    // A pale towel climbs the wall and drops into the darker bundle.
+    // Keep its double border attached to the stretched edge of the fold.
+    float rise=sin(turn+.62*sin(turn));
+    float lift=.24-.26*rise;
+    vec2 load=c-vec2(.12*cos(turn),lift*(1.-smoothstep(.16,.85,r)));
     vec2 fold=rot*load;
     vec3 base=paint(q);
-    vec3 cloth=paint(q+toPaint*(fold*min(1.,.82/max(.01,length(fold)))-c));
-    float selvedge=fold.y+.17*sin(fold.x*5.+turn*.64)+.13*fold.x;
-    float tuck=sin(14.*selvedge+2.*sin(fold.x*4.8+angle));
-    float seam=bell(12.*(selvedge-.32+.27*fold.x));
+    vec2 at=fold*min(1.,.82/max(.01,length(fold)));
+    vec3 cloth=paint(q+toPaint*(at-c));
     float crease=softNoise(fold*5.3+phase);
-    float bundle=smoothstep(-.31,.18,selvedge+.32*crease);
-    vec3 dye=mix(vec3(.14,.35,.42),vec3(.57,.19,.087),smoothstep(-.08,.31,sin(phase*2.)));
-    vec3 wash=mix(dye,vec3(.9,.86,.67),bundle);
-    float gathered=.57+.23*tuck+.68*crease+.32*seam;
-    float fill=smoothstep(-.51,.32,c.y+.27*sin(turn)*c.x+.25*crease);
-    vec3 wet=cloth*(.44+.34*crease)+wash*gathered*(.07+.32*fill);
-    // A foamy tide trails each falling bundle. The meniscus and room
-    // reflections remain on the outside of the glass.
+    float bend=fold.y+.16*sin(fold.x*5.+turn*.64)+.17*fold.x+.09*(crease-.5);
+    float pleat=fold.x+.09*sin(7.*fold.y+turn)+.12*rise;
+    float hem=bend+.13+.19*sin(turn+.7)+.23*bell(pleat*6.7);
+    float ridge=bell((pleat-.118)*10.)-.92*bell(pleat*11.);
+    float aa=max(.025,.53*fwidth(hem));
+    float edge=smoothstep(-aa,aa,hem);
+    float trim=bell((hem-.11)/(.027+aa))+.67*bell((hem-.226)/(.019+aa));
+    float tuck=sin(14.*bend+1.7*sin(fold.x*4.8+angle));
+    vec3 dye=mix(vec3(.12,.35,.42),vec3(.61,.17,.073),smoothstep(-.08,.31,sin(phase*2.)));
+    vec3 towel=mix(vec3(.86,.83,.66),dye,min(.91,.72*trim));
+    float gathered=.54+.23*tuck+.54*crease+.32*bell((hem-.04)*20.)+.29*ridge;
+    float fill=smoothstep(-.62,.16,c.y+.28*sin(turn)*c.x+.23*crease);
+    vec3 wet=cloth*(.37+.26*crease)+mix(dye,towel,edge)*gathered*(.09+.43*fill);
+    wet*=1.-.54*bell((hem+.062)*11.);
+    // Wash and foam follow the falling edge, under a fixed pane.
     float level=(toPaint*c).y/length(toPaint[1]);
-    float wave=level-.37+.147*sin(phase*7.2)+.104*sin(3.44*t+c.x*3.)+.13*c.x*cos(turn);
+    float wave=level-.37+.055*rise+.147*sin(phase*7.2)+.104*sin(3.44*t+c.x*3.)+.13*c.x*cos(turn);
     vec2 current=vec2(c.x+.43*cos(turn),wave+.26*t);
     float suds=softNoise(current*vec2(7.6,12.));
     float froth=bell((wave+.18*(suds-.5))*9.);
@@ -1843,8 +1850,15 @@ const fragments = {
     wet=mix(wet,wet*vec3(.46,.69,.74)+tint*(.024+.15*suds),water);
     wet+=tint*(froth*(.108+.29*suds)+.27*bead*bell(wave*4.));
     rgb=mix(wet,base,.11+.69*smoothstep(.33,.89,lum(base)));
-    float pane=bell(6.*(c.x+.36+.21*c.y+.27*r*r));
-    rgb+=tint*(.1*pane+.13*bell(21.*(r-.71))+.22*bell(14.*(c.x+.43))*bell(7.*(c.y+.21)));
+    // The windows in Linen face the opposite way from the tubes downstairs.
+    float side=sign(toPaint[0].y);
+    vec2 pane=vec2(c.x*side,c.y);
+    float arc=pane.y+.52+.12*pane.x-.57*pane.x*pane.x;
+    float lamp=side>0.?3.*param:.79;
+    float glint=bell(arc/(.038+.44*fwidth(arc)))*bell((pane.x+.23)*2.7);
+    float window=bell(5.1*(pane.x+.42+.21*pane.y+.18*r*r));
+    float rim=bell(22.*(r-.737))*(.45+.55*abs(pane.y));
+    rgb+=tint*(lamp*(.34*glint+.16*window)+.23*rim);
     a=1.-smoothstep(.69,.89,r);
   `,
   crt: `

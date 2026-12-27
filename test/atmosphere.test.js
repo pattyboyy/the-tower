@@ -2905,6 +2905,34 @@ test('The fluorescent pair and washer tops follow the coat light through a dip a
   assert.ok(frame(6.1) > 0.85 * bright)
 })
 
+test('Only the five laundromat doors share the fluorescent dip, with the load and light held together', () => {
+  for (const [id, rates] of [['laundry', [1.28, -1.06, 1.02, 1.33, -0.87]], ['linen', [1.31, -1.5, 1.73]]]) {
+    const scene = new T.Scene()
+    const draw = atmosphere(scene, new T.Texture(), id, locations[id])
+    const drums = scene.getObjectsByProperty('name', 'Atmosphere • drum').map(m => m.material.uniforms)
+    assert.deepEqual(drums.map(d => d.speed.value), rates)
+    assert.equal(new Set(drums.map(d => d.phase.value)).size, rates.length)
+    const bank = scene.getObjectByName('Atmosphere • dryerLights')
+    for (const d of drums) {
+      if (id === 'laundry') assert.equal(d.param, bank.material.uniforms.param)
+      else assert.equal(d.param.value, 0)
+    }
+    const frame = (t, held = false) => {
+      draw(t, { x: 414, y: 431, h: 0 }, { illuminate() {} }, 1, held)
+      return drums.map(d => [d.time.value, d.param.value])
+    }
+    const lit = frame(0.2)
+    const dip = frame(1.78)
+    assert.deepEqual(frame(4.9, true), dip)
+    const resumed = frame(5)
+    dip.forEach(([clock, level], i) => {
+      assert.ok(lit[i][0] < clock && resumed[i][0] > clock)
+      if (id === 'laundry') assert.ok(level > 0 && level < lit[i][1] * 0.6)
+      else assert.equal(level, 0)
+    })
+  }
+})
+
 test('The drink case and tile reflection dim with the lamp and leave the coin return clear', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'laundry', locations.laundry)

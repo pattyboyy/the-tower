@@ -559,6 +559,7 @@ export const environments = {
     lamp(585, 164, 147, gold, 0.15, 'passing')
   },
   laundry({ patch, rect, plume, rain, lamp, shaft, glint }) {
+    const drums = []
     for (const [x, y, speed] of [
       [389, 260, 1.28],
       [430, 287, -1.06],
@@ -566,7 +567,7 @@ export const environments = {
       [430, 356, 1.33],
       [514, 409, -0.87],
     ]) {
-      patch('drum', rect(x, y, 27, 36, 9), ice, 0.97, speed)
+      drums.push(patch('drum', rect(x, y, 27, 36, 9), ice, 0.97, speed))
     }
     rain([148, 222, 239, 170, 239, 258, 148, 296])
     shaft(188, 222, 368, 457, 54, 155, ice, 0.23)
@@ -579,6 +580,7 @@ export const environments = {
       0.92 + 0.04 * Math.sin(1.87 * t) - 0.52 * Math.max(0, Math.cos(1.13 * t - 2)) ** 18)
     const bank = patch('dryerLights', [349, 136, 609, 312, 609, 449, 349, 273], 0xb9fff4, 1)
     bank.material.uniforms.param = current
+    for (const drum of drums) drum.material.uniforms.param = current
   },
   collector({ rain, shaft, lamp, scatter, plume, patch, rect }) {
     rain([602, 261, 674, 303, 674, 376, 602, 346], 0.62)
