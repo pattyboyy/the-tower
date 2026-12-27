@@ -946,7 +946,7 @@ svg.throws {
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.hire-line, .peg-label, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.hire-line, .peg-label, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -955,7 +955,7 @@ svg.throws {
   pointer-events: none;
 }
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
-  #game #panel.conversation:has(.hire-line, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
+  #game #panel.conversation:has(.hire-line, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
   #game #panel.conversation:has(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
@@ -1044,6 +1044,28 @@ svg.throws {
   transform-origin: 403px 110px;
   transform: translate(-12px, 26px) rotate(2.5deg) scale(.88);
 }
+.tall-mirror { overflow: hidden; }
+.tall-mirror.inspected .mirror-silver {
+  transform-origin: 283px 121px;
+  transform: scale(3.23);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tall-mirror.playing .mirror-silver {
+    animation: silver-study .88s cubic-bezier(.41,.1,.22,1) both;
+  }
+  .tall-mirror.playing .ivory-lift {
+    animation: silver-depth .78s ease-out both;
+    transform-origin: 280px 125px;
+  }
+}
+@keyframes silver-study {
+  from { transform: scale(1); }
+}
+@keyframes silver-depth {
+  from { opacity: 0; transform: scale(.82); }
+  24% { opacity: 0; }
+}
+
 /* If reduced motion is enabled in mid-turn, show the underside immediately. */
 .organ-mittens { overflow: hidden; }
 .organ-mittens.inspected .lowest-manual {
@@ -1163,14 +1185,14 @@ svg.throws {
 }
 @media (max-height: 420px) {
   .conversation:has(.piano-drawer) .notice { margin-bottom: 2px; }
-  .conversation:has(.organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .said {
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .said {
     margin-bottom: 5px;
     line-height: 1.25;
   }
-  .conversation:has(.organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .log + .choice { margin-top: 0; }
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack) .log + .choice { margin-top: 0; }
 }
 @media (max-height: 600px) {
-  #panel.conversation :is(.claim-ticket, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link) {
+  #panel.conversation :is(.claim-ticket, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .clock-rack, .fifth-print, .arbor-link) {
     max-height: 16vh;
     margin-bottom: 6px;
   }

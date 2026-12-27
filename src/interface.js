@@ -8,6 +8,7 @@ import { bulbDocket } from './bulb-docket.js'
 import { pegLabel } from './peg-label.js'
 import { arborLink } from './arbor-link.js'
 import { hireLine } from './hire-line.js'
+import { tallMirror } from './tall-mirror.js'
 import { organMittens } from './organ-mittens.js'
 import { refrigerator } from './refrigerator.js'
 import { pianoDrawer } from './piano-drawer.js'
@@ -746,6 +747,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'pegs') passages[0].inset = pegLabel(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'arbor') passages[0].inset = arborLink(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'hirebook' && seen(obj)) passages[0].inset = hireLine(past.length > 0 && !reduced())
+      if (obj.id === 'mirror') passages[0].inset = tallMirror(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'mittens') passages[0].inset = organMittens(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'fridge') passages[0].inset = refrigerator(seen(obj), past.length > 0, reduced())
       if (obj.id === 'piano') {
