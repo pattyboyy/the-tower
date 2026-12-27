@@ -147,6 +147,10 @@ test('Movement hints leave the character and action shortcuts clear', async ({ p
   await page.goto(process.env.TEST_OFFLINE ? pathToFileURL(resolve('dist/Apartment 4B.html')).href : '/')
   const hints = page.locator('#hints')
   await expect(hints).toBeVisible()
+  await expect(hints.locator('span')).toHaveText(['Click to move', 'Double-click to run', 'Scroll to zoom', 'Full room'])
+  await expect(hints.locator('svg[aria-hidden="true"]')).toHaveCount(4)
+  const symbols = await hints.locator('svg').evaluateAll((icons) => icons.map((icon) => icon.innerHTML))
+  expect(symbols[0]).not.toBe(symbols[1])
   await page.evaluate(() => document.fonts.ready)
   for (const width of [981, 1024, 1151, 1224, 1250, 1251, 1366, 1520]) {
     await page.setViewportSize({ width, height: 700 })
