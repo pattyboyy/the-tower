@@ -3354,6 +3354,36 @@ test('The Bathhouse arch and column catch only the shallow pool light and pause 
   assert.equal(time.value, 6)
 })
 
+test('The bath sheet stays on the front bench and shares the water clock through a pause', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'bathhouse', locations.bathhouse)
+  const sheet = scene.getObjectByName('Atmosphere \u2022 bathSheet')
+  const water = scene.getObjectByName('Atmosphere \u2022 water')
+  const { time, plate } = sheet.material.uniforms
+  assert.equal(time, water.material.uniforms.time)
+  assert.equal(plate.value, map)
+  assert.equal(sheet.material.stencilFuncMask, 1)
+  assert.equal(sheet.material.stencilRef, 0)
+  assert.equal(sheet.material.stencilWriteMask, 0)
+  const position = sheet.geometry.attributes.position
+  for (let i = 0; i < position.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(position, i))
+    assert.ok(Math.abs(Math.abs(x - 398) - 28) < .001)
+    assert.ok(Math.abs(Math.abs(y - 292) - 25) < .001)
+  }
+  const pass = (t, quiet) => {
+    draw(t, point(416, 272), { illuminate() {} }, 2.1, quiet)
+    return time.value
+  }
+  const first = pass(1, false)
+  const next = pass(1.5, false)
+  assert.notEqual(first, next)
+  assert.equal(pass(4, true), next)
+  assert.equal(pass(8, true), next)
+  assert.notEqual(pass(9, false), next)
+})
+
 test('Bathhouse grate clears between releases and stays quiet in reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'bathhouse', locations.bathhouse)

@@ -847,6 +847,53 @@ const fragments = {
     rgb=1.-(1.-base)*exp(-light);
     a=fade*min(1.,13.*lum(light));
   `,
+  bathSheet: `
+    // Unroll the towel across the seat and down its front edge.
+    vec2 d=q-vec2(391.,290.4);
+    float h=d.y-.35*d.x;
+    float lip=.48*sin(.63*d.x)+.31*sin(1.14*d.x+.72);
+    float drop=h+lip;
+    float across=.5*(sqrt(drop*drop+1.1)-drop)/.77;
+    float front=smoothstep(-1.7,1.,drop);
+    float sway=front*smoothstep(0.,12.,drop)*sin(t*1.46+.2*d.x)*.38;
+    float u=d.x-across+.086*drop+.66*sin(.37*drop)-sway;
+    float tuck=sin(.71*u+.15*drop)+.47*sin(1.41*u+.06*drop);
+    float high=smoothstep(-4.,4.,u);
+    float hem=9.22+1.04*sin(u*.36)+1.36*high-.62*tuck+.58*sway-drop;
+    float pile=softNoise(3.7*q);
+    float backHem=12.6-across+.47*sin(.62*u)-.41*tuck;
+    float side=12.21-abs(u)+.36*tuck+.4*sin(.5*drop);
+    float outside=min(side,min(backHem,hem))+.29*(pile-.49);
+    float cloth=smoothstep(-.2,.18,outside);
+    float band=abs(hem-2.1);
+    float red=1.-smoothstep(.39,.62,band);
+    red+=.81*bell((hem-3.58)*3.95);
+    red=max(red,.82*bell((backHem-1.62)*2.35));
+    // Repeat the laundry moth in rust and ochre on the folded side.
+    vec2 m=vec2(u-1.36,across-6.82+.28*tuck);
+    float wing=abs(m.x);
+    vec2 fore=vec2((wing-1.96)*.52,(m.y-.51*wing-.08)*.88);
+    vec2 hind=vec2((wing-1.36)*.87,(m.y+.58*wing+.49)*.92);
+    float stitch=min(length(fore),length(hind));
+    float moth=1.-smoothstep(.81,1.13,stitch);
+    red=max(red,moth);
+    float vein=moth*bell((stitch-.42)*5.);
+    float body=bell(wing*3.1)*bell((m.y-.22)*.48);
+    float seam=bell((side-.57)*3.51)+bell((hem-.56)*4.02);
+    vec3 linen=mix(vec3(.79,.765,.652),vec3(.71,.19,.14),red);
+    linen=mix(linen,vec3(.96,.59,.22),vein*.78);
+    linen=mix(linen,vec3(.25,.13,.08),body);
+    float ridges=.91+.16*tuck+.064*sin(2.82*u+.23*drop);
+    float returnLight=sin(.54*u-.22*drop+1.7*t+sin(.48*drop-1.2*t));
+    float light=mix(1.,.65,front)+.14*bell((drop+1.36)*.89);
+    light+=.07*returnLight+.16*seam;
+    float wear=.86+.26*(pile-.33)+.25*(softNoise(q*.72)-.55);
+    vec3 towel=linen*ridges*wear*light*vec3(.9,1.,1.);
+    vec3 base=paint(q);
+    float shade=smoothstep(-2.13,.32,outside+.51);
+    rgb=mix(base*.26,towel,cloth);
+    a=fade*max(cloth,.79*shade);
+  `,
   ventSteam: `
     // A draught pulls two rows of vapour away from the hot door.
     // Sample pressure at emission so the crest keeps rising after shutoff.

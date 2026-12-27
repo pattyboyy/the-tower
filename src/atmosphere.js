@@ -524,6 +524,7 @@ export function atmosphere(scene, map, name, room) {
       [159.4, 162.5, 173, 156.3, 173, 214.3, 159.4, 220.5],
     ], 0xffdc94, 1, 0.88)
     tiles.renderOrder = -101
+    patch('bathSheet', rect(398, 292, 56, 50), 0xffffff, 1, 1, 0, 0)
   }
   // The stationary tripod lamp is already painted into the tabletop.
   const movingLamps = name === 'jazz' && beams.filter((beam) => beam.moving)
