@@ -225,6 +225,14 @@ export function expressionMotion(head, phase) {
       trail.setZ(i, 0.22 * arm)
     }
   }
+  if (head.userData.templeLock) {
+    const [start, end] = head.userData.templeLock
+    for (let i = start; i < end; i++) {
+      const free = 1 - smooth(p.getY(i), 3.8, 8.6)
+      sway.setX(i, 0.64 * free)
+      trail.setXYZ(i, 0, -0.31 * free, 0.64 * free)
+    }
+  }
   geo.morphTargetsRelative = true
   geo.morphAttributes.position = shapes
   head.updateMorphTargets()

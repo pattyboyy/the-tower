@@ -10,7 +10,6 @@ import {
   ivory,
   gold,
   box,
-  hoop,
   earring,
   hairline,
   curls,
@@ -37,6 +36,62 @@ function plumeSpring(elapsed) {
   return sin(15 * elapsed) * Math.exp(-3.9 * elapsed) * (1 - ease(elapsed, 0.89, 1.18))
 }
 const studio = pairedWalk([486, 399], [435, 378], 0.42, 4.9, 2.5)
+// Broad rolls lie across the nape. The last lock escapes the hat and
+// turns back on itself over the cheek, as in the painted portrait.
+function marcelWave(head, hair) {
+  head.fabric = [0.57, 0, 0.53]
+  head.oval(0x401820, 0, 4.66, -4.89, 6.78, 4.28, 4.01, 0, 16)
+  for (let i = 0; i < 6; i++) {
+    const a = 1.94 + 0.47 * i
+    const path = Array.from({ length: 12 }, (_, j) => {
+      const t = j / 11
+      const u = a + 0.29 * sin(5.6 * t + 0.32 * i)
+      const radius = 6.51 + 1.73 * sin(PI * t) - 1.98 * t * t
+      return [radius * sin(u), 8.4 - 7.75 * t + 0.46 * cos(3 * i + t),
+        radius * cos(u) - 0.9, 0.19 + sin(PI * t) ** 0.54]
+    })
+    const axis = [sin(a), 0, cos(a)]
+    head.stroke(i % 2 ? hair : 0x461822, path, 1.73, axis, 0.72, 8, 20)
+    head.stroke(0x8d4031, path.map(([x, y, z, w]) =>
+      [x + 1.26 * w * sin(a), y, z + 1.26 * w * cos(a), w]), 0.16, axis, 0.6, 5, 20)
+  }
+  const first = head.vertices.length / 3
+  const sweep = [
+    [-4.68, 10.67, 5.19, 0.37], [-6.22, 9.68, 5.49, 1.08],
+    [-7.55, 8.15, 5.17, 1.08], [-7.64, 6.91, 5.02, 0.98],
+    [-6.84, 5.99, 5.64, 0.73], [-6.32, 5.03, 6.01, 0.48],
+    [-6.91, 4.17, 6.24, 0.24], [-7.69, 4.17, 5.97, 0.12],
+    [-8.05, 4.46, 5.73, 0.02],
+  ]
+  const axis = [-0.62, 0, 0.78]
+  head.stroke(0x702622, sweep, 1.1, axis, 0.76, 10, 32)
+  for (const side of [-1, 0, 1]) {
+    const line = sweep.map(([x, y, z, w], i) => {
+      const twist = 0.54 * side + 0.34 * sin(i * 1.41)
+      return [x + w * (twist - 0.54), y + 0.26 * side * w, z + w * (0.72 + twist * 0.64), w]
+    })
+    head.stroke([0x361620, 0xc4653d, 0x8e3727][side + 1], line, 0.126, axis, 0.7, 5, 30)
+  }
+  head.userData.templeLock = [first, head.vertices.length / 3]
+  head.fabric = null
+}
+
+// A narrow hinge and a burnished lower edge on each swinging hoop.
+function stageHoop(head, side) {
+  earring(head, side * 7, 2.78, 1, () => {
+    head.grid(33, 8, (i, j, b) => {
+      const a = i * PI / 16
+      const width = 0.41 - 0.13 * cos(a)
+      const trim = width * cos(b)
+      const x = side * 7 + (1.56 + trim) * sin(a)
+      const y = 0.04 + (2.77 + trim) * cos(a)
+      const z = 1 + width * sin(b)
+      const shade = 0.86 + 0.28 * cos(5 * a + b) + 0.21 * sin(11 * a - b)
+      return head.vertex(j === 2 ? 0xffe1a4 : j === 4 ? 0x8b4120 : gold, x, y, z, shade)
+    })
+  })
+}
+
 export function arden(scene, p, scale) {
   const cue = studio(scale)
   const shirt = 0xb63827,
@@ -81,10 +136,11 @@ export function arden(scene, p, scale) {
   )
   box(body, gold, 0, 11.5, 9.63, 4, 3, 0.85)
   curls(head, hair, 17, 6.6, 8, 2.76)
+  marcelWave(head, hair)
   brimmedHat(head, 0x601f29, 0x211823, 0x694947, 14.43, 9.4, 11.3, 6.46)
   const feather = plume(head, part)
   for (const { lower, s } of limbs) {
-    earring(head, s * 7, 2.78, 1, () => hoop(head, gold, 7 * s, 0.04, 1, 1.49, 0.4, 2.77))
+    stageHoop(head, s)
     lower.loft(ink, [
       [-17.1, 3.08, 3.3],
       [-16.6, 3.31, 3.47],

@@ -345,3 +345,34 @@ test('The silver over both of Frank’s ears uses the hair shader and stays clos
     assert.ok(Math.min(...silver) < -1 && Math.max(...silver) > 1)
   }
 })
+
+test('The loose temple lock follows the head tilt from a fixed root and stays outside the eye', () => {
+  const { pose, parts, scene } = performer(0)
+  const head = parts('Torso')[0].children.find(m => m.userData.profile === 'Arden')
+  assert.ok(head?.userData.templeLock)
+  const [start, end] = head.userData.templeLock
+  const p = head.geometry.attributes.position
+  const [sway, trail] = head.geometry.morphAttributes.position.slice(6)
+  let tip = start, fixed = 0
+  for (let i = start; i < end; i++) {
+    if (p.getY(i) > 8.6) {
+      assert.equal(Math.abs(sway.getX(i)) + Math.abs(trail.getZ(i)), 0)
+      fixed++
+    }
+    if (p.getY(i) < p.getY(tip)) tip = i
+    // Even at both limits the wave clears the outer corner of the eye.
+    if (p.getY(i) > 4.8 && p.getY(i) < 7.9)
+      assert.ok(p.getX(i) + Math.abs(sway.getX(i)) < -4.85)
+  }
+  assert.ok(fixed > 10 && p.getY(tip) < 4.7)
+  const at = () => head.getVertexPosition(tip, new Vector3())
+  const xs = []
+  for (let frame = 0; frame <= 360; frame++) {
+    if (frame === 192) scene.userData.portraitStart = 6.4
+    pose(frame / 30)
+    xs.push(at().x)
+  }
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 0.34)
+  pose(13, true)
+  assert.ok(at().distanceTo(new Vector3().fromBufferAttribute(p, tip)) < 1e-5)
+})
