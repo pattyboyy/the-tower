@@ -143,6 +143,11 @@ export function poolLight(fx, clock, lamp, scale) {
     [568, 576, 568, 480],
     [589, 565, 589, 469],
   ], 96)
+  const beds = fx.quadBatch('poolLoungers', [
+    fx.rect(725, 881, 122, 92),
+    fx.rect(866, 795, 156, 128),
+  ], 0x91eaff, 1, 0.88)
+  beds.material.stencilFuncMask = 3
   return {
     clock,
     direction: { value: new Vector3() },
@@ -264,3 +269,51 @@ function deckPrints({ quadBatch, rect }, scale) {
   }
 }
 const poolRug = [647, 515, 695, 495, 799, 562, 734, 590]
+
+export const poolLoungers = `
+  vec3 b=paint(q);
+  float value=lum(b);
+  // The raised end of each cushion turns the reflected arcs back up.
+  bool nearBed=q.x<787.;
+  vec2 d=q-(nearBed?vec2(709.,853.):vec2(855.,746.));
+  float head=smoothstep(24.,53.,d.x+.5*d.y);
+  float h=19.+head*13.;
+  float fold=0.;
+  float margin;
+  if(nearBed){
+    float back=d.y-max(-.72*d.x,.51*d.x);
+    float front=min(47.+.68*d.x,80.-.74*d.x)-d.y;
+    margin=min(back,front);
+    // Let the bright towel take more light than the dark stripes.
+    fold=smoothstep(.115,.23,value);
+    h+=4.*fold+3.*sin(d.x*.22+d.y*.13)*fold;
+  }else{
+    float back=d.y-max(-.68*d.x,min(.5*d.x,24.));
+    float front=min(37.+.48*d.x,68.-.50*d.x)-d.y;
+    margin=min(back,front);
+  }
+  float wave=reflectedWave(q+vec2(0.,h),h,t);
+  float bed=smoothstep(-1.,2.,margin)*smoothstep(.04,.19,value);
+  float nap=.89+.19*softNoise(q*vec2(1.3,2.1));
+  float cool=bed*nap*(.36+1.06*wave)*((nearBed ? .74 : .63)+.43*fold);
+  rgb=expose(b,tint,cool,.13);
+  float coverage=bed;
+  if(!nearBed){
+    // Amber glass and a narrow pool of light on the round table.
+    vec2 v=q-vec2(883.,805.);
+    float flame=.91+.09*sin(5.3*t+.65*sin(t*2.4))+.06*sin(11.6*t);
+    float core=bell(length(v*vec2(.5,.32)));
+    float globe=bell(length(v*.093));
+    float table=1.-smoothstep(.88,1.04,length((v-vec2(-1.,7.))*vec2(.082,.119)));
+    float rug=bell(length((v-vec2(-24.,14.))*vec2(.034,.06)));
+    // Keep the legs dark and catch a sliver of light on the welt.
+    float seam=bell((d.y-37.-.48*d.x)*.6)*bell((d.x-19.)*.052);
+    float grainLight=.84+.27*softNoise(q*vec2(.68,1.5));
+    float scatter=rug*grainLight*smoothstep(.06,.27,value);
+    float warm=(1.22*globe+1.38*table+1.32*scatter+1.17*seam)*flame;
+    rgb=expose(rgb,vec3(1.,.39,.085),warm,.28);
+    rgb=mix(rgb,vec3(1.,.97,.71),core*flame);
+    coverage=max(coverage,smoothstep(.001,.08,warm));
+  }
+  a=coverage*fade;
+`

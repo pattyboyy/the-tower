@@ -28,7 +28,7 @@ test('Reflected light follows the water on both sides of the pool and stays belo
   }
 })
 
-test('The deck, pillar, moving coat and basin share a clock and leave both stencil bits intact', () => {
+test('The loungers, deck, pillar, moving coat and basin share a clock and leave both stencil bits intact', () => {
   const scene = new Scene()
   const material = new MeshBasicMaterial()
   material.userData.actorFinish = 'porter'
@@ -42,7 +42,11 @@ test('The deck, pillar, moving coat and basin share a clock and leave both stenc
   assert.equal(strips.length, 3)
   assert.equal(shader.uniforms.poolTime, time)
   assert.match(shader.fragmentShader, /#define POOL_LIGHTS/)
-  for (const strip of strips) {
+  const beds = scene.getObjectsByProperty('name', 'Atmosphere • poolLoungers')
+  assert.equal(beds.length, 1)
+  assert.equal(beds[0].geometry.attributes.position.count, 8)
+  assert.equal(beds[0].geometry.index.count, 12)
+  for (const strip of [...strips, ...beds]) {
     const { material: mat, geometry: geo } = strip
     assert.ok(strip.renderOrder > water.renderOrder)
     assert.equal(mat.stencilFuncMask, 3)
@@ -51,7 +55,7 @@ test('The deck, pillar, moving coat and basin share a clock and leave both stenc
     assert.equal(mat.uniforms.time, time)
     assert.equal(mat.uniforms.speed.value, speed.value)
     assert.equal(mat.uniforms.phase.value, phase.value)
-    assert.equal(geo.index.count, (geo.attributes.position.count - 2) * 3)
+    if (strips.includes(strip)) assert.equal(geo.index.count, (geo.attributes.position.count - 2) * 3)
   }
   const tick = (t, p, still) => draw(t, p, { illuminate() {} }, 1, still)
   tick(4.37, point(478, 562), false)

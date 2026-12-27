@@ -18,7 +18,7 @@ import { pipeFall, pipeSplash, sillLight, steamJets, steamBank } from './conduit
 import { cafeProjection, cafeGlass, cafeTiles, cafeUrns, cafeDoors } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
-import { poolPrint, printUniforms, poolCandle, poolReturn, poolWaves } from './pool-light.js'
+import { poolPrint, printUniforms, poolCandle, poolReturn, poolLoungers, poolWaves } from './pool-light.js'
 import { pearWindow, pearSun, pearGlass, liftBell } from './espalier.js'
 import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
@@ -1071,6 +1071,7 @@ const fragments = {
   poolPrint,
   poolCandle,
   poolReturn,
+  poolLoungers,
   liftBell,
   pearGlass,
   pearSun,
@@ -2392,7 +2393,7 @@ export function fragmentShader(kind) {
   const brass = kind === 'coatCheck' ? checkTools : kind === 'laceLight' ? 'uniform vec2 visitor;\n' + lacePattern : ''
   const basin = kind === 'poolPrint' ? printUniforms
     : kind === 'poolCandle' ? 'uniform float candle, draft;\n'
-    : kind === 'poolReturn' || kind === 'bathReturn' || kind === 'water' ? poolWaves : ''
+    : kind === 'poolLoungers' || kind === 'poolReturn' || kind === 'bathReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
   const loft = loftUniforms(kind)
   const cafe = kind === 'cafeGlass' || kind === 'cafeUrns' || kind === 'cafeDoors' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
