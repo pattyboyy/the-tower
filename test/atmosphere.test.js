@@ -166,6 +166,32 @@ test('The Hidden Passage keeps each candle on its wick and stills the shelf ligh
   assert.equal(material.uniforms.time.value, 4)
 })
 
+test('The candle moth banks over the passage shelves and pauses with its wingbeat', () => {
+  const scene = new T.Scene()
+  const room = locations.passage
+  const draw = atmosphere(scene, new T.Texture(), 'passage', room)
+  const moth = scene.getObjectByName('Atmosphere • candleMoth')
+  const wick = scene.getObjectByName('Atmosphere • passageWicks')
+  const { time, param } = moth.material.uniforms
+  assert.equal(time, wick.material.uniforms.time)
+  assert.equal(moth.material.stencilFuncMask, 1)
+  assert.equal(moth.material.stencilRef, 0)
+  assert.equal(moth.material.stencilWriteMask, 0)
+  moth.geometry.computeBoundingSphere()
+  const sample = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    const { x, y } = ground(moth.geometry.boundingSphere.center.clone().add(moth.position))
+    return [x, y, param.value, time.value]
+  }
+  const flight = Array.from({ length: 120 }, (_, i) => sample(i / 10, false))
+  assert.ok(flight.every(([x, y]) => x > 503 && x < 560 && y > 123 && y < 180))
+  assert.ok(flight.some(([x, , bank]) => x < 520 && bank > 0))
+  assert.ok(flight.some(([x, , bank]) => x > 542 && bank < 0))
+  assert.deepEqual(sample(13, true), flight.at(-1))
+  assert.deepEqual(sample(16, true), flight.at(-1))
+  assert.notEqual(sample(17, false)[0], flight.at(-1)[0])
+})
+
 test('Night Reception carries the ballroom light onto the runner and freezes the moth with the glass', () => {
   const scene = new T.Scene()
   const room = locations.reception

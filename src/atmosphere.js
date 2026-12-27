@@ -513,6 +513,7 @@ export function atmosphere(scene, map, name, room) {
   }
   // Add the tap last so the floor reflection and vapour keep their phases.
   const rinseTap = name === 'colour' && patch('rinseTap', rect(529, 252, 56, 49), 0xffefd0, 1, 1, 0, 0)
+  const moth = name === 'passage' && patch('candleMoth', rect(531, 151, 28, 28), 0xffffff, 1, 1, 0, 0)
   if (name === 'laundry') patch('powderCarton', rect(107, 371, 62, 67), 0xffffff, 1, 1, 0, 0)
   const vent = name === 'bathhouse' && patch('ventSteam', rect(704, 303, 65, 71), 0xffcd97, 1, 1, 0, 0)
   if (vent) {
@@ -657,6 +658,14 @@ export function atmosphere(scene, map, name, room) {
       const age = clock.value % 9.4
       vent.visible = !reduced && age < 4.84
       vent.material.uniforms.param.value = age
+    }
+    if (moth) {
+      // Hover beside the upper wick, then dip back towards the books.
+      const u = clock.value * 1.18 + .21 * Math.sin(clock.value * 1.39)
+      const x = 21 * Math.sin(u) + 5 * Math.sin(3 * u + 1) + 1.4 * Math.sin(9 * u)
+      const y = 9 * Math.sin(2 * u + .45) + .32 * x - 7 * Math.cos(u) + 2.4 * Math.cos(6 * u)
+      moth.position.set(x, 0, y / sin)
+      moth.material.uniforms.param.value = Math.cos(u) * .86 + .37 * Math.cos(3 * u + 1)
     }
     if (rinseTap) {
       // A pair of drops, then a longer wait for the spout to fill.

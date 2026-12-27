@@ -372,6 +372,37 @@ const fragments = {
     rgb=expose(base,vec3(1.,.53,.14),shine*(1.29+.7*grain),.077);
     a=fade*3.45*smoothstep(.02,.13,lum(base));
   `,
+  candleMoth: `
+    // The tips foreshorten on the upstroke. Bank the cream forewings
+    // into the turn, leaving the russet hindwings in shadow.
+    vec2 d=17.6*c;
+    float bank=param+.17*sin(7.*t);
+    vec2 v=mat2(cos(bank),-sin(bank),sin(bank),cos(bank))*d;
+    float beat=sin(33.*t+1.4*sin(4.*t));
+    float spread=.69+.31*beat-.145*bank*sign(v.x);
+    vec2 wing=vec2(abs(v.x)/spread,v.y+.62*beat);
+    float scallop=sin(wing.y*3.)*.13;
+    vec2 top=wing-vec2(3.8,-1.5);
+    top.y+=.49*top.x;
+    float fore=length(top*vec2(.54,1.)) - 2.21 + scallop;
+    float hind=length((wing-vec2(2.95,1.67))*vec2(.82,1.))-1.94;
+    float body=length(v*vec2(1.,.32))-.94;
+    float feeler=abs(abs(v.x)+.7*v.y+1.32)-.17;
+    feeler=max(feeler,abs(v.y+3.67)-1.52);
+    float ink=min(min(body,feeler),min(fore,hind)*spread);
+    float w=clamp(fwidth(ink)*.69,.32,1.32);
+    float eye=length(wing-vec2(5.25,-2.24));
+    float stripe=bell((wing.x+.16*wing.y-6.2)*1.9);
+    vec3 silk=mix(vec3(1.,.89,.61),vec3(.45,.21,.08),min(1.,stripe+.94*bell(eye*1.25)));
+    float ribs=sin(wing.y*6.+wing.x*2.);
+    silk*=.87+.07*ribs+.06*beat;
+    silk=mix(vec3(.64,.33,.16),silk,1.-smoothstep(-w,w,fore));
+    silk*=1.-.41*smoothstep(-1.15,.1,min(fore,hind));
+    silk=mix(silk,vec3(.28,.12,.06),1.-smoothstep(-w,w,min(body,feeler)));
+    float heat=bell(length(q-vec2(556.,165.))*.034);
+    rgb=silk*(.74+.13*beat+.14*bank*sign(v.x))+heat*vec3(.36,.26,.12);
+    a=fade*.94*(1.-smoothstep(-w,w,ink));
+  `,
   passageWicks: `
     vec2 d=c*vec2(22.,26.);
     float wick=q.x-d.x;
