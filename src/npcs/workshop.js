@@ -839,7 +839,7 @@ export function figure(scene, person, scale, o) {
   }
   const clavicles = [vec(0, 0, 0), vec(0, 0, 0)]
   const inverse = new T.Quaternion()
-  function pose(s, at, palm, elbow = [s * 0.75, -1, -0.64], twist = 0) {
+  function pose(s, at, palm, elbow = [s * 0.75, -1, -0.64], twist = 0, turnout = o.skating ? 0.23 : 0.11) {
     settleBody()
     const { thigh, calf, foot, upper, lower, hand } = limbs[s > 0 ? 1 : 0]
     foot.position.set(...at.slice(0, 3))
@@ -849,7 +849,7 @@ export function figure(scene, person, scale, o) {
     reach(
       body.position.clone().add(vec(s * 5.65, 0, 0).applyAxisAngle(pivot, stride)),
       foot.position,
-      vec((o.skating ? 0.23 : 0.11) * s, at[6] ?? 0, 1).applyAxisAngle(
+      vec(turnout * s, at[6] ?? 0, 1).applyAxisAngle(
         pivot,
         o.skating
           ? 0.64 * foot.rotation.y

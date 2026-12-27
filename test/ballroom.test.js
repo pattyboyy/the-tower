@@ -61,6 +61,32 @@ test('The waltz maintains palm contact through the flourish, dip, close turn and
   assert.deepEqual(pose(), rest)
 })
 
+test('Ludvig braces before Alva releases her head and his knees clear the moving skirt', () => {
+  const { draw, roots } = ballroom()
+  const [jacket, gown] = roots.map((root) => root.getObjectByName('Torso'))
+  const head = gown.getObjectByName(roots[1].name)
+  const knees = roots[0].getObjectsByProperty('name', 'Shin')
+  assert.equal(knees.length, 2)
+  draw(20.2)
+  assert.ok(jacket.rotation.x > 0.21 && head.rotation.x > -0.11)
+  const cloth = gown.geometry.attributes.position
+  const v = new Vector3()
+  for (let i = 0; i <= 45; i++) {
+    draw(20.25 + i / 30)
+    for (const knee of knees) {
+      const center = gown.worldToLocal(knee.getWorldPosition(new Vector3()))
+      let distance = Infinity
+      for (let j = 0; j < cloth.count; j++) {
+        if (cloth.getY(j) < 0) distance = Math.min(distance, v.fromBufferAttribute(cloth, j).distanceTo(center))
+      }
+      assert.ok(distance > 4.25 && Number.isFinite(distance), 'Knee too close at frame ' + i)
+    }
+    if (i === 28) assert.ok(head.rotation.x < -0.21 && gown.rotation.x < -0.27)
+  }
+  draw(22.5)
+  assert.ok(Math.abs(jacket.rotation.x) < 0.08 && Math.abs(head.rotation.x) < 0.14)
+})
+
 test('The two free palms follow the jacket shoulder and back of the gown through the dip', () => {
   const { draw, roots, scale } = ballroom()
   const supports = roots.map((root, i) => {

@@ -57,6 +57,8 @@ function danceHold({ root, body, limbs }, partner) {
       palm.z += 36 - other.position.z
       hand.position.lerp(palm, weight)
       hand.quaternion.slerp(rotation.multiply(grip), weight)
+      // The raised sleeve cap rolls out under Alva's palm as he leans.
+      if (partner) hand.translateX(1.21 * other.userData.coatTurn.dip)
       reachArm(upper.position, hand.position, pole.set(s, -0.65, 0.15), upper, lower)
       bendArm()
     },
@@ -128,7 +130,7 @@ function waltz(rig, partner) {
     // later through the rib cage while the frame stays connected.
     const rise = (beat) => 1 - cos((2 * PI * (beat - 0.18)) / 3)
     const lift = rise(b)
-    const height = (other) => 49.7 - 5.8 * dip + rise(other ? b - 0.134 : b) * 1.12
+    const height = (other) => 49.7 - 4.5 * dip + rise(other ? b - 0.134 : b) * 1.12
     const sway = (beat) => sin((PI * (beat - 0.23)) / 3)
     const beat = partner ? b - 0.134 : b
     const close = round === 3 ? windowed(b, 2.45, 4.21, 6.66, 8.24) : 0
@@ -145,6 +147,27 @@ function waltz(rig, partner) {
       (partner ? 0.48 : -0.4) * (1 - 0.87 * meet) - 0.09 * sway(beat + 0.37),
       0.042 * lift - 0.054 * sway(beat),
     )
+    // Ludvig leads with the knee. Alva opens through the ribs and lets
+    // the head follow last, returning to his shoulder before they rise.
+    if (round === 2) {
+      const brace = windowed(b, 3.94, 5.5, 6.34, 8.02)
+      const arch = windowed(b, 4.62, 5.98, 6.25, 7.72)
+      const release = windowed(b, 4.98, 6.22, 6.42, 7.49)
+      body.position.z -= 3.7 * brace
+      if (partner) {
+        body.rotation.x -= 0.071 * arch
+        body.rotation.z += 0.132 * arch
+        head.rotation.x -= 0.29 * release
+        head.rotation.y -= 0.35 * release
+        head.rotation.z += 0.165 * release
+      } else {
+        body.position.y -= 0.48 * brace
+        body.rotation.x += 0.289 * brace
+        body.rotation.z -= 0.042 * brace
+        head.rotation.x -= 0.164 * arch
+        head.rotation.y += 0.33 * brace
+      }
+    }
     if (held) {
       // Her arms, and his knee. Nobody lets go.
       body.position.y += 0.35 * breath - (partner ? 7.5 : 1.5) * bow
@@ -167,7 +190,7 @@ function waltz(rig, partner) {
       bow,
       dip,
     }
-    const reach = 31.5 - 6.5 * close + 1.26 * sin(((b - 0.25) * PI) / 3)
+    const reach = 31.5 + 3.6 * dip - 6.5 * close + 1.26 * sin(((b - 0.25) * PI) / 3)
     // The palms face one another across the centre of the turn. Stop
     // each arm half a palm thickness short of the shared contact plane.
     const wristDepth = 18 - 1.74
@@ -238,7 +261,9 @@ function waltz(rig, partner) {
         )
         continue
       }
-      pose(s, foot, palm, [s, -0.65, 0.15])
+      // Open his knees around the skirt while both planted feet stay put.
+      const turnout = lerp(0.11, partner ? 0 : 1.05, dip)
+      pose(s, foot, palm, [s, -0.65, 0.15], 0, turnout)
     }
     // Both thumbs lead into the turn. Unwind the opening shoulders
     // and lower the fingers together as the couple faces the audience.
