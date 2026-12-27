@@ -2143,6 +2143,44 @@ test('The west window shadow follows the head and each boot independently across
   for (const [i, p] of moved.entries()) assert.ok(p.sub(step[i]).distanceTo(shift) < 1e-6)
 })
 
+test('The three loft windows share one floor shadow that follows each boot and fades on the stairs', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  porter.head.name = 'Elias'
+  const boots = [new T.Group(), new T.Group()]
+  for (const boot of boots) {
+    boot.name = 'Boot'
+    porter.root.add(boot)
+  }
+  const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
+  const pools = scene.getObjectsByProperty('name', 'Atmosphere • loftSun')
+  assert.equal(pools.length, 3)
+  const { sunShadow, floorWeight, time } = pools[0].material.uniforms
+  assert.equal(porter.compile().gallerySunTime, time)
+  for (const pool of pools) {
+    assert.equal(pool.material.uniforms.sunShadow, sunShadow)
+    assert.equal(pool.material.uniforms.floorWeight, floorWeight)
+  }
+  const step = (t, x, y, h, quiet = false) => {
+    const p = { x, y, h }
+    porter.root.position.set(...world(p))
+    draw(t, p, { illuminate() {} }, 1, quiet)
+    return sunShadow.value.map(v => v.clone())
+  }
+  const still = step(3, 344, 428, 0)
+  assert.equal(floorWeight.value, 1)
+  assert.ok(still[0].x > still[1].x && still[0].y > still[1].y)
+  boots[1].position.set(3, 5, 0)
+  const turn = step(5, 344, 428, 0, true)
+  assert.equal(time.value, 3)
+  for (let i = 0; i < 4; i++) assert.deepEqual(turn[i], still[i])
+  assert.ok(Math.abs(turn[4].x - 348.55) < 1e-6 && Math.abs(turn[4].y - 429) < 1e-6)
+  step(6, 510, 433, 6)
+  assert.equal(floorWeight.value, 0.5)
+  step(7, 621, 202, 136)
+  assert.equal(floorWeight.value, 0)
+})
+
 test('The scenic gallery window follows each boot at landing height and clears the lower floor', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

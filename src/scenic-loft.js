@@ -53,7 +53,8 @@ function hang(drop) {
   }`
 }
 
-export function scenicLoft({ patch, rect, lamp }) {
+export function scenicLoft(fx) {
+  const { patch, rect, lamp } = fx
   const soft = 0xffe3b6
   const drop = patch('paintedDrop', rect(367, 268, 285, 198, -76.5), soft, 1, 1, 0, 0)
   hang(drop)
@@ -63,6 +64,7 @@ export function scenicLoft({ patch, rect, lamp }) {
   const cord = patch('hemp', rect(219, 365, 10, 169), soft, 1, 1, 0, 0)
   const wheel = patch('windlass', rect(229, 455, 43, 36), soft, 1, 1, 0, 0)
   const pools = []
+  fx.paintingFloor = pools
   for (let i = 0; i < 3; i++) {
     const x = 358 + 81 * i,
       y = 436 - 43.7 * i
@@ -86,19 +88,41 @@ function windowSun(time, i) {
 // parallel to the boards, while the transom crosses the landing.
 const level = 136, dx = 0.96, dy = 0.42
 
-export function gallerySun(scene, { patch }, scale) {
+// The lower floor receives three windows above the canvas. Project
+// once for all three panes, separately from the high gallery window.
+const paintX = 0.31, paintY = 0.2
+export function gallerySun(scene, { patch, paintingFloor }, scale) {
   const boards = patch('loftGallery', [595, 145, 733, 221, 733, 280, 595, 204], 0xffe6ae, 1, 1, 0, 0)
   const project = windowShadow(scene, boards, scale, dx, dy, level)
+  const lower = windowShadow(scene, paintingFloor[0], scale, paintX, paintY, 0)
+  const weight = { value: 0 }
+  for (const pool of paintingFloor) {
+    pool.material.uniforms.sunShadow = paintingFloor[0].material.uniforms.sunShadow
+    pool.material.uniforms.floorWeight = weight
+  }
   return {
     clock: boards.material.uniforms.time,
     update(p) {
       boards.material.uniforms.param.value = smoothstep(p.h ?? 0, level - 12, level)
       if (boards.material.uniforms.param.value > 0) project()
+      weight.value = 1 - smoothstep(p.h ?? 0, 0, 12)
+      if (weight.value > 0) lower()
     },
   }
 }
 
 export const galleryWindow = `
+  float paintWindow(vec2 c){
+    // The three clerestories each have three lights separated by narrow stiles.
+    vec2 z=vec2(c.x-.31*c.y,c.y+.16*c.x);
+    vec2 falloff=z*vec2(1.31,1.82);
+    float gain=exp(-dot(falloff,falloff));
+    float frame=1.-smoothstep(.46,.67,abs(z.x));
+    float pane=smoothstep(.015,.078,abs(abs(z.x+.04*z.y)-.187));
+    float head=1.-smoothstep(.31,.56,abs(z.y-.025*sin(14.*z.x)));
+    float slot=frame*head*(.22+.78*pane);
+    return .32*gain+slot*(.71+.61*gain);
+  }
   float daylight(vec2 site,float seconds){
     float u=site.y-${dy / dx}*site.x+78.;
     float v=site.x+.92*u;
@@ -111,9 +135,39 @@ export const galleryWindow = `
 `
 export const galleryProjection = galleryWindow + shadowProjection + `
   vec3 jointOnBoards(vec3 joint){ return vec3(joint.x,joint.y/${sin},joint.z); }
+  float porterShadow(vec2 q){
+    // Measure penumbra in floor space. Keep the neck narrower than
+    // the head and split the coat into individual legs below its hem.
+    vec2 pt=vec2(q.x,q.y/${sin});
+    vec3 head=jointOnBoards(sunShadow[0]);
+    vec3 shoulder=jointOnBoards(sunShadow[1]);
+    vec3 hips=jointOnBoards(sunShadow[2]);
+    vec3 neck=mix(head,shoulder,.48);
+    neck.z=.51*head.z;
+    float shadow=max(castStrip(pt,head,neck,4.8),castStrip(pt,neck,shoulder,4.5));
+    shadow=max(shadow,castStrip(pt,shoulder,hips,3.8));
+    hips.z*=.57;
+    shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[3]),2.6));
+    shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[4]),2.6));
+    return shadow;
+  }
 `
 
 export const galleryCoat = `
+  if(actorAnchor.y<12.){
+    vec2 site=floorPt+actorWorld.y*vec2(${paintX},${paintY});
+    float i=clamp(floor((site.x-358.)/81.+.5),0.,2.);
+    vec2 delta=site-vec2(358.+81.*i,436.-43.7*i);
+    vec2 uv=vec2(delta.x/60.,(delta.y-25.*delta.x/60.)/43.5);
+    float edge=1.-smoothstep(.52,.67,abs(uv.x));
+    float strength=.73+.22*sin(.48*gallerySunTime-i*1.15)+.13*cos(.77*gallerySunTime-1.4*i);
+    float floorLine=site.y-449.+.539*(site.x-230.);
+    float gate=(1.-smoothstep(0.,12.,actorAnchor.y))*edge*smoothstep(18.,36.,floorLine);
+    float sun=gate*strength*paintWindow(uv);
+    vec3 ray=normalize(vec3(-${paintX},1.,-${paintY / sin}));
+    float shine=rim*smoothstep(-.42,.52,dot(ray,n));
+    color+=vec3(1.,.81,.52)*sun*(3.15*response(n,viewRay,ray,base,finish,rim)+.15*base+1.05*shine*sqrt(base));
+  }
   if(actorAnchor.y>${level - 12}.){
     float rise=actorWorld.y-${level}.;
     vec2 site=q+rise*vec2(${dx},${dy + cos});
@@ -133,22 +187,7 @@ export const scenicFragments = {
     float clear=smoothstep(-176.,-171.,depth)*(1.-smoothstep(-135.,-125.,depth));
     float span=smoothstep(597.,616.,q.x)*(1.-smoothstep(689.,726.,q.x));
     float sun=daylight(q,time);
-    float shadow=0.;
-    if(param>0.){
-      // Measure penumbra in floor space. Keep the neck narrower than
-      // the head and split the coat into individual legs below its hem.
-      vec2 pt=vec2(q.x,q.y/${sin});
-      vec3 head=jointOnBoards(sunShadow[0]);
-      vec3 shoulder=jointOnBoards(sunShadow[1]);
-      vec3 hips=jointOnBoards(sunShadow[2]);
-      vec3 neck=mix(head,shoulder,.48);
-      neck.z=.51*head.z;
-      shadow=max(castStrip(pt,head,neck,4.8),castStrip(pt,neck,shoulder,4.5));
-      shadow=max(shadow,castStrip(pt,shoulder,hips,3.8));
-      hips.z*=.57;
-      shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[3]),2.6));
-      shadow=max(shadow,castStrip(pt,hips,jointOnBoards(sunShadow[4]),2.6));
-    }
+    float shadow=param>0.?porterShadow(q):0.;
     vec3 stock=paint(q);
     float glint=.88+.33*noiseAt(vec2(q.x*.24,depth*2.2));
     vec3 lit=expose(stock,tint,1.23*glint,.074);
@@ -265,18 +304,15 @@ export const scenicFragments = {
    }
  `,
   loftSun: `
-   // The three clerestories each have three lights separated by narrow stiles.
-   vec2 z=vec2(c.x-.31*c.y,c.y+.16*c.x);
-   float gain=bell(z.y*1.82)*bell(z.x*1.31);
-   float frame=1.-smoothstep(.46,.67,abs(z.x));
-   float pane=smoothstep(.015,.078,abs(abs(z.x+.04*z.y)-.187));
-   float head=1.-smoothstep(.31,.56,abs(z.y-.025*sin(14.*z.x)));
-   float slot=frame*head*(.22+.78*pane);
+   float sun=paintWindow(c);
    vec3 stock=paint(q);
    float fleck=clamp(lum(stock)-lum(blurPaint(q,3.65)),-.14,.14);
    float timber=.75+.45*softNoise(q*.16)+fleck;
-   float light=param*(.46*gain+slot*(.68+.53*gain))*timber;
-   rgb=expose(stock,vec3(.99,.88,.67),light,.035);
+   float light=param*sun*timber;
+   float shade=floorWeight>0.?floorWeight*porterShadow(q):0.;
+   vec3 cooled=stock*vec3(.78,.83,.91);
+   vec3 lit=expose(stock,vec3(.99,.88,.67),light*1.51,.06);
+   rgb=mix(lit,cooled,shade*smoothstep(.02,.43,sun));
    float boards=q.y-449.+.539*(q.x-230.);
    float stair=505.-(q.y-439.)*.72-q.x;
    a=fade*smoothstep(18.,36.,boards)*smoothstep(19.,43.,stair);
