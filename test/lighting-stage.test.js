@@ -123,6 +123,35 @@ test('The glasses and forelock stay behind the focusing hood during both exposur
   }
 })
 
+test('Frank holds the shutter clear of the focus wheel on both exposures', () => {
+  const { pose, parts } = performer(1)
+  const [camera] = parts('Twin lens camera')
+  const [release] = parts('Shutter release')
+  const [hand] = parts('Fingers')
+  const [flash] = parts('Camera flash')
+  const vertices = hand.geometry.attributes.position
+  const p = new Vector3()
+  const check = (t, reduced = false) => {
+    pose(t, reduced)
+    const toCamera = camera.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    let touch = Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      p.fromBufferAttribute(vertices, i).applyMatrix4(toCamera)
+      if (p.x > -8.28 && p.x < -6.4) {
+        assert.ok(Math.hypot(p.y + 3.2, p.z) > 2.33, 'focus wheel at ' + t)
+      }
+      if (Math.abs(p.z) < 3.5) assert.ok(p.x < -6.5, 'hand inside camera at ' + t)
+      touch = Math.min(touch, p.distanceTo(release.position))
+    }
+    assert.ok(touch > 0.48 && touch < 0.64, 'release contact at ' + t + ': ' + touch)
+    if (flash.intensity > 1000) assert.ok(release.position.y < 1.65)
+  }
+  for (let i = 0; i < 92; i++) check(i / 2)
+  for (const t of [3.91, 6.22]) check(t)
+  check(48, true)
+  assert.equal(release.position.y, 2.33)
+})
+
 test('Frank studies the camera, turns it and only looks up at the corner of the print', () => {
   const { scene, parts, feet, animate } = performer(1)
   scene.userData.portraitStart = -Infinity

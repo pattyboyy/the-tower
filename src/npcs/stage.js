@@ -191,6 +191,14 @@ export function frank(scene, p, scale) {
   box(cam, nickel, 0, 6.7, 0, 13.4, 0.8, 7.4)
   box(cam, 0x8d8b7e, 0, -6.8, 0, 13.4, 0.6, 7.4)
   box(cam, 0x26272c, 0, 7.8, -0.2, 10.6, 1.4, 6)
+  // Bevelled rim, inset leather panel and the catch on the folded hood.
+  cam.fabric = [0.37, 0.51, 0.06]
+  box(cam, 0xad986e, 0, 8.44, -0.2, 9.76, 0.23, 5.31)
+  box(cam, 0x43322c, 0, 8.56, -0.2, 9.27, 0.19, 4.81)
+  box(cam, 0x211d23, 0, 8.67, -0.3, 7.98, 0.1, 3.71)
+  box(cam, nickel, 0, 8.76, 1.69, 2.37, 0.25, 1.54)
+  box(cam, 0x322621, 0, 8.9, 1.5, 1.73, 0.09, 0.55)
+  cam.fabric = null
   cam.oval(nickel, 0, 8.5, 2.2, 0.9, 0.25, 0.5)
   box(cam, 0x2a2c32, 0, -0.1, 3.8, 9.4, 12.6, 1)
   for (const s of sides) cam.oval(nickel, s * 3.7, 0.1, 4.4, 0.75, 0.75, 0.4)
@@ -202,18 +210,21 @@ export function frank(scene, p, scale) {
     [3.1, 2.95],
     [-3.2, 2.6],
   ]) {
-    front.loft(
-      nickel,
-      [
-        [0, r + 0.25, r + 0.25, z, 0.78],
-        [1.5, r + 0.25, r + 0.25, z],
-        [1.8, r, r, z, 0.9],
-        [2.5, r, r, z, 1.08],
-        [2.6, r - 0.5, r - 0.5, z, 0.62],
-        [1.7, r - 0.7, r - 0.7, z, 0.34],
-      ],
-      20,
-    )
+    // The outer scallops break the edge of the black focus ring.
+    front.fabric = [0.34, 0.65, 0.06]
+    const barrel = [
+      [0, 0.24, nickel], [0.46, 0.3, 0xcca975], [0.56, 0.21, ink],
+      [0.69, 0.23, ink], [1.26, 0.23, ink], [1.4, 0.26, 0x1b1922],
+      [1.58, 0.28, 0xf1cb83], [1.8, 0, nickel],
+      [2.5, 0, nickel], [2.6, -0.5, 0x99917e], [1.7, -0.7, 0x554e41],
+    ]
+    front.grid(barrel.length, 48, (row, i, a) => {
+      const [h, rim, colour] = barrel[row]
+      const tooth = row === 3 || row === 4
+      const radius = r + rim + (tooth && i % 2 ? 0.11 : 0)
+      return front.vertex(colour, radius * sin(a), h, z + radius * cos(a), tooth && i % 2 ? 1.9 : 0.86)
+    })
+    front.fabric = null
     // Black enamel surrounds, brass seats and a cool reflection on convex glass.
     front.loft(0x17151a, [
       [1.9, r - 0.36, r - 0.36, z],
@@ -236,15 +247,21 @@ export function frank(scene, p, scale) {
   // his right, under the hand that turns it.
   const flank = part(cam, 'Camera knobs')
   flank.rotation.z = -PI / 2
-  flank.loft(
-    nickel,
-    [
-      [-6.4, 2.2, 2.2, 0, 0.8, 3.2],
-      [-7.7, 2.2, 2.2, 0, 1, 3.2],
-      [-8, 1.8, 1.8, 0, 0.9, 3.2],
-    ],
-    16,
-  )
+  // Slotted screw through a knurled nickel wheel, just below his thumb.
+  flank.fabric = [0.38, 0.6, 0.06]
+  const wheel = [
+    [-6.4, 2.2, nickel], [-7.48, 2.23, 0x4d4539], [-7.7, 2.21, nickel], [-8.04, 1.92, 0x917650],
+    [-8.1, 1.63, 0xe6cca0], [-8.14, 1.5, 0xae9064], [-8.15, 0.81, 0xad8c5c], [-8.17, 0.65, 0x59483c],
+  ]
+  flank.grid(wheel.length, 40, (row, i, a) => {
+    const [h, r, colour] = wheel[row]
+    const ridge = row > 0 && row < 4 && i % 2
+    const radius = r + (ridge ? 0.1 : 0)
+    return flank.vertex(colour, 3.2 + radius * sin(a), h, radius * cos(a), ridge ? 0.42 : 1)
+  })
+  flank.loft(nickel, [[-8.16, 0.66, 0.66, 0, 1, 3.2], [-8.28, 0.56, 0.56, 0, 1, 3.2]], 12)
+  flank.stroke(0x534338, [[2.86, -8.29, -0.24], [3.54, -8.29, 0.24]], 0.085)
+  flank.fabric = null
   flank.loft(
     nickel,
     [
@@ -254,7 +271,8 @@ export function frank(scene, p, scale) {
     ],
     16,
   )
-  cam.oval(nickel, -6.7, 1.3, 1, 0.5, 0.65, 0.65)
+  const shutter = part(cam, 'Shutter release', -6.71, 2.33, 1.92)
+  shutter.oval(nickel, 0, 0, 0, 0.54, 0.58, 0.58)
   cam.stroke(
     nickel,
     [
@@ -389,9 +407,15 @@ export function frank(scene, p, scale) {
       pose(
         s,
         foot(s),
-        grip(cam, s * 6.8, s < 0 ? 1 - press * 0.68 : -3 + 6 * wind, s > 0 ? wind * 2 * sin(13 * t) : 0),
+        s < 0 ? grip(cam, -9.9, 1.84 - press * 0.48, 0.34) : grip(cam, 6.8, -3 + 6 * wind, wind * 2 * sin(13 * t)),
         [s * (0.56 + 0.3 * frame), -1, -0.52],
       )
+    shutter.position.y = 2.33 - 0.74 * press
+    // Keep the supporting palm above the focus wheel as he tilts the camera.
+    const support = limbs[0].hand
+    support.quaternion.copy(cam.quaternion)
+    support.rotateY(0.13)
+    support.rotateX(-PI / 2 + 0.08 * press)
     strap(travel * lag + 0.6 * tilt - 0.38 * peer)
     r.face = {
       wink: 0.96 * aim * (1 - check),
