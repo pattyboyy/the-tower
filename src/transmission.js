@@ -247,6 +247,32 @@ export const transmissionFragments = {
     light+=kick*(.51*pane+.77*glint+.63*floorLight*bell(h/51.));
     rgb=expose(base,vec3(.47,.78,1.),2.*light,.11);
     a=smoothstep(.022,.15,lum(base))*span*fade;
+    // A stencilled lightning flash on the inspection glass. Keep the
+    // two narrow bands on the glass side of the painted uprights.
+    if(y>299. && y<332. && q.x>227. && q.x<276.){
+      vec2 d=vec2((q.x-239.86)*1.23,y-315.4);
+      float stripe=abs(d.y);
+      float rail=bell((stripe-2.45)*2.88)+.39*bell((stripe-3.38)*4.17);
+      float paneMask=smoothstep(227.7,228.32,q.x)*(1.-smoothstep(275.,275.59,q.x))*smoothstep(.98,1.39,abs(q.x-253.));
+      float radius=abs(d.x)+abs(d.y)*.89;
+      float rim=bell((radius-11.06)*2.17)+.71*bell((radius-12.36)*3.2);
+      float field=1.-smoothstep(9.35,9.73,radius);
+      float lead=max(abs(d.x+.43*d.y+1.65)-1.46,abs(d.y+3.1)-3.5);
+      float barb=max(abs(d.x+.57*d.y-.65)-max(.0,1.53-.19*d.y),abs(d.y-3.)-4.4);
+      float bar=max(abs(d.y+.24)-.81,abs(d.x+.23)-2.25);
+      float bolt=1.-smoothstep(-.16,.18,min(bar,min(barb,lead)));
+      float scratch=softNoise(q*2.72);
+      float chip=smoothstep(.12,.33,scratch+.14*softNoise(q*.68));
+      float band=1.-smoothstep(1.16,1.71,abs(mod(d.x-.73*d.y,5.5)-2.75));
+      float enamel=.44*band*(1.-smoothstep(1.6,1.94,stripe));
+      float inkCoverage=clamp(max(field,max(rim,(rail+enamel)*smoothstep(12.5,13.1,radius))),0.,1.);
+      float mask=paneMask*inkCoverage*(.71+.18*scratch)*(.32+.68*chip);
+      vec3 brass=vec3(.84,.54,.19)*(.65+.24*scratch+.21*param+.08*phase);
+      brass=mix(brass,vec3(.81,.79,.62),.39*param+.15*phase);
+      vec3 printInk=mix(brass,vec3(.055,.088,.103),bolt);
+      rgb=mix(rgb,printInk,mask);
+      a=max(a,mask);
+    }
   `,
   coilLight: `
     vec3 b=paint(q);

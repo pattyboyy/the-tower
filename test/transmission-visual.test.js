@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, Vector3 } from 'three'
+import { EqualStencilFunc, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
 import { storm, discharge } from '../src/transmission.js'
@@ -88,4 +88,23 @@ test('Tread highlights stay inside the flight with the original top and bottom l
     const path = locations.transmitter.navigation.route(a, b)
     assert.deepEqual(path.at(-1), b)
   }
+})
+
+test('The electrical warning fits the slanted observation glass and stays behind passing figures', () => {
+  const { mesh } = hall()
+  const glass = mesh('relayGlass')
+  const corners = glass.geometry.attributes.position
+  const sides = new Set()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new Vector3().fromBufferAttribute(corners, i))
+    const height = y - 0.535 * (x - 228)
+    assert.ok(x < 227 || x > 276)
+    assert.ok(height < 299 || height > 332)
+    sides.add((x < 227 ? 1 : 0) + (height < 299 ? 2 : 0))
+  }
+  assert.equal(sides.size, 4)
+  assert.equal(glass.material.stencilWrite, true)
+  assert.equal(glass.material.stencilFunc, EqualStencilFunc)
+  assert.equal(glass.material.stencilFuncMask, 1)
+  assert.equal(glass.material.stencilRef, 0)
 })
