@@ -726,6 +726,9 @@ function play(rig, receiver, { plaits, shades } = {}) {
       const follow = 0.11 * sin(7.3 * v - 0.62) * windowed(v, 0.02, 0.27, 1.93, 2.82)
       plaits.forEach((strand, i) => {
         const s = sides[i]
+        // The soft ends trail the dip and flick up after release.
+        const lag = sin(7.3 * v - 1.04 + 0.22 * s)
+        strand.morphTargetInfluences[0] = lag * windowed(v, 0.09, 0.41, 1.94, 2.78)
         strand.rotation.set(
           0.12 -
             0.73 * head.rotation.x -
@@ -878,28 +881,41 @@ export function nini(scene, p, scale) {
   const plaits = sides.map((s) => {
     const hairTie = rig.part(head, 'Plait', s * 6, 6, -5)
     braid(hairTie, hair, 0, 0, 0, 6, 0.47)
+    // The plait loosens below the red knot. Let the individual ends
+    // turn back out, with a few copper hairs catching the beach light.
+    const loose = hairTie.vertices.length
+    for (let j = -3; j <= 3; j++) {
+      const u = j / 3
+      const length = 6.76 + 1.03 * sin(4.5 * j + s)
+      const path = Array.from({ length: 7 }, (_, i) => {
+        const t = i / 6
+        const fan = 0.83 + 1.92 * t + 0.73 * sin(t * PI)
+        const curl = t * t * (1.48 + 1.07 * u) - 0.53 * sin(t * PI)
+        return [u * fan + s * curl, -16.4 - length * t + 1.09 * u * u * t + 1.44 * t ** 4,
+          -2.86 - 1.38 * t - 0.82 * cos(j * 2.3) * sin(PI * t) - (2.4 + 1.24 * u) * t ** 3,
+          0.04 + (1 - t ** 2) * (0.92 + 0.18 * cos(j + i))]
+      })
+      hairTie.stroke(j % 2 ? hair : 0x542922, path, 1.01, [0, 0, 1], 0.85, 6, 9)
+      if (j % 2) hairTie.stroke(0x9e512e, path.map(([x, y, z, w]) => [x, y, z - 0.7 * w, w]), 0.145, null, 1, 4, 8)
+    }
     for (const k of sides) {
-      hairTie.stroke(
-        0xa92b22,
-        [
-          [0, -16, -2.6],
-          [k * 2.4, -17.1, -3.6],
-          [k * 2, -20.1, -4.3, 0.38],
-        ],
-        0.89,
-      )
-      hairTie.stroke(
-        0xed4b2c,
-        [
-          [0, -16, -3.6],
-          [k * 1.95, -14.9, -5],
-          [k * 2.6, -16.5, -4.8],
-          [0, -16, -3.8],
-        ],
-        0.68,
-      )
+      hairTie.stroke(0xc32e1b, [[0, -16.1, -3.5], [k * 2.6, -17, -4.8],
+        [k * 3.15, -18.8, -5.7, 0.84], [k * 3.71, -19.14, -5.89, 0.49]], 0.82, [0, 0, 1], 0.58)
+      hairTie.stroke(0xe74423, [[0, -16, -3.6], [k * 2.34, -14.85, -5],
+        [k * 3.22, -16.5, -4.8], [0, -16, -3.8]], 0.72, [0, 0, 1], 0.78)
     }
     hairTie.oval(0xffb638, 0, -16.3, -4.78, 1.15, 1.02, 0.82)
+
+    // Only the ends below the knot flex. Keep the same rigid plait
+    // above it so the existing shoulder clearance holds on the turn.
+    const flick = new T.BufferAttribute(new Float32Array(hairTie.vertices.length), 3)
+    for (let i = loose; i < hairTie.vertices.length; i += 3) {
+      const free = ease(-hairTie.vertices[i + 1], 17.3, 23)
+      flick.setXYZ(i / 3, 0.59 * s * free, 0.89 * free, -1.26 * free)
+    }
+    hairTie.geometry.morphTargetsRelative = true
+    hairTie.geometry.morphAttributes.position = [flick]
+    hairTie.updateMorphTargets()
     return hairTie
   })
   return play(rig, false, { plaits })

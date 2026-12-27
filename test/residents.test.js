@@ -735,6 +735,46 @@ test('Nina’s plaits swing through the catch, clear her back and settle when mo
   plaits.forEach((s, i) => assert.ok(s.quaternion.equals(still[i])))
 })
 
+test('Nina’s loose tufts flick below the knots without passing through her back', () => {
+  const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Nini'))
+  const chest = scene.getObjectByName('Torso')
+  for (const strand of scene.getObjectsByProperty('name', 'Plait')) {
+    const { attributes, morphAttributes, morphTargetsRelative } = strand.geometry
+    assert.ok(morphTargetsRelative)
+    const flick = morphAttributes.position[0]
+    const ends = []
+    const offset = new Vector3()
+    const vertex = new Vector3()
+    for (let i = 0; i < attributes.position.count; i++) {
+      offset.fromBufferAttribute(flick, i)
+      if (attributes.position.getY(i) >= -17.3) assert.equal(offset.lengthSq(), 0)
+      if (attributes.position.getY(i) < -19) ends.push(i)
+    }
+    assert.ok(ends.some((i) => offset.fromBufferAttribute(flick, i).length() > 1))
+    let low = 0
+    let high = 0
+    let nearest = -Infinity
+    for (let i = 0; i <= 378; i += 3) {
+      pose(i / 60)
+      strand.updateWorldMatrix(true, false)
+      const toChest = chest.matrixWorld.clone().invert().multiply(strand.matrixWorld)
+      const weight = strand.morphTargetInfluences[0]
+      low = Math.min(low, weight)
+      high = Math.max(high, weight)
+      for (const j of ends) {
+        vertex.fromBufferAttribute(attributes.position, j).addScaledVector(offset.fromBufferAttribute(flick, j), weight)
+        nearest = Math.max(nearest, vertex.applyMatrix4(toChest).z)
+      }
+    }
+    assert.ok(nearest < -8)
+    assert.ok(low < -0.85 && high > 0.85)
+    pose(1.7, true)
+    const held = strand.morphTargetInfluences[0]
+    pose(4.83, true)
+    assert.equal(strand.morphTargetInfluences[0], held)
+  }
+})
+
 test('The conversation shot fits both figures on the way out, back and at the reduced-motion stop', () => {
   for (const id of ['malte', 'frank']) {
     const person = { ...cast.find((p) => p.id === id) }
