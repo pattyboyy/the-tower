@@ -1,3 +1,4 @@
+import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits, preparePortraits } from './speakers.js'
 import { emptyRack, pigeonholes, thoughtHeading } from './mind.js'
@@ -1045,6 +1046,7 @@ export function gameUI(view, walk, callCat) {
       '<div class="todo ' +
       task.state +
       '"><h3>' +
+      taskMark(task) +
       task.title +
       '</h3>' +
       (task.state === 'open'

@@ -1,0 +1,22 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { tasks, book } from '../src/tasks.js'
+import { taskMark } from '../src/task-marks.js'
+
+test('Each open task has a distinct ticket with no extra text in the heading', () => {
+  const progress = { tasks: Object.fromEntries(tasks.map(({ id }) => [id, 'open'])), facts: {} }
+  const marks = book(progress).map(taskMark)
+  assert.equal(new Set(marks).size, tasks.length)
+  for (const mark of marks) {
+    assert.match(mark, /^<svg [^>]*aria-hidden="true"/)
+    assert.equal(mark.replace(/<[^>]+>/g, ''), '')
+    assert.doesNotMatch(mark, /href=|undefined|NaN/)
+  }
+})
+
+test('The journal leaves closed and unrecognized tasks unillustrated', () => {
+  for (const state of ['done', 'lost', undefined]) {
+    for (const { id } of tasks) assert.equal(taskMark({ id, state }), '')
+  }
+  for (const id of ['unknown', 'constructor', '__proto__']) assert.equal(taskMark({ id, state: 'open' }), '')
+})

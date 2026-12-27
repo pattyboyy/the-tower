@@ -2024,6 +2024,35 @@ p i {
   margin: 10px 0;
   background: linear-gradient(90deg, #85c2a40e, transparent);
 }
+#panel[data-mode='journal'] #paper .todo.open h3 {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+#paper .task-mark {
+  flex: none;
+  width: 34px;
+  height: 28px;
+  stroke: #f6d194;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+#paper .task-mark .ticket-foil {
+  stroke-width: 1;
+  stroke: #7fa798;
+  fill: #193637;
+}
+@media (max-width: 340px) {
+  #panel[data-mode='journal'] #paper .todo.open h3 {
+    gap: 6px;
+  }
+  #paper .task-mark {
+    width: 27px;
+    height: 25px;
+  }
+}
 #panel[data-mode='journal'] #paper .todo p {
   margin: 0 0 8px;
 }
