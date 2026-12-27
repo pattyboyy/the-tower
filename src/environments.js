@@ -830,6 +830,7 @@ export const environments = {
     scatter(355, 536, 173, 213, 13, 0xffdb68, 'leaf')
     plume(438, 607, 256, 187, 0xcceaae, 0.18, 0.56, 0.16)
     glint(448, 546, 119, 161, sun, 0.3, 0.76)
+    patch('gardenVent', rect(294, 305, 28, 37, -7.56), ice, 1, 1, 0, 0)
     patch('gardenFountain', rect(402, 545, 86, 62), 0xe2fff3, 0.89, 1, 0, 0)
   },
   neon({ strip, glint, shaft, plume, lamp, quadBatch, patch }) {

@@ -1351,6 +1351,34 @@ test('The shadow follows the greenhouse stairs between both landings', () => {
   assert.equal(scene.overrideMaterial, null)
 })
 
+test('The greenhouse extractor stays on the glazing and pauses with the fountain', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)
+  const vent = scene.getObjectByName('Atmosphere • gardenVent')
+  const falls = scene.getObjectByName('Atmosphere • gardenFountain')
+  const { position } = vent.geometry.attributes
+  const v = new T.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const { x, y } = ground(v.fromBufferAttribute(position, i))
+    assert.equal(Math.abs(x - 294), 14)
+    assert.ok(Math.abs(Math.abs(y - 305 + .54 * (x - 294)) - 18.5) < .001)
+  }
+  const { time } = vent.material.uniforms
+  assert.equal(time, falls.material.uniforms.time)
+  assert.equal(vent.material.stencilFuncMask, 1)
+  assert.equal(vent.material.stencilRef, 0)
+  const step = (t, reduced) => {
+    draw(t, point(339, 346, 93), { illuminate() {} }, 1, reduced)
+    return time.value
+  }
+  const first = step(1, false)
+  const turning = step(1.25, false)
+  assert.notEqual(first, turning)
+  assert.equal(step(4, true), turning)
+  assert.equal(step(10, true), turning)
+  assert.notEqual(step(11, false), turning)
+})
+
 test('The greenhouse cascade uses the scenery clock and respects the player stencil', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)

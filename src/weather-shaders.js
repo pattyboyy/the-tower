@@ -1080,6 +1080,45 @@ const fragments = {
     rgb=mix(board,vec3(.72,.43,.1)+.46*bell((pin-.23)*12.),1.-smoothstep(.22,.46,pin));
     a=fade;
   `,
+  gardenVent: `
+    // A beltless extractor in the gap between the posts. Project
+    // its cast housing in the plane of the window.
+    vec2 d=q-vec2(294.,305.);
+    vec2 v=vec2(d.x*1.34,d.y+.54*d.x);
+    float r=length(v);
+    float turn=atan(v.y,v.x+.001);
+    float rotor=turn-1.25*t+.049*r;
+    float blade=sin(rotor*4.);
+    float span=(r-10.)*.166;
+    float leaf=smoothstep(-.14,.13,blade-.1-.47*span*span);
+    float pin=length(vec2((mod(8.*turn+1.57,3.14159)-1.57)*1.8,r-14.8));
+    float ring=abs(r-14.88);
+    float bright=.43-.34*sin(turn+.7);
+    vec3 metal=vec3(.21,.246,.182);
+    vec3 gold=vec3(.86,.59,.27);
+    vec3 b=paint(q)*(.82-.47*bell((r-15.5)*.59));
+    vec3 bladePaint=metal*(.41+bright+.72*bell((blade-.42)*5.));
+    b=mix(b,bladePaint,.95*leaf);
+    float spoke=min(abs(v.x+v.y),abs(v.x-v.y));
+    float cage=min(abs(r-9.9),abs(r-6.1));
+    b=mix(b,metal*.46,.84*max(1.-smoothstep(.22,.66,spoke),1.-smoothstep(.1,.37,cage)));
+    vec3 rim=metal*(.26+bright+.41*bell((ring-.7)*3.));
+    rim+=gold*(.58*bell((ring-1.09)*4.)*bright+.8*bell(pin*2.15));
+    b=mix(b,rim,smoothstep(13.3,13.74,r));
+    b=mix(b,gold*(.34+.84*bright+.22*bell((r-2.)*6.)),1.-smoothstep(2.38,2.78,r));
+    // Four ears bolt the rim onto the two vertical glazing bars.
+    vec2 bracket=vec2(abs(v.x-.41)-13.94,abs(v.y)-8.1);
+    float tab=max(abs(bracket.x)-2.06,abs(bracket.y)-1.59);
+    float screw=length(bracket-vec2(.28,0.));
+    float support=1.-smoothstep(-.2,.24,tab);
+    vec3 iron=metal*(.59+.89*bell((bracket.y+1.26)*4.))+.93*gold*bell(screw*1.84);
+    rgb=mix(b,iron,support*smoothstep(15.4,16.,r));
+    rgb*=.88+.21*softNoise(q*vec2(1.6,2.4));
+    float shadow=length(v-vec2(.9,1.63));
+    float cover=max(support,1.-smoothstep(16.,16.53,r));
+    rgb=mix(.28*paint(q),rgb,cover);
+    a=max(cover,.62*bell((shadow-15.6)*.79));
+  `,
   boilerGrille: `
     // Back-project the raking light to the ironwork at the sill.
     float depth=q.y-132.8-.505*(q.x-642.);
