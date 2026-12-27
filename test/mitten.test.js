@@ -691,3 +691,39 @@ test('Edith turns the first cuff gradually and both palms hang clear of each oth
   })
   assert.ok(paired > 190)
 })
+
+test('Edith’s two gold rows follow the wool around each wrist as she plays', () => {
+  const room = studio('organ', 'edith')
+  const arms = room.root.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  const gold = new Color(0xe3ac59)
+  const bands = arms.map(({ geometry }) => {
+    const { color } = geometry.attributes
+    const rows = []
+    for (let i = 0; i < color.count; i += 28) {
+      const complete = Array.from({ length: 28 }, (_, j) => {
+        const k = i + j, scale = color.getX(k) / gold.r
+        return scale > 0 && Math.abs(color.getY(k) - scale * gold.g) < 1e-5 &&
+          Math.abs(color.getZ(k) - scale * gold.b) < 1e-5
+      }).every(Boolean)
+      if (complete) rows.push(i)
+    }
+    assert.equal(rows.length, 4)
+    assert.ok(rows[2] - rows[1] > 28, 'plum wool separates the two bands')
+    return rows
+  })
+  const a = new Vector3(), b = new Vector3()
+  room.run(1.6, {}, () => {
+    for (const [side, arm] of arms.entries()) {
+      const attr = arm.geometry.attributes.position
+      for (const start of bands[side]) {
+        for (let i = 0; i < 28; i++) {
+          a.fromBufferAttribute(attr, start + i)
+          b.fromBufferAttribute(attr, start + (i + 1) % 28)
+          const gap = a.distanceTo(b)
+          assert.ok(gap > 0.35 && gap < 1.4)
+        }
+      }
+    }
+  })
+})

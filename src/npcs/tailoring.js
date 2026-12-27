@@ -5,7 +5,7 @@ import { Color, Vector3, Quaternion, MathUtils } from 'three'
 const { sin, cos, PI } = Math
 const down = new Vector3(0, -1, 0)
 const tubeColumns = 28
-const sleeveStripes = { Lune: 0xb9eaff, Marcel: 0xf4bd62, Signe: 0xf4c573 }
+const sleeveStripes = { Edith: 0xe3ac59, Lune: 0xb9eaff, Marcel: 0xf4bd62, Signe: 0xf4c573 }
 
 // The shoulder facing tapers into the elbow patch. Both are dyed into
 // the same sleeve grid, so the colours follow every fold as the arm bends.
@@ -182,6 +182,13 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         if (channel === 2) cloth = 0xc9ba9c
       }
       if (!leg && name === 'Olaf') cloth = cooperSleeve(upper, cloth, distance, j, side)
+      if (!leg && name === 'Edith' && distance >= -15.43 && distance <= -9.35) {
+        const x = Math.abs((j + 3) % 7 - 3)
+        const dy = Math.abs(distance + 12.39)
+        if (x === 0 && dy < 0.5) cloth = 0xffdba2
+        else if (Math.abs(x * 0.91 + dy - 2.41) < 0.58) cloth = 0xd99c75
+        else cloth = 0x411f32
+      }
       if (facing) cloth = adaSleeve(cloth, distance, Math.abs(j - (side < 0 ? 21 : 7)))
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
@@ -477,6 +484,14 @@ export function sleeve(upper, lower, s, o, relative = false) {
         [-20.31, 1.74, 2.26],
         [-16.63, 2.05, 2.42, 0, 0.67],
       ])
+  }
+  if (name === 'Edith') {
+    // Mirror the four knitted diamonds around the sleeve above the elbow.
+    rows.splice(rows.findIndex(([d]) => d === -13), 2,
+      [-16.3, 4.78, 5.24], [-15.88, 4.79, 5.23, 0, 1, 0xcc8f70],
+      [-15.43, 4.7, 5.11], [-14.57, 4.64, 5], [-13.48, 4.51, 4.88],
+      [-12.39, 4.41, 4.75], [-11.3, 4.31, 4.62], [-10.21, 4.21, 4.46],
+      [-9.35, 4.16, 4.42], [-8.9, 4.19, 4.46, 0, 1, 0xcc8f70], [-8.48, 4.11, 4.38])
   }
   if (name === 'Olaf') cooperRows(rows)
   if (name === 'Leon') {

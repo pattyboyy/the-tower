@@ -362,7 +362,6 @@ export function edith(scene, p, scale) {
   body.oval(0x903246, 0, 24.6, -10.28, 0.81, 1.05, 0.46)
   body.oval(0xffdb92, 0.25, 25.01, -10.69, 0.18, 0.25, 0.11, 0, 6)
   spectacles(head, gold, 2.32)
-  for (const { lower } of limbs) cuff(lower, gold)
   const book = part(root, 'Hymn book', ...psalms),
     first = part(root, 'The mitten on the key', ...held),
     second = part(root, 'The other mitten', ...spare)
