@@ -2113,6 +2113,42 @@ const fragments = {
 
 // Through the fourth-floor pane the opposite windows lose focus behind
 // the running water. Use the same headlight as the landing and the coat.
+fragments.loftRain = fragments.rain + `
+    // The bird cage, dried flowers and leaves sit between us and the glass.
+    float x=q.x;
+    float cage=1.-smoothstep(369.+.72*abs(x-99.),372.+.72*abs(x-99.),q.y);
+    float flowers=smoothstep(375.,381.,q.y)*smoothstep(133.,145.,x)*(1.-smoothstep(172.,184.,x));
+    float leaves=smoothstep(337.,350.,q.y+.63*max(0.,x-245.))*smoothstep(236.,256.,x);
+    float pane=x<190.?max(cage,smoothstep(135.,138.,x))*(1.-flowers):1.-leaves;
+
+    // Out-of-focus reflections in the rain, dragged through the running drops.
+    vec2 view=q+clamp(bead,-1.,1.)*w*5.;
+    view.y+=.4*(view.x-210.);
+    vec2 cells=view/vec2(19.,27.);
+    vec2 tile=floor(cells);
+    float lit=hash(dot(tile,vec2(33.,19.)));
+    vec2 z=fract(cells)-.5;
+    z.y+=.15*sin(39.*lit);
+    float pointLight=bell(length(z*vec2(5.6,6.3)));
+    vec3 bulbs=mix(vec3(1.,.52,.21),vec3(.4,.72,1.),step(.88,lit));
+    float wet=.68+.26*trail+.74*w;
+    float road=.22*bell((view.x-174.-109.*cos(.55*time))*.026)*param;
+    glass+=bulbs*(.12+.33*pointLight)*pointLight*smoothstep(.41,.84,lit)*wet;
+    glass+=tint*(road*(.31+wet+.87*rain)+.13*trail-.08*rain);
+
+    // The old finger mark on the inside, before the breath reveals the writing.
+    vec2 mark=(q-vec2(233.,345.))/vec2(8.3,7.2);
+    mark.y+=.34*mark.x;
+    float patina=noiseAt(q*2.);
+    float curve=length(mark)+.065*(patina-.5);
+    float outside=1.-smoothstep(.9,1.12,curve);
+    float inside=smoothstep(.91,1.13,length(mark+vec2(.04,.34)));
+    float scuff=outside*inside;
+    glass+=vec3(.81,.9,.87)*scuff*(.11+.22*patina);
+    rgb=glass;
+    a=fade*pane;
+`
+
 fragments.landingRain = fragments.rain + `
   vec2 frame=p*vec2(49.,62.);
   float jamb=1.-smoothstep(32.,34.,frame.x);

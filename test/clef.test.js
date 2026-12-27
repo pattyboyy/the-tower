@@ -73,3 +73,25 @@ test('The breath gives way to a still, complete clue in reduced motion and clear
   step(12, true, true)
   assert.equal(window.visible, false)
 })
+
+test('Passing light and rain hold together behind the window clue and the porter', () => {
+  const { window, step } = apartment()
+  const panes = window.parent.getObjectsByProperty('name', 'Atmosphere \u2022 loftRain')
+  assert.equal(panes.length, 2)
+  const drive = panes[0].material.uniforms.param
+  const lamps = window.parent.getObjectsByProperty('name', 'Atmosphere \u2022 lamp')
+  assert.ok(lamps.some(lamp => lamp.material.uniforms.amount === drive))
+  for (const mesh of panes) {
+    assert.equal(mesh.material.uniforms.param, drive)
+    assert.equal(mesh.material.stencilFunc, EqualStencilFunc)
+    assert.equal(mesh.material.stencilRef, 0)
+    assert.ok(mesh.renderOrder < window.renderOrder)
+  }
+  step(1, false)
+  const current = drive.value
+  step(2, true, true)
+  assert.equal(drive.value, current)
+  assert.ok(window.visible)
+  step(3, true)
+  assert.notEqual(drive.value, current)
+})

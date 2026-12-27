@@ -455,11 +455,14 @@ export const environments = {
     glint(255, 469, 155, 36, 0x72bfba, 0.15, 0.39, 33)
   },
   apartment(fx) {
-    const { patch, rect, rain, shaft, lamp, strip, plume, glint, scatter } = fx
-    rain([56, 352, 153, 310, 153, 392, 56, 426], 0.62)
-    rain([156, 298, 287, 246, 287, 322, 156, 383], 0.68)
+    const { patch, rect, shaft, lamp, strip, plume, glint, scatter } = fx
+    const windows = [
+      patch('loftRain', [72, 358, 185, 312, 185, 395, 72, 441], 0xc2eaff, .72),
+      patch('loftRain', [191, 301, 284, 262, 284, 355, 191, 394], 0xc2eaff, .78),
+    ]
     shaft(164, 315, 391, 493, 72, 208, ice, 0.165, 0.48)
-    lamp(201, 341, 266, blue, 0.19, 'passing')
+    const drive = lamp(201, 341, 266, blue, 0.19, 'passing')
+    for (const pane of windows) pane.material.uniforms.param = drive
     shaft(336, 562, 359, 728, 25, 197, gold, 0.21)
     strip(320, 569, 351, 569, 18, red, 0.51, 1.7)
     lamp(352, 669, 244, 0xff802d, 0.15, 'fire')
