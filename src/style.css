@@ -2184,33 +2184,63 @@ p i {
   }
 }
 #paper .label.phrase {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   color: #ecc585;
   padding: 7px 0;
   border-block: 1px solid #d1ac674d;
-  white-space: normal;
+  white-space: nowrap;
   margin: -5px 0 14px;
+  background: linear-gradient(90deg, transparent, #39606135 23%, #07191a55, transparent);
+}
+#paper .phrase svg {
+  width: 61px;
+  height: 40px;
+  margin-block: -4px;
+}
+#paper .phrase .keybed {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0;
+  letter-spacing: 0;
+  padding: 4px 6px;
+  margin-block: -4px;
+  border-inline: 3px double #cfa86d;
+  background: linear-gradient(#391e18 2px, #a34833 2px 6px, #160e0a 6px, #34201b 86%, #603522);
+  box-shadow: inset 0 -1px #bf9158, inset 0 1px #966745;
 }
 #paper .phrase .tone {
   display: inline-grid;
+  place-items: center;
   width: clamp(24px, 7vw, 31px);
   height: 32px;
-  vertical-align: middle;
-  place-items: center;
-  letter-spacing: 0;
-  color: #a9b8b1;
-  background: #0a161a88;
-  border: 1px solid #adbaab66;
+  color: #cbba97;
+  background: linear-gradient(#181616, #333336 73%, #21201e);
+  font: 600 14px/1 var(--small);
+  border: 1px solid #a98c65;
+  box-shadow: inset 0 -3px #121415, 0 2px #0b0b0e;
   border-radius: 1px 1px 4px 4px;
 }
 #paper .phrase .known {
-  font:
-    700 19px/1 'Alegreya',
-    serif;
+  font: 700 19px/1 'Alegreya', serif;
   text-shadow: none;
   color: #292725;
   border-color: #f1dbb6;
   background: linear-gradient(100deg, #dbbe8c, #faedce 54%, #d4b682);
   box-shadow: 0 2px #8b6b4c;
+}
+@media (max-width: 385px) {
+  #paper .phrase svg {
+    display: none;
+  }
+}
+@media (max-width: 320px) {
+  #paper .phrase .keybed {
+    padding-inline: 3px;
+    gap: 2px;
+  }
 }
 @media (max-width: 360px) {
   #panel[data-mode='journal'] #paper > h2::after {

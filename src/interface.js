@@ -14,6 +14,7 @@ import { hireLine } from './hire-line.js'
 import { tallMirror } from './tall-mirror.js'
 import { organMittens } from './organ-mittens.js'
 import { refrigerator } from './refrigerator.js'
+import { pianoPhrase } from './phrase.js'
 import { pianoDrawer } from './piano-drawer.js'
 import { eastRoom } from './east-room.js'
 import { deskBlotter } from './desk-blotter.js'
@@ -1083,11 +1084,7 @@ export function gameUI(view, walk, callCat) {
         ? 'Ida left me two tickets. The ferry leaves at 23:40.'
         : 'My sister Ida is gone. She used to hide messages in the piano. I need three notes to open it.') +
       '</p>' +
-      '<div class="label phrase">Piano phrase &nbsp; · &nbsp; ' +
-      found
-        .map((note) => '<span class="tone' + (note === '—' ? '' : ' known') + '">' + note + '</span>')
-        .join(' &nbsp; ') +
-      '</div>' +
+      pianoPhrase(found) +
       (proofs ? '<div class="label">Proof that she came &nbsp; · &nbsp; ' + proofs + ' of 10</div>' : '') +
       (progress.read.length
         ? ''
