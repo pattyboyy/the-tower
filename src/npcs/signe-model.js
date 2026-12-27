@@ -287,31 +287,7 @@ function jacket(coat) {
       0.23,
     )
   coat.oval(silk, -4.12, 31.72, 8.75, 3, 2.64, 2.38, 0.5)
-  coat.stroke(
-    silk,
-    [
-      [-4, 31, 9],
-      [-6.1, 28.7, 10],
-      [-7.4, 24.31, 9.36, 0.69],
-      [-9.55, 20, 8.54, 0.12],
-    ],
-    2.6,
-    [0, 0, 1],
-    0.33,
-  )
-  coat.stroke(
-    0xf59116,
-    [
-      [-4, 31, 9],
-      [-4.6, 26, 10],
-      [-4.1, 23, 11, 0.16],
-    ],
-    1.69,
-    [0, 0, 1],
-    0.36,
-  )
-  // Bias-cut silk. Turn the rolled edge under the knot, then pick it up
-  // again in the long fold where the two tails separate.
+  // Roll the edge under the knot.
   coat.stroke(
     0xc2691d,
     [
@@ -354,26 +330,60 @@ function jacket(coat) {
     ],
     0.42,
   )
-  coat.stroke(
-    0xbf6019,
-    [
-      [-6.1, 30.05, 10.52, 0.2],
-      [-6.15, 28.48, 10.83],
-      [-7.36, 25.4, 10.17],
-      [-8.93, 21.2, 8.92, 0.08],
-    ],
-    0.48,
-  )
-  coat.stroke(
-    0xffdf89,
-    [
-      [-7.1, 29.56, 10.24, 0.2],
-      [-7.45, 27.82, 10.56],
-      [-8.09, 24.36, 9.94],
-      [-9.3, 20.81, 8.8, 0.06],
-    ],
-    0.35,
-  )
+  return scarfEnds(coat)
+}
+
+// A long outer end and a shorter fold tucked underneath. Carry the two
+// stripes through the pleats so they follow the bias cut at the ends.
+function scarfEnds(coat) {
+  const rows = [0, 0.12, 0.23, 0.35, 0.47, 0.56, 0.64, 0.67, 0.71, 0.73, 0.76, 0.79, 0.82, 0.9, 1]
+  const offsets = [1, 0.83, 0.65, 0.5, 0.24, 0, -0.32, -0.57, -0.7, -0.83, -1]
+  const tails = []
+  coat.fabric = [0.42, 0, 0.74]
+  for (const outer of [false, true]) {
+    const start = coat.vertices.length / 3
+    const length = outer ? 12.95 : 9.7
+    coat.grid(rows.length, offsets.length, (i, j) => {
+      const t = rows[i],
+        u = offsets[j]
+      const flare = Math.sin(2.54 * t)
+      const width = (outer ? 1.86 : 1.52) * (0.62 + 0.61 * flare)
+      const x = -4.38 + (outer ? -4.63 : 1.83) * t - 0.74 * flare + u * width
+      const y = 31.43 - length * t + (outer ? 1 : -1) * u * 1.54 * t
+      const pleat = Math.sin(5.6 * u + t * 2.8)
+      const z = outer
+        ? 10.15 + 2.21 * flare - 1.23 * t * t + 0.27 * pleat + 0.36 * u * flare
+        : 9.7 + 1.62 * flare + 0.21 * pleat + 1.03 * t * t + 0.28 * u * flare
+      const stripe = t >= 0.67 && t <= 0.71
+      const trim = (t >= 0.76 && t <= 0.79) || Math.abs(u) === 0.83
+      const dye = stripe ? 0x285b6a : trim ? 0xffefac : outer ? silk : 0xf28b19
+      return coat.vertex(dye, x, y, z, 0.93 + 0.19 * pleat - 0.18 * u * u)
+    }, false)
+    tails.push({ start, outer })
+  }
+  coat.fabric = null
+
+  // shoulderMotion restores the fitted cloth first. Lag behind the
+  // turn, with the shorter fold settling against the coat sooner.
+  return (dt, reduced, head) => {
+    const p = coat.geometry.attributes.position
+    const angle = coat.rotation.y + coat.position.x * 0.069 + head.rotation.y * 0.12
+    for (const tail of tails) {
+      if (reduced || tail.follow === undefined) tail.follow = angle
+      const drag = clamp(tail.follow - angle, -0.15, 0.15)
+      tail.follow += (angle - tail.follow) * (1 - Math.exp(-(tail.outer ? 4 : 7) * dt))
+      const sway = (tail.outer ? 9 : 6) * drag
+      const lift = Math.abs(sway) * 0.35 + coat.rotation.x * (tail.outer ? 9 : 5)
+      let k = tail.start
+      for (const t of rows) {
+        const weight = t * t
+        for (let j = 0; j < offsets.length; j++, k++) {
+          p.setX(k, p.getX(k) + weight * sway)
+          p.setZ(k, p.getZ(k) + weight * lift)
+        }
+      }
+    }
+  }
 }
 
 // Work in coat space so the pinch follows the strap through a weight shift.
@@ -498,7 +508,7 @@ export function createSigne(scene, person, scale) {
   const mat = costume({ skin, hair, light: 0xffffff })
   const part = (parent, name, ...pos) => new Section(parent, mat, name, ...pos)
   const coat = part(root, 'Peacoat', 0, 53, 0)
-  jacket(coat)
+  const scarf = jacket(coat)
   const head = part(coat, 'Signe', 0, 39, 1.5)
   head.userData.castsOnClothes = true
   head.userData.profile = root.userData.profile
@@ -655,6 +665,7 @@ export function createSigne(scene, person, scale) {
       1.47 * offer + 0.84 * greet + 0.49 * talking,
     )
     upperCloth(breath, left, right)
+    scarf(dt, reduced, head)
     for (const a of arms) {
       a.arm.position.set(a.s * 13.1, 27.87, 0.1).add(a.s < 0 ? left : right)
       a.hand.rotation.set(0, 0, 0)

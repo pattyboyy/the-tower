@@ -180,3 +180,41 @@ test('Both gold stripes are woven into each sleeve above the turned cuff', () =>
     assert.deepEqual(runs, [false, true, false, true, false])
   }
 })
+
+test('The scarf trails a turn, clears the lapels and comes to rest under the knot', () => {
+  const { coat, step } = fixture()
+  const { position, finishKind } = coat.geometry.attributes
+  const silk = (i) => Math.abs(finishKind.getX(i) - 0.42) < 1e-5
+  const ends = []
+  for (let i = 0; i < position.count; i++) {
+    if (silk(i) && position.getY(i) < 26) ends.push(i)
+  }
+  assert.ok(ends.length > 100)
+  const tip = ends.reduce((a, b) => position.getY(a) < position.getY(b) ? a : b)
+  const sample = () => new Vector3().fromBufferAttribute(position, tip)
+  const ray = new Raycaster()
+  const check = () => {
+    ray.ray.direction.set(0, 0, -1).transformDirection(coat.matrixWorld)
+    for (let k = 0; k < ends.length; k += 7) {
+      const point = new Vector3().fromBufferAttribute(position, ends[k])
+      ray.ray.origin.copy(point)
+      ray.ray.origin.z += 5
+      coat.localToWorld(ray.ray.origin)
+      for (const hit of ray.intersectObject(coat, false)) {
+        if (!silk(hit.face.a)) assert.ok(coat.worldToLocal(hit.point).z < point.z, 'buried hem')
+      }
+    }
+  }
+  step(18)
+  for (let i = 1; i <= 75; i++) step(18 + i / 60)
+  check()
+  const turning = sample()
+  for (let i = 0; i < 120; i++) step(19.25)
+  assert.ok(turning.x > sample().x + 0.4)
+  check()
+  step(20, close, false, his, true)
+  const still = sample()
+  step(2, close, false, his, true)
+  assert.deepEqual(sample(), still)
+  check()
+})
