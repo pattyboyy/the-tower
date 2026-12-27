@@ -1,3 +1,4 @@
+import { landingHeight } from './pool.js'
 import * as T from 'three'
 import { sin, cos, upper, world } from './navigation.js'
 
@@ -218,6 +219,69 @@ export function radioGlass(scene, renderer, map) {
   })
 }
 
+function liftRefresh(scene) {
+  const joints = [scene.getObjectByName('Elias'), ...scene.getObjectsByProperty('name', 'Hand')].filter(Boolean)
+  const poses = joints.map(() => new T.Matrix4())
+  let last = -Infinity
+  // The brushed metal hides subpixel movement. Track each step, turn
+  // and gesture immediately, but reuse the image between breaths.
+  return (t) => {
+    if (!joints.length || !Number.isFinite(t)) return true
+    let changed = t < last || t - last >= 0.2
+    for (const [i, joint] of joints.entries()) {
+      joint.updateWorldMatrix(true, false)
+      changed ||= joint.matrixWorld.elements.some(
+        (v, k) => Math.abs(v - poses[i].elements[k]) > (k < 12 ? 0.055 : 0.65),
+      )
+    }
+    if (!changed) return false
+    for (const [i, joint] of joints.entries()) poses[i].copy(joint.matrixWorld)
+    last = t
+    return true
+  }
+}
+
+// The pool landing is a storey above the deck. Keep the projection in
+// print coordinates, but reflect in the raised plane through the sill.
+export function poolLiftGlass(scene, renderer, map) {
+  const normal = new T.Vector3(-0.63, 0, sin).normalize()
+  const sill = new T.Vector3(...world({ x: 750, y: 397, h: landingHeight }))
+  return reflectedGlass(scene, renderer, map, {
+    name: 'Pool lift steel',
+    wall: new T.Plane().setFromNormalAndCoplanarPoint(normal, sill),
+    // Align the camera depth with the gallery too. At deck level the
+    // reflected head crosses the near plane as he reaches the call button.
+    center: { x: 772, y: 344, h: landingHeight },
+    width: 52,
+    height: 144,
+    pixels: [104, 288],
+    rise: 0,
+    refresh: liftRefresh(scene),
+    exposure(p, foot) {
+      if (p.h !== landingHeight) return 0
+      return 1 - T.MathUtils.smoothstep(Math.abs(foot.x + 512 - 772), 39, 61)
+    },
+    fragment: `
+      vec2 q=vec2(746.,416.)+pane*vec2(52.,-144.);
+      float h=384.+.63*(q.x-750.)-q.y;
+      float x=q.x-750.5-.026*h;
+      float edge=min(min(x,40.4-x),min(h-1.,105.8-h));
+      if(edge<=0.)discard;
+      float seam=x-20.9;
+      vec2 uv=vec2(1.-pane.x,pane.y);
+      uv.x+=.005*sign(seam)+.004*sin(x*3.4);
+      vec3 stock=texture2D(plate,vec2(q.x,1024.-q.y)/1024.).rgb;
+      vec3 steel=sRGBTransferOETF(vec4(stock,1.)).rgb;
+      float glare=smoothstep(.46,1.,steel.g);
+      vec4 echo=textureLod(silver,uv,1.04+.76*glare+.26*cos(x*.94));
+      vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
+      float mask=smoothstep(0.,1.2,edge)*smoothstep(.46,1.32,abs(seam));
+      vec3 reflected=coat*vec3(.78,.87,.93)+.24*steel;
+      gl_FragColor=vec4(reflected,mask*(.68-.39*glare)*(.92+.08*cos(4.3*x))*echo.a*exposure);
+    `,
+  })
+}
+
 // The lift banks on eight face opposite ways. Reflect the porter in the
 // plane of each sill, letting the joins and scuffs break up the image.
 function liftDoors(scene, renderer, map, west) {
@@ -228,9 +292,6 @@ function liftDoors(scene, renderer, map, west) {
   // The door slides in front of the dark line at the back of the sill.
   const hinge = new T.Vector3(...world({ x, y: y + 5.5, h: 0 }))
   const center = { x: x + 32, y: west ? 263 : 300, h: 0 }
-  const joints = [scene.getObjectByName('Elias'), ...scene.getObjectsByProperty('name', 'Hand')].filter(Boolean)
-  const poses = joints.map(() => new T.Matrix4())
-  let last = -Infinity
   return reflectedGlass(scene, renderer, map, {
     name: west ? 'West lift brass' : 'East lift brass',
     wall: new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge),
@@ -239,22 +300,7 @@ function liftDoors(scene, renderer, map, west) {
     height: 192,
     pixels: [105, 288],
     rise: 0,
-    // The blurred brass hides subpixel movement. Track each step, turn
-    // and gesture immediately, but reuse the image between breaths.
-    refresh(t) {
-      if (!joints.length || !Number.isFinite(t)) return true
-      let changed = t < last || t - last >= 0.2
-      for (const [i, joint] of joints.entries()) {
-        joint.updateWorldMatrix(true, false)
-        changed ||= joint.matrixWorld.elements.some(
-          (v, k) => Math.abs(v - poses[i].elements[k]) > (k < 12 ? 0.055 : 0.65),
-        )
-      }
-      if (!changed) return false
-      for (const [i, joint] of joints.entries()) poses[i].copy(joint.matrixWorld)
-      last = t
-      return true
-    },
+    refresh: liftRefresh(scene),
     exposure(p, foot) {
       const across = Math.abs(foot.x + 512 - center.x)
       const away = Math.abs(p.x - x - 32)

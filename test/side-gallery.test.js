@@ -2,8 +2,8 @@ import { floorReflections } from '../src/reflections.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Scene, Vector2, Vector3, Color } from 'three'
-import { cos, ground, world } from '../src/navigation.js'
-import { landingGlass, basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { cos, sin, ground, world } from '../src/navigation.js'
+import { poolLiftGlass, landingGlass, basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -322,4 +322,51 @@ test('The shaving glass reuses a quiet pose but responds immediately to a step o
   update(mark, 0.28)
   assert.equal(calls.length, 4)
   scene.getObjectByName('The shaving glass').material.dispose()
+})
+
+test('The pool lift reflects the raised landing and ignores the deck and stairs', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const previous = (output.target = {})
+  const hand = new Group()
+  hand.name = 'Hand'
+  scene.add(hand)
+  const update = poolLiftGlass(scene, renderer, null)
+  const surface = scene.getObjectByName('Pool lift steel')
+  const mark = { x: 722, y: 400, h: 170 }
+  for (const h of [0, 84, 169]) {
+    update({ ...mark, h }, 0)
+    assert.equal(surface.visible, false)
+  }
+  assert.equal(calls.length, 0)
+  update(mark, 1)
+  assert.equal(calls.length, 1)
+  const { camera, target } = calls[0]
+  assert.equal(output.alpha, 0.67)
+  assert.equal(output.target, previous)
+  assert.equal(camera.layers.mask, 2)
+  assert.equal(surface.material.stencilFuncMask, 1)
+  const normal = new Vector3(-0.63, 0, sin).normalize()
+  const sill = new Vector3(...world({ x: 750, y: 397, h: 170 }))
+  for (const height of [0, 52, 85]) {
+    const point = new Vector3(...world(mark))
+    point.y += height
+    const clip = point.clone().project(camera)
+    const reflected = ground(point.clone().sub(sill).reflect(normal).add(sill))
+    assert.ok(Math.abs(clip.z) < 1)
+    assert.ok(Math.abs(772 - 26 * clip.x - reflected.x) < 1e-6)
+    assert.ok(Math.abs(344 - 72 * clip.y - reflected.y) < 1e-6)
+  }
+  update(mark, 1.05)
+  assert.equal(calls.length, 1)
+  hand.position.y += 1
+  update(mark, 1.07)
+  assert.equal(calls.length, 2)
+  assert.equal(calls.at(-1).target, target)
+  const crown = new Vector3(...world({ x: 753, y: 412, h: 170 }))
+  crown.y += 85
+  assert.ok(crown.project(camera).toArray().every((n) => Math.abs(n) < 1))
+  let released = false
+  target.addEventListener('dispose', () => { released = true })
+  surface.material.dispose()
+  assert.ok(released)
 })
