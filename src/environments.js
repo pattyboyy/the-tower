@@ -834,6 +834,7 @@ export const environments = {
     plume(358, 395, 161, 131, sun, 0.18, 0.63, -0.13)
     patch('reflectedFilm', rect(418, 561, 368, 192, -43), 0xffe8cf, 1, 1, 1, leader)
     lamp(489, 412, 205, 0xffe8cb, 0.31, (t) => 0.18 + 1.37 * beacon(t))
+    patch('filmLint', rect(375, 316, 372, 124, 10), 0xffe6b6, 0.84, 1, 0, leader)
   },
   tunnel({ plume, glint, lamp, shaft, patch, rect }) {
     // Three vents in the print feed a shared cloud below the overhead pipe.

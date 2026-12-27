@@ -28,8 +28,11 @@ test('The lighthouse, booth and stage agree on the frame and pause together', ()
   const film = scene.getObjectByName('Atmosphere • film')
   const reflected = scene.getObjectsByProperty('name', 'Atmosphere • reflectedFilm')
   const shafts = scene.getObjectsByProperty('name', 'Atmosphere • shaft')
+  const lint = scene.getObjectByName('Atmosphere • filmLint')
   assert.equal(reflected.length, 2)
-  for (const surface of [film, ...reflected]) {
+  assert.equal(shafts.length, 2)
+  assert.equal(lint.material.stencilRef, 0)
+  for (const surface of [film, lint, ...reflected]) {
     const u = surface.material.uniforms
     assert.equal(u.phase.value, leader)
     assert.equal(u.speed.value, 1)
@@ -38,12 +41,12 @@ test('The lighthouse, booth and stage agree on the frame and pause together', ()
   }
   function gain(t, reduce = false) {
     draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduce)
-    return shafts.map((m) => m.material.uniforms.amount.value)
+    return [...shafts, lint].map((m) => m.material.uniforms.amount.value)
   }
   const dim = gain(3.5)
   const bright = gain(5.05)
   assert.ok(beacon(5.05) > 0.98)
-  assert.equal(bright.length, 2)
+  assert.equal(bright.length, 3)
   for (const [i, value] of bright.entries()) assert.ok(value > dim[i] * 1.5)
   assert.deepEqual(gain(8, true), bright)
   assert.equal(film.material.uniforms.time.value, 5.05)

@@ -198,6 +198,29 @@ const fragments = {
     rgb+=vec3(.31,.038,.009)*twine*light;
     a=fade*max(twine,paper);
   `,
+  filmLint: `
+    // Two air currents carry little threads through the cone of light.
+    vec2 d=q-vec2(185.,304.);
+    float reach=max(1.,5.+.174*d.x);
+    float cone=1.-smoothstep(.27,1.,abs(d.y-.053*d.x)/reach);
+    if(cone<=0.) discard;
+    float flecks=0.;
+    for(int i=0;i<2;i++){
+      float k=float(i);
+      float spacing=22.+11.*k;
+      vec2 f=(d+vec2(-5.+8.*k,2.5-6.*k)*t)/spacing;
+      vec2 cell=floor(f);
+      float seed=hash(cell.x+31.*cell.y+92.*k);
+      float spin=t*(.38+.67*seed)+seed*31.;
+      vec2 delta=(fract(f)-.5-vec2(.16*sin(spin),.17*cos(spin*1.1)))*spacing;
+      vec2 axis=vec2(cos(spin),sin(spin));
+      float dotX=dot(axis,delta),dotY=dot(vec2(-axis.y,axis.x),delta);
+      float speck=bell(dotX/(.71+seed*seed*.89))*bell(dotY/.60);
+      float bloom=exp(-.11*dot(delta,delta));
+      flecks+=smoothstep(.17,.8,seed)*(.73+.27*cos(spin*2.))*(speck+.122*bloom);
+    }
+    a=fade*cone*flecks;
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

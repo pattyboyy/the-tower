@@ -183,7 +183,8 @@ export function atmosphere(scene, map, name, room) {
       material.uniforms.contactPoint = { value: floorContact }
     }
     if (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') updateDoorGlass = bindDoorGlass(scene, material.uniforms, room.playerScale)
-    if (kind === 'shaft' && name === 'cinema') projectorBeams.push([material.uniforms.amount, amount])
+    if (name === 'cinema' && (kind === 'shaft' || kind === 'filmLint'))
+      projectorBeams.push([material.uniforms.amount, amount])
     if (kind === 'crt')
       Object.assign(material.uniforms, {
         replay: { value: null },
