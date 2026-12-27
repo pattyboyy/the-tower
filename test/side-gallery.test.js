@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Scene, Vector2, Vector3, Color } from 'three'
 import { cos, sin, ground, world } from '../src/navigation.js'
-import { poolLiftGlass, landingGlass, basinGlass, basinPlane, galleryGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { poolLiftGlass, landingGlass, basinGlass, basinPlane, galleryGlass, ballroomGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -182,6 +182,62 @@ test('The changing room glass tracks the approach and releases its target on dis
   calls[0].target.addEventListener('dispose', () => released++)
   pane.material.dispose()
   assert.equal(released, 1)
+})
+
+test('The ballroom mirror catches the service aisle and leaves the waltz outside its frame', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const previous = (output.target = {})
+  const update = ballroomGlass(scene, renderer, null)
+  const pane = scene.getObjectByName('The moth mirror')
+  assert.equal(pane.material.stencilFuncMask, 1)
+  assert.equal(pane.material.stencilRef, 0)
+  for (const [x, y] of [[119, 372], [421, 360], [365, 233]]) {
+    update({ x, y, h: 0 })
+    assert.equal(pane.visible, false)
+  }
+  assert.equal(calls.length, 0)
+  for (const [x, y] of [[210, 297], [249, 276], [265, 270], [451, 291]]) {
+    const mark = { x, y, h: 0 }
+    update(mark)
+    assert.ok(pane.visible)
+    const { camera, target } = calls.at(-1)
+    assert.equal(camera.layers.mask, 2)
+    assert.equal(target, calls[0].target)
+    assert.equal(output.target, previous)
+    assert.equal(output.alpha, 0.67)
+    for (const height of [0, 47, 85]) {
+      const joint = new Vector3(...world(mark))
+      joint.y += height
+      const clip = joint.project(camera)
+      // The perpendicular to this wall exchanges the two ground axes.
+      assert.ok(Math.abs(222 - 50 * clip.x - (369.7 - y) / sin) < 1e-6)
+      assert.ok(Math.abs(187 - 83 * clip.y - (369.7 - sin * x - cos * height)) < 1e-6)
+    }
+  }
+  let released = 0
+  calls[0].target.addEventListener('dispose', () => released++)
+  pane.material.dispose()
+  assert.equal(released, 1)
+})
+
+test('The moth mirror holds a quiet pose but follows a turn and a raised hand immediately', () => {
+  const { scene, renderer, calls } = fixture()
+  const head = new Group(), hand = new Group()
+  head.name = 'Elias'
+  hand.name = 'Hand'
+  scene.add(head, hand)
+  const update = ballroomGlass(scene, renderer, null)
+  const p = { x: 256, y: 276, h: 0 }
+  update(p, 1)
+  update(p, 1.02)
+  assert.equal(calls.length, 1)
+  head.rotation.y += 0.17
+  update(p, 1.04)
+  hand.position.y += 2
+  update(p, 1.06)
+  assert.equal(calls.length, 3)
+  update(p, 1.15)
+  assert.equal(calls.length, 4)
 })
 
 test('The worn suite mirror tracks the approach, the turn and the step away from the desk', () => {

@@ -89,6 +89,53 @@ export function galleryGlass(scene, renderer, map) {
   })
 }
 
+// The box of spare bulbs at (476,280) appears near (211,167). The glass
+// runs parallel to the service aisle, at y + .425x = 369.7 on the print.
+function ballroomPlane() {
+  const normal = new T.Vector3(1, 0, 1).normalize()
+  const hinge = new T.Vector3(...world({ x: 212, y: 279.6, h: 0 }))
+  return new T.Plane().setFromNormalAndCoplanarPoint(normal, hinge)
+}
+
+const mothGlass = `
+  vec2 p=vec2(172.,270.)+vec2(100.,-166.)*pane;
+  float x=p.x-173.4;
+  float h=p.y+.425*x;
+  // Clear the frame and the curve under the three moths.
+  float crest=max(0.,abs(x-46.)-31.);
+  float edge=min(min(x,95.6-x),min(h-151.-.054*crest*crest,264.-h));
+  if(edge<=0.)discard;
+  vec2 uv=vec2(1.-pane.x,pane.y);
+  uv.x+=.00082*sin(2.8*p.y+.71*sin(p.x*4.));
+  vec4 echo=textureLod(silver,uv,.19);
+  vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.02,echo.a),1.)).rgb;
+  vec3 paint=texture2D(plate,vec2(p.x/800.,1.-p.y/(1600./3.))).rgb;
+  vec3 amber=sRGBTransferOETF(vec4(paint,1.)).rgb;
+  // Pick out the gilt scrolls in the silver only along the lower edge.
+  float gilt=smoothstep(.29,.45,amber.g)*smoothstep(.08,.16,amber.r-amber.g);
+  float mask=smoothstep(0.,1.4,edge)*(1.-gilt*smoothstep(238.,251.,h));
+  vec2 d=(p-sole)/vec2(13.,4.);
+  float contact=.68*exp(-dot(d,d));
+  float opacity=.97*echo.a;
+  float coverage=opacity+contact*(1.-opacity);
+  vec3 reflected=coat*vec3(1.04,.98,.91)+.054*amber;
+  reflected+=vec3(.068,.034,.012)*smoothstep(.28,.85,amber.r);
+  gl_FragColor=vec4(mix(vec3(.115,.047,.022),reflected,opacity/max(.001,coverage)),coverage*mask);`
+
+export function ballroomGlass(scene, renderer, map) {
+  return reflectedGlass(scene, renderer, map, {
+    wall: ballroomPlane(),
+    center: { x: 222, y: 187, h: 0 },
+    width: 100,
+    height: 166,
+    pixels: [220, 366],
+    rise: 0,
+    name: 'The moth mirror',
+    refresh: poseRefresh(scene, 0.08),
+    fragment: mothGlass,
+  })
+}
+
 // The dressing glass leans above the writing desk. Keep the face below the
 // arched frame when Elias turns to look through the worn silver.
 export function suitePlane() {
@@ -219,15 +266,15 @@ export function radioGlass(scene, renderer, map) {
   })
 }
 
-function liftRefresh(scene) {
+function poseRefresh(scene, interval = 0.2) {
   const joints = [scene.getObjectByName('Elias'), ...scene.getObjectsByProperty('name', 'Hand')].filter(Boolean)
   const poses = joints.map(() => new T.Matrix4())
   let last = -Infinity
-  // The brushed metal hides subpixel movement. Track each step, turn
+  // The worn surfaces hide subpixel movement. Track each step, turn
   // and gesture immediately, but reuse the image between breaths.
   return (t) => {
     if (!joints.length || !Number.isFinite(t)) return true
-    let changed = t < last || t - last >= 0.2
+    let changed = t < last || t - last >= interval
     for (const [i, joint] of joints.entries()) {
       joint.updateWorldMatrix(true, false)
       changed ||= joint.matrixWorld.elements.some(
@@ -256,7 +303,7 @@ export function poolLiftGlass(scene, renderer, map) {
     height: 144,
     pixels: [104, 288],
     rise: 0,
-    refresh: liftRefresh(scene),
+    refresh: poseRefresh(scene),
     exposure(p, foot) {
       if (p.h !== landingHeight) return 0
       return 1 - T.MathUtils.smoothstep(Math.abs(foot.x + 512 - 772), 39, 61)
@@ -300,7 +347,7 @@ function liftDoors(scene, renderer, map, west) {
     height: 192,
     pixels: [105, 288],
     rise: 0,
-    refresh: liftRefresh(scene),
+    refresh: poseRefresh(scene),
     exposure(p, foot) {
       const across = Math.abs(foot.x + 512 - center.x)
       const away = Math.abs(p.x - x - 32)
