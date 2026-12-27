@@ -3916,3 +3916,22 @@ test('The landing window picks up the same passing headlights as the porter and 
   assert.equal(time.value, 2.86)
   assert.ok(frame(8) < 0.001)
 })
+
+test('The record beside the sofa follows the headlights and stays behind the porter', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'apartment', locations.apartment)
+  const layer = (name) => scene.children.find((o) => o.name.endsWith(' ' + name))
+  const record = layer('loftRecord')
+  const glass = layer('headlights').material.uniforms
+  const wax = record.material.uniforms
+  assert.equal(record.material.stencilFuncMask, 1)
+  assert.equal(record.material.stencilRef, 0)
+  assert.equal(wax.speed.value, glass.speed.value)
+  for (const t of [0.2, 2, 3.2]) {
+    draw(t, point(466, 825), { illuminate() {} }, 1, false)
+    assert.equal(wax.time.value, glass.time.value)
+  }
+  const hold = wax.time.value
+  draw(8, point(501, 846), { illuminate() {} }, 1, true)
+  assert.equal(wax.time.value, hold)
+})

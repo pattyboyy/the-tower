@@ -25,6 +25,52 @@ const parasolEdge = `
 
 export const scenery = {
   ...stokerFragments,
+  loftRecord: `
+    // An opened sleeve on the low box. Flatten the top of the box,
+    // then turn the paper a few degrees underneath the record.
+    vec2 f=q-vec2(504.,803.);
+    vec2 d=vec2(f.x+.18*f.y,(f.y-.057*f.x)*1.93);
+    vec2 v=mat2(.985,.17,-.17,.985)*(d+vec2(2.17,.7));
+    float border=max(abs(v.x),abs(v.y));
+    float paper=1.-smoothstep(11.67,12.12,border);
+    float grain=softNoise(q*4.1);
+    float rim=smoothstep(10.94,11.56,border+.25*grain);
+    vec3 pulp=vec3(.82,.61,.4);
+    vec3 printInk=vec3(.036,.25,.245);
+    float arc=length(v+vec2(9.,1.2));
+    float bands=bell((arc-9.)*1.7)+bell((arc-7.6)*2.);
+    vec3 card=mix(printInk,vec3(.7,.18,.054),smoothstep(-.22,.22,v.y-.6*v.x-3.));
+    card=mix(card,pulp,min(1.,rim+bands+.82*bell((v.x+9.)*2.)));
+    // The board has a turned corner and a worn ring where the disc sat.
+    float crease=smoothstep(18.1,18.53,v.y-v.x+.4*grain);
+    card=mix(card,pulp*.72,crease);
+    card+=.092*pulp*bell((length(v)-10.21)*2.7)*grain;
+    card*=.59+.26*grain-.006*v.x;
+    vec2 g=d-vec2(3.14,.57);
+    float r=length(g);
+    float disc=1.-smoothstep(10.79,11.2,r);
+    vec2 axis=g/max(r,.01);
+    float track=.5+.5*cos(9.7*r);
+    vec2 beam=(q-vec2(447.,727.))/vec2(240.,125.);
+    beam.y-=.736*beam.x;
+    float sweep=headlightBeam(beam,time*speed);
+    float fan=bell((axis.y+.61*axis.x-.43*sweep)*3.6);
+    float line=bell((axis.y+.87*axis.x-.37*sweep)*11.);
+    float glint=(.54*fan+.49*line)*(.42+.21*track+.24*grain);
+    vec3 wax=vec3(.058,.038,.049)+mix(vec3(.43,.32,.26),tint*.69,sweep)*glint*(.61+1.07*sweep);
+    wax+=vec3(.67,.5,.31)*(.49*bell((r-10.68)*4.)+.18*bell((r-4.51)*4.));
+    vec3 label=mix(vec3(.86,.41,.085),pulp,step(g.y,-.9));
+    label*=.22+.65*smoothstep(.37,.65,r);
+    label*=1.-.41*bell((r-2.83)*6.)-.36*bell((g.y-.95)*5.)*bell(g.x*.64);
+    label+=vec3(.16,.12,.09)*bell((r-.56)*7.)*step(g.y,0.);
+    wax=mix(wax,label,1.-smoothstep(3.33,3.71,r));
+    float coverEdge=max(abs(v.x-.56),abs(v.y-1.49));
+    float shade=1.-smoothstep(11.,13.52,coverEdge);
+    float under=1.-smoothstep(10.,12.2,length(g-vec2(.4,1.3)));
+    vec3 base=paint(q);
+    rgb=mix(mix(base*(1.-.61*shade),card,paper)*(1.-.66*under),wax,disc);
+    a=fade*min(1.,shade+under+disc+paper);
+  `,
   directoryGlass: `
     // Flatten the slope of the brass rail in the original painting.
     vec2 sheet=q-vec2(486.,148.);
