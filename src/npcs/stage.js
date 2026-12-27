@@ -1046,11 +1046,42 @@ function seasideShades(body) {
   body.fabric = null
 }
 
+// A single knitted tube from the turned cuff up to the shoulder. The
+// cream piping goes over the cap, bending with the arm on a return.
+function sunsetSleeve(arm, side) {
+  const rows = [
+    [-13.24, 4.16, 4.1, 0.49], [-13.36, 4.89, 4.74, 0.83],
+    [-13.15, 4.98, 4.79, 1.04], [-12.62, 5, 4.82, 1], [-12.46, 5, 4.82, 1],
+    [-11.67, 5, 4.82, 0.9], [-11.54, 5, 4.82, 1], [-11.14, 4.98, 4.8, 1.05],
+    [-10.88, 4.74, 4.61, 0.69], [-10.14, 4.8, 4.66, 0.92],
+    [-8.92, 4.88, 4.71, 1], [-7.52, 4.97, 4.82, 0.78],
+    [-5.3, 5.24, 5.09, 1], [-2.4, 5.48, 5.34, 1], [1.08, 5.25, 5.14, 1],
+    [2.83, 4.48, 4.6, 1, 1.02], [3.82, 3.16, 3.47, 1, 2.06],
+    [4.32, 2.08, 2.4, 0.93, 2.56], [4.48, 0.68, 0.78, 0.76, 2.9],
+  ]
+  arm.grid(rows.length, 48, (i, j, a) => {
+    const [y, width, depth, shade, tuck = 0] = rows[i]
+    const cuff = i < 8
+    const rib = cos(16 * a)
+    const fold = cos(4 * a + side + y * 0.13) + 0.53 * sin(7 * a - y * 0.21)
+    const r = 1 + (cuff ? 0.012 * rib : 0.027 * fold)
+    const outside = side * sin(a)
+    const seam = Math.abs(cos(a))
+    const facing = i === 4 || i === 5 ? 0xb03821 : ivory
+    const stripe = outside < 0 ? 0xe76522 : seam < 0.16 ? 0xb03821 : seam < 0.34 ? ivory : 0xe76522
+    const tone = shade * (1 + (cuff ? 0.14 * rib : 0.13 * fold))
+    return arm.vertex(cuff ? facing : stripe, r * width * sin(a) - side * tuck,
+      y + 0.095 * fold, r * depth * cos(a), tone)
+  }, true, true)
+  arm.fabric = null
+}
+
 export function gus(scene, p, scale) {
   const hair = 0x74351e,
     shirt = 0xe76522
   const rig = figure(scene, p, scale, {
     yaw: facing + PI,
+    sleeveCap: sunsetSleeve,
     shirt,
     hair,
     skin: 0xe9a67c,

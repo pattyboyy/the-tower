@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3, Line3, Raycaster, Texture } from 'three'
 import { beacon } from '../src/cinema.js'
+import { Section } from '../src/porter-mesh.js'
+import { garment } from '../src/npcs/patterns.js'
 import { beachVolley } from '../src/npcs/stage.js'
 import { pairedWalk } from '../src/npcs/rounds.js'
 import { bindShore, sunX, sunZ } from '../src/shore.js'
@@ -771,6 +773,25 @@ test('Nina gathers the pass on her opening line and lets it go again after a qui
   assert.ok(cue.at > 7.11)
   clock(13.6, { id: 'nina', beat: 'answer' }, false)
   assert.equal(cue.owner, null)
+})
+
+test('Gustav wears six continuous waves of gold with no folded-over stitches', () => {
+  const scene = new Scene()
+  scene.userData.profile = 'Gus'
+  const shirt = new Section(scene)
+  garment(shirt, 0xe76522, [[-4, 14, 9], [8, 13, 8], [20, 12, 8]], 24)
+  const { grid, cols } = shirt.bandSurface
+  const line = grid.findIndex(([h]) => h === 8)
+  const heights = []
+  for (let i = 0; i < cols; i++) {
+    const j = 3 * (line * cols + i)
+    heights.push(shirt.vertices[j + 1])
+    assert.ok(shirt.pigment[j + 1] > 0.28 * shirt.pigment[j], 'gold at every angle')
+    for (let k = 3 * i + 1; k < 3 * cols * (grid.length - 1); k += 3 * cols)
+      assert.ok(shirt.vertices[k] < shirt.vertices[k + 3 * cols])
+  }
+  assert.equal(heights.filter((h, i) => h > 9 && h > heights.at(i - 1) && h > heights[(i + 1) % cols]).length, 6)
+  assert.ok(Math.min(...heights) < 7)
 })
 
 test('Gustav’s curls spring on the catch, clear his eyes and settle with reduced motion', () => {

@@ -284,11 +284,18 @@ function textile(name, base, hem) {
     }
   if (name === 'Maris') return (a, y) => blend(fabric, dark, fade(y - 1.5 * cos(2 * a), 22, 26))
   if (name === 'Nini') return (a, y) => blend(fabric, dark, fade(y + 1.42 * sin(6 * a), 19.9, 20.9))
-  if (name === 'Gus')
-    return (a, y) => {
-      const w = y + 1.6 * sin(6 * a)
-      return w < 7 ? 0x973e32 : w < 9 ? gold : base
+  if (name === 'Gus') {
+    const red = new Color(0xa43f26)
+    const cream = tint(0xffecc0, 0.92)
+    return (a, y, course) => {
+      const w = course - 7
+      if (w > 2.6) return fabric
+      const sea = blend(red, fabric, fade(w, -1, 2))
+      const line = Math.max(1 - fade(abs(w - 1.22), 0.55, 1.12), 1 - fade(abs(w + 1.38), 0.25, 0.87))
+      sea.lerp(gold, line)
+      return sea.lerp(cream, 1 - fade(abs(w + 3.36), 0.27, 0.92))
     }
+  }
   if (name === 'Pearl' || name === 'Sora' || name === 'Fern')
     return (a, y) => (cos(a * 12 + y * 0.28) + cos(y * 0.89) > 1.79 ? light : base)
   if (name === 'Olaf') {
@@ -365,11 +372,13 @@ export function garment(m, c, rows, detail, sculpt) {
     cols,
     (r, i, a) => {
       const [h, width, depth, offset, value, order] = grid[r]
+      // Bend the rows with the waves so their edges follow the knit.
+      const surf = name === 'Gus' ? -1.5 * sin(6 * a) * fade(h, -1, 3) * (1 - fade(h, 10, 14)) : 0
       const drift = pleats
         ? -scallop(name, a) *
           fade(h - edge, 1.1, 4.8) *
           (1 - fade(h - edge, 7.7, 12))
-        : 0
+        : surf
       const flare = drift * (name === 'Lune' ? 0.48 : 0.29)
       const point = [(width - flare) * sin(a), h + drift, offset + (depth - flare) * cos(a), value]
       sculpt?.(point, a, order)
