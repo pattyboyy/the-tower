@@ -77,6 +77,41 @@ test('Oona’s timer follows her cue arm, sweeps once a minute and holds in redu
   assert.ok(timer.matrixWorld.equals(held))
 })
 
+test('Both trainer loops stay behind the rolling trouser cuffs for all four beats', () => {
+  const desk = studio(1)
+  const shoes = desk.root.getObjectsByProperty('name', 'Shoe')
+  // Each trouser leg is a continuous mesh from hip to ankle.
+  const trousers = desk.root.getObjectsByProperty('name', 'Thigh')
+  const v = new Vector3()
+  assert.equal(shoes.length, 2)
+  const limits = shoes.map((shoe) => {
+    const vertices = shoe.geometry.attributes.position
+    // A plane following the angle of the webbing separates the exposed
+    // fold from the moving hem, even at the top of the strongest tap.
+    let limit = -Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      v.fromBufferAttribute(vertices, i)
+      if (v.z < -6.6 && v.y > 1) limit = Math.max(limit, v.z + 0.75 * v.y)
+    }
+    assert.ok(Number.isFinite(limit), 'Missing heel loop')
+    return limit
+  })
+  for (let frame = 0; frame < 210; frame++) {
+    desk.run(1 / 60)
+    shoes.forEach((shoe, side) => {
+      const leg = trousers[side]
+      const local = shoe.matrixWorld.clone().invert().multiply(leg.matrixWorld)
+      const vertices = leg.geometry.attributes.position
+      let hem = Infinity
+      for (let i = 0; i < vertices.count; i++) {
+        v.fromBufferAttribute(vertices, i).applyMatrix4(local)
+        if (v.y < 10) hem = Math.min(hem, v.z + 0.75 * v.y)
+      }
+      assert.ok(Number.isFinite(hem) && hem > limits[side] + 0.25, 'Cuff catches the heel loop')
+    })
+  }
+})
+
 test('Oona marks four beats on one heel without sliding the toe or tapping through a cue', () => {
   const desk = studio(1)
   const [left, right] = desk.root.getObjectsByProperty('name', 'Shoe')

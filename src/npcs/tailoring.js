@@ -732,6 +732,26 @@ function studioTrainer(foot, canvas) {
       foot.stroke(0xffebc7, [eye, [0, eye[1] + 0.56, z - 0.18], far], 0.235, undefined, 1, 5)
     }
   }
+  // A woven tape doubles back from the heel to form a pull loop.
+  // Angle it away from the cuff so the fabric clears the raised heel.
+  const tape = [
+    [-3.88, -6.48], [-2.2, -6.51], [-0.54, -5.98], [0.55, -5.53],
+    [1.36, -5.65], [3.93, -7.95], [4.67, -8.23], [5.01, -7.89],
+    [4.81, -7.27], [2.02, -5.13], [1.17, -4.87],
+  ]
+  for (const [hue, width, lift] of [[navy, 1.23, 0], [0xf3b152, 0.39, 0.08]]) {
+    foot.panel(hue, tape.map(([y, z]) => [-1, 0, 1].map((s) => [
+      s * width, y, z + 0.12 * (s * width) ** 2 - lift,
+    ])))
+  }
+  for (const side of [-1, 1]) {
+    const seam = rows.map((row, i) => surface(row, PI + side * (0.69 - 0.04 * i), 0.24))
+    foot.stroke(0xf3b876, seam, 0.11, undefined, 1, 5, 9)
+    for (let i = 0; i < 3; i++) {
+      const [x, y, z] = surface(rows[2 + i], (1.95 - 0.065 * i) * side, 0.17)
+      foot.oval(0x83472d, x, y, z, 0.16, 0.19, 0.24, 0, 5)
+    }
+  }
   // Scoop out the back of the collar around the gather of the track
   // pants. Keep the lining visible when the heel comes up.
   foot.loft(navy, [
