@@ -753,7 +753,7 @@ export const environments = {
     lamp(621, 235, 72, red, 0.3, 'alarm')
     scatter(379, 323, 66, 51, 3, sun, 'moth')
   },
-  gallery({ patch, rect, shaft, lamp, glint }) {
+  gallery({ patch, rect, shaft, lamp, glint, quadBatch }) {
     shaft(523, 165, 395, 355, 30, 74, sun, 0.18, 0.51)
     shaft(533, 204, 433, 344, 8, 25, sun, 0.15, 0.59)
     shaft(144, 61, 190, 238, 24, 79, gold, 0.2)
@@ -770,6 +770,11 @@ export const environments = {
     for (const [x, y] of [[126.3, 155.6], [199.3, 118.2]]) {
       lamp(x, y, 102, 0xffa04e, 0.36, 'warm', 'galleryGlass')
     }
+    // The two gilt frames flank the tall window.
+    quadBatch('galleryHoods', [
+      rect(453.6, 169.8, 42, 98, 7.25),
+      rect(584.7, 215.5, 50, 98, 8.63),
+    ], gold, 1).renderOrder = -101
   },
   security({ patch, rect, lamp, shaft, glint, plume }) {
     // Follow each painted bezel. The right stack turns away from the desk.

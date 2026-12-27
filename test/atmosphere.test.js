@@ -83,6 +83,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
         if (name === 'lighting' && m.name === 'Atmosphere • stageTape') polygons = 3
+        if (name === 'gallery' && m.name === 'Atmosphere • galleryHoods') polygons = 2
         if (name === 'rink' && m.name === 'Atmosphere • swanGold') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
@@ -3846,6 +3847,30 @@ test('Stage tape sits under Asta and both ends of the camera walk in one static 
     draw(4.9, feet, { illuminate() {} }, 1.5, reduced)
     assert.equal(tape.visible, true)
   }
+})
+
+test('The two gallery shades follow the sloping rails and pause with the sun', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'gallery', locations.gallery)
+  const light = scene.getObjectByName('Atmosphere • galleryHoods')
+  const { time } = light.material.uniforms
+  assert.equal(light.material.stencilFuncMask, 1)
+  assert.equal(light.material.stencilRef, 0)
+  const corners = light.geometry.attributes.position
+  assert.equal(corners.count, 8)
+  for (const [i, [x, y]] of [[453.6, 129.8], [584.7, 175.5]].entries()) {
+    const at = (j) => ground(new T.Vector3().fromBufferAttribute(corners, 4 * i + j))
+    const a = at(0), b = at(1)
+    assert.ok(Math.abs((b.y - a.y) / (b.x - a.x) - .345) < .001)
+    assert.ok(Math.abs((a.x + b.x) / 2 - x) < .01)
+    assert.ok((a.y + b.y) / 2 < y && at(3).y > y + 78)
+  }
+  const update = (t, reduced) => draw(t, { x: 418, y: 266, h: 0 }, { illuminate() {} }, 1.55, reduced)
+  update(2, false)
+  update(4, true)
+  assert.equal(time.value, 2)
+  update(6, false)
+  assert.equal(time.value, 6)
 })
 
 test('The concourse light holds on the tied letters during reduced motion and misses the porter', () => {

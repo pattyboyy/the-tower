@@ -367,6 +367,41 @@ const fragments = {
     rgb=mix(rgb,vec3(.71,.65,.48),fold);
     a=fade*(1.-smoothstep(-aa,aa,edge))*smoothstep(.13,.45,wear+.1*tooth);
   `,
+  galleryHoods: `
+    // Work along the top rail of each frame. The shade projects a
+    // shallow fan over the varnish and leaves the bottom in shadow.
+    float east=step(520.,q.x);
+    vec2 d=q-mix(vec2(453.6,129.8),vec2(584.7,175.5),east);
+    d.y-=.345*d.x;
+    float x=abs(d.x);
+    float span=10.7+2.5*east;
+    float aa=clamp(.52*fwidth(d.y),.18,1.);
+    float n=noiseAt(q*1.67);
+    float pulse=1.+.036*sin(2.1*t+east)+.02*sin(4.7*t+east*4.);
+    float border=1.-smoothstep(span+5.,span+6.4+east*2.,x);
+    float pool=1.-smoothstep(span*.54,span+3.+.27*d.y,x);
+    pool*=border*smoothstep(1.1,3.,d.y)*(1.-smoothstep(2.,86.,d.y));
+    vec3 art=paint(q);
+    vec3 lit=art+vec3(.053,.029,.007)+art*vec3(.56,.42,.19);
+    rgb=mix(art,lit,pool*(.87+.25*n)*pulse);
+    rgb+=vec3(.29,.15,.068)*bell((d.y-2.4)*.23)*bell(d.x/span)*pulse;
+    float hood=max(x-span,abs(d.y)-1.86);
+    float rim=1.-smoothstep(-aa,aa,hood);
+    vec3 metal=vec3(.28,.134,.055)*(.71+.48*n);
+    metal+=vec3(.45,.29,.12)*bell((d.y+.89)*1.88);
+    metal+=vec3(.26,.19,.09)*bell((x-span+1.1)*2.);
+    metal+=vec3(1.,.86,.49)*smoothstep(.65,1.53,d.y);
+    // An oxidised collar crimps each end. Two short brackets return
+    // to the wall, just above the shadow beneath the moulding.
+    float crimp=abs(x-span+1.43);
+    metal*=1.-.74*bell((crimp-.59)*3.);
+    float stem=max(abs(x-.62*span+.28*d.y)-.45,abs(d.y+2.91)-1.91);
+    float cap=length(vec2(x-.62*span-1.22,d.y+4.72))-1.05;
+    vec3 mount=vec3(.28,.15,.047)+vec3(.5,.35,.14)*bell((cap+.61)*3.);
+    rgb=mix(rgb,mount,1.-smoothstep(-aa,aa,min(stem,cap)));
+    rgb=mix(rgb,metal,rim);
+    a=fade;
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);
