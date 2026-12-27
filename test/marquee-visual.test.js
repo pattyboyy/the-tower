@@ -98,6 +98,33 @@ test('Reduced motion clears the passing shadow and holds the lights while contac
   assert.deepEqual(uniforms('pinkSteps').mark.value.toArray(), [stairs.x, stairs.y])
 })
 
+test('The loose page curls twice in a draft and the rail follows the cabinet and stair lights', () => {
+  const { frame, uniforms, object } = passage()
+  const page = object('clubSheet')
+  const rail = uniforms('clubRail')
+  const corner = point(368, 241, 87)
+  for (const mesh of [page, object('clubRail')]) {
+    assert.equal(mesh.material.stencilFuncMask, 1)
+    assert.equal(mesh.material.stencilRef, 0)
+    assert.equal(mesh.material.uniforms.cool, uniforms('cabinet').amount)
+  }
+  assert.equal(rail.rose, uniforms('pinkSteps').amount)
+  frame(1, corner)
+  assert.ok(!page.visible)
+  frame(3.84, corner)
+  const lift = uniforms('clubSheet').lift
+  assert.ok(page.visible && lift.value > 0.99)
+  assert.deepEqual(rail.mark.value.toArray(), [368, 241])
+  const cool = rail.cool.value
+  frame(4.63, entrance, true)
+  assert.ok(!page.visible && lift.value === 0)
+  near(rail.cool.value, cool)
+  frame(4.63, entrance)
+  assert.ok(page.visible && lift.value > 0.3 && lift.value < 0.5)
+  frame(5.8, entrance)
+  assert.ok(!page.visible)
+})
+
 test('The cabinet and all three drinks fit inside their painted light patches', () => {
   const { object, uniforms } = passage()
   function covered(kind, x, y) {

@@ -54,6 +54,16 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
   const shadow = patch('aisleShadow', rect(562, 254, 192, 194, 48), 0x230e13, 0.8)
   const crossing = new Vector2()
   shadow.material.uniforms.crossing = { value: crossing }
+  // A loose leaf against the gallery rail. Both reflections use the same
+  // light values as the stair and cold cabinet, including during a pause.
+  const page = patch('clubSheet', rect(321, 251, 32, 25), 0xa0f4fc, 1, 1, 0, 0)
+  const paper = page.material.uniforms
+  paper.lift = { value: 0 }
+  paper.cool = cold.amount
+  const rail = patch('clubRail', rect(341, 243.78, 144, 7, 36.72), 0xffffff, 1, 1, 0, 0).material.uniforms
+  rail.rose = steps.amount
+  rail.cool = cold.amount
+  rail.mark = steps.mark
   const door = lights.find((l) => l.x === 605 && l.y === 246)
   return (t, player, reduced) => {
     shoes.set(player.x, player.y)
@@ -77,6 +87,10 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
     const cool = starter(t)
     cold.amount.value = cool
     cups.amount.value = 0.88 * cool
+    const gust = (t + 0.36) % 8.4 - 4.2
+    const lift = Math.exp(-((gust / 0.43) ** 2)) + 0.35 * Math.exp(-(((gust - 0.79) / 0.21) ** 2))
+    paper.lift.value = reduced ? 0 : lift
+    page.visible = paper.lift.value > 0.035
     // A shadow starts on the boards inside the door and lengthens
     // across the carpet. Trace the light back to the sill at its slope.
     const age = (t + 0.9) % 17
@@ -93,6 +107,8 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
 }
 
 export function marqueeUniforms(kind) {
+  if (kind === 'clubSheet') return 'uniform float lift, cool;\n'
+  if (kind === 'clubRail') return 'uniform float rose, cool; uniform vec2 mark;\n'
   if (kind === 'posterGlass') return 'uniform vec3 imageFoot;\n'
   if (kind === 'pinkSteps') return 'uniform vec2 mark;\n'
   if (kind === 'cabinet' || kind === 'coupe')
@@ -114,6 +130,63 @@ export function marqueeUniforms(kind) {
 }
 
 export const marqueeFragments = {
+  clubSheet: `
+    // Follow the printed crease. The free edge curls back far enough
+    // for the underside to hide the top. Solve both sides of that bend.
+    mat2 sheet=mat2(9.1,4.,-8.45,4.93);
+    vec2 origin=vec2(319.4,251.05);
+    vec2 uv=inverse(sheet)*(q-origin);
+    // This coordinate stays constant along the projection of a curled fibre.
+    float across=uv.x-.48*uv.y;
+    float bend=.015+lift*(1.18+.63*smoothstep(-.33,.53,across)+.084*sin(6.*across+8.*t));
+    float disc=1.-4.*bend*uv.y;
+    float root=sqrt(max(0.,disc));
+    float front=2.*uv.y/(1.+root);
+    float back=(1.+root)/(2.*bend);
+    bool under=back<=1.&&uv.x+.48*(back-uv.y)<1.;
+    float v=under?back:front;
+    float u=uv.x+.48*(v-uv.y);
+    float edgePage=min(min(u,1.-u),min(v,1.-v));
+    float aa=clamp(.06*fwidth(q.x),.009,.063);
+    float leaf=smoothstep(-aa,aa,edgePage)*smoothstep(-aa,aa,disc);
+    float resting=1.-smoothstep(.5-aa,.5+aa,max(abs(uv.x-.5),abs(uv.y-.5)));
+    float shade=bell((uv.y-.53)*2.45)*bell((uv.x-.58)*1.9);
+    vec3 base=paint(q);
+    vec3 paper=paint(origin+sheet*clamp(vec2(u,v),.08,.90));
+    float ink=clamp(lum(paper)*1.85,.56,1.05);
+    float curl=2.*bend*v;
+    float glow=bell((curl-.67)*2.2);
+    vec3 page=mix(vec3(.55,.55,.49),tint,.25*cool);
+    page*=ink*(.88-.48*smoothstep(.45,1.07,curl)+.32*glow);
+    if(under){
+      float column=1.-smoothstep(.18,.22,abs(fract(u*2.)-.5)*.5);
+      float bars=smoothstep(.14,.34,fract(15.*v+.31))*column;
+      float body=smoothstep(.015,.12,edgePage)*bars;
+      float fold=bell((u-.5)*47.);
+      page=mix(vec3(.31,.24,.19),vec3(.71,.65,.53),smoothstep(.75,1.,v));
+      page*=.90+.16*softNoise(vec2(34.*u,51.*v))-.29*body-.14*fold;
+      page+=tint*.11*cool;
+    }
+    page+=vec3(.27,.42,.36)*bell((1.-v)*29.)*cool;
+    rgb=mix(base*(1.-lift*(.54*shade+.25*resting)),page,leaf);
+    float post=smoothstep(.62,.85,abs(q.x-314.52))*smoothstep(.69,.94,abs(q.x-332.36));
+    a=fade*post*smoothstep(.035,.27,lift)*min(1.,leaf+resting+shade*2.);
+  `,
+  clubRail: `
+    float d=q.y-209.1-.51*(q.x-273.);
+    float w=clamp(.41*fwidth(d),.14,.58);
+    float top=bell(d/w);
+    float rim=bell((d-1.02)/(w+.05));
+    vec3 b=paint(q);
+    float scuff=smoothstep(.09,.4,lum(b));
+    float body=bell((q.x-mark.x)*.041)*bell((q.y-mark.y)*.018);
+    float glow=bell((q.x-349.)*.038);
+    float pink=bell((q.x-287.)*.032);
+    float flash=.28+.83*scuff;
+    vec3 streak=vec3(1.,.27,.25)*pink*rose+vec3(.58,1.1,1.28)*cool*glow*(1.-.91*body);
+    rgb=b+streak*flash*(.79*top+.28*rim);
+    a=fade*min(1.,5.*(top+rim));
+  `,
   roseTube: `
     vec3 base=paint(q);
     float socket=smoothstep(.19,.58,base.r)*smoothstep(.075,.53,base.b);
