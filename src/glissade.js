@@ -19,6 +19,8 @@ export function cafeLight(scene, { patch, rect, lamp }) {
     point.set(512 + hit.x - .41 * hit.y, 700 + sin * hit.z + .293 * hit.y)
   }
   const glass = patch('cafeGlass', rect(512, 218, 190, 164), 0xbefaff, 1)
+  const doors = patch('cafeDoors', rect(683, 333, 76, 63), 0xbefaff, 1)
+  doors.material.uniforms.iceSweep = sweep
   const urns = patch('cafeUrns', rect(495, 227, 88, 118), 0xffffff, 1)
   urns.material.uniforms.iceSweep = sweep
   const floor = patch('cafeTiles', rect(405, 451, 372, 149, 53), 0x9eeaff, 1)
@@ -70,6 +72,30 @@ vec2 cafePane(vec2 at){
   float beam=cafeSpot(u/160.);
   return vec2(outline*(.09+.91*frame)*beam,outline*(1.-frame)*(.19+.81*beam));
 }
+`
+
+// The rink window is reflected across the two round panes leading
+// to Skate Hire. Skew the glass back into the plane of the doors.
+export const cafeDoors = `
+  bool left=q.x<682.;
+  vec2 d=q-(left?vec2(663.,325.):vec2(702.3,341.));
+  vec2 disk=vec2(d.x,d.y-.399*d.x)/vec2(13.3,18.65);
+  float r=length(disk);
+  float lens=length((disk-vec2(.162,-.04))/vec2(.797,.925));
+  vec3 base=paint(q);
+  float castX=(q.x-683.)/39.-iceSweep*.78;
+  float wash=bell(2.35*castX);
+  float u=disk.x+.19*disk.y+.24*r*r-iceSweep*.96+(left?-.34:.34);
+  float bar=bell(7.*u)+.51*bell(15.*(u+.27));
+  float sash=1.-.91*bell(16.*(disk.y-.17+.085*disk.x));
+  float film=softNoise(q*.73);
+  float inside=1.-smoothstep(.89,1.,lens);
+  float glint=bell((r-.986)*32.)*bell((disk.x+.58*iceSweep+.22*disk.y)*3.);
+  vec3 reflection=tint*(.135*wash+.23*bar*sash)*(.61+.59*film);
+  // Let the warm highlights already on the glass show through.
+  reflection*=1.-smoothstep(.38,.82,base.r);
+  rgb=base+inside*reflection+glint*vec3(.59,.5,.34);
+  a=fade*(1.-smoothstep(1.01,1.077,r));
 `
 
 export const cafeUrns = `

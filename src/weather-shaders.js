@@ -15,7 +15,7 @@ import { bookSpines, libraryDesk } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
 import { eastSill, eastGlass, eastCycle } from './east-hall.js'
 import { pipeFall, pipeSplash, sillLight, steamJets, steamBank } from './conduit.js'
-import { cafeProjection, cafeGlass, cafeTiles, cafeUrns } from './glissade.js'
+import { cafeProjection, cafeGlass, cafeTiles, cafeUrns, cafeDoors } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
 import { poolPrint, printUniforms, poolCandle, poolReturn, poolWaves } from './pool-light.js'
@@ -1063,6 +1063,7 @@ const fragments = {
   loftBoards,
   cafeGlass,
   cafeUrns,
+  cafeDoors,
   cafeTiles,
   platformRain,
   platformSky,
@@ -2394,7 +2395,7 @@ export function fragmentShader(kind) {
     : kind === 'poolReturn' || kind === 'bathReturn' || kind === 'water' ? poolWaves : ''
   const palms = kind === 'palmTiles' ? palmLight : ''
   const loft = loftUniforms(kind)
-  const cafe = kind === 'cafeGlass' || kind === 'cafeUrns' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
+  const cafe = kind === 'cafeGlass' || kind === 'cafeUrns' || kind === 'cafeDoors' ? cafeProjection : kind === 'cafeTiles' ? cafeProjection + 'uniform vec2 cafeBody[3];\n' : ''
   const hire = kind === 'hireDesk' ? 'uniform vec3 hirePoints[5];\n' : ''
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''

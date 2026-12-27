@@ -883,7 +883,7 @@ test('Skate Hire glass and threshold follow the rink sweep behind the porter and
   assert.ok(Math.abs(beam(18)) < 1e-6)
 })
 
-test('The Cocoa Bar glass, urns, terrazzo and coat follow the rink light through one turn and a pause', () => {
+test('The Cocoa Bar glass, doors, urns, terrazzo and coat follow the rink light through one turn and a pause', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
   porter.head.name = 'Elias'
@@ -895,6 +895,11 @@ test('The Cocoa Bar glass, urns, terrazzo and coat follow the rink light through
   const floor = scene.getObjectByName('Atmosphere • cafeTiles').material
   const { iceSweep } = porter.compile()
   const urns = scene.getObjectByName('Atmosphere • cafeUrns').material
+  const doors = scene.getObjectByName('Atmosphere • cafeDoors').material
+  assert.equal(doors.uniforms.iceSweep, iceSweep)
+  assert.equal(doors.stencilFuncMask, 1)
+  assert.equal(doors.stencilRef, 0)
+  assert.equal(doors.stencilWriteMask, 0)
   assert.equal(iceSweep, urns.uniforms.iceSweep)
   assert.equal(urns.stencilFuncMask, 1)
   assert.equal(urns.stencilRef, 0)
