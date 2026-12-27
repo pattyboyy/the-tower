@@ -127,6 +127,32 @@ test('Sylvia steps round to answer and plants one shoe through every change of w
   assert.ok(facing() < 0)
 })
 
+test('The fare pouch swings from the belt through a turn and rests under reduced motion', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[1])
+  const pouch = scene.getObjectByName('Fare pouch')
+  assert.equal(pouch.parent, scene.getObjectByName('Torso'))
+  pose(1)
+  const hinge = pouch.position.clone()
+  const corner = new Vector3(0, -12, -3)
+  const drop = () => corner.clone().applyMatrix4(pouch.matrix)
+  const start = drop()
+  let left = 0, right = 0
+  for (let i = 1; i <= 114; i++) {
+    pose(1 + i / 30, false, undefined, porter, i <= 60)
+    const bottom = drop()
+    assert.ok(pouch.position.equals(hinge))
+    assert.ok(bottom.z < -11 && bottom.y < -5)
+    left = Math.min(left, bottom.x - start.x)
+    right = Math.max(right, bottom.x - start.x)
+  }
+  assert.ok(left < -1 && right > 1)
+  assert.ok(drop().distanceTo(start) < 1e-6)
+  pose(7, true)
+  const atRest = pouch.matrixWorld.clone()
+  pose(13, true, undefined, porter, true)
+  assert.ok(atRest.equals(pouch.matrixWorld))
+})
+
 test('She keeps the ticket appointment during a long conversation and resumes her answer afterwards', () => {
   const [malte, sylvia] = residentsIn('rotunda').map(model)
   const ticket = malte.scene.getObjectByName('One-way ticket')

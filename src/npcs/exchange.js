@@ -821,6 +821,47 @@ export function milo(scene, p, scale) {
   }
 }
 
+// Two loops pick up the rear of the belt, opposite the punch chain.
+// Let the gusset swing from the line between the studs.
+function farePouch(part, body) {
+  const bag = part(body, 'Fare pouch', 4.4, 3.84, -8.26)
+  const oxblood = 0x7a3023, welt = 0xc77a3b
+  for (const s of sides) {
+    const x = s * 4.23
+    box(bag, 0x573021, x, -1.44, 0, 2.05, 5.8, 1.7)
+    bag.oval(gold, x, 0, -0.93, 0.6, 0.62, 0.31, 0, 7)
+  }
+  bag.fabric = [0.43, 0.03, 0.58]
+  bag.loft(0x542320, [
+    [-13.25, 5.71, 1.4, -2.84, 0.58],
+    [-12.43, 6.87, 2.46, -2.88, 0.87],
+    [-6.33, 7.25, 2.61, -2.97, 1.1],
+    [-3.48, 6.89, 1.96, -2.67, 0.89],
+  ], 16, (v, a) => {
+    v[0] *= 1 + 0.43 * cos(a) ** 2
+    v[2] += 0.49 * cos(a) * sin(a) ** 2
+  })
+  const rim = []
+  bag.panel(oxblood, [
+    [-3.89, -0.7, 0.63], [-3.17, -1.1, 1.12], [-2.72, -4.5, 1.28],
+    [-3.61, -5.54, 1], [-7.94, -6.12, 0.84],
+  ].map(([y, z, shade], i) => [-1, -0.94, -0.62, 0, 0.62, 0.94, 1].map(u => {
+    const pt = [7.06 * u, y + (i === 4 ? 1.74 * u * u : -0.36 * u * u), z + (i > 1 ? 1.14 * u ** 4 : -0.47 * u * u)]
+    if (i === 4) rim.push(pt)
+    return [...pt, shade]
+  })))
+  bag.stroke(welt, rim, 0.18)
+  // Tan piping around the rolled corners and a dark turn-lock.
+  bag.stroke(welt, [[-6.3, -10.6, -4.17], [-5.66, -12, -4.63], [0, -12.34, -5.43],
+    [5.66, -12, -4.63], [6.3, -10.6, -4.17]], 0.12)
+  bag.fabric = undefined
+  box(bag, 0x401e1b, 0, -8.57, -5.87, 2.72, 5.16, 0.93)
+  box(bag, gold, 0, -8.77, -6.39, 3.48, 2.52, 0.41)
+  bag.oval(ink, 0, -8.77, -6.61, 1.05, 0.59, 0.27, 0, 8)
+  bag.oval(welt, 0, -8.77, -6.87, 0.72, 0.32, 0.21, 0, 8)
+  return bag
+}
+
 function conductorBow(body) {
   // Fold a strip of wine silk back on itself at each wing. The ends
   // sit behind the pleats and stay clear of the top pair of buttons.
@@ -865,6 +906,7 @@ export function sylvie(scene, p, scale) {
   jacket(body, shirt, -8)
   lapels(body, 0x101c34, ivory)
   conductorBow(body)
+  const pouch = farePouch(part, body)
   for (const s of sides) {
     snaps(body, gold, 3 * s, [2, 8, 14])
     // Pin the top two buttons to the facing, clear of the bow.
@@ -951,6 +993,8 @@ export function sylvie(scene, p, scale) {
     // Her eyes lead the turn. Leave the other hand free to tip or remove
     // the cap, and let the punch rise a little with the question.
     const twist = 0.14 * bearing * address
+    // The bottom trails the planted foot and settles against the tunic.
+    pouch.rotation.set(0.135 + 0.063 * meet + 0.11 * transfer ** 2, -0.32, -0.05 - 0.139 * transfer - 0.09 * signal, 'YXZ')
     body.position.x -= 1.58 * transfer
     body.position.y -= 0.82 * transfer ** 2
     body.rotation.y += twist
