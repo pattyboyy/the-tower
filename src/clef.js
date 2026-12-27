@@ -2,7 +2,7 @@ import { DataTexture, LinearFilter } from 'three'
 
 // In pane coordinates, increasing y runs down the glass. Each row after
 // the start is a pair of cubic controls and the next fingertip position.
-const strokes = [
+export const strokes = [
   [
     -20,
     7,
