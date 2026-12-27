@@ -40,6 +40,20 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
     for (let i = 0; i < 8 && (await panel.locator('.continue').count()); i++) await page.keyboard.press('Space')
     await expect(panel.locator('.continue')).toHaveCount(0)
   }
+  // A tall tablet used to enlarge the portrait until only one eye fit.
+  for (const [width, height] of [[820, 1440], [1024, 1366], [1440, 980]]) {
+    await page.setViewportSize({ width, height })
+    const frame = await portrait.boundingBox()
+    const title = await panel.locator('header h2').boundingBox()
+    const opening = await panel.locator('.said').first().boundingBox()
+    expect(frame.width).toBeGreaterThan(370)
+    expect(frame.height / frame.width).toBeLessThan(1.35)
+    expect(title.y).toBeGreaterThan(frame.y + frame.height / 2)
+    expect(opening.y).toBeGreaterThanOrEqual(frame.y + frame.height)
+    expect(opening.y - frame.y - frame.height).toBeLessThan(24)
+    await expect(panel.locator('.continue')).toBeInViewport()
+    expect(await portrait.getAttribute('src')).toBe(painting)
+  }
   // In a short landscape window the camera reserves the right side
   // for the transcript. The phone panel's left inset would cover Signe.
   for (const [w, h, min] of [[840, 531, 360], [840, 530, 360], [581, 375, 130], [756, 508, 330]]) {

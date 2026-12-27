@@ -715,6 +715,24 @@ svg.throws {
     border-radius: 50%;
   }
 }
+/* Keep both eyes in the crop on tall screens. The panel grows up from
+   the reply controls. A long transcript can still shrink the painting
+   to the sticky heading before the paper starts to scroll. */
+@media (min-width: 761px) and (min-height: 630px) {
+  #game #panel.conversation:has(header > img) {
+    height: auto;
+    top: auto;
+    bottom: 0;
+    border-top: 1px solid #8e856d;
+  }
+  #panel.conversation:has(header > img) #paper {
+    flex: 0 1 auto;
+  }
+  .conversation header:has(> img) {
+    flex: 0 1 min(61vw, 632px);
+    min-height: 92px;
+  }
+}
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
   #game.talking #veil {
     background: linear-gradient(180deg, transparent 26%, #090c1160 76%);
