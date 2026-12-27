@@ -5,6 +5,10 @@ const brass = 0xf4bd62,
   silk = 0xffedcf,
   dusk = 0x452231
 
+function strawCurl(a) {
+  return 1.36 * sin(2 * a - 0.42) + 0.49 * cos(3 * a + 0.8) + 0.22 * sin(5 * a) + 0.77 * Math.max(0, sin(a)) ** 3
+}
+
 // Each course follows the curl of Frida's brim. Use open strips here:
 // a capped ring would put a flat disc through the dipped straw.
 function plait(m, width, radius, base, height) {
@@ -13,25 +17,42 @@ function plait(m, width, radius, base, height) {
     const t = row / (2 * count)
     const w = (radius - 0.3) * (1 - t) + (width + 0.43) * t
     const d = (radius - 0.68) * (1 - t) + (width + 0.95) * t
-    const curl = 0.79 * sin(2 * a - 0.42) * (1 - 0.72 * t)
+    const curl = strawCurl(a) * (1 - 0.72 * t)
     const stitch = row % 2
     const twist = cos(32 * a + row * 1.58)
     const y = base + 1.06 + curl + stitch * (0.095 + 0.035 * twist)
-    const tone = row === 2 || row === 3 ? 0xb76838 : stitch ? 0xf6c979 : 0xc48043
-    return m.vertex(tone, w * sin(a), y, d * cos(a), (1 - 0.23 * t) * (1 + 0.19 * twist))
+    const tone = row === 2 || row === 3 ? 0x89411f : stitch ? 0xd9a55b : 0x955929
+    return m.vertex(tone, w * sin(a), y, d * cos(a), (1 - 0.23 * t) * (0.83 + 0.16 * twist + 0.17 * sin(11 * a + row)))
   })
-  // The shallow well in the crown stays free for the moth's feet.
-  const relief = [-0.57, -0.14, 0.09, 0.16, 0.12]
-  m.grid(relief.length, 72, (row, _, a) => {
-    const w = width - 0.62 - row * 0.49
-    const y = base + height + relief[row]
-    return m.vertex(
-      row % 2 ? 0xb56d34 : 0xeaba68,
-      w * sin(a),
-      y,
-      (w + 0.6) * cos(a),
-      0.93 + 0.18 * cos(24 * a + row * 1.1),
-    )
+  // Short broken lengths of straw rise out of the rolled edge.
+  for (let i = 0; i < 17; i++) {
+    const start = i * 2.4
+    const strand = [0, 0.37, 0.71, 1].map((t) => {
+      const a = start + t * (0.16 + 0.07 * cos(9 * i))
+      const r = radius - 0.42 + 1.1 * t
+      const h = base + strawCurl(a) + 0.68 + t * (0.53 + 0.65 * cos(3 * i))
+      return [r * sin(a), h, (r - 0.47) * cos(a), 1 - 0.96 * t * t]
+    })
+    m.stroke(i % 3 ? 0xf1cd89 : 0x995427, strand, 0.16, null, 1, 4, 4)
+  }
+
+  // Alternate the pale and burnt sides of the straw as it folds into
+  // the crown. Leave the centre open for the moth's feet.
+  const courses = [
+    [0.25, -3.57], [0.17, -3.1], [0.2, -2.69], [0.26, -2.17],
+    [0.32, -1.68], [0.36, -1.23], [0.45, -0.72], [0.73, -0.35],
+    [1.07, -0.08], [1.46, 0.08], [1.9, 0.12], [2.34, 0.13],
+    [2.77, 0.02], [3.12, -0.17], [3.61, -0.31], [4.09, -0.37],
+    [4.55, -0.39], [4.93, -0.46], [5.24, -0.52],
+  ]
+  m.grid(courses.length, 72, (row, _, a) => {
+    const [inset, rise] = courses[row]
+    const twist = sin(a * 19 + row * 1.37) + 0.41 * sin(a * 9 - row)
+    const reed = row % 2
+    const w = width - inset + 0.029 * twist + 0.071 * reed
+    const y = base + height + rise + 0.018 * twist + 0.069 * reed
+    const shade = 0.77 + 0.21 * twist + 0.13 * cos(4 * a + row * 0.25)
+    return m.vertex(reed ? 0xc8944c : 0x996133, w * sin(a), y, (w + 0.62) * cos(a), shade)
   })
 }
 
@@ -97,7 +118,7 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
   }
   const shape = (v, a, i) => {
     const brim = i < 6
-    const curl = straw ? 0.79 * sin(2 * a - 0.42) : 1.29 * sin(a) ** 2 - 0.61 * cos(a)
+    const curl = straw ? strawCurl(a) : 1.29 * sin(a) ** 2 - 0.61 * cos(a)
     // Turn up the leading edge where Malte looks down at the ticket.
     const lift = traveller ? 1.69 * Math.max(0, cos(a)) ** 2 : 0
     const bend = brim ? (curl + lift) * (i === 0 || i === 5 ? 0.28 : 1) : 0
@@ -116,7 +137,7 @@ export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
       v[3] *= i === 3 ? 2.41 : i === 2 ? 1.34 : 1
     }
     if (traveller) shapeFelt(v, a, i)
-    if (straw) v[3] *= 0.95 + 0.105 * cos(18 * a + i * 0.51)
+    if (straw) v[3] *= 0.46 + 0.09 * cos(18 * a + i * 0.51)
   }
   m.loft(
     felt,

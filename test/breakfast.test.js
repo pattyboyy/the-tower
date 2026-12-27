@@ -641,6 +641,24 @@ test('Frida keeps the end of her plait above the sleeve as she waters the far po
   assert.ok(nearest > 0.35 && nearest < 3, 'sleeve gap ' + nearest)
 })
 
+test("Frida's raised straw courses leave the middle of the crown clear for the moth", () => {
+  const room = studio('greenhouse', 'frida')
+  const { position } = room.find('Straw hat').geometry.attributes
+  let centre = -Infinity
+  const courses = new Set()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const r = Math.hypot(x, z)
+    if (r < 3.2) centre = Math.max(centre, y)
+    // Sample across the front, above the ribbon and below the turned lip.
+    if (Math.abs(x) < 0.1 && z > 8 && z < 10 && y > 14.2 && y < 17.6) {
+      courses.add(Math.round(y * 5))
+    }
+  }
+  assert.ok(centre > 17.25 && centre < 17.34)
+  assert.ok(courses.size >= 6)
+})
+
 test('Frida keeps the tipped straw hat clear of her hair and takes it by the brim', () => {
   const room = studio('greenhouse', 'frida')
   const hat = room.find('Straw hat')
