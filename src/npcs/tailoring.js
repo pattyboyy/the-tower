@@ -99,6 +99,26 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       [23.1, 2.74, 3.25, 0, 0.72],
     )
   }
+  if (leg && name === 'Benji') {
+    // The leather gaiter and its binding bend with the lower leg.
+    // Bring the ankle inside the shoe below the rolled top.
+    const hide = 0x512a20
+    rows.splice(
+      rows.findIndex(([d]) => d === 17), 6,
+      [16.9, 4.36, 4.55],
+      [17.6, 4.33, 4.55, 0, 0.8],
+      [17.83, 4.02, 4.31, 0, 0.62],
+      [17.94, 4.22, 4.53, 0, 0.91, hide],
+      [18.31, 4.28, 4.58, 0, 1.18, 0xcb874b],
+      [18.98, 4.28, 4.59, 0, 1.04, 0xcc874d],
+      [19.17, 4.2, 4.48, 0, 0.8, hide],
+      [19.58, 4.04, 4.31, 0, 0.9, hide],
+      [21.31, 3.91, 4.13, 0, 1, hide],
+      [22.36, 3.62, 3.94, 0, 1, 0x703719],
+      [24.42, 3.21, 3.49, 0, 0.87, 0x703719],
+      [25.4, 2.94, 3.21, 0, 0.84, 0x703719],
+    )
+  }
   if (leg && name === 'Kit') {
     // Show the lighter reverse of the denim on the turned-up hems.
     const cuff = 0x69858d
@@ -821,6 +841,8 @@ export function oxford(foot, shoe, lace) {
     [-4.39, 4.82, 10.03, 3.74],
     [-4.01, 4.8, 10.01, 3.74],
   ])
+  const upper = foot.vertices.length
+  const columns = 30
   foot.loft(
     shoe,
     [
@@ -845,7 +867,7 @@ export function oxford(foot, shoe, lace) {
             [6.11, 3.58, 4.28],
           ]),
     ],
-    30,
+    columns,
     (v, a, i) => {
       const toe = Math.max(0, cos(a))
       if (court) v[2] -= toe * 0.82
@@ -924,7 +946,8 @@ export function oxford(foot, shoe, lace) {
       )
     }
   }
-  if (name === 'Kat') return postalBoot(foot)
+  if (name === 'Benji') toeCap(foot, upper, columns)
+  if (name === 'Kat' || name === 'Benji') return postalBoot(foot, name === 'Benji')
   for (let i = 0; i < (boot ? 6 : 4); i++) {
     const y = 0.04 + 0.77 * i,
       z = Math.max(5.56, 9.34 - i * 1.19)
@@ -1062,10 +1085,34 @@ function laundryClog(foot, leather) {
   }
 }
 
-function postalBoot(foot) {
+// Polish the toe separately from the flexible leather over the instep.
+// Follow the actual upper on each side so the seam turns down to the welt.
+function toeCap(foot, start, cols) {
+  const half = 6
+  const leather = [0x512214, 0x612817, 0x77311b, 0x9e4c2c, 0x78331d, 0x451c13, 0xd99354, 0x823c24, 0x381810]
+  const layers = [0.02, 0.23, 0.47, 0.7, 0.81, 0.87, 0.92, 0.97, 1]
+  foot.grid(layers.length, 2 * half + 1, (r, i) => {
+    const j = i - half
+    const side = Math.abs(j) / half
+    const edge = 4.04 - 0.7 * Math.cos(j * 0.91) - 3.31 * side ** 3
+    const h = edge * layers[r]
+    const k = start + 3 * (Math.floor(h) * cols + (j + cols) % cols)
+    const sample = axis => MathUtils.lerp(foot.vertices[k + axis], foot.vertices[k + 3 * cols + axis], h % 1)
+    const lift = r === 8 ? 0.03 : r === 7 ? 0.22 : 0.14
+    const a = 2 * PI * j / cols
+    return foot.vertex(leather[r], sample(0) + lift * sin(a), sample(1) + lift * h * 0.29, sample(2) + lift * cos(a))
+  }, false)
+}
+
+function postalBoot(foot, runner) {
   // Waxed cord crosses the tongue through four pairs of brass eyelets.
   // Follow the steep change of slope at the ankle.
-  const rows = [
+  const rows = runner ? [
+    [-0.42, 1.87, 10.09, 11.02],
+    [0.42, 1.79, 8.71, 9.55],
+    [1.36, 1.7, 7.24, 8.12],
+    [2.47, 1.68, 6.03, 6.88],
+  ] : [
     [-0.4, 1.95, 10.34, 11.35],
     [0.79, 1.76, 8.16, 9.03],
     [2.22, 1.61, 6.21, 6.85],
@@ -1088,6 +1135,7 @@ function postalBoot(foot) {
       ], 0.175, [0, 1, 0], 0.92, 6)
     })
   }
+  if (runner) return
   foot.stroke(0x5d342a, [
     [-4.46, -3.98, 7.13], [-3.69, -1.93, 9.39], [-2.27, -1.08, 11.09],
     [0, -0.88, 11.84], [2.27, -1.08, 11.09], [3.69, -1.93, 9.39], [4.46, -3.98, 7.13],

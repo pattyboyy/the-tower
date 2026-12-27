@@ -25,7 +25,7 @@ import {
   sin,
   windowed,
 } from './workshop.js'
-import { jacket, pairedWalk, pivotFoot, walkLine, cuff, snaps, workBoot } from './rounds.js'
+import { jacket, pairedWalk, pivotFoot, walkLine, cuff, snaps } from './rounds.js'
 import { makeShadow } from '../porter.js'
 
 // Supply both participants with the very same clock, including time spent
@@ -119,7 +119,6 @@ export function benji(scene, p, scale) {
   const swingBag = dispatchSatchel(body, part)
   curls(head, hair, 14, 6.55, 9.1, 2.04)
   messengerCap(head)
-  for (const { foot } of limbs) workBoot(foot)
   const parcel = part(root, 'String-tied parcel')
   wrapping(parcel)
   const seal = part(parcel, 'Postal seal', 0, 7.72, 0)

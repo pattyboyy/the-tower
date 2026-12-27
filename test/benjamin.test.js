@@ -37,6 +37,30 @@ function hits(part, x, y, slope = 0) {
   return new Raycaster(start, direction).intersectObject(part, false)
 }
 
+test('The leather binding stays around each shin as Benjamin walks and turns', () => {
+  const { head, step } = counter()
+  const root = head.parent.parent
+  const legs = root.getObjectsByProperty('name', 'Thigh')
+  const shins = root.getObjectsByProperty('name', 'Shin')
+  assert.equal(legs.length, 2)
+  for (const t of [0.1, 0.64, 1.1, 1.45, 6.4, 9, 11.65, 14.1, 18.3]) {
+    step(t)
+    legs.forEach((leg, index) => {
+      const { color, position } = leg.geometry.attributes
+      const sectors = new Set()
+      for (let i = 0; i < color.count; i++) {
+        if (color.getX(i) < 0.23 || color.getY(i) < 0.11) continue
+        const p = shins[index].worldToLocal(leg.localToWorld(new Vector3().fromBufferAttribute(position, i)))
+        if (p.y < -19.1 || p.y > -18.2) continue
+        const radius = Math.hypot(p.x, p.z)
+        assert.ok(radius > 4 && radius < 6.6)
+        sectors.add(Math.floor(6 * Math.atan2(p.x, p.z) / Math.PI))
+      }
+      assert.equal(sectors.size, 12, 'unbroken ankle trim')
+    })
+  }
+})
+
 test('The cap leaves a sightline to both eyes and the satchel strap clears the turning shoulder', () => {
   const { head, step } = counter()
   const coat = head.parent
