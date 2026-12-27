@@ -24,6 +24,7 @@ import { rainGlass } from './rain-glass.js'
 import { dinnerNote } from './dinner-note.js'
 import { recitalTV } from './recital-tv.js'
 import { shiftLedger } from './shift-ledger.js'
+import { collectorPost } from './collector-post.js'
 import { deskSaucer } from './desk-saucer.js'
 import { clockRack } from './clock-rack.js'
 import { fifthPrint } from './fifth-print.js'
@@ -785,6 +786,7 @@ export function gameUI(view, walk, callCat) {
         passages[0].inset = recitalTV(seen(obj), firstPlay)
       }
       if (obj.id === 'shelf') passages[0].inset = shiftLedger(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'pigeonholes') passages[0].inset = collectorPost(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'punchclock') passages[0].inset = clockRack(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'lightbox') passages[0].inset = fifthPrint(seen(obj), past.length > 0 && !reduced())
