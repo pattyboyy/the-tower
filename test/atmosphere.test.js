@@ -2948,6 +2948,19 @@ test('The Glass Car bench and aisle share the rail clock behind passengers and b
   assert.equal(street.material.uniforms.time, rail.material.uniforms.time)
   const spill = patch('lineSpill')
   const { time } = rail.material.uniforms
+  // The umbrella shares the leather pass. The crook, both sides of the
+  // folded hem and the ferrule must all lie inside its projected outline.
+  const bench = patch('upholstery').geometry
+  const seat = new T.Triangle()
+  for (const [x, y] of [[254, 342], [273, 330], [273, 349], [350, 302]]) {
+    const sample = new T.Vector3(...world(point(x, y)))
+    let covered = false
+    for (let i = 0; i < bench.index.count; i += 3) {
+      const at = (j) => new T.Vector3().fromBufferAttribute(bench.attributes.position, bench.index.getX(i + j))
+      if (seat.set(at(0), at(1), at(2)).containsPoint(sample)) covered = true
+    }
+    assert.ok(covered, 'umbrella clipped at ' + x + ', ' + y)
+  }
   for (const surface of [patch('upholstery'), patch('saloon')]) {
     assert.equal(surface.material.uniforms.time, time)
     assert.equal(surface.material.stencilFunc, T.EqualStencilFunc)

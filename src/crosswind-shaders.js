@@ -388,6 +388,61 @@ export const crosswind = {
     vec3 copper=mix(tint,vec3(.63,.87,1.),smoothstep(309.,364.,across));
     rgb=expose(base,copper,energy*(.82+fill*.28),.12);
     a=h*window*fade*smoothstep(.034,.102,lum(base))*min(1.,1.3*fill);
+    // The umbrella lies along the welt. Keep the passing reflection on
+    // the folds and ferrule, with the leather in shadow underneath.
+    vec2 p=q-vec2(262.,345.);
+    p.y+=.49*p.x;
+    float aa=clamp(fwidth(p.y)*.6,.16,1.2);
+    if(abs(p.y)<20. && p.x> -20. && p.x<96.){
+      float u=clamp((p.x-10.)/70.,0.,1.);
+      float tie=p.x-41.+.26*p.y;
+      float v=p.y-.52*sin(u*6.);
+      float w=1.16+(1.-u)*(7.42-.82*cos(10.*u)-bell(tie*.29));
+      float hem=9.+1.8*sin(p.y*.96)+.34*p.y;
+      float crease=v/w;
+      float weave=noiseAt(1.81*q)-.5;
+      float panel=crease*10.+1.24*sin(5.*u+2.*crease)+.28*weave;
+      panel+=.83*sin(.21*p.x+4.*crease)+.78*bell(.18*tie);
+      float edge=max(abs(v)-w+.36*sin(7.*u),max(hem-p.x,p.x-80.));
+      float fabric=1.-smoothstep(-aa,aa,edge);
+      float rib=.5+.5*cos(panel);
+      float shine=pow(rib,4.)*(.46+.54*worn+.24*weave);
+      float ridge=bell((crease+.68)*11.);
+      float stitch=bell((p.x-hem-1.)*1.6);
+      vec3 silk=vec3(.075,.235,.244)*(.68+.51*rib-.32*crease+.36*worn);
+      silk+=vec3(.22,.38,.41)*shine*(.31+.45*fill);
+      silk+=copper*(.073+.29*shine+.12*ridge)*fill+vec3(.52,.33,.12)*stitch;
+      float strap=1.-smoothstep(2.-aa,2.+aa,abs(tie));
+      vec3 belt=vec3(.53,.245,.104)*(.78-.31*crease+.17*fill+.2*worn);
+      belt+=vec3(.53,.37,.16)*bell((abs(tie)-1.52)*3.);
+      belt+=vec3(.77,.58,.24)*bell(length(vec2(tie,v+.45))*1.3);
+      silk=mix(silk,belt,strap);
+      // Beads pick up the moving headlight along the upper folds.
+      float cell=floor(p.x/10.);
+      float seed=hash(cell+2.);
+      vec2 bead=vec2(mod(p.x,10.)-2.4-seed*5.2,v+.21*w+2.12*sin(cell*5.));
+      float drop=bell(length(bead)*(1.26+seed*1.41))*smoothstep(1.,4.,w);
+      silk+=drop*(vec3(.31,.52,.59)+.44*fill);
+      float shaft=1.-smoothstep(.74-aa,.87+aa,max(abs(v),max(-p.x,p.x-88.)));
+      vec2 d=p+vec2(.4,5.44);
+      float bend=length(d)-5.44;
+      float lip=max(abs(bend)-1.46,d.x-.13);
+      float curve=1.-smoothstep(-aa,aa,min(lip,length(p-vec2(.2,-10.88))-1.52));
+      float wood=1.-smoothstep(-aa,aa,max(abs(p.y)-1.38,max(-p.x,p.x-5.)));
+      float gleam=mix(bell((p.y+.63)*2.4),bell((bend+.43)*2.3),curve);
+      vec3 horn=vec3(.44,.225,.085)*(.78+.36*worn+.51*fill);
+      horn+=vec3(.56,.364,.15)*(gleam+.25*bell((p.x-5.)*1.5));
+      horn=mix(horn,vec3(.63,.53,.37)*(.62+fill),step(78.,p.x));
+      float frame=max(curve,max(wood,shaft));
+      float shade=bell((v-3.4)/(w+.31))*smoothstep(-6.,9.,p.x)*(1.-smoothstep(78.,88.,p.x));
+      shade=max(shade,.62*bell((length(d-vec2(.94,2.6))-5.44)*.45)*smoothstep(-2.,2.,-d.x));
+      float opacity=max(frame,fabric);
+      float under=mix(amount*a,1.,shade*.76);
+      float cover=mix(under,1.,opacity);
+      vec3 layer=rgb*amount*a*(1.-shade*.76);
+      rgb=mix(layer,mix(horn,silk,fabric),opacity)/max(.001,cover);
+      a=cover/amount;
+    }
   `,
   saloon: `
     float y=q.y+.49*q.x;
