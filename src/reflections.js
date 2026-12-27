@@ -117,7 +117,7 @@ export function floorReflections(renderer) {
         : receiver(surfaces(name, room)[0])
     const feet = new T.Vector2()
     const material = new T.ShaderMaterial({
-      defines: tiles ? { DISPATCH_TILES: 1 } : {},
+      defines: tiles ? { DISPATCH_TILES: 1 } : name === 'storage' ? { FLOOD_MIRROR: 1 } : {},
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
@@ -132,6 +132,7 @@ export function floorReflections(renderer) {
         feet: { value: feet },
         scale: { value: scale },
         strength: { value: finishes[name] },
+        flood: { value: 0 },
         water: { value: pool ? 2 : ['bathhouse', 'storage', 'junction', 'linen'].includes(name) ? 1 : 0 },
         time: { value: 0 },
       },
@@ -143,7 +144,7 @@ export function floorReflections(renderer) {
         }`,
       fragmentShader: `
         uniform sampler2D reflection;
-        uniform float strength,water,time,scale;
+        uniform float strength,water,time,scale,flood;
         uniform vec2 feet;
         varying vec2 floorPoint;
         void main(){
@@ -165,6 +166,16 @@ export function floorReflections(renderer) {
             uv+=vec2(grain*.018,sin(p.x*1.4+p.y*.82)*.008)*(.15+spread);
             blur=.52+(2.42+grain*.55)*spread;
           #endif
+          #ifdef FLOOD_MIRROR
+            // Fine parallel wavelets stay anchored in water coordinates.
+            // They fold the long image of the coat away from the ankles.
+            float swell=sin(.29*y-.27*floorPoint.x+.82*time);
+            float wave=sin(y*1.48+.13*floorPoint.x+1.84*time+.82*ripple+1.6*swell);
+            float chop=.69*wave+.31*sin(y*3.42-.18*floorPoint.x-time*2.24);
+            float stretch=flood*smoothstep(8.,77.,reach);
+            uv+=vec2(.035*chop,.039*wave+.025*swell)*stretch;
+            blur=mix(blur,.55+1.62*smoothstep(4.,99.,reach),flood);
+          #endif
           vec2 dx=vec2(.0042*exp2(blur),0.);
           vec4 sample0=textureLod(reflection,uv,blur)*.42
             +.22*(textureLod(reflection,uv+dx,blur)+textureLod(reflection,uv-dx,blur))
@@ -174,6 +185,12 @@ export function floorReflections(renderer) {
           #ifdef DISPATCH_TILES
             fade=(1.-smoothstep(20.,104.,reach))*(.85+.15*grain);
             rgb*=vec3(.86,1.,1.06);
+          #endif
+          #ifdef FLOOD_MIRROR
+            float sheen=.79+.18*wave+.19*chop+.09*swell;
+            float veil=(1.-smoothstep(47.,118.,reach))*sheen;
+            fade=mix(fade,1.61*veil,flood);
+            rgb*=mix(vec3(1.),vec3(1.17,1.28,1.39),flood);
           #endif
           if(water>1.5){
             rgb*=vec3(.74,1.,1.12);
@@ -201,7 +218,15 @@ export function floorReflections(renderer) {
       if (pool && feet.x === p.x && feet.y === p.y + 22 && time >= sampledAt && time - sampledAt < 1 / 6) return
       sampledAt = time
       // The mirror image rises twice as far as the reflecting surface.
-      const lift = name === 'storage' ? 2 * cos * (scene.userData.floodLevel ?? 0) : 0
+      const depth = name === 'storage' ? (scene.userData.floodLevel ?? 0) : 0
+      const lift = 2 * cos * depth
+      if (name === 'storage') {
+        // Bit one follows the painted waterline beyond the ankles. The dry
+        // concrete retains its original polish when he steps ashore.
+        material.stencilFuncMask = depth > 0 ? 3 : 1
+        material.stencilRef = depth > 0 ? 2 : 0
+        material.uniforms.flood.value = T.MathUtils.smoothstep(depth, 0, 6)
+      }
       feet.set(p.x, p.y + (pool ? 22 : -lift))
       if (pool) plane.position.set(...world({ x: feet.x, y: feet.y + 56 * scale, h: 0 }))
       mirror.left = -48 * scale

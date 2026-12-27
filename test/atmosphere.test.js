@@ -1435,7 +1435,8 @@ test('Storage uses one water level for the shin, the reflection and the leading 
   })(scene, locations.storage, 'storage')
   const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
   const water = scene.getObjectByName('Atmosphere • water')
-  const feet = scene.getObjectByName('Porter reflection').material.uniforms.feet
+  const mirror = scene.getObjectByName('Porter reflection')
+  const { feet, flood, time } = mirror.material.uniforms
   const { floodLevel, floodTime } = actor.compile()
   const [left, right] = water.material.uniforms.ankles.value
   const p = { x: 484, y: 574, h: 0 }
@@ -1456,7 +1457,11 @@ test('Storage uses one water level for the shin, the reflection and the leading 
   assert.ok(wake.visible)
   assert.equal(wake.position.y, h)
   assert.equal(feet.value.y, p.y - 2 * cos * h)
+  assert.equal(mirror.material.stencilFuncMask, 3)
+  assert.equal(mirror.material.stencilRef, 2)
+  assert.equal(flood.value, 1)
   frame(p, 2, true)
+  assert.equal(time.value, 1)
   assert.equal(floodTime.value, 1)
   assert.ok(!wake.visible)
   boot.position.y = -2
@@ -1465,6 +1470,8 @@ test('Storage uses one water level for the shin, the reflection and the leading 
   assert.ok(!wake.visible)
   frame({ x: 522, y: 610, h: 0 }, 4)
   assert.ok(floodLevel.value > 0 && floodLevel.value < h)
+  assert.ok(flood.value > 0 && flood.value < 1)
+  assert.equal(mirror.material.stencilRef, 2)
   for (const pt of [
     { x: 603, y: 615, h: 0 },
     { ...p, h: 147 },
@@ -1472,6 +1479,12 @@ test('Storage uses one water level for the shin, the reflection and the leading 
     frame(pt, 5)
     assert.equal(floodLevel.value, 0)
     assert.equal(left.z, 0)
+    assert.equal(mirror.visible, pt.h === 0)
+    if (mirror.visible) {
+      assert.equal(flood.value, 0)
+      assert.equal(mirror.material.stencilFuncMask, 1)
+      assert.equal(mirror.material.stencilRef, 0)
+    }
   }
   const dry = new T.Scene()
   const visitor = testFigure(dry, 'porter')
