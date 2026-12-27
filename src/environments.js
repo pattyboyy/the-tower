@@ -320,12 +320,13 @@ export const environments = {
       lamp(x, y, 14, red, 0.47, (t) => 0.2 + 0.8 * Math.max(0, Math.sin(2 * t + y)) ** 6)
     patch('silverService', rect(441, 217, 66, 66), 0xa1dcff, 1, 1, 0, 0)
   },
-  promenade({ shaft, glint, lamp, scatter }) {
+  promenade({ shaft, glint, lamp, scatter, patch }) {
     shaft(281, 141, 186, 294, 39, 118, gold, 0.21, 0.46)
     glint(224, 268, 219, 39, sun, 0.22, 0.45, 53)
     scatter(274, 157, 40, 46, 4, sun, 'moth')
     lamp(77, 150, 63, ice, 0.23, 'tube')
     glint(677, 452, 123, 45, ice, 0.19, 0.57, -30)
+    patch('bathSign', [729, 364.3, 750.6, 355.1, 750.6, 361.9, 729, 371.1], 0xffcf78, 0.96, 1, 0, 0)
   },
   beach({ water, ripple, lamp, shaft, glint }) {
     water(

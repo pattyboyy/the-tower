@@ -242,6 +242,29 @@ test('The route past the ice cream cart stays in front of both painted faces', (
   }
 })
 
+test('The steam sign stays inside the sloping board above the bathhouse entrance and pauses with the promenade', () => {
+  const scene = new T.Scene()
+  const room = locations.promenade
+  const draw = atmosphere(scene, new T.Texture(), 'promenade', room)
+  const sign = scene.getObjectByName('Atmosphere • bathSign')
+  const { time } = sign.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • lamps').material.uniforms.time)
+  assert.equal(sign.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(sign.material.stencilRef, 0)
+  const corners = sign.geometry.attributes.position
+  assert.equal(corners.count, 4)
+  for (let i = 0; i < 4; ++i) {
+    const x = corners.getX(i) + 512
+    const y = corners.getZ(i) * sin + 700
+    const top = 364 - .426 * (x - 729)
+    assert.ok(x > 728.8 && x < 750.9 && y > top && y < top + 7.4)
+  }
+  for (const [t, reduced, expected] of [[3, false, 3], [6, true, 3], [8, false, 8]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    assert.equal(time.value, expected)
+  }
+})
+
 test('The cart glass follows the shop bulbs and freezes with them behind the porter', () => {
   const scene = new T.Scene()
   const room = locations.promenade

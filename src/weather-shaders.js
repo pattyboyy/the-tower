@@ -1300,6 +1300,30 @@ const fragments = {
       a=max(a,max(moth,smoothstep(.001,.085,interruption)));
     }
   `,
+  bathSign: `
+    // The painted blade hangs at a steeper angle than the wall behind it.
+    vec2 uv=vec2(c.x*3.,c.y);
+    vec2 d=abs(uv)-vec2(2.61,.63);
+    float trim=abs(length(max(d,0.))+min(max(d.x,d.y),0.)-.17);
+    float brass=bell(trim*17.)+.24*bell(trim*7.);
+    float x=abs(uv.x);
+    float wings=abs(abs(uv.y)-.23);
+    float accent=bell(wings*13.)*smoothstep(1.,1.2,x)*(1.-smoothstep(2.12,2.38,x));
+    accent+=bell(uv.y*14.)*smoothstep(1.11,1.3,x)*(1.-smoothstep(2.39,2.59,x));
+    float water=bell((uv.y-.36-.055*sin(uv.x*8.+.48*sin(t*1.7)))*11.)*(1.-smoothstep(.77,.97,x));
+    float steam=0.;
+    for(int i=-1;i<=1;i++){
+      float k=float(i);
+      float curl=.078*sin(uv.y*10.+.65*k+.62*sin(t*1.5+k));
+      steam+=bell((uv.x-.47*k-curl)*12.)*(1.-smoothstep(.22,.35,abs(uv.y+.21)+.035*abs(k)));
+    }
+    float pool=water+steam;
+    float wear=clamp(.65+2.3*lum(paint(q)),.64,1.);
+    float metal=(brass+.88*accent)*wear;
+    float haze=bell(length(uv*vec2(.5,1.3)));
+    rgb=mix(tint,vec3(.51,.98,.93),smoothstep(.01,.54,pool+.27*haze));
+    a=(.75*metal+.94*pool+.24*haze)*fade;
+  `,
   // A fluorescent tube can lose light as well as throw a halo.
   lamp: `
     // Evaluate both the luminous core and the surrounding bounce in the
