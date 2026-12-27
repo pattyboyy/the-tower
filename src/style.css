@@ -788,8 +788,51 @@ p i {
   inset: -50% -30%;
   background: radial-gradient(ellipse, #a45e2029, transparent 68%);
 }
+#lift-ride:not(:empty) { padding-top: min(14vh, 2.6em); }
+/* The grille stays still while the light behind it slides past the cab. */
+#lift-ride .lift-lamp,
 #lift-ride .lift-dial {
+  grid-area: 1 / 1;
   width: min(92%, 48vh, 10em);
+}
+#lift-ride .lift-lamp {
+  z-index: 2;
+  overflow: visible;
+}
+#lift-ride .lift-gates {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000, transparent max(23%, 50% - 146px), transparent min(77%, 50% + 146px), #000);
+}
+.lift-gates::before, .lift-gates::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.lift-gates::before {
+  background: linear-gradient(transparent 10%, #8e4b2147 44%, #df9b5061 49%, #99633955 53%, transparent 90%);
+}
+.lift-gates::after {
+  --rail: #0d0906 0 1px, #966636 1.5px, #472813 3px, #1c1612 5px, #0b0907 6px, transparent 7px;
+  background:
+    linear-gradient(#0c0b0ae6, transparent 50%, #0c0b0ae6),
+    repeating-linear-gradient(32deg, var(--rail), transparent 41px),
+    repeating-linear-gradient(-32deg, var(--rail), transparent 41px);
+}
+#lift-ride:not(.still) .lift-gates::before {
+  animation: shaft-light .46s .12s ease-in-out both;
+}
+#lift-ride:not(.still) .descending::before { animation-direction: reverse; }
+@keyframes shaft-light {
+  from { transform: translateY(-47%); }
+  to { transform: translateY(47%); }
+}
+#lift-ride .lift-dial {
   color: #d5a966;
   stroke-width: .85;
   z-index: 1;

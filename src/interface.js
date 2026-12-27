@@ -1,6 +1,6 @@
 import { engraving } from './voice-pins.js'
 import { controlGuide } from './control-guide.js'
-import { floorSign } from './floor-signs.js'
+import { floorSign, liftSignal } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits, preparePortraits } from './speakers.js'
@@ -1987,6 +1987,7 @@ export function gameUI(view, walk, callCat) {
         indicator.classList.toggle('still', reduced())
         indicator.style.setProperty('--departure', liftAngle(from) + 'deg')
         indicator.innerHTML =
+          liftSignal(from, stops.indexOf(stop)) +
           liftDial(stop, true) +
           '<span class="floor-code">' + stop[0] + '</span>' +
           '<span>' + locations[liftTo].title + '</span>'

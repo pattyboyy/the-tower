@@ -21,3 +21,22 @@ export function floorSign(room) {
   return `<svg class="floor-sign" aria-hidden="true" viewBox="0 0 32 32" fill="none"
     stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${signs[room]}</svg>`
 }
+
+// Stops are ordered from the top of the tower down into the basements.
+// Mount the direction lamp above the dial, sharing its brass and amber.
+export function liftSignal(from, to) {
+  if (from < 0 || to < 0 || from === to) return ''
+  const up = to < from
+  return `<div class="lift-gates ${up ? 'rising' : 'descending'}" aria-hidden="true"></div>
+    <svg class="lift-lamp" aria-hidden="true" viewBox="-63 -58 126 63" fill="none">
+      <path d="M-60 -9A60.7 60.7 0 0 1 60 -9M-60 -24A64.7 64.7 0 0 1 60 -24"
+        stroke="url(#ride-brass)" stroke-width=".6" opacity=".77"/>
+      <path d="M-37 -62H37M-29 -66H29M-24 -70H24" stroke="url(#ride-brass)" stroke-width="1.1"/>
+      <path d="M-6 -84H6L15 -75V-63L6 -54H-6L-15 -63V-75Z" fill="#161e1b" stroke="url(#ride-brass)" stroke-width="1.6"/>
+      <path d="M-5 -81H5L12 -74V-64L5 -57H-5L-12 -64V-74Z" stroke="#ae7e41" stroke-width=".6"/>
+      <circle cy="-69" r="13" stroke="none" fill="url(#ride-halo)" opacity=".53"/>
+      <path transform="translate(0 -69) scale(1 ${up ? 1 : -1})"
+        d="M-6 -2L0 -8 6 -2V1L0 -3 -6 1ZM-6 4L0 -1 6 4V7L0 3 -6 7Z"
+        fill="#fff4bb" stroke="#ffb944" stroke-width=".5"/>
+    </svg>`
+}
