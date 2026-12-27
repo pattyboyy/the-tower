@@ -34,6 +34,7 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
     [336, 136, 9, 9],
   ].map(([x, y, w, h]) => patch('scope', rect(x, y, w, h, -1), 0x86ffe5, 0.92).material.uniforms.param)
   const bank = patch('relayBank', rect(533, 179, 91, 88, 23), amber, 1)
+  const meters = patch('relayMeters', rect(332, 354, 46, 21, 12.2), amber, 1)
   const pilot = patch('relayIndicators', rect(322, 416, 17, 15, 4.5), red, 1)
   const lower = patch('anodeBank', rect(547, 344, 59, 59, 15), red, 0.97)
   const valves = patch('glassValves', rect(472, 330, 68, 39, 18), amber, 0.96)
@@ -65,7 +66,7 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   tubes.material.uniforms.lightning = pane.material.uniforms.param
   for (const mesh of [tubes, tiles]) mesh.material.uniforms.contactPoint = metal.material.uniforms.contactPoint
   const grilles = patch('heaterGrilles', rect(453, 236, 65, 62, 17.16), amber, 1)
-  const animated = [grilles, bank, lower, valves, metal, pilot, tubes, tiles]
+  const animated = [grilles, bank, lower, valves, metal, pilot, meters, tubes, tiles]
   return (t, contact, reduced, player) => {
     flash = reduced ? 0 : storm(t)
     surge = reduced ? 0 : discharge(t)
@@ -284,6 +285,34 @@ export const transmissionFragments = {
     float glow=flash+.82*copper+.83*porcelain*bell((d.y-17.)/16.);
     rgb=expose(b,tint,2.9*glow,.058)+tint*(.39*rim+.13*flash);
     a=fade*smoothstep(.021,.135,lum(b));
+  `,
+  relayMeters: `
+    // Two inset scales under the gallery rail. The larger instrument
+    // at the right also picks up the discharge from the coil.
+    float rightMeter=step(332.,q.x);
+    vec2 d=q-mix(vec2(319.95,349.),vec2(343.66,358.52),rightMeter);
+    d.y-=.53*d.x;
+    vec2 v=d/mix(vec2(4.23,2.48),vec2(6.,2.94),rightMeter);
+    float edge=max(abs(v.x),abs(v.y));
+    float aa=clamp(fwidth(v.x)+fwidth(v.y),.05,.64);
+    float mask=1.-smoothstep(.88-.32*aa,.96+.32*aa,edge);
+    vec2 p=vec2(v.x*1.42,0.84-v.y);
+    float r=length(p);
+    float angle=atan(p.x,max(.01,p.y));
+    float level=clamp(param*(1.-.26*rightMeter)+.33*phase*rightMeter,.04,.98);
+    float needle=bell((p.x*cos(1.52*level-.76)-p.y*sin(1.52*level-.76))/(.038+.25*aa));
+    float graduation=bell((r-1.27)/(.045+.19*aa));
+    float marks=bell((r-1.39)/.17)*pow(.5+.5*cos(angle*41.),4.);
+    vec3 card=mix(vec3(.94,.69,.38),vec3(.64,.84,.69),rightMeter);
+    card*=.41+.31*bell(v.x)*bell(v.y-.51)+.095*param+.075*noiseAt(q*3.);
+    card=mix(card,vec3(.64,.14,.04),smoothstep(.37,.45,angle)*bell((r-1.28)/.12));
+    card*=1.-.66*max(graduation,marks)*(1.-smoothstep(.77,.98,abs(angle)));
+    card*=1.-.91*max(needle*(1.-smoothstep(1.21,1.43,r)),bell(r/.28));
+    card*=1.-.33*smoothstep(.46,1.,edge);
+    card+=vec3(.81,.58,.23)*bell(r/.095);
+    card+=vec3(.25,.41,.51)*bell((v.x+.69+.27*v.y)*10.)*.63;
+    rgb=mix(paint(q)+tint*.071*bell(edge*.73),card,mask);
+    a=fade*(1.-smoothstep(1.15,1.64,edge));
   `,
   relayIndicators: `
     vec3 b=paint(q);

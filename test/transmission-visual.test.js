@@ -90,6 +90,37 @@ test('Tread highlights stay inside the flight with the original top and bottom l
   }
 })
 
+test('The two recessed meters follow the signal behind the player and settle with reduced motion', () => {
+  const { frame, mesh, u } = hall()
+  const meters = mesh('relayMeters')
+  const corners = meters.geometry.attributes.position
+  const sides = new Set()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new Vector3().fromBufferAttribute(corners, i))
+    const height = y - 0.53 * (x - 332)
+    assert.ok(x < 315 || x > 350)
+    assert.ok(height < 349 || height > 360)
+    sides.add((x < 332 ? 1 : 0) + (height < 354 ? 2 : 0))
+  }
+  assert.equal(sides.size, 4)
+  assert.equal(meters.material.stencilWrite, true)
+  assert.equal(meters.material.stencilFunc, EqualStencilFunc)
+  assert.equal(meters.material.stencilFuncMask, 1)
+  assert.equal(meters.material.stencilRef, 0)
+  const { param, phase } = u('relayMeters')
+  for (const t of [0.1, 0.805, 1.285, 4.2, 12.805]) {
+    frame(t)
+    near(param.value, signal(t))
+    near(phase.value, discharge(t))
+  }
+  const hold = param.value
+  for (const t of [13.285, 17, 24.805]) {
+    frame(t, true)
+    near(param.value, hold)
+    near(phase.value, 0)
+  }
+})
+
 test('The electrical warning fits the slanted observation glass and stays behind passing figures', () => {
   const { mesh } = hall()
   const glass = mesh('relayGlass')
