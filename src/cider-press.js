@@ -2,7 +2,7 @@ import { score } from './cues.js'
 
 // The wheel delivers six strokes per revolution. Drive the pressure wave,
 // impact, reflected caustic and splash from the sound clock, even on entry.
-export function ciderPress({ patch, rect, plume, glint, shaft }) {
+export function ciderPress({ patch, rect, plume, shaft }) {
   const [[period, offset, x]] = score.cider
   const light = 0xffe2a4
   const press = (kind, bounds) => patch(kind, bounds, light, 1, 1 / period, 0, -offset / period)
@@ -11,7 +11,7 @@ export function ciderPress({ patch, rect, plume, glint, shaft }) {
   press('copper', rect(x, 281, 43, 27))
   press('ciderFroth', rect(x, 265, 31, 20))
   plume(316, 268, 42, 49, light, 0.19, 0.79, 0.25)
-  glint(203, 349, 81, 37, light, 0.24, 0.67, 14)
+  press('bootPool', rect(190, 348, 69, 46))
   // The broad backlight skims the coat. Its lower edge breaks across
   // the wet brick and the brass drain, clipped to the walkable surface.
   const floor = patch('orchardSun', rect(320, 333, 286, 137, 75), light, 0.95)
@@ -21,6 +21,30 @@ export function ciderPress({ patch, rect, plume, glint, shaft }) {
 }
 
 export const ciderFragments = {
+  bootPool: `
+    // The press sends a ripple through the shallow water beside the boots.
+    vec2 d=q-vec2(190.,348.);
+    float grain=softNoise(q*vec2(.47,1.4));
+    float wet=1.-smoothstep(.67,1.,length(vec2((d.x-.20*d.y)/31.,d.y/20.))+.19*(grain-.5));
+    wet*=smoothstep(-18.,-15.,d.y-.57*min(d.x,0.));
+    vec2 delta=d+vec2(.6,1.5);
+    delta.y*=2.08;
+    float r=length(delta)+.68*grain+.23*sin(d.x*1.6);
+    float glimmer=softNoise(vec2(.23*d.x+.2*t,.49*d.y));
+    float crest=mod(t,2.)*20.;
+    float wake=r-crest;
+    float decay=(1.-smoothstep(7.,37.,crest))*smoothstep(0.,2.,crest);
+    float swell=(bell(wake*.94)-.78*bell((wake+1.55)*.91)+.46*bell((wake+4.3)*1.2))*decay;
+    // Keep the return of the bright doorway broken between the crests.
+    float tail=bell((wake+7.3)*.92)*smoothstep(8.,15.,crest)*decay;
+    swell+=.37*tail;
+    float movingWater=smoothstep(0.,.18,abs(swell));
+    vec3 ref=paint(q+vec2(.52,3.4)*swell);
+    float ray=bell((d.x+4.-2.*grain)*.069);
+    float edgeLight=(.087+.555*ray)*(.35+.65*smoothstep(.28,.78,glimmer));
+    rgb=ref*(1.-.42*max(0.,-swell))+tint*max(0.,swell)*edgeLight*(.44+grain);
+    a=fade*wet*movingWater;
+  `,
   demijohns: `
     // Read front to back, following the overlapping shoulders on the shelf.
     // Each bottle has a different fill height. One ripple per press stroke.

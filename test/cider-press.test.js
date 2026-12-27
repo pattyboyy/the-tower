@@ -10,7 +10,7 @@ function press() {
   const scene = new Scene()
   const update = atmosphere(scene, new Texture(), 'cider', locations.cider)
   const mesh = (kind) => scene.getObjectByName('Atmosphere • ' + kind)
-  const drive = ['flywheel', 'ciderRun', 'ciderFroth', 'copper', 'demijohns'].map(mesh)
+  const drive = ['flywheel', 'ciderRun', 'ciderFroth', 'copper', 'demijohns', 'bootPool'].map(mesh)
   const floor = mesh('orchardSun')
   function tick(t, quiet = false, x = 262, y = 304) {
     let light
@@ -29,7 +29,7 @@ function press() {
   }
   return { drive, floor, tick, shaft: mesh('shaft') }
 }
-test('The press, basin and bottles follow the existing cider cue across room changes', () => {
+test('The press, basin, bottles and puddle by the boots follow the existing cider cue across room changes', () => {
   const { drive, tick } = press()
   const [[period, start]] = score.cider
   for (const drops of [0, 1, 4, 6, 65, 10804]) {
@@ -41,7 +41,7 @@ test('The press, basin and bottles follow the existing cider cue across room cha
       assert.equal(mesh.material.stencilRef, 0)
     }
   }
-  const [wheel, stream, bowl, , bottles] = drive
+  const [wheel, stream, bowl, , bottles, pool] = drive
   const center = (mesh) => {
     const position = mesh.geometry.attributes.position
     const v = new Vector3()
@@ -53,6 +53,9 @@ test('The press, basin and bottles follow the existing cider cue across room cha
   assert.equal(center(bowl).x, score.cider[0][2])
   assert.ok(Math.abs(center(bottles).x - 500) < 0.01)
   assert.ok(Math.abs(center(bottles).y - 240) < 0.01)
+  const puddle = center(pool)
+  assert.ok(Math.abs(puddle.x - 190) < 0.01 && Math.abs(puddle.y - 348) < 0.01)
+  assert.equal(pool.material.uniforms.time, wheel.material.uniforms.time)
   assert.equal(bottles.material.uniforms.time, wheel.material.uniforms.time)
 })
 test('Door light crosses the porter and stays on the press floor as the porter walks out of the sun', () => {
