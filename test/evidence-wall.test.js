@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { atmosphere } from '../src/atmosphere.js'
-import { evidenceWall } from '../src/evidence-wall.js'
+import { evidenceWall, developPrints, redThread } from '../src/evidence-wall.js'
 import { locations } from '../src/locations.js'
 import { sin } from '../src/navigation.js'
 
@@ -79,4 +79,18 @@ test('Only Security has the board, registered to the painting and masked behind 
       assert.ok(Math.abs(pos.getZ(i) * sin + 700 - y) < 0.001)
     }
   }
+})
+
+test('Only a discovered wall develops the three close-ups, with a single trace on first search', () => {
+  for (const animate of [false, true]) {
+    const blurred = redThread(false, animate)
+    assert.doesNotMatch(blurred, /dag-prints|<canvas|playing/)
+    const prints = redThread(true, animate)
+    assert.equal(prints.includes('dag-wall playing'), animate)
+    assert.equal(prints.match(/<canvas /g)?.length, 3)
+    assert.match(prints, /aria-hidden="true" focusable="false"/)
+    assert.doesNotMatch(prints, /<image|<script|onload=/i)
+  }
+  // The written description must still work without a canvas context.
+  developPrints({ querySelectorAll: () => [{ getContext: () => null }] })
 })

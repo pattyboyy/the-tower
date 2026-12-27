@@ -24,6 +24,7 @@ import { rainGlass } from './rain-glass.js'
 import { dinnerNote } from './dinner-note.js'
 import { recitalTV } from './recital-tv.js'
 import { shiftLedger } from './shift-ledger.js'
+import { redThread, developPrints } from './evidence-wall.js'
 import { collectorPost } from './collector-post.js'
 import { deskSaucer } from './desk-saucer.js'
 import { clockRack } from './clock-rack.js'
@@ -786,6 +787,7 @@ export function gameUI(view, walk, callCat) {
         passages[0].inset = recitalTV(seen(obj), firstPlay)
       }
       if (obj.id === 'shelf') passages[0].inset = shiftLedger(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'wall') passages[0].inset = redThread(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'pigeonholes') passages[0].inset = collectorPost(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'punchclock') passages[0].inset = clockRack(seen(obj), past.length > 0 && !reduced())
@@ -795,9 +797,9 @@ export function gameUI(view, walk, callCat) {
       }
       if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
-      const reached = obj.id === 'bath' && seen(obj)
-        ? () => reflectPorter(paper, el('character').querySelector('img'))
-        : undefined
+      let reached
+      if (obj.id === 'bath' && seen(obj)) reached = () => reflectPorter(paper, el('character').querySelector('img'))
+      if (obj.id === 'wall' && seen(obj)) reached = () => developPrints(paper)
       turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()), reached })
       past.push(...passages.map((p) => said(p)), all)
     }

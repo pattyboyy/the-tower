@@ -214,3 +214,89 @@ export const evidence = `
     rgb+=vec3(1.,.46,.14)*flash*(.21+.74*cotton);
     a=paper.a*reveal*.93;
 `
+
+// Reuse the camera angles on Dag's wall. Keep the prints out of the
+// paper until the player follows the string.
+const closeUps = [
+  [91, 45, -8, 1],
+  [267, 19, 3, 2],
+  [448, 43, 8, 14],
+]
+
+export function developPrints(paper) {
+  const images = paper.querySelectorAll('.dag-prints canvas')
+  images.forEach((photo, i) => {
+    const ctx = photo.getContext('2d')
+    if (!ctx) return
+    const index = closeUps[i][3]
+    const [, , , , , , scale, centre] = prints[index]
+    ctx.save()
+    ctx.scale(photo.width / 100, photo.height / 100)
+    exposure(ctx, scale, centre, index)
+    ctx.restore()
+  })
+}
+
+export function redThread(found, animate) {
+  const cards = closeUps.map(([x, y, tilt], i) => `
+    <g transform="translate(${x} ${y}) rotate(${tilt})">
+      <path d="M-76 -6H84V155H-76Z" fill="#1d1012" opacity=".75"/>
+      <path d="M-79 -12H79V149H-79Z" fill="url(#dag-paper)"/>
+      <path d="M-71 0H71V134H-71Z" fill="url(#dag-fog)"/>
+      <g transform="scale(${i === 1 ? -1 : 1} 1)">
+        <path d="M-57 0H-17L69 134H-71Z" fill="#dfd4ad" opacity=".21"/>
+        <path d="M-70 0H-62V82L-70 96ZM-55 0H-49V47L-55 59ZM-45 0H-42V28L-45 36ZM-12 0H-6V39L-12 32ZM6 0H17V65L6 48ZM43 0H61V111L43 85Z" fill="#17282c" opacity=".72"/>
+        <path d="M-62 4V80M-49 3V46M-12 2V30M6 4V47M43 6V82" stroke="#e3dcbe" opacity=".46" stroke-width="2"/>
+        <path d="M-71 99H71M-64 68H44M-50 45H9M-45 27H-13" stroke="#283b40" stroke-width="3" opacity=".55"/>
+        <g clip-path="url(#dag-silhouette)" stroke="none">
+          <g transform="translate(${[-24, -14, -20][i]} ${[22, 29, 23][i]}) scale(${[.88, 1.57, 1.06][i]})" fill="#14232b" opacity=".45">
+            <path d="M-15 -2Q-14 -15 1 -13T14 1L11 15Q20 12 27 24L34 66L25 70L19 50L21 84L-22 84L-20 49L-25 71L-33 66L-28 24Q-24 16 -11 14Z"/>
+            <path d="M-16 84H-1L-6 108H-22ZM1 84H14L21 128H7Z"/>
+          </g>
+        </g>
+      </g>
+      ${found ? `<foreignObject class="dag-print" x="-71" y="0" width="142" height="134" style="animation-delay:${i * 260}ms">
+        <canvas xmlns="http://www.w3.org/1999/xhtml" width="284" height="268" style="width:142px;height:134px;display:block"></canvas>
+      </foreignObject>` : ''}
+      <path d="M-70 0H71L-56 134H-70Z" fill="#ffefc0" opacity=".088"/>
+      <path d="M-71 134V0H71" fill="none" stroke="#120d14" opacity=".56" stroke-width="2"/>
+    </g>`).join('')
+  const pins = closeUps.map(([x, y]) => `
+    <g transform="translate(${x} ${y})">
+      <circle r="10" cx="3" cy="4" fill="#211118" opacity=".78"/>
+      <circle r="8.4" fill="#922d1b" stroke="#501915" stroke-width="2"/>
+      <circle r="6.7" cx="-1" cy="-2" fill="#e65c32"/>
+      <circle r="2.7" cx="-3" cy="-5" fill="#ffeaae"/>
+    </g>`).join('')
+  const string = 'M-5 101L91 45Q175 41 267 19Q359 39 448 43L553 102'
+  return `<svg class="dag-wall${found && animate ? ' playing' : ''}" viewBox="0 0 540 210" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="dag-paper" x2=".6" y2="1">
+        <stop stop-color="#b1ab86"/><stop offset=".4" stop-color="#fff1c9"/><stop offset="1" stop-color="#bca371"/>
+      </linearGradient>
+      <linearGradient id="dag-fog" x2=".16" y2="1">
+        <stop stop-color="#253739"/><stop offset=".54" stop-color="#839084"/><stop offset="1" stop-color="#16252a"/>
+      </linearGradient>
+      <pattern id="dag-cork" patternUnits="userSpaceOnUse" width="21" height="16">
+        <rect width="21" height="16" fill="#655035"/>
+        <path d="M1 14L7 9L3 5M12 6L17 2L19 9M12 11L13 16" stroke="#957753" stroke-width="2" fill="none" opacity=".55"/>
+        <path d="M3 3h5m7 8h6" stroke="#322022" stroke-width="2"/>
+      </pattern>
+      <clipPath id="dag-silhouette"><rect x="-71" width="142" height="134"/></clipPath>
+      <clipPath id="dag-view"><rect x="3" y="3" width="534" height="204" rx="10"/></clipPath>
+    </defs>
+    <g clip-path="url(#dag-view)">
+      <path d="M0 0H540V210H0Z" fill="url(#dag-cork)"/>
+      <path d="M20 -5L321 21L277 228L49 198Z" fill="#988861"/>
+      <path d="M20 134L268 213L411 -5M41 -5L49 177L355 4L537 158L302 229" stroke="#68201c" stroke-width="3" fill="none"/>
+      <g${found ? ' class="dag-prints"' : ''}>${cards}</g>
+      <g fill="none" stroke-linejoin="round">
+        <path d="${string}" stroke="#1d1114" stroke-width="5" transform="translate(1 4)" opacity=".63"/>
+        <path d="${string}" stroke="#a6281e" stroke-width="5"/>
+        <path class="dag-cotton" d="${string}" stroke="#ff7545" stroke-width="2.2" pathLength="1"/>
+      </g>
+      ${pins}
+    </g>
+    <rect x="3" y="3" width="534" height="204" rx="10" fill="none" stroke="#bf985f" stroke-width="3"/>
+  </svg>`
+}
