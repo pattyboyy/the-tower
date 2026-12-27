@@ -2696,6 +2696,28 @@ test('The scenic gallery window follows each boot at landing height and clears t
   assert.equal(param.value, 0)
 })
 
+test('The loft work light follows the roller above the stool and holds during reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
+  const spot = scene.getObjectByName('Atmosphere • loftSpot')
+  const wheel = scene.getObjectByName('Atmosphere • windlass')
+  const { param, time } = spot.material.uniforms
+  assert.equal(time, wheel.material.uniforms.time)
+  assert.equal(spot.material.stencilFuncMask, 1)
+  assert.equal(spot.material.stencilRef, 0)
+  const step = (t, quiet = false) => {
+    draw(t, { x: 664, y: 408, h: 0 }, { illuminate() {} }, 1, quiet)
+    assert.equal(param.value, wheel.material.uniforms.param.value)
+    return param.value
+  }
+  assert.equal(step(4.6), 0)
+  const pull = step(5.77)
+  assert.ok(pull > 1)
+  assert.equal(step(7, true), pull)
+  assert.equal(step(8), 0)
+  assert.equal(step(28.77), pull)
+})
+
 test('The painted sea follows the loft clock and stays within the canvas behind the porter', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)

@@ -73,9 +73,11 @@ export function scenicLoft(fx) {
     pools.push(pool)
     lamp(x, y - 11, 98, soft, 0.17, (t) => windowSun(t, i))
   }
+  const spot = patch('loftSpot', rect(699, 359, 114, 143), 0xffc178, 1, 1, 0, 0)
   const driven = [drop, roller, cord, wheel]
   return (time) => {
     const angle = rollerAngle(time)
+    spot.material.uniforms.param.value = angle
     for (const mesh of driven) mesh.material.uniforms.param.value = angle
     for (let i = 0; i < pools.length; i++) pools[i].material.uniforms.param.value = windowSun(time, i)
   }
@@ -303,6 +305,32 @@ export const scenicFragments = {
       a=blend;
    }
  `,
+  loftSpot: `
+    // The work light above the switches throws an oval on the
+    // work stool. Let the beam move with the fly rail.
+    vec2 d=q-vec2(690.18,311.2);
+    vec2 face=vec2(dot(d,vec2(.75,.66)),dot(d,vec2(-.66,.75)));
+    float lens=1.-smoothstep(.49,1.2,length(face*vec2(.739,.426)));
+    float y=d.y;
+    float x=d.x-(.165-.016*param)*y;
+    float width=2.9+.266*max(0.,y);
+    float cone=bell(x/width)*smoothstep(1.,12.,y)*(1.-smoothstep(59.,91.,y));
+    vec2 seat=q-vec2(701.6,375.8);
+    float leather=bell(length(seat*vec2(.128,.238)));
+    float stool=1.-smoothstep(.8,1.18,length((q-vec2(701.3,388.))*vec2(.099,.195)));
+    vec2 floorPt=q-vec2(706.,392.);
+    floorPt.y+=.18*floorPt.x;
+    float pool=bell(length(floorPt*vec2(.031,.071)))*(1.-stool);
+    vec3 stock=paint(q);
+    float fleck=clamp(.58+3.*(lum(stock)-lum(blurPaint(q,2.7))),.12,1.12);
+    float beam=cone*(.76+.46*softNoise(q*.13+vec2(-.22,.06)*time));
+    float glimmer=smoothstep(.85,.97,softNoise(q*1.61+vec2(.52,-.79)*time));
+    float energy=.79*beam+.72*leather+.93*pool;
+    rgb=expose(stock,tint,energy*fleck,.18);
+    rgb+=tint*((.079+.131*glimmer)*beam+.19*bell(length(d)*.174));
+    rgb=mix(rgb,vec3(1.,.93,.68),lens);
+    a=fade*smoothstep(0.,.24,energy+bell(length(d)*.072));
+  `,
   loftSun: `
    float sun=paintWindow(c);
    vec3 stock=paint(q);
