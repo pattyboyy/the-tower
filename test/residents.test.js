@@ -2371,6 +2371,31 @@ test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra
   assert.ok(!cloth.visible)
 })
 
+test('The lock under Petra’s flower trails the polishing stroke, clear of her eyes and rolled collar', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const strand = scene.getObjectByName('Loose lock by the flower')
+  const p = strand.geometry.attributes.position
+  const v = new Vector3()
+  const eye = new Vector3(-3, 6.3, 6.3)
+  let left = Infinity, right = -Infinity
+  for (let i = 0; i <= 120; i++) {
+    pose(18 + i / 24)
+    left = Math.min(left, strand.rotation.z)
+    right = Math.max(right, strand.rotation.z)
+    for (let j = 0; j < p.count; j++) {
+      v.fromBufferAttribute(p, j).applyMatrix4(strand.matrix)
+      assert.ok(v.distanceTo(eye) > 3.4)
+      v.applyMatrix4(strand.parent.matrix)
+      if (v.y < 37.3) assert.ok(Math.hypot(v.x, v.z) > 9)
+    }
+  }
+  assert.ok(right - left > 0.1)
+  pose(19, true)
+  const still = strand.matrix.clone()
+  pose(21, true)
+  assert.ok(still.equals(strand.matrix))
+})
+
 test('Petra follows each pull of the lace while speaking and holds her gaze with reduced motion', () => {
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const head = scene.getObjectByName('Eyelids').parent

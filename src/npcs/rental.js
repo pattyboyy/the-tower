@@ -443,17 +443,17 @@ export function hireApron(body) {
   body.fabric = null
 }
 
-export function coil(head, hair) {
+export function coil(head, hair, part) {
   // A continuous twisted coil. Pinch the turns together at the crown
   // so that individual locks never stick out of its silhouette.
   const bun = (a, t) => {
     const r = sin(PI * t)
     const turn = a + 1.96 * t
-    const wave = cos(9 * a + 0.38 * sin(5 * a))
-    const w = r * (5.45 + 0.29 * wave + 0.39 * cos(3 * a))
+    const wave = cos(6 * a + 0.65 * sin(3 * a))
+    const w = r * (5.47 + 0.62 * wave + 0.59 * cos(3 * a))
     return [
       2.18 + w * sin(turn),
-      13.41 - 4.87 * cos(PI * t) + 0.62 * r * sin(turn) - 0.65 * t ** 9,
+      13.13 - 4.64 * cos(PI * t) + 0.52 * wave * r + 0.62 * r * sin(turn) - 0.65 * t ** 9,
       -6.29 + w * cos(turn),
       0.97 + 0.18 * wave,
     ]
@@ -466,24 +466,36 @@ export function coil(head, hair) {
     true,
     true,
   )
-  // A side part with a long wave pushed back over her left temple.
-  for (let j = 0; j <= 4; j++) {
-    const u = j / 4
-    head.stroke(
-      [0x50271c, hair, 0x5b2e20][j % 3],
-      [
-        [-3.96, 10.86 + 2.71 * u, 6.21 - u, 0.22],
-        [-1.42, 11.81 + 2.94 * u, 7.73 - 2.67 * u],
-        [2.14, 11.26 + 3.31 * u, 7.72 - 2.35 * u],
-        [5.17, 10.51 + 3.19 * u, 5.94 - u],
-        [7.08, 11.28 + 0.95 * u, 2.6 - 1.89 * u, 0.81],
-        [6.4, 12.1, -2.44, 0.08],
-      ],
-      0.94,
-      [0, 0, 1],
-      0.69,
-      5,
-    )
+  // The part starts just inside the flower. Each roll rises from it,
+  // dips over the temple and turns up again on its way to the knot.
+  const roll = (u) => [
+    [-4.9 + u, 10.45 + 2.27 * u, 5.4 - u, 0.14],
+    [-2.97 + 1.1 * u, 12.98 + 2.03 * u, 7.01 - 2.66 * u, 0.63],
+    [0.83 + 2.41 * u, 12.17 + 3.3 * u, 8.06 - 4.45 * u, 0.82],
+    [3.5 + 1.5 * u, 10.5 + 3.43 * u, 7.52 - 4.08 * u, 1.16 - 0.49 * u],
+    [6.34, 10.08 + 3.95 * u, 5.21 - 3.29 * u, 0.66 + 0.5 * u],
+    [7.47 - 1.4 * u, 10.81 + 3.13 * u, 1.61 - 3.66 * u, 0.77],
+    [6.88 - 2.77 * u, 12.21 + 1.84 * u, -3.1 - 1.27 * u, 0.18],
+  ]
+  for (const [u, dye, size] of [[0, 0x331816, 0.74], [0.29, hair, 1.57], [0.75, 0x512821, 1.38], [1, hair, 0.83]]) {
+    const wave = roll(u)
+    head.stroke(dye, wave, size, [0, 1, 0], 0.91, 9, 18)
+    const glint = wave.map(([x, y, z, r = 1], i) => [
+      x + 0.79 * r * size * sin(i * 0.46 - 0.75),
+      y + 0.61 * r * size,
+      z + 0.71 * r * size * cos(i * 0.46 - 0.75),
+      r,
+    ])
+    head.stroke(u === 0.29 ? 0x9c5842 : 0x72402d, glint, 0.108, [0, 1, 0], 1, 4, 18)
+  }
+  // The backs of the curls tuck under the bun, breaking the regular
+  // outline where the counter light catches the edge of her hair.
+  for (const s of sides) {
+    head.stroke(hair, [
+      [3.78 * s, 6.2, -6.3, 0.18], [6.34 * s, 7.94, -5.21],
+      [6.71 * s, 10.8, -4.28], [5.11 * s, 13.46, -4.95, 0.62],
+      [3.56 * s, 14.21, -5.29, 0.21],
+    ], 1.23)
   }
   for (const s of sides) {
     head.stroke(hair, [
@@ -496,5 +508,21 @@ export function coil(head, hair) {
       [6.68 * s, 2.59, -2.15, 0.71], [7.65 * s, 0.14, -1.36, 0.5],
       [7.42 * s, -1.8 - 0.66 * s, -2.03, 0.09],
     ], 0.64)
+  }
+
+  const curl = part(head, 'Loose lock by the flower', -6.22, 10.11, 5.1)
+  curl.stroke(hair, [
+    [0, 0, 0], [-0.57, -1.84, 0.44], [-1.02, -4.9, 0.38, 0.75],
+    [0.24, -7.57, 1.08, 0.65], [0.65, -9.73, 1.32, 0.45],
+    [-0.06, -11.23, 1.72, 0.24], [-0.82, -11.5, 1.39, 0.04],
+  ], 0.37, [0, 0, 1], 0.76, 6, 20)
+  curl.stroke(0x78432c, [
+    [-0.01, 0, 0.32], [-1.36, -2.37, 0.43], [-1.53, -4.28, 0.64],
+    [-0.83, -6.54, 1.05, 0.6], [0.48, -9.24, 1.41, 0.52], [0.39, -10.37, 1.63, 0.04],
+  ], 0.16, [0, 0, 1], 1, 4, 16)
+  // Counter the pitch of the head and let the tip trail the last
+  // reversal of the polishing stroke. Sample pose time for still mode.
+  return (lean, turn, drift) => {
+    curl.rotation.set(-0.57 * lean, 0.16 * turn, -0.025 - 0.14 * turn + 0.72 * drift)
   }
 }

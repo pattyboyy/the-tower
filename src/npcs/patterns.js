@@ -200,14 +200,13 @@ function textile(name, base, hem) {
       const phase = a
       const h = y + 3.3 * cos(a) ** 2
       const diamond = abs(cos(6 * a)) + abs(sin((h - 16) * 0.41))
-      const trim = ['Petra', 'Lune', 'Oona'].includes(name) ? snow : gold
+      const trim = ['Lune', 'Oona'].includes(name) ? snow : gold
       if (name === 'Petra') {
-        if (h > 13 && h < 28) {
-          if (diamond < 0.56) return light
-          if (diamond < 1.05) return dark
-          if (diamond > 1.94) return trim
-        }
-        if (abs(h - 12.4) < 0.48 || abs(h - 28.6) < 0.53) return trim
+        // Tonal cables around the apron. Both sides roll into shadow
+        // without a bright stripe cutting across the sleeve head.
+        const rib = 0.5 + 0.5 * cos(36 * a + 0.74 * sin(0.66 * h))
+        const cable = peak((abs(sin(10 * a)) - 0.49 - 0.27 * sin(0.62 * h)) * 4.3)
+        return tint(0xad5871, 0.18 * cable).multiplyScalar(0.76 + 0.31 * rib)
       } else if (name === 'Oona' || name === 'Ada') {
         if (name === 'Ada') {
           // Stitch Ada's teal bands into the wool so their wrinkles and

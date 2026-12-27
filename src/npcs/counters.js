@@ -65,7 +65,7 @@ export function petra(scene, person, scale) {
     head.oval(ivory, x + s * 0.24, 2.91, 1.04, 0.74, 0.74, 0.69, 0, 9)
   }
   hairline(head, hair, 3, -1)
-  coil(head, hair)
+  const looseLock = coil(head, hair, part)
   const boot = part(root, 'Rental no. 26', 0, 54, 21)
   boot.rotation.y = 0.18
   // A figure blade: a rockered runner that turns up into toe picks,
@@ -249,12 +249,14 @@ export function petra(scene, person, scale) {
     // Her greeting is spoken over the laces. Only the raised skate
     // brings her eyes up, and she turns back to inspect the blade.
     r.focus = 0.86 * show * (1 - examine)
-    const rub = polishBoot(polish, 10 * t + 0.6 * sin(4.2 * t))
+    const stroke = 10 * t + 0.6 * sin(4.2 * t)
+    const rub = polishBoot(polish, stroke)
     head.rotation.set(
       0.236 - 0.306 * show + 0.1 * polish - 0.074 * pull,
       0.046 + 0.24 * pull + 0.12 * rub - 0.24 * examine,
       -0.09 * pull + 0.08 * examine,
     )
+    looseLock(head.rotation.x, head.rotation.y, 0.094 * polish * sin(stroke - 1.17) - 0.068 * lag)
     body.position.set(shift, 51 + bob, 0)
     body.rotation.set(0.145 + 0.08 * polish, -0.13 * pull, 0.06 * pull)
     boot.position.set(0.42 * shift, 55 + 0.49 * bob + 14 * show + 5 * lift, 23 + 5 * show + lag)
@@ -309,6 +311,7 @@ export function petra(scene, person, scale) {
     )
     body.position.set(shift, 51 + bob, 0)
     body.rotation.set(0.05 + 0.07 * down + 0.05 * round, 0.42 * line - 0.36 * back, 0)
+    looseLock(head.rotation.x, head.rotation.y, -0.058 * lag + 0.081 * round)
     // The boot, in her hands until it is on the hook, and then on the hook.
     root.updateMatrixWorld(true)
     hook.updateWorldMatrix(true, false)
