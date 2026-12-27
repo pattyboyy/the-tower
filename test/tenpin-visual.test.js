@@ -172,10 +172,21 @@ test('The maple reflects the rolling ball through its hook and clears when the b
   assert.equal(delivery.value.z, 0)
 })
 
-test('The three score tubes share one mesh and follow the live rack through the sweep and reset', () => {
+test('The lane and lounge score tubes share one mesh and follow the live rack through the sweep and reset', () => {
   const { step, deck, screens, ball } = alley()
-  assert.equal(screens.geometry.attributes.position.count, 12)
-  assert.equal(screens.geometry.index.count, 18)
+  assert.equal(screens.geometry.attributes.position.count, 16)
+  assert.equal(screens.geometry.index.count, 24)
+  const corners = Array.from({ length: 4 }, (_, i) =>
+    ground(new Vector3().fromBufferAttribute(screens.geometry.attributes.position, i + 12)),
+  )
+  // Keep the repeat display inside the opposite rake of the little glass
+  // above the vending machine, clear of the bottles and metal lip.
+  for (const { x, y } of corners) {
+    const h = y - 0.51 * (x - 921)
+    assert.ok(x >= 920.5 && x <= 941 && h >= 513.5 && h <= 529.6)
+  }
+  assert.ok(corners[1].x - corners[0].x > 19)
+  assert.ok(corners[3].y - corners[0].y > 15)
   assert.equal(screens.material.stencilRef, 0)
   assert.equal(screens.material.stencilFuncMask, 1)
   const clock = screens.material.uniforms.param

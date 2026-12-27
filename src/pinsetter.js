@@ -192,6 +192,8 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
     [474.6, 470.1, 499.2, 459.6, 492.8, 474.8, 471.3, 482.6],
     [521.9, 451.6, 547.1, 441.1, 541.2, 457.4, 517.9, 466.1],
     [570, 434.2, 595.4, 424, 588.5, 439.6, 566, 447.3],
+    // The return monitor above the drinks case faces the other way.
+    [920.9, 513.8, 940.5, 523.9, 940.5, 539.4, 920.6, 529.1],
   ], 0xffffff, 0.96)
   const age = { value: 5 }
   screens.material.uniforms.param = age
@@ -304,11 +306,12 @@ export const deckFragments = {
     a=smoothstep(0.,.05,min(edge(p.x),edge(p.y)))*smoothstep(.085,.27,lum(wood));
   `,
   laneScore: `
-    // Three bowed score tubes. The outside two still carry the painted
-    // score cards. The middle one takes its signal from the pinsetter.
+    // Four bowed score tubes. The outside two still carry the painted
+    // score cards. The centre and lounge repeat the same signal.
     vec2 glass=c*(1.+.043*c.yx*c.yx);
     float rim=max(abs(glass.x),abs(glass.y));
-    float side=step(510.,q.x)+step(560.,q.x)-1.;
+    float facing=1.-2.*step(900.,q.x);
+    float side=facing<0.?0.:step(510.,q.x)+step(560.,q.x)-1.;
     float tick=floor(t*22.);
     float grit=noiseAt(floor(p*vec2(71.,33.))+tick);
     float roll=bell((fract(p.y*.62-.32*t+.23*side)-.5)*6.);
@@ -328,7 +331,7 @@ export const deckFragments = {
       float lamp=1.-outAt*(1.-reset);
       // Allow for the foreshortened diagonal on the tilted face.
       float diagonal=abs(abs(glass.x)*1.42-abs(glass.y));
-      diagonal*=1.+.27*clamp(glass.x*glass.y*35.,-1.,1.);
+      diagonal*=1.+.27*facing*clamp(glass.x*glass.y*35.,-1.,1.);
       float strike=smoothstep(.31,.56,param)*(1.-smoothstep(1.04,1.35,param));
       float x=(1.-smoothstep(.089,.18,diagonal))*(1.-smoothstep(.57,.72,abs(glass.y)));
       rgb=ink+.11*paper+vec3(.25,.82,.78)*(.32*bell(4.*r)+.87*bell(9.*r))*(.09+.91*lamp);
@@ -340,10 +343,10 @@ export const deckFragments = {
       rgb=ink+dye*(.42*lum(paper)+.19*rule+.18*boxes)+.25*paper;
     }
     rgb*=raster*(1.1-.19*dot(c,c));
-    float strip=bell(18.*(c.y+.71+.14*c.x-.21*c.x*c.x))*bell(1.6*(c.x+.29));
+    float strip=bell(18.*(c.y+.71+.14*facing*c.x-.21*c.x*c.x))*bell(1.6*(facing*c.x+.29));
     float bezel=bell(23.*(rim-.89))*smoothstep(-.15,.86,-c.y);
     rgb=mix(rgb,vec3(.09,.082,.106),smoothstep(.78,1.,rim));
-    rgb+=vec3(.79,.91,1.)*(.36*strip+.19*bezel)+vec3(.31,.13,.081)*bell((c.x-.81)*11.);
+    rgb+=vec3(.79,.91,1.)*(.36*strip+.19*bezel)+vec3(.31,.13,.081)*bell((facing*c.x-.81)*11.);
     a=1.-smoothstep(.88,1.02,rim);
   `,
   pinDeck: `
