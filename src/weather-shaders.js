@@ -2062,6 +2062,44 @@ const fragments = {
   `,
 }
 
+
+// Through the fourth-floor pane the opposite windows lose focus behind
+// the running water. Use the same headlight as the landing and the coat.
+fragments.landingRain = fragments.rain + `
+  vec2 frame=p*vec2(49.,62.);
+  float jamb=1.-smoothstep(32.,34.,frame.x);
+  float sill=1.-smoothstep(44.,46.,frame.y);
+  float pane=jamb*sill;
+  float current=clamp(param/.324,0.,1.);
+  vec2 ripple=clamp(bead,-1.,1.)*w*4.7;
+  vec2 view=frame+ripple+vec2(.48,.14)*(softNoise(q*.47)-.5);
+  view.y-=.63*view.x;
+  vec2 grid=(view+vec2(3.,11.))/vec2(10.2,15.3);
+  vec2 cell=floor(grid);
+  vec2 z=fract(grid)-.5;
+  float room=hash(21.+cell.x+cell.y*17.);
+  float occupied=smoothstep(.34,.62,room);
+  float radius=length(z*vec2(1.,1.18));
+  float bloom=bell(radius*3.3);
+  float opening=1.-smoothstep(.025,.25,max(abs(z.x)-.057,abs(z.y)-.108));
+  float curtain=.77+.18*sin((.56+.96*room)*time+8.*room+z.x*4.);
+  vec3 amber=vec3(1.,.51,.17);
+  vec3 glow=mix(amber,vec3(.49,.74,.88),step(.84,room));
+  vec3 lights=glow*(.45*opening+.22*bloom)*occupied*curtain;
+  float drops=smoothstep(.31,.68,lum(base));
+  float wet=smoothstep(.04,.28,trail+.65*w+.8*drops);
+  float beam=bell((frame.x-19.-19.*cos(.55*time))*.065);
+  vec3 sweep=tint*current*beam;
+  rgb=glass*(1.-.41*pane*(1.-wet));
+  rgb+=pane*lights*(.75+.74*wet);
+  rgb+=sweep*(.11+.29*wet+.15*rain);
+  // The rough sill breaks the reflection into short orange streaks.
+  float grit=softNoise(q*vec2(1.8,.43));
+  float pool=bell((frame.x-9.-.42*(frame.y-45.)+3.*grit)*.15);
+  rgb+=amber*pool*(.09+.16*grit)*(1.-sill)*jamb;
+  a=fade;
+`
+
 fragments.streetRain = drivenRain + streetTraffic
 fragments.roofRain = drivenRain + roofLights
 

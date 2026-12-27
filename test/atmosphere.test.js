@@ -3281,3 +3281,25 @@ test('Both studio meter pairs follow the relay and hold their signal while the c
   assert.ok(peak.every((v, i) => v > quiet[i] && v <= 1))
   assert.deepEqual(frame(1.91), quiet)
 })
+
+test('The landing window picks up the same passing headlights as the porter and holds them on pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'hall', locations.hall)
+  const glass = scene.getObjectByName('Atmosphere • landingRain')
+  const { param, time } = glass.material.uniforms
+  const lamp = scene.getObjectsByProperty('name', 'Atmosphere • lamp')
+    .find(m => m.material.uniforms.amount === param)
+  assert.ok(lamp && glass.renderOrder < lamp.renderOrder)
+  assert.equal(glass.material.stencilRef, 0)
+  assert.equal(glass.material.stencilFuncMask, 1)
+  const frame = (t, held = false) => {
+    draw(t, point(760, 279), { illuminate() {} }, 1, held)
+    return param.value
+  }
+  const low = frame(0)
+  const high = frame(2.86)
+  assert.ok(high > low + 0.25)
+  assert.equal(frame(8, true), high)
+  assert.equal(time.value, 2.86)
+  assert.ok(frame(8) < 0.001)
+})

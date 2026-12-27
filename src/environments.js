@@ -471,10 +471,10 @@ export const environments = {
     fx.recital = fx.television()
     scatter(345, 590, 18, 30, 2, sun, 'moth')
   },
-  hall({ patch, rect, rain, lamp, strip, shaft, glint, scatter }) {
-    rain([739, 87, 788, 63, 788, 125, 739, 149], 0.7)
+  hall({ patch, rect, lamp, strip, shaft, glint, scatter }) {
+    const pane = patch('landingRain', [739, 87, 788, 63, 788, 125, 739, 149], 0xc2eaff, 0.86)
     shaft(763, 97, 828, 294, 39, 145, ice, 0.24)
-    lamp(763, 116, 157, ice, 0.18, 'passing')
+    pane.material.uniforms.param = lamp(763, 116, 157, ice, 0.18, 'passing')
     for (const [x, y] of [
       [151, 505],
       [459, 356],
