@@ -137,7 +137,12 @@ export const environments = {
       plume(x, y, 24, 49, sun, 0.42, 0.8, 0.21)
     lamp(213, 65, 63, sun, 0.24)
   },
-  claims({ glint, patch, rect, shaft }) {
+  claims({ glint, patch, rect, shaft, quadBatch }) {
+    // The door and the loose brass hand share the light from Behind Twelve.
+    quadBatch('twelveSeam', [
+      rect(731.6, 227, 71, 100, 9.6),
+      [589, 359, 727, 276, 727, 313, 589, 396],
+    ], gold, 1)
     patch('watchPort', rect(147, 100, 34, 34), gold, 1, 1, 0, 0)
     shaft(426, 112, 374, 302, 16, 89, sun, 0.15)
     const [period, at] = score.claims[1]

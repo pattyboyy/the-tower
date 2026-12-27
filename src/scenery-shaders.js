@@ -250,6 +250,37 @@ export const scenery = {
     rgb=face;
     a=fade;
   `,
+  twelveSeam: `
+    vec3 b=paint(q);
+    // The moving pool on the clock hand follows the two-second
+    // sweep behind the gap. Both pieces of brass remain fixed.
+    float turn=cos(3.14159265*t);
+    float sweep=1.-turn*turn;
+    vec3 amber=vec3(1.,.58,.21);
+    if(q.y<277.+.269*(q.x-731.6)){
+      float x=q.x-731.6;
+      float h=q.y-186.-.269*x;
+      float slit=1.-smoothstep(1.77,2.3,abs(x));
+      float pendulum=bell((x-turn*(5.+h*.083))*.34);
+      float open=smoothstep(0.,5.,h)*(1.-smoothstep(68.,75.,h));
+      float glow=(.066+.34*bell((h-49.)*.054))*(1.-.7*pendulum);
+      vec2 v=vec2(abs(x)-18.7,(h-23.7)*1.025);
+      float r=length(v);
+      float circle=bell((r-9.6)*1.32)+.48*bell((r-7.71)*1.72);
+      float arc=bell((v.x+turn*6.)*.23)*smoothstep(-.8,4.,-v.y);
+      float brass=circle*(.17+arc*1.28);
+      float line=bell((abs(x)-2.61)*2.2)*(.19+.81*sweep);
+      rgb=expose(b,amber,brass+line,.17)+amber*open*glow*(slit+.21*bell(x*.24));
+    }else{
+      float u=719.5-q.x;
+      float y=q.y-296.8-.601*u;
+      float channel=bell(y*.184)*smoothstep(-6.,2.,u)*(1.-smoothstep(93.,118.,u));
+      float edge=smoothstep(.055,.19,b.r-b.b);
+      float reflection=bell((u-43.-turn*33.)*.061);
+      rgb=expose(b,amber,channel*(.17+1.14*reflection)*(.16+.84*edge),.1);
+    }
+    a=fade;
+  `,
   watchPort: `
     // Remove the rake of the Watch Hospital door before swinging the rod.
     vec2 v=q-vec2(146.92,99.79);

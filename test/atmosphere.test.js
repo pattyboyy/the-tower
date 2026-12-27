@@ -65,6 +65,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         // The sockets, lane monitors and windows behind the hand straps
         // each batch a set of independent quads into one draw.
         let polygons = 1
+        if (name === 'claims' && m.name === 'Atmosphere • twelveSeam') polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
@@ -2250,6 +2251,29 @@ test('The library window projects the climber onto the books even when ambient m
   for (const i of [0, 1, 2, 4, 5]) assert.deepEqual(reach[i], initial[i])
   assert.ok(frame({ x: 569, y: 851, h: 0 }, 3)[0].x < 0)
   assert.deepEqual(frame(climb, 4), reach)
+})
+
+test('The brass doors and loose clock hand share the Claims Hall tick and stay behind the porter', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'claims', locations.claims)
+  const seam = scene.getObjectByName('Atmosphere • twelveSeam')
+  const { material, geometry } = seam
+  assert.equal(geometry.attributes.position.count, 8)
+  assert.equal(geometry.index.count, 12)
+  assert.equal(material.uniforms.plate.value, plate)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const { time, speed, phase } = material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • watchPort').material.uniforms.time)
+  const sample = (t, quiet) => {
+    draw(t, point(664, 324), { illuminate() {} }, 1, quiet)
+    return time.value * speed.value + phase.value
+  }
+  assert.equal(sample(1.25, false), 1.25)
+  assert.equal(sample(2, true), 1.25)
+  assert.equal(sample(2.5, false), 2.5)
 })
 
 test('The Watch Hospital pendulum follows the second hand in Claims Hall and holds behind the visitor', () => {
