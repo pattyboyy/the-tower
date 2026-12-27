@@ -492,25 +492,61 @@
 .conversation .choice .stage {
   color: #b3a892;
 }
+/* Brass rules flank the label without widening the button on small phones. */
 .conversation .choice.continue {
+  --inlay: #d0a568;
+  --glaze: #234349;
+  align-items: center;
   justify-content: center;
   margin-top: 12px;
   padding: 11px 0;
   border: 1px solid #cba15e;
-  background: #cba15e1c;
-  color: #f6e4bf;
+  color: #ffebc5;
+  background:
+    linear-gradient(105deg, transparent 18%, #e3c78d11 42%, transparent 64%),
+    linear-gradient(#ffffff0a, transparent 44%, #07121766),
+    var(--glaze);
+  box-shadow: inset 0 0 0 3px #07191b88, inset 0 0 0 4px #dbb57b4d;
+  text-shadow: 0 1px 1px #06181a;
   font: 600 15px var(--small);
   text-transform: uppercase;
   letter-spacing: 0.2em;
 }
-.conversation .choice.continue:hover,
-.conversation .choice.continue:focus-visible {
-  background: #cba15e3a;
+.conversation .choice.continue::before,
+.conversation .choice.continue::after {
+  content: '';
+  flex: 1 1 0;
+  margin: 0 14px;
+  height: 13px;
+  background:
+    linear-gradient(var(--inlay), var(--inlay)) right center / 100% 1px no-repeat,
+    linear-gradient(var(--inlay), var(--inlay)) right 3px / 70% 1px no-repeat,
+    linear-gradient(var(--inlay), var(--inlay)) right 9px / 70% 1px no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 90%);
+}
+.conversation .choice.continue::after {
+  transform: scaleX(-1);
+}
+.conversation .choice.continue:is(:hover, :focus-visible) {
+  --glaze: #32595b;
+  --inlay: #ffe2a4;
+  color: #fff5df;
+  border-color: var(--inlay);
+}
+.conversation .choice.continue:active {
+  --glaze: #152e31;
+  box-shadow: inset 0 2px 6px #0008, inset 0 0 0 3px #d1964647;
 }
 .conversation .continue i {
   font-style: normal;
   font-size: 11px;
   margin-left: 9px;
+  color: var(--inlay);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .conversation .continue i { transition: transform 160ms ease-out; }
+  .conversation .continue:is(:hover, :focus-visible) i { transform: translateX(4px); }
+  .conversation .continue:active i { transform: translateX(2px); }
 }
 /* What a check is made of: the chance, then every modifier by name. */
 #odds {

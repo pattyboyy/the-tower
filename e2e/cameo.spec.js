@@ -17,6 +17,7 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   }
   await page.goto(process.env.TEST_OFFLINE ? pathToFileURL('dist/Apartment 4B.html').href : '/')
   await page.locator('#passage').dblclick({ timeout: 45000 })
+  await expect(page.locator('h1')).toHaveText('Hallway', { timeout: 150000 })
   await page.getByRole('button', { name: 'Talk to Signe Lindholm' }).click({ timeout: 45000 })
   const panel = page.locator('#panel')
   const portrait = panel.locator('header img')
@@ -40,6 +41,25 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
     for (let i = 0; i < 8 && (await panel.locator('.continue').count()); i++) await page.keyboard.press('Space')
     await expect(panel.locator('.continue')).toHaveCount(0)
   }
+  // The enamel key keeps the same hit area while the arrow moves.
+  const next = panel.getByRole('button', { name: /^Continue$/i })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(next).toBeInViewport({ ratio: 1 })
+  const key = await next.boundingBox()
+  expect(key.height).toBeGreaterThanOrEqual(44)
+  const arrow = next.locator('i')
+  const rest = await arrow.boundingBox()
+  await next.focus()
+  await next.hover()
+  expect(await arrow.boundingBox()).toEqual(rest)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(async () => (await arrow.boundingBox()).x).toBeGreaterThan(rest.x + 2)
+  expect(await next.boundingBox()).toEqual(key)
+  expect(await next.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true)
+  await page.mouse.move(1, 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await panel.locator('.log').focus()
+  await page.setViewportSize({ width: 1160, height: 810 })
   // A tall tablet used to enlarge the portrait until only one eye fit.
   for (const [width, height] of [[820, 1440], [1024, 1366], [1440, 980]]) {
     await page.setViewportSize({ width, height })
