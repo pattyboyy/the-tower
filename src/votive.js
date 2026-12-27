@@ -188,6 +188,26 @@ export function lightCandles(fx, lights) {
     return { x, y, draft: uniforms.draft }
   })
   kitchenLights(fx)
+  // Each rank follows the polished pipe faces down to the mouths. The
+  // last patch covers the score and manuals beneath the centre tower.
+  const pipes = [
+    [173.75, 508.46, 1.76, 40.82], [176.09, 508.26, 1.76, 43.16],
+    [179.9, 506.02, 2.34, 47.27], [182.24, 506.02, 1.95, 43.75],
+    [185.37, 500.45, 1.95, 22.85], [187.71, 499.18, 1.56, 24.61],
+    [190.05, 499.18, 1.95, 24.61], [192.5, 498.01, 1.37, 25],
+    [201.48, 481.11, 2.93, 47.85], [205.88, 479.26, 2.73, 50],
+    [211.05, 480.14, 2.54, 59.18], [215.45, 478.96, 4.3, 61.91],
+    [218.77, 477.11, 1.56, 49.22], [221.11, 481.02, 1.95, 27.73],
+    [223.45, 479.94, 1.95, 26.76], [225.89, 478.57, 1.76, 27.54],
+    [228.04, 477.11, 1.37, 26.95], [229.9, 475.35, 1.56, 25.39],
+    [234.88, 472.32, 2.15, 40.82], [238.2, 472.03, 2.54, 39.84],
+    [240.84, 470.76, 1.95, 42.77], [243.28, 470.96, 2.15, 47.46],
+    [211, 564, 92, 65],
+  ]
+  const rank = fx.quadBatch('chapelPipes', pipes.map(row => rect(...row)), 0xffd696, 1, 0.28)
+  rank.material.uniforms.phase.value = 1.17
+  // Keep the brass fitting and its glint on top of the pipes.
+  rank.renderOrder = -101
   let last, px, py
   return (t, p, reduced) => {
     const dt = t - last
@@ -261,6 +281,39 @@ export const lancetPattern = `
 `
 
 export const votiveFragments = {
+  chapelPipes: `
+    vec3 metal=paint(q);
+    float value=lum(metal);
+    // Return the lancet colours around the cylindrical faces. Cloud
+    // shadows pass along the whole rank on the same clock as the aisle.
+    float x=(q.x-211.)*.019;
+    float lane=(q.y-485.+.44*(q.x-211.))*.033;
+    float cloud=softNoise(vec2(x*2.1+t*.19,lane*.75-t*.07));
+    if(q.y<531.){
+      float tilt=.32*sin(x*.65+t*.77)+.07*sin(t*.87+.32*lane);
+      float arc=c.x-tilt;
+      vec4 pane=lancetBeam(vec2(.39*arc+.15*x,.81*lane),t);
+      float reflection=bell(arc*2.2);
+      float line=bell((arc-.37)*8.);
+      float glint=.44+.56*cloud;
+      vec3 blue=vec3(.19,.63,1.);
+      vec3 colour=mix(blue,tint,smoothstep(-.48,.62,lane+.23*x));
+      float polished=smoothstep(.018,.29,value);
+      float strength=(.34+.58*polished)*glint;
+      vec3 base=expose(metal,colour,strength*(.8*reflection+1.62*line),.17);
+      rgb=expose(base,pane.rgb,1.86*pane.a,.13);
+      a=fade*smoothstep(.006,.058,value);
+    }else{
+      // The spill broadens across the paper and breaks on the black keys.
+      vec2 d=q-vec2(211.,562.);
+      float band=bell((d.x+.52*d.y+10.*sin(t*.86))*.059);
+      float keys=bell((d.y+.48*d.x-4.)*.081);
+      float pages=bell(length((d+vec2(2.,10.))*vec2(.083,.12)));
+      float light=(.19+.69*band)*(.62+.72*cloud);
+      rgb=expose(metal,mix(tint,vec3(.31,.69,1.),pages),light,.079);
+      a=fade*min(1.,keys+pages)*smoothstep(.017,.31,value);
+    }
+  `,
   kitchenWicks: `
     vec2 d=c*vec2(9.,12.);
     vec2 wick=q-d;

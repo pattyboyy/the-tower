@@ -181,3 +181,31 @@ test('Soup kitchen flames and windows share the chapel clock without adding aisl
   step(4, 505, 520)
   assert.equal(clock.value, 4)
 })
+
+test('The organ returns the nave light under the brass fitting without changing its signal', () => {
+  const { parts, step } = fixture('chapel')
+  const [nave] = parts('lancets')
+  const [fitting] = parts('keyglint')
+  const pipes = parts('chapelPipes')
+  assert.equal(pipes.length, 1)
+  const [{ geometry, material, renderOrder }] = pipes
+  assert.ok(renderOrder < fitting.renderOrder)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.uniforms.time, nave.material.uniforms.time)
+  for (const key of ['speed', 'phase']) {
+    assert.equal(material.uniforms[key].value, nave.material.uniforms[key].value)
+  }
+  // The last quad covers the manuals. Leave a gap below the pipe mouths.
+  const position = geometry.attributes.position
+  assert.equal(position.count, 23 * 4)
+  for (let i = 0; i < position.count; i++) {
+    const p = ground(new Vector3().fromBufferAttribute(position, i))
+    assert.equal(p.y > 531, i >= 22 * 4)
+  }
+  step(3, 268, 580)
+  step(9, 268, 580, true)
+  assert.equal(material.uniforms.time.value, 3)
+  step(10, 268, 580)
+  assert.equal(material.uniforms.time.value, 10)
+})
