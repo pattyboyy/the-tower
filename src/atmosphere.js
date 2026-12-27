@@ -20,7 +20,7 @@ import { cloakroom, cloakLamp } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
 import { neighbors, pulse } from './cues.js'
 import * as T from 'three'
-import { world, point, clamp } from './navigation.js'
+import { world, point, clamp, cos, sin } from './navigation.js'
 import { hallSize } from './hallway.js'
 import { vertexShader, fragmentShader } from './weather-shaders.js'
 import { environments, hasWetFloor, wetFloor } from './environments.js'
@@ -121,7 +121,7 @@ export function atmosphere(scene, map, name, room) {
   let sequence = 0
   let surf, updateShore
   let updateProjector
-  let updateDoorGlass, floorContact
+  let updateDoorGlass, floorContact, keys
   const projectorBeams = []
   // UVs are local to a pane, screen or pool. q in the shader is the original
   // painting coordinate. Use the stencil of the visible actor to protect him
@@ -177,6 +177,7 @@ export function atmosphere(scene, map, name, room) {
       surf = material.uniforms
       updateShore = bindShore(scene, surf)
     }
+    if (kind === 'consoleGlow') keys = keyContacts(scene, material.uniforms)
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
     if (['hiveTiles', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'boilerTile'].includes(kind)) {
       floorContact = new T.Vector2()
@@ -670,6 +671,7 @@ export function atmosphere(scene, map, name, room) {
     if (signals) signals.update(dressed.greenLamp, reduced)
     flash?.update(reduced)
     lantern?.update()
+    keys?.()
     torchPass?.()
     tunnel?.(p)
     east?.(clock.value, p, occupancy)
@@ -859,6 +861,38 @@ function storageWater(scene, outline, uniforms, clock) {
     }
   }
   return { depth, level, clock, update }
+}
+
+// Track the lowest fingertip of each hand. The keyboard is painted,
+// so the narrow shadow lies in print space under the actor stencil.
+function keyContacts(scene, uniforms) {
+  const hands = scene.getObjectByName('Dag Nordin')?.getObjectsByProperty('name', 'Fingers') ?? []
+  const strikes = [new T.Vector3(), new T.Vector3()]
+  uniforms.strikes = { value: strikes }
+  if (hands.length !== 2) return
+  const tip = new T.Vector3()
+  const sample = new T.Vector3()
+  return () => {
+    for (let i = 0; i < 2; i++) {
+      const hand = hands[i]
+      const position = hand.geometry.attributes.position
+      const point = strikes[i]
+      point.z = 0
+      hand.updateWorldMatrix(true, false)
+      for (const digit of [2, 3]) {
+        const start = hand.userData.tips[digit]
+        tip.set(0, 0, 0)
+        for (let n = start; n < start + 9; n++) tip.add(sample.fromBufferAttribute(position, n))
+        tip.divideScalar(9).applyMatrix4(hand.matrixWorld)
+        const x = 512 + tip.x
+        const y = 700 + tip.z * sin - tip.y * cos
+        const row = y + 0.38 * x
+        if (row > 506.5 || row < 497 || x < 302 || x > 332) continue
+        const down = 1 - T.MathUtils.smoothstep(tip.y, 92.8, 96.6)
+        if (down > point.z) point.set(x, y, down)
+      }
+    }
+  }
 }
 
 // Keep the recorded feeds under the spot. Both screen layers use the

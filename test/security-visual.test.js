@@ -1,3 +1,4 @@
+import { atmosphere } from '../src/atmosphere.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Scene, ShaderMaterial, Texture, Mesh, Vector3 } from 'three'
@@ -25,7 +26,7 @@ function setup(visitor = { x: 446, y: 534, h: 0 }) {
       actor(t, 1 / 60, visitor, !!beat, {}, reduced, beat && { beat })
       scene.updateMatrixWorld(true)
     }
-    return { torch, hands, headset, tick, lead: scene.getObjectByName('Headset lead') }
+    return { scene, torch, hands, headset, tick, lead: scene.getObjectByName('Headset lead') }
   } finally {
     if (original === undefined) delete globalThis.document
     else globalThis.document = original
@@ -62,6 +63,21 @@ test('The guard returns the same torch to its mark, without snapping either wris
     }
   }
   assert.ok(on)
+})
+
+test('The painted keys darken under each typing finger and release when Dag reaches for his headset', () => {
+  const visitor = { x: 523, y: 627, h: 0 }
+  const { tick, scene } = setup(visitor)
+  const draw = atmosphere(scene, new Texture(), 'security', locations.security)
+  const { strikes } = scene.getObjectByName('Atmosphere • consoleGlow').material.uniforms
+  const at = (t) => {
+    tick(t)
+    draw(t, visitor, { illuminate() {} }, 1, false)
+    return strikes.value
+  }
+  assert.ok(at(0.25)[0].z > 0.9)
+  assert.ok(at(0.41)[1].z > 0.9)
+  assert.ok(at(6.4).every(key => key.z === 0))
 })
 
 test('Dag alternates fingers over the painted key rows and rests between entries', () => {

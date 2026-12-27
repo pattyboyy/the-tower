@@ -2150,8 +2150,27 @@ const fragments = {
     float right=bell((fract(.54-.23*t)-.5)*5.);
     float pool=bell(3.3*(c.x+.44))*(.27+.73*left)+bell(3.5*(c.x-.56))*(.26+.74*right);
     float falloff=bell(1.95*c.y)*pool;
-    rgb=expose(paint(q),tint,1.2,.045);
+    vec3 base=paint(q);
+    rgb=expose(base,tint,1.2,.045);
     a=fade*falloff;
+    float row=q.y+.38*q.x;
+    if(q.x>292.&&q.x<340.&&row>494.&&row<514.){
+      float field=smoothstep(494.,499.,row)*(1.-smoothstep(507.,514.,row))*smoothstep(292.,301.,q.x)*(1.-smoothstep(334.,340.,q.x));
+      float activeKey=0.,shade=0.;
+      for(int i=0;i<2;i++){
+        vec2 d=q-strikes[i].xy;
+        d.y+=.38*d.x;
+        d.x-=.64*d.y;
+        float k=strikes[i].z;
+        shade=max(shade,k*bell(length((d-vec2(.6,1.45))*vec2(.18,.34))));
+        activeKey=max(activeKey,k*(1.-smoothstep(.78,1.29,max(abs(d.x*.55),abs(d.y*.82)))));
+      }
+      float seam=lum(base)-lum(blurPaint(q,1.42));
+      vec3 caps=base*(.92+.12*right)+vec3(.43,.83,.78)*clamp(seam*1.24,-.148,.12);
+      caps=mix(caps,paint(q-vec2(.36,.82))*.71,activeKey);
+      rgb=mix(rgb,caps*(1.-.65*shade),field);
+      a=max(a,field*.89);
+    }
   `,
   projector: `
     // Orthographic view of a spool. Resolve the view ray along the projected
@@ -2365,7 +2384,8 @@ export function fragmentShader(kind) {
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
   const utility = kind === 'washSpill' ? '#define UTILITY_LIGHTS\n' : ''
   const playroom = kind === 'playroom' ? '#define NURSERY_LIGHTS\n' : ''
-  const watcher = kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
+  const watcher = kind === 'consoleGlow' ? 'uniform vec3 strikes[2];\n'
+    : kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''
   const brass = kind === 'coatCheck' ? checkTools : kind === 'laceLight' ? 'uniform vec2 visitor;\n' + lacePattern : ''
