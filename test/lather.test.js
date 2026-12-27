@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, Vector3 } from 'three'
+import { EqualStencilFunc, Scene, Texture, Vector3 } from 'three'
 import { locations } from '../src/locations.js'
 import { atmosphere } from '../src/atmosphere.js'
 
@@ -66,5 +66,22 @@ test('Steam follows the release cue and both laundries hold still with reduced m
     assert.ok(ports.every(mesh => mesh.material.uniforms.time.value === 1))
     job.update(5)
     assert.ok(ports.every(mesh => mesh.material.uniforms.time.value === 5))
+  }
+})
+
+test('The hotel sheet runs behind the porter and holds its place when motion stops', () => {
+  const { find, update } = laundry()
+  const [sheet] = find('pressLinen')
+  const [, steam] = find('pressSteam')
+  assert.equal(laundry('laundry').find('pressLinen').length, 0)
+  assert.ok(sheet.renderOrder < steam.renderOrder)
+  assert.equal(sheet.material.stencilFunc, EqualStencilFunc)
+  assert.equal(sheet.material.stencilRef, 0)
+  assert.equal(sheet.material.stencilFuncMask, 1)
+  const { time } = sheet.material.uniforms
+  assert.equal(time, find('drum')[0].material.uniforms.time)
+  for (const [t, reduced, expected] of [[1.1, false, 1.1], [4, true, 1.1], [7, true, 1.1], [8, false, 8]]) {
+    update(t, reduced)
+    assert.equal(time.value, expected)
   }
 })

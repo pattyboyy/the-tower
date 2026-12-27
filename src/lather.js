@@ -100,6 +100,7 @@ export function dryingLine({ patch, rect }) {
   const window = patch('linenGlass', rect(524, 184, 84, 108), 0xdfeac9, 1, 1, 0, 0)
   const cloth = towels.map((towel, i) => drape(patch, towel, i))
   const valve = patch('pressSteam', rect(396.5, 103.5, 102, 108), 0xfff5d6, .87, 1, 0, 0)
+  patch('pressLinen', rect(533, 299, 110, 110), 0xfff8df, 1, 1, 0, 0)
   const roll = patch('pressSteam', rect(549, 243, 119, 89, 30), 0xfff8df, .54, 1, 1, 0)
   let last, quiet
   return (time, contact, reduced) => {
@@ -117,6 +118,37 @@ export function dryingLine({ patch, rect }) {
 }
 
 export const washFragments = {
+  pressLinen: `
+    // Unfold the sheet about the painted table lip. One coordinate follows
+    // the weft on both faces so the selvage bends over the same edge.
+    float x=q.x-481.;
+    float depth=q.y-277.2-.521*x;
+    float hang=smoothstep(-2.,2.,depth);
+    float u=x+.905*min(0.,depth);
+    float v=depth*(1.+.11*(1.-hang));
+    float w=u+.41*sin(.53*u+.19*depth)*hang;
+    float f=v+hang*(.76*sin(.43*u)+.36*sin(u*.91));
+    float across=abs(w-38.2);
+    float edge=(1.-smoothstep(35.9,37.4,across))*smoothstep(-28.,-25.4,depth)*(1.-smoothstep(27.4,30.,depth));
+    float flow=f-time*6.1;
+    float band=mod(flow+29.,58.)-29.;
+    float ink=bell((across-33.4)*1.6)+.68*bell((across-31.9)*3.5);
+    float tape=bell(band*1.09)+.74*bell((band-2.35)*2.97);
+    // The same two-colour moth appears on each fresh length.
+    float b=mod(flow+18.,58.)-29.;
+    float wing=length(vec2((across-3.5)*.33,(b+1.1+.46*(across-3.5))*.42));
+    float skirt=length(vec2((across-2.59)*.53,(b-1.8-.34*(across-2.59))*.48));
+    float body=length(vec2(across*1.37,b*.26));
+    float spot=length(vec2(across-4.28,b+1.67));
+    float moth=(1.-smoothstep(.77,1.08,min(wing,min(skirt,body))))*smoothstep(.45,.97,spot);
+    float hem=max(moth,max(ink,tape));
+    float starch=.57+.31*cos(.71*w+.04*flow)+.16*sin(1.7*w+.26*flow);
+    vec3 cloth=paint(q);
+    vec3 weave=cloth*(.995+.083*starch+.038*softNoise(vec2(w,flow)*1.7));
+    rgb=mix(weave,weave*vec3(.69,.17,.17),.94*hem);
+    a=fade*edge;
+  `,
+
   lineDry: `
     vec3 linen=paint(q);
     float hot=smoothstep(433.,548.,q.x);
