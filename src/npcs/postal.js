@@ -144,29 +144,40 @@ export function feltBeret(head) {
 }
 
 export function stampTrim(stamp) {
-  stamp.fabric = [0.24, 0.26, 0.2]
+  // Scallop the lacquer around the grip. The eight flutes die into a turned
+  // brass lip at the top and a narrower band above the thumb.
+  stamp.fabric = [0.22, 0.24, 0.18]
   stamp.loft(
-    0x95252a,
+    0x8a141a,
     [
       [1.52, 1.52, 1.52],
-      [2.45, 2.51, 2.51],
-      [3.74, 3.08, 3.08],
-      [5.13, 2.86, 2.86],
+      [2.05, 2.08, 2.08],
+      [2.39, 2.44, 2.44],
+      [3.01, 2.87, 2.87],
+      [4.01, 3.08, 3.08],
+      [4.92, 2.99, 2.99],
+      [5.5, 2.68, 2.68],
       [6.04, 2.15, 2.15],
-      [6.42, 1.27, 1.27],
+      [6.36, 1.51, 1.51],
     ],
-    18,
+    32,
+    (v, a, i) => {
+      const flute = 0.5 + 0.5 * cos(a * 8)
+      const depth = Math.min(1, i / 3, (8 - i) / 2) * flute ** 2
+      v[0] *= 1 - depth * 0.076
+      v[2] *= 1 - depth * 0.076
+      v[3] *= 1.42 - 0.91 * depth
+    },
   )
-  stamp.loft(
-    0x562022,
-    [
-      [1.53, 1.62, 1.62],
-      [2, 1.96, 1.96],
-    ],
-    16,
-  )
-  stamp.oval(gold, 0, 6.44, 0, 1.29, 0.24, 1.29, 0, 8)
   stamp.fabric = [0.3, 0.52, 0.14]
+  const ring = (color, profile) => stamp.loft(color, profile.map(([y, r]) => [y, r, r]), 24)
+  ring(0x572221, [[1.53, 1.62], [2.03, 2.18]])
+  ring(0xc98b42, [[1.95, 2.12], [2.06, 2.29], [2.27, 2.38]])
+  ring(0x632722, [[5.69, 2.63], [5.84, 2.53], [6.21, 2.01]])
+  ring(0xbf813b, [[5.86, 2.48], [5.98, 2.36], [6.12, 2.18], [6.39, 1.81]])
+  ring(gold, [[6.34, 1.82], [6.49, 1.79], [6.54, 1.43]])
+  stamp.oval(ink, 0, 6.49, 0, 1.43, 0.13, 1.43, 0, 8)
+  stamp.oval(gold, 0, 6.62, 0, 0.61, 0.08, 0.61, 0, 7)
   for (const y of [-3.38, 1.28])
     stamp.loft(
       0xb78744,

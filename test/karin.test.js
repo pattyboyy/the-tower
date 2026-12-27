@@ -37,6 +37,23 @@ function hits(part, x, y, slope = 0) {
   return new Raycaster(start, direction).intersectObject(part, false)
 }
 
+test('The fluted knob stays within the stamp profile and the inked die remains the contact face', () => {
+  const { stamp, step } = counter()
+  step(7.85)
+  const pos = stamp.geometry.attributes.position
+  const grip = []
+  let bottom = Infinity
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i)
+    const r = Math.hypot(pos.getX(i), pos.getZ(i))
+    if (y > 1.5) assert.ok(r < 3.1 && y <= 6.71)
+    if (y > 3.9 && y < 4.1) grip.push(r)
+    bottom = Math.min(bottom, y)
+  }
+  assert.ok(Math.max(...grip) - Math.min(...grip) > 0.18)
+  assert.ok(Math.abs(bottom + 6.3) < 0.001)
+})
+
 test('Karin can look over the upper rims as she turns to the parcel and raises a hand', () => {
   const { head, step } = counter()
   const face = head.userData.faceCount
