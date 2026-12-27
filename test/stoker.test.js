@@ -29,6 +29,38 @@ function boiler() {
   }
 }
 
+test('The four gallery dials share the floor gauge reading and stay behind steam and passers-by', () => {
+  const scene = new Scene()
+  const plate = new Texture()
+  const draw = atmosphere(scene, plate, 'boiler', locations.boiler)
+  const bank = scene.getObjectByName('Atmosphere • manometers')
+  const floor = scene.getObjectByName('Atmosphere • relief')
+  assert.ok(bank)
+  assert.equal(bank.geometry.index.count, 6)
+  assert.equal(bank.material.stencilRef, 0)
+  assert.equal(bank.material.stencilFuncMask, 1)
+  assert.equal(bank.material.stencilWriteMask, 0)
+  const u = bank.material.uniforms
+  assert.equal(u.plate.value, plate)
+  assert.equal(u.time, floor.material.uniforms.time)
+  assert.equal(u.param, floor.material.uniforms.param)
+  for (const plume of scene.getObjectsByProperty('name', 'Atmosphere • vapor')) {
+    assert.ok(bank.renderOrder < plume.renderOrder)
+  }
+  const read = (t, steam, quiet = false) => {
+    draw(t, { x: 441, y: 521, h: 82 }, { illuminate() {} }, 1, quiet, { steam })
+    return u.param.value
+  }
+  const gala = read(1, 'kept')
+  read(2, 'tenants')
+  const winter = read(4, 'tenants')
+  read(5, 'struck')
+  const falling = read(5.25, 'struck')
+  const settled = read(5.5, 'struck', true)
+  assert.ok(gala > falling && falling > winter && winter > settled)
+  assert.equal(read(26, 'struck', true), settled)
+})
+
 test('B1 releases the relief lever once, drops and skids the wedge and bleeds pressure gradually', () => {
   const read = boiler()
   const before = read(1)

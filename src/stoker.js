@@ -69,6 +69,11 @@ export function boilerWorks(fx, leaks) {
   const vent = patch('vapor', rect(605, 542, 67, 102), 0xfff3d5, 0, 1.76, 0.57, 0)
   const leakLevels = leaks.map((m) => [m.material.uniforms.amount, m.material.uniforms.amount.value])
   const u = material.uniforms
+  // The four small manometers over the gallery wheel read the same
+  // line as the floor gauge, including when a saved order is restored.
+  const bank = patch('manometers', rect(515, 485, 44, 54), 0xffcf94, 1, 1, 0, 0)
+  bank.material.uniforms.param = u.param
+  bank.renderOrder = leaks[0].renderOrder - 1
   const b = key.material.uniforms
   let old,
     start = -Infinity,
@@ -123,6 +128,52 @@ export function boilerWorks(fx, leaks) {
 }
 
 export const stokerFragments = {
+  manometers: `
+    // Undo the shear of each painted face before drawing the enamel,
+    // the brass bezel and the dark red hand under the glass.
+    bool right=q.x>521.;
+    bool upper=q.y<(right?477.:471.6);
+    vec4 dial=upper?(right?vec4(525.75,470.12,3.29,3.75):vec4(516.84,467.03,2.94,3.18)):
+                    (right?vec4(527.32,484.14,3.36,3.47):vec4(515.29,476.14,2.37,2.55));
+    vec2 v=q-dial.xy;
+    v.y-=.49*v.x;
+    v/=dial.zw;
+    float r=length(v);
+    float aa=clamp(.65*fwidth(r),.036,.23);
+    float theta=atan(v.x,-v.y+.0001);
+    vec3 steel=vec3(.16,.12,.093);
+    float shine=bell((theta+.77)*2.6)+.8*bell((theta-2.45)*3.);
+    vec3 rim=steel+vec3(.74,.51,.24)*bell(10.*(r-1.))* (.31+shine);
+    vec3 face=mix(vec3(.83,.67,.43),vec3(.98,.9,.71),.5-.28*v.y);
+    float soot=upper?(right?.79:.72):(right?.65:.74);
+    face*=soot+.16*noiseAt(q*4.)-.23*smoothstep(.6,1.,r);
+    float ticks=smoothstep(.32,.93,cos(10.*theta))*smoothstep(.51,.69,r)*(1.-smoothstep(2.31,2.44,abs(theta)));
+    face=mix(face,theta>1.2?vec3(.75,.11,.04):steel,.82*ticks);
+    float span=upper?(right?1.:.85):(right?.76:.97);
+    float angle=param*span+(right?.12:-.19);
+    vec2 dir=vec2(sin(angle),-cos(angle));
+    vec2 hand=vec2(dot(v,dir),dot(v,vec2(-dir.y,dir.x)));
+    float mark=max(abs(hand.y)-.094+.052*hand.x,abs(hand.x-.21)-.51);
+    face=mix(face,vec3(.38,.023,.012),1.-smoothstep(-aa,aa,mark));
+    face=mix(face,steel,1.-smoothstep(.10,.19,r));
+    float arc=v.x+.29*v.y-.68*sin(t*.85+q.y*.074);
+    face+=vec3(.13,.15,.17)*bell(arc*6.)*(.74-.51*v.y);
+    vec3 gauge=mix(face,rim,smoothstep(.83-aa,.83+aa,r));
+    float mask=1.-smoothstep(1.15-aa,1.15+aa,r);
+    // Furnace light on the chipped red wheel.
+    vec3 base=paint(q);
+    vec2 d=q-vec2(508.68,493.95);
+    d.y-=.43*d.x;
+    float ring=length(d*vec2(1.,.89));
+    float light=sin(2.3*t)+.45*sin(t*6.5);
+    float red=smoothstep(.1,.33,base.r-base.g);
+    float metal=red*bell((ring-8.7)*.65);
+    float hot=bell((d.x-.52*d.y-6.7*light)*.48);
+    vec3 wheel=expose(base,tint,.26+.85*hot,.14);
+    wheel+=vec3(.34,.19,.08)*hot*bell(3.*(ring-9.07));
+    rgb=mix(wheel,gauge,mask);
+    a=fade*max(mask,metal);
+  `,
   relief: `
     vec2 v=q-vec2(599.1,572.14);
     v.y=(v.y+.068*v.x)*1.12;
