@@ -5,6 +5,7 @@ import { atmosphere } from '../src/atmosphere.js'
 import { ground, world } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { wellProjection } from '../src/pendulum.js'
+import { dialCloud, dialFloor } from '../src/dial-light.js'
 
 function fixture(name = 'pendulum') {
   const room = locations[name]
@@ -160,4 +161,22 @@ test('The gallery shadow follows the visitor while reduced motion holds the cloc
   assert.deepEqual(contactPoint.value.toArray(), [485, 311])
   update(7.7)
   assert.equal(time.value, 7.7)
+})
+
+test('Clouds cross the panes, the stones and the coat together and hold on reduced motion', () => {
+  const { patch, update, shader } = fixture('twelve')
+  const panes = patch('backwardsHand').material
+  const stones = patch('dialShade').material
+  for (const layer of [panes, stones, shader]) {
+    assert.ok(layer.fragmentShader.includes(dialCloud))
+    assert.equal(layer.uniforms.grain.value, shader.uniforms.grain.value)
+    if (layer !== shader) assert.equal(layer.uniforms.time, shader.uniforms.dialTime)
+  }
+  for (const layer of [stones, shader]) assert.ok(layer.fragmentShader.includes(dialFloor))
+  assert.ok(!patch('arborWire').material.fragmentShader.includes(dialCloud))
+  update(2.75)
+  update(9, undefined, true)
+  assert.equal(shader.uniforms.dialTime.value, 2.75)
+  update(9.25)
+  assert.equal(shader.uniforms.dialTime.value, 9.25)
 })

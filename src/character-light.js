@@ -1,3 +1,4 @@
+import { dialCloud, dialFloor } from './dial-light.js'
 import { silhouette as passerSilhouette } from './night-shaders.js'
 import { galleryIron } from './gallery-runner.js'
 import { gardenCoat, gardenLight } from './glasshouse.js'
@@ -528,6 +529,13 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
   vec3 high=normalize(vec3(.61+.004*(460.-q.x),.32,-.77));
   float edgeLight=smoothstep(-.34,.63,dot(n,high))*rim;
   vec3 gold=vec3(1.,.64,.29)*glassLight*(1.+.048*cos(dialTime*3.14159));
+  vec2 stone=floorPt-vec2(389.,263.);
+  ${dialFloor}
+  // Lift the sample up the glass as the beam grazes the shoulders.
+  vec2 aperture=screen-vec2(0.,.6*height*roomScale);
+  float cloudTime=dialTime;
+  ${dialCloud}
+  gold*=1.-vec3(.58,.39,.13)*haze*(1.-smoothstep(90.,124.,length(aperture)));
   color*=mix(vec3(.87,.96,1.),vec3(.56,.63,.73),glassLight);
   color+=gold*(2.53*response(n,viewRay,high,base,finish,rim)+1.2*edgeLight*sqrt(base));
   vec3 rail=normalize(vec3(-.71,.4,.28));

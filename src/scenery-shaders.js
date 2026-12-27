@@ -1,3 +1,4 @@
+import { dialCloud, dialFloor } from './dial-light.js'
 import { sin } from './navigation.js'
 import { waterline, swell, sunX, sunZ } from './shore.js'
 import { conveyor } from './mail-belt.js'
@@ -423,9 +424,20 @@ export const scenery = {
     float endBand=1.-smoothstep(.54,1.18,abs(along-103.));
     vec3 steel=mix(iron,brass,max(endBand,1.-smoothstep(4.4,5.2,ring)));
     steel*=.68+.32*smoothstep(0.,.53,-edge);
-    rgb=mix(paint(q)*vec3(.45,.41,.42),steel,hand);
+    vec3 pane=paint(q);
+    rgb=mix(pane*vec3(.45,.41,.42),steel,hand);
     a=max(hand,min(.62,shadow*.52))*smoothstep(12.,16.,along)*(1.-smoothstep(112.,115.,along));
     a*=1.-smoothstep(-1.,5.,face.y);
+    // Skylight filtered through slow ranks of clouds beyond the opal glass.
+    vec2 aperture=face;
+    float cloudTime=t;
+    ${dialCloud}
+    float glass=smoothstep(.53,.91,lum(pane))*(1.-smoothstep(106.,120.,length(face)));
+    glass*=1.-smoothstep(-17.,2.,face.y);
+    float mist=glass*haze*.62;
+    float cover=a+(1.-a)*mist;
+    rgb=mix(pane*vec3(.28,.58,.95),rgb,a/max(.0001,cover));
+    a=cover;
     // Brass seconds wheel behind the fixed collar. Flatten the ellipse
     // with the same basis as the hand, leaving the painted shaft exposed.
     vec2 gear=face-vec2(.64,.31);
@@ -519,7 +531,7 @@ export const scenery = {
     // The projected seconds hand crosses only the lit stones. Use the same
     // snap and recoil as the hand behind the dial.
     vec2 stone=q-vec2(389.,263.);
-    vec2 screen=vec2(.61*stone.x+1.53*stone.y,.465*stone.x-1.24*stone.y);
+    ${dialFloor}
     ${reverseTick}
     float along=dot(screen,axis);
     float width=2.1+.015*along+1.4*bell((along-91.)*.21);
@@ -530,6 +542,11 @@ export const scenery = {
     float floorMask=smoothstep(88.,99.,slab)*(1.-smoothstep(162.,172.,slab));
     a=shade*reach*(.39+.51*smoothstep(.12,.54,lum(ground)))*(1.-.39*h);
     a=floorMask*max(a,.58*projection);
+    vec2 aperture=screen;
+    float cloudTime=t;
+    ${dialCloud}
+    float thin=smoothstep(.13,.42,lum(ground))*(1.-smoothstep(90.,124.,length(screen)));
+    a=max(a,floorMask*thin*haze*.66);
   `,
   letter: `
     float seconds=fract(t)/speed;
