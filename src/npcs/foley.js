@@ -326,7 +326,7 @@ export function leon(scene, p, scale) {
     build: 1.06,
   })
   jacket(body, shirt, -5, 1.07)
-  studioCrop(head, hair)
+  const unpress = studioCrop(head, hair)
   // Studio headphones: a flat sprung band with a padded crown, wire yokes
   // and hard cups on thick felt cushions. They come off for one thing.
   const cans = part(root, 'Headphones'),
@@ -600,6 +600,7 @@ export function leon(scene, p, scale) {
     settleBody()
     const lowered = ease(off, 0.34, 0.66)
     wear(lowered)
+    unpress(lowered)
     drapeLead(lowered, shift, lag, t)
 
     // The pole is angled in so the microphone hangs midway between Ada's
@@ -688,45 +689,79 @@ export function leon(scene, p, scale) {
   }
 }
 
-// Short coils grow out of a close crop. Lower the centre row under
-// the padded band, leaving fuller curls along the brow and at the back.
+// Short, irregular curls grow out of a close crop. Keep the temples
+// tight under the cups and carry the texture down behind the ears.
 function studioCrop(head, hair) {
   const start = head.vertices.length
   head.fabric = [0.55, 0, 0.64]
   head.oval(hair, 0, 11.48, -0.51, 7.03, 5.29, 7.13, 0, 24)
-  for (let i = 0; i < 92; i++) {
-    const a = 2.4 * i
-    const v = (i + 0.5) / 92
-    const y = v - (1 - v) * (0.47 - 0.56 * cos(a))
-    const r = Math.sqrt(1 - y * y)
+  const tones = [hair, 0x271c1c, 0x191419, 0x241b1e]
+  for (let i = 0; i < 118; i++) {
+    const a = 2.4 * i + 0.079 * sin(i * 36.3)
+    const v = (i + 0.5) / 118
+    const y = v - (1 - v) * (0.47 - 0.56 * cos(a)) + 0.029 * sin(i * 17.41) * (1 - v)
+    const r = Math.sqrt(Math.max(0, 1 - y * y))
     const x = sin(a) * r, z = cos(a) * r
-    const press = 1 - ease(Math.abs(z), 0.08, 0.39)
-    const size = (1.3 + 0.19 * sin(i * 6.91)) * (1 - 0.29 * press)
-    const cx = 6.76 * x, cy = 11.48 + 5.12 * y, cz = 7.03 * z - 0.5
-    const tone = [hair, 0x271c1c, 0x191419, 0x241b1e][i % 4]
-    head.oval(tone, cx, cy, cz, size, 1.09 * size, size, a, 8)
-    // A broken crescent catches light on the outside turn of each lock.
+    const size = 1.17 + 0.23 * sin(i * 6.91)
+    const cx = 6.68 * x, cy = 11.4 + 5.04 * y, cz = 7.11 * z - 0.51
+    const tone = tones[i % 4]
+    head.oval(tone, cx, cy, cz, size, 1.11 * size, size, a, 6)
+    // Taper the exposed crescent back into the next curl.
     const lock = Array.from({ length: 6 }, (_, j) => {
-      const t = i * 9.18 + j * 0.96, arc = sin(j * PI / 5)
-      const u = cos(t) * 0.61, w = sin(t) * 0.61, d = 0.68 + 0.18 * arc
+      const t = i * 9.18 + j * (0.71 + 0.23 * sin(i)), arc = sin(j * PI / 5)
+      const u = cos(t) * 0.83, w = sin(t) * 0.58, d = 0.44 + 0.49 * arc
       return [
         cx + size * (d * x + u * cos(a) - w * sin(a) * y),
         cy + size * (d * y + w * r),
         cz + size * (d * z - u * sin(a) - w * cos(a) * y),
-        0.13 + arc,
+        0.21 + arc,
       ]
     })
-    head.stroke(i % 3 ? tone : 0x392627, lock, size * 0.26, [x, y, z], 0.74, 5)
+    head.stroke(i % 3 ? tone : 0x362224, lock, size * 0.38, [x, y, z], 0.79, 5, 8)
   }
-  // Fit the crown in the same units as the headband. The portrait has
-  // a taller forehead than the base mesh, but the headset is unscaled.
+  // Below the crown the barber has cut the curls close to the grain.
+  // Stagger the smaller hooks and stop short of the ear cushions.
+  for (let row = 0; row < 5; row++) {
+    const count = 15 - row
+    for (let j = 0; j < count; j++) {
+      const u = j / (count - 1)
+      const a = PI + (u - 0.5) * (2.32 - 0.11 * row) + 0.061 * sin(7.1 * j + 4 * row)
+      const y = 8.35 - 1.31 * row + 0.23 * cos(9 * j + row)
+      const radius = 7.29 - 0.61 * cos(a) - 0.059 * row * row
+      const twist = sin(5.1 * j + 3.8 * row)
+      const points = [-1, -0.33, 0.33, 1].map((v) => {
+        const t = a + 0.113 * v
+        const d = radius + 0.22 * cos(v * PI) - 0.15
+        return [d * sin(t), y + 0.48 * twist * v + 0.36 * v * v, d * cos(t), 1.1 - 0.85 * v * v]
+      })
+      head.stroke(tones[(j + row) % 4], points, 0.61 - row * 0.041, [sin(a), 0, cos(a)], 0.84, 4, 5)
+    }
+  }
+  head.fabric = null
+
+  // The band is in unscaled head space. Store just the compressed
+  // heights so the curls can lift after the padding leaves the crown.
   const v = head.vertices
+  const pressed = []
   for (let i = start; i < v.length; i += 3) {
     const x = v[i] * head.scale.x
     const roof = 18.16 - 0.034 * x * x
     const rise = v[i + 1] * head.scale.y - roof
     const pressure = 1 - ease(Math.abs(v[i + 2]), 1.55, 3.58)
-    if (rise > 0) v[i + 1] -= pressure * rise * 0.86 / head.scale.y
+    if (rise <= 0 || !pressure) continue
+    const lift = pressure * rise * 0.86 / head.scale.y
+    v[i + 1] -= lift
+    pressed.push(i / 3, v[i + 1], lift)
   }
-  head.fabric = null
+  let previous = 0
+  return (lowered) => {
+    const free = ease(lowered, 0.17, 0.78)
+    if (free === previous) return
+    previous = free
+    const p = head.geometry.attributes.position
+    for (let i = 0; i < pressed.length; i += 3)
+      p.setY(pressed[i], pressed[i + 1] + free * pressed[i + 2])
+    p.needsUpdate = true
+    head.geometry.boundingSphere = null
+  }
 }

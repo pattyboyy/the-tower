@@ -160,3 +160,27 @@ test('Both of Leon’s bands are knitted into each sleeve from the shoulder to t
     assert.equal(bands, 2)
   }
 })
+
+test('When Leon takes the headphones off, only the pressed curls spring back', () => {
+  const { pose, head } = recordist()
+  const p = head.geometry.attributes.position
+  pose(5.5)
+  const base = p.array.slice()
+  const struck = { occupancy: 'struck' }
+  for (let i = 1; i <= 28; i++) pose(5.5 + i / 10, null, false, struck)
+  let lift = 0
+  for (let i = 0; i < p.count; i++) {
+    const dy = p.getY(i) - base[3 * i + 1]
+    assert.equal(p.getX(i), base[3 * i])
+    assert.equal(p.getZ(i), base[3 * i + 2])
+    if (i < head.userData.faceCount || Math.abs(p.getZ(i)) >= 3.58) assert.equal(dy, 0)
+    assert.ok(dy >= 0)
+    lift = Math.max(lift, dy)
+  }
+  assert.ok(lift > 1 && lift < 2)
+  const free = p.array.slice()
+  pose(8.5, null, true, struck)
+  assert.ok(p.array.every((q, i) => q === free[i]))
+  pose(9, null, true)
+  assert.ok(p.array.every((q, i) => q === base[i]))
+})
