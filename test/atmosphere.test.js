@@ -9,7 +9,7 @@ import { locations } from '../src/locations.js'
 import { gardenLight, gardenRay } from '../src/glasshouse.js'
 import { surfaces, receiver, shadowPass } from '../src/receivers.js'
 import { foreground } from '../src/foreground.js'
-import { sin, cos, world, point } from '../src/navigation.js'
+import { sin, cos, world, point, ground } from '../src/navigation.js'
 
 test('Shadow and reflection receivers project onto the authored floor at each elevation', () => {
   for (const [name, room] of Object.entries(locations)) {
@@ -2040,11 +2040,22 @@ test('East Hall keeps 8C on the nine-second recording while the other neighbours
   assert.equal(foot.x, 394)
 })
 
-test('Light on the wet East Hall panes and the boards below follows one sky, including reduced motion', () => {
+test('The East Hall bike, wet panes and floor follow one sky, including reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'residential', locations.residential)
   const rain = scene.getObjectByName('Atmosphere • rain').material
   const pool = scene.getObjectByName('Atmosphere • eastGlass').material
+  const cycle = scene.getObjectByName('Atmosphere • eastCycle')
+  assert.equal(cycle.material.uniforms.param, rain.uniforms.param)
+  assert.equal(cycle.material.uniforms.time, pool.uniforms.time)
+  assert.equal(cycle.material.stencilFuncMask, 1)
+  assert.equal(cycle.material.stencilRef, 0)
+  assert.equal(cycle.geometry.index.count, 6)
+  const rim = cycle.geometry.attributes.position
+  const center = new T.Vector3()
+  for (let i = 0; i < rim.count; i++) center.add(new T.Vector3().fromBufferAttribute(rim, i))
+  const bike = ground(center.divideScalar(rim.count))
+  assert.ok(Math.abs(bike.x - 535.5) < 0.1 && Math.abs(bike.y - 158.5) < 0.1)
   assert.equal(rain.defines.EAST_RAIN, 1)
   assert.equal(rain.stencilFuncMask, 1)
   assert.equal(rain.uniforms.param, pool.uniforms.param)

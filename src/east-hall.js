@@ -35,6 +35,8 @@ export function eastLights(scene, { patch, windowLight }, pane) {
   pane.material.defines = { EAST_RAIN: 1 }
   const sky = pane.material.uniforms.param
   glass.material.uniforms.param = sky
+  const cycle = patch('eastCycle', [499, 146, 572, 118, 572, 171, 499, 199], 0xb2e3ff, 1)
+  cycle.material.uniforms.param = sky
   transom.modulated = true
 
   return (time, p, occupancy) => {
@@ -127,4 +129,35 @@ export const eastGlass = `
   float floorEdge=1.-smoothstep(0.,10.,q.y+.4*q.x-449.);
   a=light*smoothstep(-3.,23.,depth)*(1.-smoothstep(35.,86.,depth))*(.69+.52*ripple);
   a*=floorEdge*(1.-.59*cloth);
+`
+
+export const eastCycle = `
+  // The bicycle stands still. The changing sky appears in the nickel,
+  // broken up by the painted spokes, opaque chain case and mudguards.
+  vec3 base=paint(q);
+  float metal=smoothstep(.084,.245,lum(base));
+  float light=0.;
+  for(int i=0;i<2;i++){
+    vec2 d=q-(i==0?vec2(516.5,172.4):vec2(556.45,159.9));
+    vec2 u=vec2(d.x/10.55,(d.y+.26*d.x)/13.15);
+    float edge=length(u);
+    float rim=bell((edge-1.)*16.);
+    float arc=bell((u.y-.77+1.42*param)*3.6);
+    float spoke=bell((u.y+.24+.17*u.x+.58*param)*3.);
+    float cut=i==0?smoothstep(1.5,3.2,abs(d.y+.22*d.x))+.8*step(d.x,0.):1.;
+    light+=min(1.,cut)*(rim*(.11+.95*arc)*(.35+metal)+metal*spoke*.53*(1.-smoothstep(.7,1.,edge)));
+    light+=metal*.29*bell(length(d)*.47);
+  }
+  vec2 lamp=q-vec2(547.6,138.6);
+  float lens=bell((length(lamp)-1.29)*2.6)*smoothstep(-.65,.78,-lamp.y+lamp.x);
+  lens+=.65*bell((lamp.x+lamp.y*.52+.91-param)*3.)*bell(lamp.y*.93);
+  vec2 bellTop=q-vec2(541.5,135.);
+  float brass=bell(length(bellTop)*.53);
+  float tube=bell((q.y-142.)*.065)*bell((q.x-540.)*.103);
+  // A moving strip of white on the curved down tubes and brake levers.
+  float strip=bell((q.y-152.+9.*param)*.21)*bell((q.x-538.)*.16);
+  float lever=bell((q.x-533.+4.*param)*.36)*bell((q.y-135.)*.33);
+  float chrome=light+.66*lens+metal*(.18*tube+.64*brass+.88*strip+.73*lever);
+  rgb=mix(tint,vec3(1.,.71,.31),min(1.,2.*brass));
+  a=fade*chrome*(.18+.93*param);
 `
