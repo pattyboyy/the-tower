@@ -75,6 +75,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenGlass') polygons = 4
         if (name === 'reception' && m.name === 'Atmosphere • imperial') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
+        if (name === 'dispatch' && m.name === 'Atmosphere • pressureBank') polygons = 8
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 4
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
@@ -1786,12 +1787,31 @@ test('Daycare windows and hanging label pause with the light on the coat', () =>
   assert.equal(hall.getObjectByName('Atmosphere • coatPegs'), undefined)
 })
 
-test('The dispatch register, lamps and exhaust follow all three carriers and pause together', () => {
+test('The dispatch register, gauges, lamps and exhaust follow all three carriers and pause together', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'dispatch', locations.dispatch)
   const patches = (name) => scene.getObjectsByProperty('name', 'Atmosphere • ' + name)
   const [tape] = patches('dispatchTape')
   const register = tape.material.uniforms
+  const banks = patches('pressureBank')
+  assert.equal(banks.length, 1)
+  const [{ geometry, material }] = banks
+  assert.equal(material.uniforms.time, register.time)
+  assert.equal(material.uniforms.phase.value, 0)
+  assert.equal(material.uniforms.speed.value, 1)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(geometry.attributes.position.count, 32)
+  // Each needle takes its delay from the dial's column on the print.
+  // Keep all four corners within one column, even at the uneven spacing.
+  const gauge = new T.Vector3()
+  for (let i = 0; i < 32; i++) {
+    gauge.fromBufferAttribute(geometry.attributes.position, i)
+    const x = gauge.x + 512, y = gauge.z * sin + 700
+    assert.equal(Math.floor((x - 369) / 9.55), Math.floor(i / 4))
+    assert.ok(Math.abs(y - 317 + 0.46 * (x - 374)) < 4.2)
+  }
   assert.equal(tape.material.stencilFunc, T.EqualStencilFunc)
   assert.equal(tape.material.stencilRef, 0)
   assert.equal(tape.material.stencilWriteMask, 0)

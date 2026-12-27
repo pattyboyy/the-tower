@@ -1180,6 +1180,35 @@ const fragments = {
   `,
   // The shell slides behind the vertical streaks on the painted glass.
   // Cushion the stop on the rubber gasket before the latch releases.
+  pressureBank: `
+    // The vent opens at .38, the cylinder lands at .79. The far end
+    // of the manifold reads first and each spring returns a little later.
+    float k=clamp(floor((q.x-369.)/9.55),0.,7.);
+    float age=mod(t,5.)-.031*(7.-k);
+    float vent=smoothstep(.36,.67,age);
+    float bleed=smoothstep(2.86,3.39,age);
+    float hit=max(0.,age-.79);
+    float kick=sin(22.*hit)*exp(-5.1*hit);
+    float head=(vent-bleed)*(.74+.16*cos(2.5*k))+.18*kick;
+    vec2 v=c*vec2(1.32,1.31);
+    float r=length(v);
+    vec2 d=v-vec2(0.,.21);
+    float theta=-1.03+.14*sin(4.*k)+head*2.37;
+    vec2 needle=vec2(sin(theta),-cos(theta));
+    float aa=clamp(fwidth(v.x),.08,.41);
+    float line=abs(dot(d,vec2(needle.y,-needle.x)));
+    float hand=(1.-smoothstep(.041,.086+aa,line))*smoothstep(-.18,.01,dot(d,needle))*(1.-smoothstep(.68,.84,length(d)));
+    float angle=atan(d.x,-d.y+.0001);
+    float tick=abs(fract(2.9*angle+.5)-.5);
+    float dial=(1.-smoothstep(.09,.23,tick))*smoothstep(.62,.75,r)*(1.-smoothstep(1.41,1.53,abs(angle)));
+    vec3 paper=mix(vec3(.56,.77,.75),vec3(.98,.81,.52),head);
+    vec3 ink=vec3(.09,.18,.19);
+    rgb=mix(.81*paper+.22*paint(q),ink,dial*.53);
+    rgb=mix(rgb,vec3(.68,.11,.07),smoothstep(.72,.81,r)*smoothstep(.76,.99,angle)*(1.-smoothstep(1.34,1.58,angle)));
+    rgb=mix(rgb,ink,max(hand,1.-smoothstep(.11,.22,length(d))));
+    rgb+=vec3(.19,.23,.25)*bell(9.*(v.y+.49-.13*v.x*v.x))*bell(1.45*v.x);
+    a=1.-smoothstep(.72,1.,r);
+  `,
   dispatchTape: `
     // Each of the three receivers takes a turn every five seconds.
     // The feed engages on impact, then the lower roller takes up the slack.

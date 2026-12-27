@@ -439,7 +439,7 @@ export const environments = {
     glint(449, 290, 156, 41, sun, 0.18, 0.36, -32)
     plume(531, 268, 25, 47, ice, 0.31, 0.82, -0.27)
   },
-  dispatch({ patch, rect, lamp, strip, glint, plume }) {
+  dispatch({ patch, rect, lamp, strip, glint, plume, quadBatch }) {
     strip(49, 219, 77, 205, 7, ice, 0.76)
     lamp(62, 212, 92, ice, 0.26, 'tube')
     plume(357, 399, 42, 75, ice, 0.38, 1.3, 0.25)
@@ -448,6 +448,12 @@ export const environments = {
     glint(531, 459, 120, 45, ice, 0.24, 0.72, -23)
     for (const { x, y, w, h, phase, leather, opacity } of mailTubes)
       patch('capsule', rect(x, y, w, h), leather, opacity, 1, 0, phase)
+    // Fit the individual glass faces, leaving the original rims in place.
+    const gauges = [
+      [373.9, 316.9], [383.4, 312.6], [393.5, 308.0], [402.7, 303.6],
+      [413.1, 298.8], [422.3, 294.6], [431.7, 290.2], [440.4, 286.5],
+    ]
+    quadBatch('pressureBank', gauges.map(([x, y]) => rect(x, y, 5.1, 6.5, -1.12)), ice, 1)
     patch('dispatchTape', rect(608, 395, 23, 25), 0xffdead, 1, 1, 0, 0)
   },
   archive({ lamp, strip, shaft, glint, scatter }) {
