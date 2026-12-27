@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { inspectionGlobe } from '../lantern.js'
 import { point } from '../navigation.js'
-import { cellarCap, nape, braces, firkinShadow } from './cooper.js'
+import { cellarCap, nape, braces, cellarBoot, firkinShadow } from './cooper.js'
 import {
   figure,
   blend,
@@ -19,7 +19,7 @@ import {
   cos,
   windowed,
 } from './workshop.js'
-import { jacket, stations, workBoot } from './rounds.js'
+import { jacket, stations } from './rounds.js'
 
 const { sqrt } = Math
 
@@ -99,13 +99,13 @@ function fillCider(cider) {
 export function olaf(scene, p, scale) {
   const hair = 0x9e8166,
     shirt = 0x772e21
-  const { root, body, head, part, limbs, fixture, pose, settleBody, finish } = figure(scene, p, scale, {
+  const { root, body, head, part, fixture, pose, settleBody, finish } = figure(scene, p, scale, {
     yaw: 0,
     skin: 0xce8762,
     hair,
     shirt,
     pants: 0x3c423c,
-    shoe: ink,
+    footwear: cellarBoot,
     build: 1.13,
     shoulder: 14,
     trim: 0xb98a4b,
@@ -116,7 +116,6 @@ export function olaf(scene, p, scale) {
   cellarCap(head)
   nape(head, hair)
   braces(body)
-  for (const { foot } of limbs) workBoot(foot)
   const lamp = part(root, 'Caged inspection lamp')
   // A wire bail with a turned wooden grip, hung from two brass ears.
   lamp.stroke(

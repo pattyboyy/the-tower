@@ -792,7 +792,8 @@ export function figure(scene, person, scale, o) {
     const w = (o.legWidth ?? 1) * build
     const bendLeg = slacks(thigh, calf, pants, w, s)
     const bendArm = sleeve(upper, lower, s, o)
-    oxford(foot, shoe, o.lace)
+    if (o.footwear) o.footwear(foot, s)
+    else oxford(foot, shoe, o.lace)
     const articulate = o.carryingHand?.(hand, skin, s, lower)
     if (!articulate) fingers(hand, skin, s)
     limbs.push({ s, thigh, calf, foot, upper, lower, hand, bendLeg, bendArm, articulate })

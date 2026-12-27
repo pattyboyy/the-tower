@@ -1,6 +1,62 @@
 import { cos, sin, PI, gold, sides, capVisor } from './workshop.js'
 import { makeShadow } from '../porter.js'
 
+// Thick leather quarters over the instep, with a padded collar and
+// a short strap fastened on the outside of each ankle.
+export function cellarBoot(foot, s) {
+  // Retain the original sole height and footprint for the contact shadow.
+  foot.loft(0x211923, [
+    [-5.6, 4.46, 9.53, 3.65],
+    [-5.18, 4.78, 9.87, 3.71],
+    [-4.23, 4.81, 10, 3.74],
+  ], 26)
+  const hide = 0x4a2b21
+  foot.fabric = [0.46, 0.045, 0.28]
+  foot.loft(hide, [
+    [-3.98, 4.74, 10, 3.71, 0.69],
+    [-3.21, 4.8, 9.98, 3.74],
+    [-2.18, 4.73, 9.84, 3.66],
+    [-1.32, 4.6, 9.34, 3.41],
+    [-0.59, 4.41, 8.65, 3.02],
+    [0.94, 4.33, 7.34, 1.87],
+    [2.77, 4.41, 6.09, 0.52],
+    [3.38, 4.54, 5.97, 0.32, 0.68],
+    [4.7, 4.76, 5.95, 0.08],
+    [6.17, 4.71, 5.86, 0, 0.74],
+  ], 24)
+  foot.loft(0x39221e, [
+    [5.46, 4.83, 6.02],
+    [5.95, 5.03, 6.19],
+    [6.73, 5, 6.09],
+    [7.13, 4.81, 5.85],
+  ], 22)
+  foot.loft(0x955036, [[3.62, 4.75, 6.11, 0.25], [5.23, 4.89, 6.09, 0.12]], 24)
+  foot.stroke(hide, [
+    [0, 1.5, -5.39], [0, 6.37, -6.24], [0, 9.36, -6.26],
+    [0, 9.68, -4.9], [0, 6.22, -4.56],
+  ], 1.08, [0, 0, 1], 0.43)
+  // A raised seam where the toe cap meets the vamp.
+  foot.stroke(0x905c3a, [
+    [-3.84, -3.79, 9.6], [-3.11, -2.05, 11.03], [-1.72, -0.92, 11.38],
+    [0, -0.66, 11.88], [1.72, -0.92, 11.38], [3.11, -2.05, 11.03], [3.84, -3.79, 9.6],
+  ], 0.16)
+  // Wrap the waxed laces back down the sides of the tongue.
+  for (const [y, z] of [[0.11, 10.1], [0.98, 9.22], [1.85, 8], [2.72, 6.76]]) {
+    foot.stroke(0xd7a063, [
+      [-2.48, y - 0.16, z - 1.46], [-1.24, y + 0.17, z - 0.36],
+      [0, y + 0.2, z], [1.24, y + 0.14, z - 0.36], [2.48, y - 0.16, z - 1.46],
+    ], 0.21)
+  }
+  foot.loft(0xa36a3a, [[-4.26, 4.88, 10.15, 3.74], [-3.85, 4.82, 10.1, 3.74]], 26)
+  foot.fabric = [0.32, 0.48, 0.27]
+  const bar = (y, z) => [s * 4.88, y, z]
+  foot.stroke(gold, [
+    bar(3.33, -1.15), bar(5.41, -1.15), bar(5.41, 1.65),
+    bar(3.33, 1.65), bar(3.33, -1.15),
+  ], 0.31, [1, 0, 0])
+  foot.fabric = null
+}
+
 export function firkinShadow(firkin) {
   const [base, shade] = makeShadow(firkin)
   base.position.y = 0.35

@@ -261,6 +261,29 @@ function vault() {
 }
 const near = (person, x, y) => Math.hypot(person.now.x - x, person.now.y - y) < 3
 
+test('Both cellar boots keep the brass on the outside and the soles on their old ground plane', () => {
+  const { root } = vault()
+  const boots = root.getObjectsByProperty('name', 'Shoe')
+  assert.equal(boots.length, 2)
+  for (const [i, boot] of boots.entries()) {
+    const { position, finishKind } = boot.geometry.attributes
+    const side = i === 0 ? -1 : 1
+    let low = Infinity, high = -Infinity, bottom = Infinity
+    for (let j = 0; j < position.count; j++) {
+      bottom = Math.min(bottom, position.getY(j))
+      if (Math.abs(finishKind.getX(j) - 0.32) > 0.001) continue
+      assert.ok(side * position.getX(j) > 4.4)
+      low = Math.min(low, position.getY(j))
+      high = Math.max(high, position.getY(j))
+    }
+    // Between the laces, only the front and back of one upper should be present.
+    const ray = new Raycaster(new Vector3(1.24, 1.51, 25), new Vector3(0, 0, -1))
+    assert.equal(ray.intersectObject(boot, false).length, 2)
+    assert.ok(high - low > 2)
+    assert.ok(Math.abs(bottom + 5.6) < 0.001)
+  }
+})
+
 test('The end of the mallet meets the stave face on, then clears the shoulder on recoil', () => {
   const room = vault()
   const mallet = room.find('Cooper’s mallet')
