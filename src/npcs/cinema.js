@@ -67,7 +67,35 @@ export function yoke(body) {
     body.oval(gold, s * 10.46, 34.9, -0.5, 1.09, 0.49, 1.09)
     body.fabric = [0.82, 0, 0.88]
   }
+  halfBelt(body)
   body.fabric = null
+}
+
+// The back half-belt dips at centre and turns under at the side seams.
+function halfBelt(body) {
+  const rows = [
+    [8.65, -0.3, 0x471524],
+    [8.9, 0.56, 0x51101d],
+    [9.34, 0.81, 0x771b20],
+    [9.65, 0.86, 0xdb693d],
+    [10.04, 0.89, 0x811b20],
+    [12.54, 0.89, 0x9c1f1b],
+    [12.96, 0.86, 0xe57847],
+    [13.24, 0.72, 0x84191d],
+    [13.36, -0.34, 0x68141c],
+  ]
+  body.grid(rows.length, 37, (j, i) => {
+    const [height, lift, color] = rows[j]
+    const a = (1 - i / 18) * 1.62
+    const y = height + 0.78 * sin(a) ** 2
+    const r = lift - (i === 0 || i === 36 ? 1.32 : 0)
+    return body.vertex(color, (11.54 + r + 0.1 * (y - 9)) * sin(a), y, -(8.2 + r + 0.2 * (y - 9)) * cos(a))
+  }, false)
+  body.fabric = [0.35, 0.52, 0.22]
+  for (const s of sides) {
+    body.oval(0x491720, s * 6.62, 11.22, -8.1, 1.43, 1.46, 0.82, 0, 10)
+    body.oval(0xe9ad58, s * 6.8, 11.36, -8.45, 1.09, 1.12, 0.8, 0, 10)
+  }
 }
 
 export function ponytail(head, part, hair) {

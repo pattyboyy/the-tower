@@ -25,3 +25,27 @@ test('Vera’s brass buttons sit on the two shoulder tabs with the neck left cle
   }
   assert.equal(jacket.fabric, null)
 })
+
+test('The half-belt wraps to both side seams and seats both studs in the back panel', () => {
+  const jacket = Object.create(Section.prototype)
+  jacket.begin()
+  const studs = []
+  jacket.oval = (color, x, y, z, w, h, d) => {
+    if (color === 0xe9ad58) studs.push({ x, y, z, w, h, d })
+  }
+  yoke(jacket)
+  assert.equal(studs.length, 2)
+  assert.equal(studs[0].x, -studs[1].x)
+  for (const { x, y, z, w, h, d } of studs) {
+    let seam = false
+    let surface = Infinity
+    for (let i = 0; i < jacket.vertices.length; i += 3) {
+      const [u, v, depth] = jacket.vertices.slice(i, i + 3)
+      if (Math.abs(v - y) > 2 * h) continue
+      if (Math.sign(x) * u > 11 && Math.abs(depth) < 1) seam = true
+      if (Math.abs(u - x) < w / 2) surface = Math.min(surface, depth)
+    }
+    assert.ok(seam)
+    assert.ok(z - d > -10 && z - d < surface && z + d > surface)
+  }
+})
