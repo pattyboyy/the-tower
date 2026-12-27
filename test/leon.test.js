@@ -432,6 +432,32 @@ test('Ada’s shell halves keep a bare cut edge and carry the three eyes on one 
   assert.deepEqual(eyes.sort(), [0, 3])
 })
 
+test('The shadows on the gravel move from the near edge to the cut rims as Ada sets both halves down', () => {
+  const foley = room()
+  const tray = foley.part(0, 'Gravel tray')
+  const { color, position } = tray.geometry.attributes
+  foley.run(5)
+  const raised = color.array.slice()
+  foley.run(1.6, { occupancy: 'struck' })
+  // Sample the tops of the stones in the cast shadow and under each rim.
+  for (const side of [-1, 1]) {
+    let cleared = 0, covered = 0
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) < 1.65 || side * position.getX(i) <= 0) continue
+      const x = position.getX(i) - side * 8
+      const z = position.getZ(i)
+      const ratio = color.getX(i) / raised[i * 3]
+      if (x < -3 && z > 3 && ratio > 1.6) cleared++
+      if (Math.hypot(x, z + 1) < 4 && ratio < 0.4) covered++
+    }
+    assert.ok(cleared > 5)
+    assert.ok(covered > 5)
+  }
+  const version = color.version
+  foley.run(0.2, { occupancy: 'struck' })
+  assert.equal(color.version, version)
+})
+
 test('Ada cups each shell over the gravel and the microphone stays clear as the rhythm changes', () => {
   const foley = room()
   const tray = foley.part(0, 'Gravel tray')

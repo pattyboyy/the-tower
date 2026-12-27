@@ -77,7 +77,7 @@ export function gravelTray(table) {
     const radius = Math.hypot(dx, dz)
     const kick = edge * (1 - ease(Math.abs(radius - 6.2), 0.35, 2.1)) * (0.3 + 0.9 * chance(i, 8))
     stones.push({
-      x: x + table.position.x, z: z + table.position.z, light: 1,
+      x: x + table.position.x, z: z + table.position.z, light: -1,
       side: x < 0 ? 0 : 1, kick, sink: 0.53 * (1 - ease(radius, 4.4, 6.1)),
       dx: dx / 7, dz: dz / 7, lift: 0, spread: 0,
       start: 0.4 + 0.06 * chance(i, 9), duration: 0.19 + 0.16 * kick,
@@ -116,16 +116,30 @@ export function gravelTray(table) {
         }
         moved = true
       }
+      // Cast from the high studio window. Follow the lifted pebbles,
+      // tightening the contact underneath the white lip as it lands.
+      const px = stone.x + spread * stone.dx
+      const pz = stone.z + spread * stone.dz
       let shade = 1
       for (const shell of halves) {
         const { x, y, z } = shell.position
         const gap = Math.max(0, y - table.position.y - 7.6 - lift)
-        const dist = (x - stone.x - spread * stone.dx) ** 2 + (z - stone.z - spread * stone.dz) ** 2
-        shade -= (0.79 - 0.64 * ease(gap, 0, 11)) * (1 - ease(dist, 18, (7.9 + 0.27 * gap) ** 2))
+        const dx = px - x, dz = pz - z
+        const penumbra = 1 + 0.17 * gap
+        const cast = (dx + gap * 0.36) ** 2 + (dz - gap * 0.42) ** 2
+        const umbra = 1 - ease(cast, (5.9 - penumbra) ** 2, (6.8 + penumbra) ** 2)
+        const contact = (1 - ease(gap, 0, 8)) * (1 - ease(dx * dx + dz * dz, 16, 66))
+        shade *= (1 - 0.81 * umbra) * (1 - 0.68 * contact)
       }
       if (shade === stone.light) continue
       stone.light = shade
-      for (let j = i * stride; j < (i + 1) * stride; j++) attr.array[start + j] = base[j] * shade
+      // A little cool fill survives in the window shadow.
+      const red = 1.23 * shade, green = 0.023 + 1.09 * shade, blue = 0.095 + 0.86 * shade
+      for (let j = i * stride; j < (i + 1) * stride; j += 3) {
+        attr.array[start + j] = base[j] * red
+        attr.array[start + j + 1] = base[j + 1] * green
+        attr.array[start + j + 2] = base[j + 2] * blue
+      }
       changed = true
     }
     if (moved) {
