@@ -1,4 +1,4 @@
-import { PlaneGeometry, MathUtils } from 'three'
+import { PlaneGeometry, MathUtils, Vector2, Vector3 } from 'three'
 import { sin, cos } from './navigation.js'
 import { pulse } from './cues.js'
 
@@ -97,14 +97,19 @@ export function dawnWorks(fx) {
   const draw = timeCard(fx)
   // Local horizontal axis runs along the top of the aluminium channel.
   const glass = patch('transparencies', rect(546.38, 112.09, 164, 45, -27.96), 0xffefce, 1)
-  const reflection = patch('printSpill', rect(541, 195.1, 189, 56, -32.6), 0xffca8d, 1)
+  const reflection = patch('printSpill', rect(561, 211.3, 225, 93, -38.81), 0xffca8d, 1)
   Object.assign(reflection.material, { stencilFuncMask: 5, stencilRef: 4 })
+  const boots = reflection.parent.getObjectsByProperty('name', 'Boot')
+  const feet = [new Vector2(), new Vector2()]
+  const sample = new Vector3()
+  reflection.material.uniforms.feet = { value: feet }
+  reflection.material.fragmentShader = 'uniform vec2 feet[2];\n' + reflection.material.fragmentShader
   const colours = [0x94dfee, 0xc8ecff, 0xffefbf, 0xffdf9e, 0xffb0a4, 0xff9349, 0xff7031]
   const bulbs = new Float32Array(7)
   for (let i = 0; i < 7; i++) {
     lamp(483.62 + 20.98 * i, 133.32 - 7.14 * i, 89, colours[i], 0.66, () => bulbs[i])
   }
-  return (t, contact, reduced) => {
+  return (t, contact, reduced, player) => {
     // The room clock pauses at its last exposure. Hold the lamps and
     // the reflection together while clearing the brief feed animation.
     const clock = t % 16
@@ -114,6 +119,18 @@ export function dawnWorks(fx) {
       : smoothstep(clock, 0.99, 1.063) * (1 - smoothstep(clock, 1.34, 1.68))
     glass.material.uniforms.param.value = reflection.material.uniforms.param.value = clock
     reflection.visible = clock > 1 && clock < 13.8
+    // Hold the exposure under reduced motion. Foot contact
+    // still moves when the player walks through a held exposure.
+    if (reflection.visible) {
+      for (let i = 0; i < 2; i++) {
+        const boot = boots[i]
+        if (boot) {
+          boot.updateWorldMatrix(true, false)
+          sample.set(0, -3, 0).applyMatrix4(boot.matrixWorld)
+          feet[i].set(512 + sample.x, 700 + sin * sample.z)
+        } else feet[i].set(player.x + (i ? 3 : -3), player.y)
+      }
+    }
     for (let i = 0; i < 7; i++) bulbs[i] = pulse(clock, 1 + i * 1.6, 3.2)
   }
 }
@@ -215,6 +232,34 @@ export const dawnFragments = {
     float stain=bell((x-travel)*.88)*bell((v-13.)*.068);
     float line=bell((v-2.2)*.7)+.26*bell((v-18.)*.51);
     float power=grain*((.89*beam+.47*line*bell(dx*.08))*strength+.44*stain);
+    // Beyond the polished strip the same panes spread across the runner.
+    // The wool scatters more of the warm light than the metal edging.
+    float penumbra=smoothstep(18.,68.,v);
+    float spill=bell((v-38.)*.041);
+    float grainEdge=noiseAt(vec2(q.x*.38,v*.81));
+    // Adjacent bulbs crossfade. Resolve both soft edges instead of
+    // assigning each floor fragment to the nearest bulb.
+    float slot=clamp(floor(travel),0.,5.);
+    float scatter=0.;
+    for(int i=0;i<2;i++){
+      float panel=slot+float(i);
+      float gap=abs((x-panel)*20.98+2.*(grainEdge-.5));
+      float distanceInTime=min(1.,abs(travel-panel));
+      float slit=1.-smoothstep(4.7-penumbra*3.,12.9+penumbra*9.,gap);
+      scatter+=slit*(.5+.5*cos(3.141593*distanceInTime));
+    }
+    float endFade=smoothstep(-1.,0.,travel)*(1.-smoothstep(6.,7.,travel));
+    float field=bell((x-travel)*.74);
+    float bounce=(.45*field*endFade+.73*scatter)*spill*grain;
+    float cut=0.;
+    for(int i=0;i<2;i++){
+      vec2 d=q-feet[i];
+      float depth=d.y+.345*d.x;
+      float across=d.x-.45*depth;
+      float shade=bell(across/(4.+.18*max(depth,0.)));
+      cut=max(cut,shade*smoothstep(-2.,3.,depth)*(1.-smoothstep(6.,29.,depth)));
+    }
+    power=(power*endFade+bounce)*(1.-.96*cut);
     rgb=expose(base,tone,power*(.71+.54*fleck),.041);
     a=fade*smoothstep(-.9,2.1,v)*smoothstep(.001,.06,power);
   `,

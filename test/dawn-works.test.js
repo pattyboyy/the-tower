@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Texture, Vector3 } from 'three'
+import { EqualStencilFunc, Group, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
-import { ground, point } from '../src/navigation.js'
+import { ground, point, world } from '../src/navigation.js'
 
 function hall() {
   const scene = new Scene()
@@ -89,5 +89,34 @@ test('The photographs and deck follow the same seven exposures and park on a mot
     tick(t + 16)
     assert.ok(floor.visible)
     assert.equal(card.visible, t < 7.72)
+  }
+})
+
+test('The light box reaches the runner and both feet keep moving across a held exposure', () => {
+  const scene = new Scene()
+  const boots = [new Group(), new Group()]
+  for (const boot of boots) {
+    boot.name = 'Boot'
+    scene.add(boot)
+  }
+  const update = atmosphere(scene, new Texture(), 'clocking', locations.clocking)
+  const floor = scene.getObjectByName('Atmosphere • printSpill')
+  const { material, geometry } = floor
+  assert.equal(material.stencilFunc, EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 5)
+  assert.equal(material.stencilRef, 4)
+  const corners = Array.from({ length: 4 }, (_, i) =>
+    ground(new Vector3().fromBufferAttribute(geometry.attributes.position, i)))
+  const depth = ({ x, y }) => y - 187.55 + .345 * (x - 540)
+  assert.ok(corners.slice(0, 2).every(p => depth(p) < 0))
+  assert.ok(corners.slice(2).every(p => depth(p) > 63))
+  const { feet, param } = material.uniforms
+  for (const t of [9, 10, 11]) {
+    const x = 558 + (t - 9) * 8
+    boots[0].position.set(...world(point(x - 4, 216)))
+    boots[1].position.set(...world(point(x + 4, 212)))
+    update(t, point(x, 214), { illuminate() {} }, 1, t !== 9)
+    assert.equal(param.value, 9)
+    assert.deepEqual(feet.value.map(v => v.toArray().map(Math.round)), [[x - 4, 216], [x + 4, 212]])
   }
 })
