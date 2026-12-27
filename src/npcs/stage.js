@@ -1,3 +1,4 @@
+import { fitCoat } from './patterns.js'
 import { photographer, fieldJacket, cameraStrap } from './frank.js'
 import { roadCase, settleSitter, restHands, finishTake } from './lighting-stage.js'
 import { brimmedHat, plume } from './millinery.js'
@@ -622,7 +623,7 @@ function beachBall(ball) {
   }
 }
 
-function play(rig, receiver, plaits) {
+function play(rig, receiver, { plaits, shades } = {}) {
   const { root, pose, finish, body, head, part } = rig
   const separation = Math.hypot(107, 13 / 0.425) / root.scale.x
   const ball = receiver ? null : part(root, 'Beach ball')
@@ -703,6 +704,18 @@ function play(rig, receiver, plaits) {
       r.focus = lerp(r.focus, holding && spinning ? 0.07 : 0.92, greeting)
       head.rotation.x = lerp(head.rotation.x, holding && spinning ? -0.18 : -0.09, greeting)
       if (holding && spinning) head.rotation.y = lerp(head.rotation.y, -0.09, greeting)
+    }
+    if (shades) {
+      // The frames hang from the folded arm. They leave the shirt a
+      // beat after he bends and swing back as the ball leaves his hands.
+      const gather = windowed(v, 0, 0.39, 0.47, 1.06)
+      const toss = windowed(v, 1.19, 1.58, 1.64, 2.15)
+      const rebound = windowed(v, 2.12, 2.29, 2.36, 2.75)
+      const arc = gather + 0.67 * toss + 0.17 * rebound
+      // The raised shoulder pushes the jersey forward on both sides of the catch.
+      const receiving = until < 1.22 ? 1 - ease(until, 0.34, 1.22) : 1 - ease(v, 0, 0.26)
+      const lift = 0.205 * arc + 0.09 * (receiving + reach)
+      shades.rotation.set(-lift * (1 - greeting), 0, -0.07 * arc * (1 - greeting))
     }
     if (plaits) {
       // Resolve the glance at the visitor before fitting the ribbons to the shoulders.
@@ -889,7 +902,7 @@ export function nini(scene, p, scale) {
     hairTie.oval(0xffb638, 0, -16.3, -4.78, 1.15, 1.02, 0.82)
     return hairTie
   })
-  return play(rig, false, plaits)
+  return play(rig, false, { plaits })
 }
 
 // Nina's yellow drill cap. Cut both red tapes from the same sections as
@@ -1027,23 +1040,37 @@ function copperWaves(head, hair) {
 }
 
 // Hook the folded sunglasses through the collar, clear of the sun print.
-function seasideShades(body) {
-  const at = (x, y, lift = 0.54) => [x, y, body.chest(x, y) + lift]
-  body.fabric = [0.27, 0.58, 0.09]
-  body.stroke(ink, [[4.5, 35, 4], [5.64, 34.2, 5.29], at(6.21, 31.2), at(6.77, 30.69, 0.87)], 0.34)
-  body.stroke(gold, [at(7.3, 27.5), at(8.6, 25.02), at(9.05, 22.57)], 0.26)
+function seasideShades({ body: jersey, part }) {
+  const frames = part(jersey, 'Sunglasses', 4.5, 35, 4)
+  const sea = new T.Color(0x288f97)
+  const sand = new T.Color(0xe5ae6c)
+  const tint = new T.Color()
+  const at = (x, y, lift = 0.54) => [x, y, jersey.chest(x, y) + lift + 0.77 + 0.64 * ease(y, 27, 30)]
+  frames.fabric = [0.27, 0.58, 0.09]
+  frames.stroke(ink, [[4.5, 35, 4], [5.64, 34.2, 5.29], at(6.21, 31.2), at(6.77, 30.69, 0.87)], 0.34)
+  frames.stroke(gold, [at(7.3, 27.5), at(8.6, 25.02), at(9.05, 22.57)], 0.26)
   for (const [x, y] of [[7.18, 28.1], [9.43, 21.94]]) {
     const lens = (a, r, lift) => at(x + r * 2.19 * cos(a), y + r * (2.97 * sin(a) + 0.57 * cos(a)), lift)
-    const rings = [0.001, 0.58, 0.87, 0.94, 1]
-    body.grid(rings.length, 22, (j, i, a) => {
-      const tint = sin(a) > 0.44 ? 0x1d7283 : 0x112d3c
-      return body.vertex(j === 4 ? gold : j === 3 ? ink : tint, ...lens(a, rings[j], 1.21 - 0.14 * j))
+    const rings = [0.001, 0.35, 0.66, 0.83, 0.93, 1]
+    frames.grid(rings.length, 32, (j, i, a) => {
+      const horizon = rings[j] * (sin(a) - 0.12 * cos(a))
+      tint.setHex(0x112d3c).lerp(sea, ease(horizon, -0.15, 0.59))
+      tint.lerp(sand, 0.52 * Math.exp(-((horizon + 0.22) ** 2) * 26))
+      return frames.vertex(j === 5 ? gold : j === 4 ? ink : tint, ...lens(a, rings[j], 1.29 - 0.12 * j))
     })
-    body.stroke(gold, Array.from({ length: 23 }, (_, i) => lens(i * PI / 11, 1, 0.67)), 0.17)
-    body.stroke(0x8ddecf, [at(x - 1, y + 0.83, 1.11), at(x, y + 1.46, 1.1),
+    frames.stroke(gold, Array.from({ length: 23 }, (_, i) => lens(i * PI / 11, 1, 0.67)), 0.17)
+    frames.stroke(0x8ddecf, [at(x - 1, y + 0.83, 1.16), at(x, y + 1.46, 1.13),
       at(x + 1.23, y + 1.79, 1.02)], 0.16)
   }
-  body.fabric = null
+  // Fit in jersey coordinates before moving the origin to the hook.
+  fitCoat(frames, 'Gus')
+  const v = frames.vertices
+  for (let i = 0; i < v.length; i += 3) {
+    v[i] -= frames.position.x
+    v[i + 1] -= frames.position.y
+    v[i + 2] -= frames.position.z
+  }
+  return frames
 }
 
 // A single knitted tube from the turned cuff up to the shoulder. The
@@ -1095,7 +1122,7 @@ export function gus(scene, p, scale) {
   jacket(rig.body, shirt, -4, 1.12)
   const { head, body } = rig
   copperWaves(head, hair)
-  seasideShades(body)
+  const shades = seasideShades(rig)
   // Lay the rays on the fitted chest, including the fold under the collar.
   const sun = (a, r, lift) => {
     const x = cos(a) * r,
@@ -1112,5 +1139,5 @@ export function gus(scene, p, scale) {
   const dyes = [0xffeda3, 0xffdc62, 0xffc347, 0xb4421d, 0xfcd466]
   const rings = [0.002, 2.9, 4.18, 4.55, 4.89, 5.12]
   body.grid(rings.length, 28, (j, i, a) => body.vertex(dyes[Math.max(0, j - 1)], ...sun(a, rings[j], 0.27)))
-  return play(rig, true)
+  return play(rig, true, { shades })
 }

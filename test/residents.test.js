@@ -854,6 +854,37 @@ test('Gustav’s curls spring on the catch, clear his eyes and settle with reduc
   }
 })
 
+test('Gustav’s folded sunglasses pivot at the collar and settle between volleys', () => {
+  const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Gus'))
+  const clock = beachVolley(scene)
+  const frames = scene.getObjectByName('Sunglasses')
+  assert.equal(frames.parent.name, 'Torso')
+  const hook = frames.position.clone()
+  const rim = new Vector3(5, -16, 5)
+  const sample = (t, speaker = null, reduced = false) => {
+    clock(t, speaker, reduced)
+    pose(t, reduced)
+    assert.ok(frames.position.equals(hook))
+    return rim.clone().applyMatrix4(frames.matrix)
+  }
+  const rest = sample(0)
+  let last = rest
+  for (let i = 1; i <= 378; i++) {
+    const current = sample(i / 60)
+    assert.ok(current.distanceTo(last) < 0.4, 'the hook must not snap across the catch')
+    if (i === 214) assert.ok(current.z > rest.z + 2.5)
+    if (i === 286) assert.ok(current.z > rest.z + 2)
+    last = current
+  }
+  assert.ok(last.equals(rest))
+  const hello = { id: 'gustav', beat: 'hello' }
+  for (let i = 379; i <= 684; i++) last = sample(i / 60, hello)
+  assert.equal(scene.userData.volley.owner, 'gustav')
+  assert.ok(last.equals(rest))
+  assert.ok(sample(12, hello, true).equals(rest))
+  assert.ok(sample(16, null, true).equals(rest))
+})
+
 test('Gustav rolls a caught ball onto one fingertip, retaining its spin through release', () => {
   const [a, b] = residentsIn('beach').map(model)
   const clock = beachVolley(a.scene)
