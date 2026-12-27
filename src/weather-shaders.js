@@ -34,7 +34,7 @@ import { dawnFragments } from './dawn-works.js'
 import { transmissionFragments } from './transmission.js'
 import { scenery } from './scenery-shaders.js'
 import { night, guardProjection } from './night-shaders.js'
-import { crosswind, streetTraffic } from './crosswind-shaders.js'
+import { crosswind, roofLights, streetTraffic } from './crosswind-shaders.js'
 import { filmOptics, reflectedFilm } from './cinema.js'
 import { lancetPattern, votiveFragments } from './votive.js'
 import { deckUniforms, deckFragments } from './pinsetter.js'
@@ -188,6 +188,23 @@ const common = `
     vec3 rgb = tint;
     float a = 1.;
 `
+const drivenRain = `
+    vec3 base=paint(q);
+    float rain=0.;
+    for(int i=0;i<3;i++){
+      float k=float(i);
+      vec2 st=vec2(q.x+(.126+.028*k)*q.y,q.y);
+      st.x+=1.2*sin(t*1.18+k);
+      st/=vec2(5.8+k*2.4,67.+28.*k);
+      float col=hash(floor(st.x)+54.*k);
+      st.y-=t*(2.35+.86*col-.32*k)+23.*col;
+      float id=noiseAt(floor(st));
+      vec2 z=fract(st)-vec2(.14+id*.72,.5);
+      z.x+=.047*z.y;
+      rain+=bell(z.x*15.)*bell(z.y*(5.+k))*smoothstep(.37,.97,id)*(.25+.16*k);
+    }
+`
+
 const fragments = {
   archiveTwine: `
     // A narrow return from the open concourse door catches the packets
@@ -1397,22 +1414,8 @@ const fragments = {
     a=water*ink*fade*(gold*(.36+roll)+.46*crest);
   `,
   rain: `
-    // Separate wind-blown rain behind the glass from droplets creeping
-    // down the pane. Refraction is limited to the water's meniscus.
-    vec3 base=paint(q);
-    float rain=0.;
-    for(int i=0;i<3;i++){
-      float k=float(i);
-      vec2 st=vec2(q.x+(.126+.028*k)*q.y,q.y);
-      st.x+=1.2*sin(t*1.18+k);
-      st/=vec2(5.8+k*2.4,67.+28.*k);
-      float col=hash(floor(st.x)+54.*k);
-      st.y-=t*(2.35+.86*col-.32*k)+23.*col;
-      float id=noiseAt(floor(st));
-      vec2 z=fract(st)-vec2(.14+id*.72,.5);
-      z.x+=.047*z.y;
-      rain+=bell(z.x*15.)*bell(z.y*(5.+k))*smoothstep(.37,.97,id)*(.25+.16*k);
-    }
+    ${drivenRain}
+    // Refraction is limited to the meniscus on a closed pane.
     vec2 st=q/vec2(10.,58.);
     float r=hash(floor(st.x)*2.57);
     float age=t*(.092+.113*r)+r*19.;
@@ -2059,7 +2062,8 @@ const fragments = {
   `,
 }
 
-fragments.streetRain = fragments.rain + streetTraffic
+fragments.streetRain = drivenRain + streetTraffic
+fragments.roofRain = drivenRain + roofLights
 
 export function fragmentShader(kind) {
   if (!fragments[kind]) throw new Error('Unknown atmospheric effect ' + kind)

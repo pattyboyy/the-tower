@@ -421,9 +421,53 @@ export const crosswind = {
   `,
 }
 
+// The two open doors admit wind-blown rain. Only the four closed panes
+// carry beads and trails. The near door looks past a slate roof at the
+// windows below. Hold the lamp bloom back from the iron grab handle.
+export const roofLights = `
+  vec2 d=q-vec2(155.45,418.25);
+  float edgeLight=bell(length(d*vec2(.088,.109)));
+  float glow=bell(length(d*.32));
+  vec3 lamp=vec3(1.,.56,.17);
+  vec3 city=base+lamp*(.34*edgeLight+.29*glow);
+  float x=q.x-139.;
+  float roof=q.y-291.-.87*x;
+  float slate=smoothstep(1.,6.,roof)*(1.-smoothstep(25.,29.,roof))*smoothstep(-1.,5.,x+7.+.54*(q.y-285.));
+  float mist=softNoise(vec2(q.x*.05+time*.18,q.y*.045));
+  float shine=bell((x-11.-11.*sin(.69*time)+.56*roof)*.079);
+  float fleck=softNoise(vec2(.58*x,2.2*roof));
+  city+=vec3(.33,.53,.62)*slate*(.05+.25*shine)*(.07+fleck*fleck);
+  city+=vec3(.05,.095,.15)*mist*bell((q.y-305.)*.036);
+
+  // Two floors with opposite schedules. A shade briefly cuts the light
+  // behind the centre mullion before passing into the next room.
+  for(int i=0;i<2;i++){
+    vec2 centre=i==0?vec2(154.8,370.8):vec2(133.2,343.);
+    vec2 z=q-centre;
+    z.y-=.59*z.x;
+    float jamb=max(abs(z.x)-1.86,abs(z.y)-5.05);
+    float pane=1.-smoothstep(-.28,.43,jamb);
+    float frame=smoothstep(.09,.49,abs(z.x))*smoothstep(.14,.6,abs(z.y+1.8));
+    float beat=mod(time+float(i)*7.4,15.);
+    float light=i==0?.95:.21+.79*smoothstep(2.,2.6,beat)*(1.-smoothstep(9.,10.,beat));
+    float body=z.x-(beat-4.8)*5.;
+    float shade=bell(length(vec2(body,z.y+.47))*.98)+bell(body*.57)*smoothstep(-.15,1.5,z.y);
+    float lit=light*(1.-.88*min(1.,shade));
+    float curtain=.61+.31*bell((z.y-1.8)*.38)+.08*sin(5.*z.x);
+    vec3 reveal=vec3(.24,.115,.082)+lamp*lit*curtain*(.12+.89*frame);
+    city*=1.-.23*bell((jamb-.37)*1.55);
+    city=mix(city,reveal,pane*.9);
+    city+=lamp*.18*lit*bell(length(z*vec2(.14,.107)));
+  }
+  float clear=1.-smoothstep(167.,170.,q.x)*smoothstep(307.,310.,q.y)*(1.-smoothstep(395.,400.,q.y));
+  rgb=city+tint*rain*(.32+.41*edgeLight);
+  a=fade*clear;
+`
+
 // The moving lane replaces the print under the same rain streaks.
 export const streetTraffic = `
-  a*=.62;
+  rgb=base+tint*.63*rain;
+  a=.62*fade*smoothstep(.025,.21,lum(blurPaint(q,2.)));
   if(param>0. && q.y>205.){
     // Two cabs seen through the rear door. Follow the bend in
     // the street from the far parapet to the lip of the wet threshold.
@@ -463,7 +507,7 @@ export const streetTraffic = `
     float bridge=smoothstep(-22.,-19.4,y);
     road*=.36+.64*smoothstep(-22.,-11.,y);
     float mask=curb*bridge*smoothstep(.8,2.,stepEdge)*fade;
-    road+=tint*(.56*gleam+.14*trail+.63*rain)*a;
+    road+=tint*.63*rain*a;
     rgb=mix(rgb,road,mask);
     a=mix(a,1.,mask);
   }

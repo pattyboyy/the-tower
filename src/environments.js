@@ -261,7 +261,7 @@ export const environments = {
   },
   gondola(fx) {
     const { rain, glint, shaft, patch } = fx
-    rain([118, 265, 173, 237, 173, 416, 118, 443], 0.57)
+    patch('roofRain', [118, 265, 173, 237, 173, 416, 118, 443], 0xc2eaff, 1)
     const rear = patch('streetRain', [426, 134, 485, 112, 485, 264, 426, 301], 0xc2eaff, 1)
     fx.traffic = rear
     for (let i = 0; i < 4; i++) {

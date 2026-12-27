@@ -2476,7 +2476,18 @@ test('The Glass Car bench and aisle share the rail clock behind passengers and b
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'gondola', locations.gondola)
   const patch = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const roofs = patch('roofRain')
   const street = patch('streetRain')
+  const panes = scene.getObjectsByProperty('name', 'Atmosphere • rain')
+  assert.equal(panes.length, 4)
+  for (const glass of panes) assert.match(glass.material.fragmentShader, /vec2 bead/)
+  for (const door of [roofs, street]) {
+    assert.doesNotMatch(door.material.fragmentShader, /vec2 bead/)
+    assert.equal(door.material.uniforms.time, panes[0].material.uniforms.time)
+    assert.equal(door.material.stencilFuncMask, 1)
+    assert.equal(door.material.stencilRef, 0)
+    assert.ok(door.renderOrder < patch('lineTower').renderOrder)
+  }
   assert.equal(street.geometry.attributes.position.count, 4)
   assert.ok(street.renderOrder < patch('lineTower').renderOrder)
   assert.equal(street.material.stencilFuncMask, 1)
