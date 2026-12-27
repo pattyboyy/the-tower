@@ -355,7 +355,9 @@ export function atmosphere(scene, map, name, room) {
   const sunset = name === 'executive' ? hallSun(scene, fx, room.playerScale) : null
   const updateStage = stageEffects(name, fx)
   const dress = nightShift(name, room, fx)
-  const tunnel = name === 'tunnel' ? tunnelLights(scene, fx) : null
+  const tunnel = name === 'tunnel'
+    ? tunnelLights(scene, fx, lights.find((light) => light.style === 'tube').intensity)
+    : null
   const cafe = name === 'cocoa' ? cafeLight(scene, fx) : null
   const rack = name === 'cloakroom' ? cloakroom(patch) : null
   const hemLight = name === 'minute' ? { value: 0 } : null

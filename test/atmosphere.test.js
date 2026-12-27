@@ -1779,7 +1779,7 @@ test('Light on the wet East Hall panes and the boards below follows one sky, inc
   assert.deepEqual(at(10, true), shade)
 })
 
-test('Both tunnel lamps cast the moving coat and each boot onto the floor only', () => {
+test('The two amber doors and the end tube cast the coat and both boots onto the tunnel floor', () => {
   const scene = new T.Scene()
   const joint = (parent, name, x, y) => {
     const node = new T.Group()
@@ -1795,7 +1795,16 @@ test('Both tunnel lamps cast the moving coat and each boot onto the floor only',
   joint(porter, 'Boot', 3, 3)
   const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
   const lamps = scene.getObjectsByProperty('name', 'Atmosphere • sillLight')
-  assert.equal(lamps.length, 2)
+  assert.equal(lamps.length, 3)
+  // All three doors see the same joints. The end doorway is perpendicular
+  // to the two amber lights, so the head falls to the other side of the feet.
+  const gate = lamps.pop()
+  const { threshold, tunnelBody, param } = gate.material.uniforms
+  assert.deepEqual(threshold.value.toArray(), [714, 155])
+  assert.equal(gate.material.stencilFuncMask, 5)
+  assert.equal(gate.material.stencilRef, 4)
+  const tube = scene.getObjectsByProperty('name', 'Atmosphere • lamp').find((m) => m.material.uniforms.amount === param)
+  assert.ok(tube)
   const samples = lamps[0].material.uniforms.tunnelBody.value
   for (const [i, lamp] of lamps.entries()) {
     const { uniforms, stencilFuncMask, stencilRef } = lamp.material
@@ -1819,6 +1828,21 @@ test('Both tunnel lamps cast the moving coat and each boot onto the floor only',
     assert.ok(Math.abs(p.x - next[i].x - 212) < 1e-5)
     assert.ok(Math.abs(p.y - next[i].y + 72) < 1e-5)
   }
+  const walk = (time, reduced) => draw(time, { x: 683, y: 163, h: 0 }, { illuminate() {} }, 1, reduced)
+  at(683, 163)
+  const [hem, shoulders, crown, left, right] = tunnelBody.value
+  assert.ok(crown.x < shoulders.x && shoulders.x < hem.x && hem.x < left.x)
+  assert.ok(crown.y > shoulders.y && shoulders.y > hem.y && hem.y > right.y)
+  assert.ok(left.equals(samples[3]) && right.equals(samples[4]))
+  walk(0.2, false)
+  const bright = param.value
+  walk(1.73, false)
+  assert.ok(param.value < bright * 0.5)
+  const dim = param.value
+  walk(4, true)
+  assert.equal(param.value, dim)
+  walk(4, false)
+  assert.ok(param.value > dim)
 })
 
 test('Winding House gauges, oil, brass and grate follow one pausable roller stroke', () => {

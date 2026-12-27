@@ -3,7 +3,7 @@ import { sin } from './navigation.js'
 
 // The two service doors are at the same level on the long diagonal wall.
 // Work in print coordinates so the leading edge stays on the iron drain.
-export function tunnelLights(scene, { patch, rect, windowLight }) {
+export function tunnelLights(scene, { patch, rect, windowLight }, tube) {
   const joints = Array.from({ length: 5 }, () => new Vector2())
   const boots = scene.getObjectsByProperty('name', 'Boot')
   const head = scene.getObjectByName('Elias')
@@ -17,38 +17,66 @@ export function tunnelLights(scene, { patch, rect, windowLight }) {
     spill.material.uniforms.tunnelBody = { value: joints }
   }
   windowLight(706, 65, 647, 185, 27, 107, 0x97e5ff, 0.28)
+  // The end wall runs across the tunnel. This sill faces back down the
+  // walk, so the same boots cast a longer shadow towards the steam.
+  const east = joints.map(() => new Vector2())
+  const gate = patch('sillLight', rect(667, 172, 202, 79, -38), 0x9fe2f3, 1, 1, 0, 0)
+  Object.assign(gate.material, { stencilFuncMask: 5, stencilRef: 4 })
+  gate.material.defines.END_WALL = 1
+  gate.material.uniforms.threshold = { value: new Vector2(714, 155) }
+  gate.material.uniforms.tunnelBody = { value: east }
+  gate.material.uniforms.param = tube
+
   // Project the hem, shoulders, crown and both ankles along the same ray.
-  function cast(node, offset, target) {
+  function cast(node, offset, i) {
     sample.set(0, offset, 0).applyMatrix4(node.matrixWorld)
-    target.set(512 + sample.x + 0.21 * sample.y, 700 + sin * sample.z + 0.36 * sample.y)
+    const x = 512 + sample.x
+    const y = 700 + sin * sample.z
+    joints[i].set(x + 0.21 * sample.y, y + 0.36 * sample.y)
+    east[i].set(x - 0.65 * sample.y, y + 0.25 * sample.y)
   }
   return (p) => {
     if (head) {
       head.updateWorldMatrix(true, false)
-      cast(head.parent, -9, joints[0])
-      cast(head.parent, 24, joints[1])
-      cast(head, 8, joints[2])
+      cast(head.parent, -9, 0)
+      cast(head.parent, 24, 1)
+      cast(head, 8, 2)
     } else {
       joints[0].set(p.x + 5, p.y + 9)
       joints[1].set(p.x + 8, p.y + 14)
       joints[2].set(p.x + 11, p.y + 19)
+      east[0].set(p.x - 16, p.y + 6)
+      east[1].set(p.x - 26, p.y + 10)
+      east[2].set(p.x - 34, p.y + 13)
     }
     for (let i = 0; i < 2; i++) {
       if (boots[i]) {
         boots[i].updateWorldMatrix(true, false)
-        cast(boots[i], -3, joints[i + 3])
-      } else joints[i + 3].set(p.x + (i ? 3 : -3), p.y)
+        cast(boots[i], -3, i + 3)
+      } else {
+        joints[i + 3].set(p.x + (i ? 3 : -3), p.y)
+        east[i + 3].copy(joints[i + 3])
+      }
     }
   }
 }
 
 export const sillLight = `
   vec2 d=q-threshold;
+#ifdef END_WALL
+  float depth=(d.y-.19*d.x)/.57;
+  float distanceAcross=d.x+depth;
+  float travel=smoothstep(6.,21.,depth)*(1.-smoothstep(34.,112.,depth));
+  float spread=34.+.13*depth;
+  float pool=(1.-smoothstep(.67,1.12,abs(distanceAcross)/spread))*travel;
+  pool*=.64+.36*clamp(param/.32,0.,1.);
+#else
   float depth=d.y+.38*d.x;
   float distanceAcross=d.x-.19*depth;
   float travel=smoothstep(3.,13.,depth)*(1.-smoothstep(57.,68.,depth));
   float spread=16.+.32*depth;
   float pool=(1.-smoothstep(.53,1.12,abs(distanceAcross)/spread))*travel;
+#endif
   vec2 shaft=tunnelBody[1]-tunnelBody[0];
   vec2 delta=q-tunnelBody[0];
   float along=clamp(dot(delta,shaft)/max(1.,dot(shaft,shaft)),0.,1.);
@@ -67,7 +95,15 @@ export const sillLight = `
   float grainLight=noiseAt(q*vec2(.68,2.13));
   float broken=smoothstep(.17,.83,grainLight+.61*lum(base));
   float glisten=bell((distanceAcross+5.*(grainLight-.5))*.115)*broken;
+#ifdef END_WALL
+  float cut=bell((distanceAcross-19.)*.41)+bell((distanceAcross+21.)*.38);
+  float rail=1.-.64*cut*(1.-smoothstep(4.,54.,depth));
+  float core=bell((depth-43.)*.026)*glisten;
+  vec3 lit=expose(base,tint,rail*(.71+1.29*core),.068);
+  lit+=vec3(.21,.23,.19)*rail*core;
+#else
   vec3 lit=expose(base,tint,.36+.57*glisten,.041);
+#endif
   rgb=mix(lit,base*vec3(.56,.58,.66),shade);
   a=fade*pool;
 `
