@@ -510,6 +510,43 @@ test('He knocks when he has stopped at the door, and not before: two short, one 
   assert.equal(sounded, 0)
 })
 
+test('At the Foley door the three blows land on the same panel, then he listens without stepping', (t) => {
+  const { scene, player } = model(t, 1, 'foley')
+  const p = point(250, 343)
+  const origin = new T.Vector3(...world(p))
+  player.face(p, point(240, 316))
+  player.update(p, null, 0, false, 0, 1)
+  player.attend(true)
+  player.wrist('service-watch')
+  const [, hand] = scene.getObjectsByProperty('name', 'Hand')
+  const head = scene.getObjectByName('Elias')
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const planted = boots.map((boot) => boot.getWorldPosition(new T.Vector3()))
+  const poses = new Map()
+  let cue
+  player.knock((at) => (cue = at))
+  for (let i = 1; i <= 300; i++) {
+    player.update(p, null, 0, false, i / 60, 1 / 60)
+    if (![1, 33, 39, 44, 62, 80, 181, 300].includes(i)) continue
+    const fist = hand.localToWorld(new T.Vector3(0, -5, 0)).sub(origin)
+    const ear = head.getWorldPosition(new T.Vector3()).sub(origin)
+    poses.set(i, { fist, ear })
+    boots.forEach((boot, j) => assert.ok(boot.getWorldPosition(new T.Vector3()).distanceTo(planted[j]) < 0.01))
+  }
+  assert.equal(cue, 0.55)
+  const first = poses.get(33).fist
+  for (const i of [33, 44, 80]) {
+    const { fist, ear } = poses.get(i)
+    assert.ok(fist.x < ear.x - 17, 'knuckles visible past his head')
+    assert.ok(fist.distanceTo(first) < 1.2, 'all three taps meet the same patch of wood')
+  }
+  assert.ok(poses.get(39).fist.z > first.z + 6)
+  assert.ok(poses.get(62).fist.z > poses.get(39).fist.z + 4)
+  assert.ok(poses.get(181).fist.y < first.y - 30)
+  assert.ok(poses.get(181).ear.z < poses.get(1).ear.z - 8)
+  assert.ok(poses.get(300).ear.z > poses.get(181).ear.z + 8)
+})
+
 test('The three night keys swing independently from a fixed ring and settle without stretching', (t) => {
   const { scene, player } = model(t, 1, 'hall')
   const keys = scene.getObjectByName('Porter keys')

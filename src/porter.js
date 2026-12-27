@@ -43,9 +43,7 @@ const POSE = { arm: [-1.127, 0.8, -0.05], forearm: [-2.11, 0, 0], hand: [-0.2, 0
 // Right arm held out to a lift button at chest height.
 const HALL_PRESS = { arm: [-1.181, 0.13, 0.163], forearm: [-0.99, 0.055, 0], hand: [0.023, 0.061, 0] }
 const PRESS = { arm: [-1.12, 0.12, -0.04], forearm: [-0.82, 0, 0], hand: [0.16, 0, 0] }
-// The same arm with the elbow bent and the knuckles forward, and when they land:
-// two short, one long.
-const RAP = { arm: [-0.98, 0.1, -0.06], forearm: [-1.5, 0, 0], hand: [-0.12, 0, 0] }
+// The two quick taps and the longer third share the sound cue.
 const raps = [0.55, 0.74, 1.33]
 const nods = [2.4, 6.1, 6.66, 10.9, 15.3, 18.2, 18.74]
 const tipAt = (time) => held(time, 5.3, 0.82, 0.96, (k) => tips[k % 5])
@@ -540,7 +538,7 @@ export function porter(scene, room, scale, navigation) {
     look += (wander * lookAt(idle - 1.3) - look) * ease(11)
     const since = (idle - 13) % 38
     const checking =
-      wearingWatch && wander && since > 0 ? smoothstep(since, 0, 0.75) * (1 - smoothstep(since, 2.7, 3.4)) : 0
+      wearingWatch && wander && !rap && rapped > 3.6 && since > 0 ? smoothstep(since, 0, 0.75) * (1 - smoothstep(since, 2.7, 3.4)) : 0
     gesture += (checking - gesture) * ease(checking ? 30 : 9)
     heard = engaged && !calm && idle > 0 ? heard + dt : 0
     heed += ((heard > 0 ? 1 : 0) - heed) * ease(4)
@@ -664,10 +662,20 @@ export function porter(scene, room, scale, navigation) {
     head.rotation.x += think * (0.2 + 0.03 * Math.sin(time * 0.31 + 1))
     head.rotation.y -= 0.1 * think
     head.rotation.x += 0.13 * reach
-    body.rotation.y += 0.05 * reach + 0.055 * fist
-    body.rotation.x += 0.041 * jab + 0.033 * fist * blow
-    head.rotation.z -= 0.094 * fist * smoothstep(rapped, 0.82, 1.19)
-    head.rotation.y -= 0.092 * fist
+    body.rotation.y += 0.05 * reach
+    body.rotation.x += 0.041 * jab
+    // From the microphone the right wrist disappears behind his head.
+    // Lead with the left elbow and draw farther back for the third blow.
+    // Listen at the door after the last knock. Keep both soles planted.
+    const ear = rest * smoothstep(rapped, 1.65, 2.65) * (1 - smoothstep(rapped, 3.46, 4.92))
+    const drawBack = smoothstep(rapped, 0.76, 0.99) * (1 - smoothstep(rapped, 1.12, 1.31))
+    const push = fist * (0.42 + 0.58 * blow - 0.52 * drawBack)
+    body.rotation.y -= 0.045 * push + 0.23 * ear
+    body.rotation.x += 0.097 * push + 0.24 * ear
+    body.rotation.z += 0.11 * push - 0.06 * ear
+    head.rotation.z -= 0.102 * fist + 0.32 * ear
+    head.rotation.y += 0.31 * fist + 0.52 * ear
+    head.rotation.x -= 0.063 * push + 0.089 * ear
     head.rotation.y -= 0.12 * reach
     if (panel && reach > 0) {
       const turn = 1.63 - actor.rotation.y
@@ -805,22 +813,26 @@ export function porter(scene, room, scale, navigation) {
           lerp(hand.rotation.z, press.hand[2], reach),
         )
       }
-      if (s < 0 && fist > 0.001) {
-        arm.rotation.x = lerp(arm.rotation.x, RAP.arm[0] - 0.05 * blow, fist)
-        arm.rotation.y = lerp(arm.rotation.y, RAP.arm[1], fist)
-        arm.rotation.z = lerp(arm.rotation.z, RAP.arm[2], fist)
+      if (s > 0 && fist > 0.001) {
+        arm.rotation.x = lerp(arm.rotation.x, -1.04 - 0.16 * blow + 0.035 * drawBack, fist)
+        arm.rotation.y = lerp(arm.rotation.y, 0.17 + 0.27 * blow - 0.18 * drawBack, fist)
+        arm.rotation.z = lerp(arm.rotation.z, 0.36 - 0.12 * blow + 0.22 * drawBack, fist)
         forearm.rotation.set(
-          lerp(forearm.rotation.x, RAP.forearm[0] + 0.46 * blow, fist),
-          lerp(forearm.rotation.y, RAP.forearm[1], fist),
-          lerp(forearm.rotation.z, RAP.forearm[2], fist),
+          lerp(forearm.rotation.x, -1.63 + 0.61 * blow - 0.22 * drawBack, fist),
+          lerp(forearm.rotation.y, -0.045, fist),
+          lerp(forearm.rotation.z, 0.025, fist),
         )
         hand.rotation.set(
-          lerp(hand.rotation.x, RAP.hand[0] + 0.2 * blow, fist),
-          lerp(hand.rotation.y, RAP.hand[1], fist),
-          lerp(hand.rotation.z, RAP.hand[2], fist),
+          lerp(hand.rotation.x, -0.19 + 0.35 * blow, fist),
+          lerp(hand.rotation.y, 0.16, fist),
+          lerp(hand.rotation.z, -0.16, fist),
         )
       }
-      const closed = s < 0 ? Math.max(fist, reach, 0.61 * think) : 0
+      if (s < 0) {
+        arm.rotation.x += 0.21 * push + 0.24 * ear
+        forearm.rotation.x -= 0.1 * push + 0.13 * ear
+      }
+      const closed = s < 0 ? Math.max(reach, 0.61 * think) : fist
       const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
       leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0))
       climb?.(leg)
