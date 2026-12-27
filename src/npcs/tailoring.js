@@ -205,6 +205,9 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     cols,
     (i, j, a) => {
       const [distance, w, d, z = 0, tone = 1, colour = c] = rows[rows.length - i - 1]
+      // Sweep the tapes over the front of each shoulder, back to
+      // the outside seam at the elbow.
+      if (swim) a -= side * 1.1 * (1 - MathUtils.smoothstep(distance, -13, 0))
       const knee = Math.exp(-((distance / 6) ** 2))
       const ankle = MathUtils.smoothstep(distance, 8, 21)
       const crease = distance + 1.45 * sin(a + side) + 0.6 * cos(2 * a + 0.31 * distance)
@@ -233,7 +236,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       if (swim && distance < 14) {
         const channel = Math.abs(j - (side < 0 ? 21 : 7))
         if (channel === 1) cloth = 0xffefcb
-        if (channel === 2) cloth = 0xc9ba9c
+        if (channel === 2) cloth = 0xc4b79d
       }
       if (!leg && name === 'Mira') cloth = atlasSleeve(cloth, distance, j, side)
       if (!leg && name === 'Milo') cloth = travellerSleeve(cloth, distance, j, side)
@@ -297,6 +300,9 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     end.copy(down).applyQuaternion(delta)
     bend.setFromUnitVectors(down, end)
     const flex = MathUtils.smoothstep(1 + end.y, 0.02, 1.3)
+    // The cuffs roll outwards as Marit brings both hands to her temples.
+    // Ease that twist through the sleeve and leave the shoulder anchored.
+    const roll = swim ? side * 1.38 * MathUtils.smoothstep(side * end.x, -0.22, 0.42) : 0
     const r = 6.4
     for (let i = 0; i < rows.length; i++) {
       const s = rows[rows.length - i - 1][0],
@@ -316,6 +322,10 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
           .addScaledVector(end, r * u * u)
         tangent.copy(down).lerp(end, u).normalize()
         q.setFromUnitVectors(down, tangent)
+      }
+      if (roll && s > -12) {
+        const angle = roll * MathUtils.smoothstep(s, -12, 5)
+        q.multiply(delta.setFromAxisAngle(down, -angle))
       }
       for (let j = 0; j < cols; j++) {
         const k = i * cols + j

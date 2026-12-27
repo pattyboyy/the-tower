@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3 } from 'three'
 import { peopleIn } from '../src/npcs/index.js'
+import { sin, cos } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
 function swimmer() {
@@ -56,6 +57,32 @@ test('The twin stripes stay on either side of the blue sleeve seam through the g
       }
     }
   }
+})
+
+test('The swim jacket tapes turn with the cuffs as Marit fits the goggles', () => {
+  const { frame, tick } = swimmer()
+  const arms = frame.parent.getObjectsByProperty('name', 'Shoulder')
+  const view = new Vector3(0, sin, cos)
+  function seam(arm, row, column) {
+    const p = arm.geometry.attributes.position
+    const at = (j) => arm.localToWorld(new Vector3().fromBufferAttribute(p, row * 28 + j))
+    return at(column).sub(at((column + 14) % 28)).normalize()
+  }
+  tick(11)
+  assert.ok(seam(arms[0], 15, 21).dot(view) > 0.6)
+  assert.ok(seam(arms[1], 15, 7).dot(view) > 0.3)
+  let previous = seam(arms[0], 3, 21)
+  for (let i = 1; i <= 360; i++) {
+    tick(11 + i / 60)
+    const across = seam(arms[0], 3, 21)
+    assert.ok(across.angleTo(previous) < 0.22, 'Cuff snaps during the fitting')
+    if (i >= 80 && i <= 265) assert.ok(across.dot(view) > 0.35, 'Near stripes rolled underneath')
+    previous = across
+  }
+  tick(12, false, true)
+  const rest = arms.map((arm) => arm.geometry.attributes.position.array.slice())
+  tick(16, true, true)
+  arms.forEach((arm, i) => assert.deepEqual(arm.geometry.attributes.position.array, rest[i]))
 })
 
 test('Marit wipes the inside of a lens on her cuff and holds the bridge on the nose', () => {
