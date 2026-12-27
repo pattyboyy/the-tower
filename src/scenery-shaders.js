@@ -450,6 +450,38 @@ export const scenery = {
     }
     a=fade;
   `,
+  claimsLift: `
+    vec3 base=paint(q);
+    vec2 d=q-vec2(68.,204.55);
+    float drop=d.y+.516*d.x;
+    float beat=cos(3.14159265*t);
+    // Trace each opening through the photographed grille, keeping
+    // the centre rail opaque and the embossed brass in front.
+    float walk=max(0.,drop/.851);
+    float u=(d.x-walk)/(1.+.0048*walk);
+    float h=drop<0.?-drop:7.+.87*walk;
+    float opening=smoothstep(-12.5,-11.5,u)*(1.-smoothstep(10.85,12.,u));
+    opening*=smoothstep(1.29,2.16,abs(u+2.46));
+    vec2 source=vec2(68.+u,204.55-.516*u-h);
+    float bars=1.-smoothstep(.055,.32,paint(source).r);
+    float lamp=.7+.3*bell((u-5.6*beat)*.146);
+    vec3 light=vec3(1.,.585,.232);
+    if(drop<0.){
+      float panel=smoothstep(6.,8.,h)*(1.-smoothstep(87.,89.,h));
+      float glow=bell((h-31.)*.03);
+      float core=bell((u-2.7*beat)*.132)*bell((h-21.)*.08);
+      float power=opening*panel*lamp*(.11+.79*glow+.52*core);
+      rgb=expose(base,light,.32*power,.06)+light*power*bars*.348;
+    }else{
+      float fall=(1.-smoothstep(17.,92.,walk))*smoothstep(.1,4.,walk);
+      // The projected bars soften with distance over the veined marble.
+      float spill=bell(u*.064)*fall*(1.-smoothstep(10.,13.8,abs(u)));
+      float scatter=smoothstep(6.,82.,walk);
+      float beam=opening*fall*mix(bars,.53,scatter);
+      rgb=expose(base,light,lamp*(.26*spill+1.27*beam),.1);
+    }
+    a=1.;
+  `,
   watchPort: `
     // Remove the rake of the Watch Hospital door before swinging the rod.
     vec2 v=q-vec2(146.92,99.79);

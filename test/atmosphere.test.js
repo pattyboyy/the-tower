@@ -65,7 +65,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         // The sockets, lane monitors and windows behind the hand straps
         // each batch a set of independent quads into one draw.
         let polygons = 1
-        if (name === 'claims' && m.name === 'Atmosphere • twelveSeam') polygons = 2
+        if (name === 'claims' && ['Atmosphere • twelveSeam', 'Atmosphere • claimsLift'].includes(m.name)) polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
@@ -4020,4 +4020,26 @@ test('The Foley wall meters follow the two shells independently and rest in redu
   strokes[0].strength = 1
   draw(3, point(145, 367), { illuminate() {} }, 1, false)
   assert.ok(Math.abs(param.value - 0.5) < 1e-6)
+})
+
+test('The Claims Hall grille and its projection meet on the sill and stop with the pendulum', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const draw = atmosphere(scene, plate, 'claims', locations.claims)
+  const { material, geometry } = scene.getObjectByName('Atmosphere • claimsLift')
+  const { position } = geometry.attributes
+  assert.equal(position.count, 8)
+  for (const [top, floor] of [[3, 4], [2, 5]]) {
+    assert.equal(position.getX(top), position.getX(floor))
+    assert.equal(position.getZ(top), position.getZ(floor))
+  }
+  assert.equal(material.stencilFuncMask & 1, 1)
+  assert.equal(material.stencilRef & 1, 0)
+  const { time, phase, plate: gate } = material.uniforms
+  assert.equal(gate.value, plate)
+  assert.equal(time, scene.getObjectByName('Atmosphere • watchPort').material.uniforms.time)
+  assert.equal(phase.value, 0)
+  draw(1.32, point(91, 219), { illuminate() {} }, 1, false)
+  draw(2.87, point(91, 219), { illuminate() {} }, 1, true)
+  assert.equal(time.value, 1.32)
 })
