@@ -141,36 +141,42 @@ export function workClothes(body, limbs, head, hair) {
     [0x384c55, 2.56, 0.63, 0.077, 1.39, 0.08],
   ])
     stain(body, cloth, c, a, y, w, h, k)
-  for (const s of [-1, 1]) {
-    body.stroke(
-      canvas,
-      [
-        [0, 9.46, -10.33],
-        [s * 4.24, 11.3, -11.22],
-        [s * 6.08, 10.12, -11],
-        [s * 4.54, 8.6, -11.71],
-        [0, 9.33, -10.95],
-      ],
-      1.02,
-      [0, 0, 1],
-      0.47,
-    )
-    body.stroke(
-      0x985033,
-      [
-        [0, 9.65, -10.62],
-        [2 * s, 6, -11.8],
-        [4 * s, 2, -11.66],
-        [s * (5 + s), -2 - s * 2, -11.07],
-      ],
-      1.32,
-      [0, 0, 1],
-      0.38,
-    )
-  }
-  body.oval(edge, 0, 9.43, -11.78, 1.66, 1.64, 1.24)
+  apronBow(body)
   copperBob(head, hair)
   beret(head)
+}
+
+// The two faces of each canvas loop double back into the knot. The
+// longer end follows the left hip and stops just above the stool.
+export function apronBow(body) {
+  const binding = 0xffbe68
+  const cloth = (j) => (j === 0 || j === 8 ? edge : j === 1 || j === 7 ? binding : 0xb65b30)
+  const across = [-1, -0.81, -0.61, -0.4, 0, 0.4, 0.61, 0.81, 1]
+  for (const s of [-1, 1]) {
+    body.grid(19, 9, (i, j) => {
+      const a = PI * i / 18
+      const out = sin(a)
+      const u = across[j]
+      const x = 0.62 + (6.38 + 0.58 * s) * out + 0.32 * u * out
+      const y = 9.47 + (1.16 - 0.48 * s) * out + u * (0.86 + 1.32 * out)
+      const fold = cos(2 * PI * u + 0.82 * a) * (0.12 + 0.15 * (1 - out))
+      const z = -11.9 + 0.027 * x * x + (1.13 + 0.44 * out) * cos(a) + fold
+      return body.vertex(cloth(j), s * x, y, z, 0.79 - 0.28 * cos(a) + 0.12 * u - fold)
+    }, false)
+    body.grid(13, 9, (i, j) => {
+      const t = i / 12
+      const u = across[j]
+      const x = 0.88 + (4.77 + 0.7 * s) * t + 0.66 * sin(PI * t) + u * (0.91 + 1.02 * t)
+      const y = 9.4 - (10.13 + 1.44 * s) * t + 0.53 * u - 0.7 * Math.abs(u) * t
+      const fold = 0.19 * cos(4 * u + 5 * t + s)
+      // Turn the far end out around the hip, keeping its edge visible.
+      const twist = s < 0 ? t * (0.38 - 0.94 * u) : 0.27 * u
+      const z = -11.65 - 0.86 * t + 0.025 * x * x + fold + twist
+      return body.vertex(cloth(j), x * s, y, z, 0.68 + 0.31 * sin(PI * t) - fold)
+    }, false)
+  }
+  body.oval(edge, 0, 9.43, -11.78, 1.79, 1.81, 1.47)
+  body.oval(canvas, 0.09, 9.53, -12.3, 1.41, 1.84, 1.28, 0.24)
 }
 
 // A short broken bob. The front edge follows the brow, with the heavier

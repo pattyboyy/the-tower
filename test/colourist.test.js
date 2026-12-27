@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Vector3, Line3 } from 'three'
+import { Section } from '../src/porter-mesh.js'
+import { apronBow } from '../src/npcs/colourist.js'
 import { locations } from '../src/locations.js'
 import { point, ground } from '../src/navigation.js'
 import { residentsIn } from '../src/npcs/residents.js'
@@ -222,4 +224,25 @@ test('Klara draws a curl of pigment around the brush and lets it dissipate withi
   assert.equal(wake.visible, true)
   pose(11.3, true)
   assert.equal(wake.visible, false)
+})
+
+test('Klara’s apron ends clear the stool and both folds of the bow sit behind the canvas', () => {
+  const body = Object.create(Section.prototype)
+  body.begin()
+  apronBow(body)
+  const hem = [Infinity, Infinity]
+  const widths = [0, 0]
+  for (let i = 0; i < body.vertices.length; i += 3) {
+    const [x, y, z] = body.vertices.slice(i, i + 3)
+    const side = Number(x > 0)
+    if (y < 6) hem[side] = Math.min(hem[side], y)
+    widths[side] = Math.max(widths[side], Math.abs(x))
+    // The apron widens from the waistband towards the seat.
+    const waist = Math.min(1, Math.max(0, (y + 4) / 15))
+    const back = (10.82 - 1.78 * waist) * Math.sqrt(1 - (x / (13.66 - 1.35 * waist)) ** 2)
+    assert.ok(-z > back + 0.3 && -z < back + 5)
+  }
+  assert.ok(widths.every((w) => w > 6 && w < 9))
+  assert.ok(hem.every((y) => y > -4 && y < 1))
+  assert.ok(Math.abs(hem[0] - hem[1]) > 2)
 })
