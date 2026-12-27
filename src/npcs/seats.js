@@ -46,7 +46,21 @@ function mitten(m, thumb, darned) {
     ],
     1.35,
   )
-  if (darned) m.oval(0xd97a2c, thumb * 5.15, 0.42, 2.1, 0.94, 1.02, 1.15)
+  // Looped edges on both faces of the cuff. One thumb has been darned.
+  for (const side of sides) {
+    const hem = [-3, -2, -1, 0, 1, 2, 3].map((i) => [i, 0.16 + 0.65 * side, -6.81 + 0.11 * (i % 2)])
+    m.stroke(0xd16049, hem, 0.26, undefined, 1, 6)
+    m.stroke(0x571128, hem.map(([x, y, z]) => [x, y, z + 0.62]), 0.21, undefined, 1, 5)
+    for (const x of [-2, 0, 2]) {
+      const stitch = [-1, 0, 1].map((j) => [x + 0.86 * j, side * (1.28 - 0.047 * (x + j) ** 2), 1.2 - 0.89 * Math.abs(j)])
+      m.stroke(side > 0 ? 0xd67663 : 0xd76446, stitch, 0.29, undefined, 1, 6)
+    }
+    if (!darned) m.oval(0x230b14, thumb * 5.1, side * 1.04, 1.97, 0.65, 0.23, 0.79, 0, 7)
+  }
+  if (darned) {
+    for (let i = 0; i < 4; i++)
+      m.oval(i % 2 ? 0xffa147 : 0xdd5b17, thumb * (5.12 + i * 0.09), 0.13, 1.03 + 0.53 * i, 1.19 - 0.05 * i, 1.44, 0.38, 0.05 * i, 8)
+  }
   for (let i = -3; i <= 3; i++)
     m.stroke(
       i % 2 ? 0x74171f : 0x9a2630,
@@ -540,24 +554,27 @@ export function edith(scene, p, scale) {
       // The second is laid on the first, a little across it.
       const resting = [-20.9 + 1.4 * i, bench + 2.25 + 2.14 * i, -5.4 - 0.7 * i, 0.04, 0.42 - 0.5 * i, 0.05 * i]
       const lying = i ? [...spare, 0.7, 0.3, 0] : [...held, 0.05, 1.86, 0]
-      const bearer = i || loft === 'open' ? near : lifting < 6.5 ? far : near
-      carry(m, bearer, bearer === near ? -1 : 1, lifting, pick[i], lying, resting)
-      if (!i && loft === 'quiet') {
-        // From one hand to the other, in her lap.
-        const pass = ease(lifting, 6.2, 6.75)
-        if (pass > 0 && pass < 1) {
-          const a = grip(far, 0, -5.6, 0),
-            b = grip(near, 0, -5.6, 0)
-          const change =
-            lifting < 6.5 ? b.map((v, k) => (v - a[k]) * pass) : a.map((v, k) => (v - b[k]) * (1 - pass))
-          m.position.set(...m.position.toArray().map((v, k) => v + change[k]))
-        }
+      // The first mitten turns across her lap as the other hand takes its cuff.
+      const pass = i || loft === 'open' ? 1 : ease(lifting, 6.2, 6.75)
+      carry(m, pass === 1 ? near : far, 1 - 2 * pass, lifting, pick[i], lying, resting)
+      if (pass > 0 && pass < 1) {
+        const a = grip(far, 0, -5.6, 0)
+        const b = grip(near, 0, -5.6, 0)
+        m.position.add(turn.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(pass))
       }
       if (gone !== null) {
-        const out = m.position.toArray(),
-          lies = [m.rotation.x, m.rotation.y, m.rotation.z]
-        carry(m, near, -1, gone, [1, 60], [...out, ...lies], [...out, ...lies])
-        m.position.x += 0.9 * i * ease(gone, 1, 1.4)
+        const out = [...m.position.toArray(), m.rotation.x, m.rotation.y, m.rotation.z]
+        carry(m, near, -1, gone, [1, 60], out, out)
+      }
+      // Pinch both cuffs together but let the two palms hang apart.
+      const together = loft === 'quiet' ? windowed(lifting, 6.28, 6.75, 7.93, 8.35) : 0
+      const spread = (i ? 1 : -1) * Math.max(together, ease(gone ?? 0, 1, 1.42))
+      if (spread) {
+        m.translateY(1.28 * spread)
+        m.translateX(0.36 * spread)
+        m.translateZ(-6.4)
+        m.rotateY((0.22 + 0.041 * sin(4.7 * (together ? lifting : gone))) * spread)
+        m.translateZ(6.4)
       }
     })
     r.face = {

@@ -664,3 +664,30 @@ test('Coming back in finds it over, with or without motion', () => {
     assert.ok(rink.find('The rest of the figure').visible && drawRange.count === index.count)
   }
 })
+
+test('Edith turns the first cuff gradually and both palms hang clear of each other', () => {
+  const room = studio('organ', 'edith')
+  room.run(0.3)
+  room.run(2, { edith: 'stopped' })
+  const facts = { edith: 'stopped', loft: 'quiet' }
+  const first = room.find(heldKey), other = room.find(spare)
+  let last, paired = 0
+  function checkPair() {
+    const gap = other.position.clone().sub(first.position).applyQuaternion(first.quaternion.clone().invert())
+    assert.ok(gap.y > 2.48 && gap.y < 2.65)
+    const cuff = (m) => new Vector3(0, 0, -6.4).applyQuaternion(m.quaternion).add(m.position)
+    assert.ok(cuff(first).distanceTo(cuff(other)) < 2.75)
+    paired++
+  }
+  const start = room.time
+  room.run(10, facts, (t) => {
+    if (!first.visible) return
+    if (last) assert.ok(first.quaternion.angleTo(last) < 0.15)
+    last = first.quaternion.clone()
+    if (t - start > 6.85 && t - start < 7.9) checkPair()
+  })
+  room.run(5, { ...facts, mittens: 'his' }, (t) => {
+    if (t - start > 12.2 && first.visible && other.visible) checkPair()
+  })
+  assert.ok(paired > 190)
+})
