@@ -63,14 +63,48 @@ export function sleeve(arm, wrist, s, formal = false) {
     }
     return
   }
+  // Turn the pointed end of the leather strap over the outside of the sleeve.
   wrist.loft(0x945830, [
-    [-15.91, 4.13, 4.49, 0, 0.61],
-    [-15.24, 4.21, 4.56],
-    [-13.27, 4.36, 4.62, 0, 1.06],
-    [-12.82, 4.3, 4.74, 0, 1.63],
+    [-16.08, 4.1, 4.39, 0, 0.51],
+    [-15.77, 4.23, 4.53],
+    [-12.97, 4.42, 4.81, 0, 1.12],
+    [-12.66, 4.38, 4.73, 0, 1.7],
   ])
-  wrist.oval(leather, s * 4.25, -14.22, 0, 0.4, 1, 1)
-  wrist.oval(brass, s * 4.58, -14.22, 0, 0.31, 0.71, 0.71)
+  const tab = (angle, height, lift) => [
+    s * (4.36 + height * 0.06 + lift) * Math.cos(angle),
+    -14.35 + height,
+    (4.7 + height * 0.09 + lift) * Math.sin(angle),
+  ]
+  const edge = (h) => 0.65 - 0.19 * Math.abs(h)
+  const rows = [-1.64, -1.41, 0, 1.41, 1.64]
+  wrist.grid(rows.length, 13, (r, i) => {
+    const h = rows[r]
+    const u = s > 0 ? 12 - i : i
+    const angle = -1.88 + (edge(h) + 1.88) * Math.min(1, u / 11)
+    const fold = u === 12 || u === 0 || Math.abs(h) > 1.5
+    return wrist.vertex(fold ? leather : 0x77432e, ...tab(angle, h, fold ? 0 : 0.26), fold ? 0.8 : 1.42)
+  }, false)
+  for (const sign of [-1, 1]) {
+    const h = sign * 1.16
+    const line = [-1.54, -1.12, -0.72, -0.34, 0, 0.32].map((a) => tab(a, h, 0.31))
+    line.push(tab(0.55, 0, 0.29))
+    wrist.stroke(0xdfa363, line, 0.078, undefined, 1, 4, 12)
+  }
+
+  // A dished brass stud and its darker socket share the coat material.
+  const stud = [
+    [4.45, 1.10, leather],
+    [4.74, 1.07, 0x452825],
+    [4.81, 0.98, 0x96653b],
+    [4.99, 0.93, 0xffcf75],
+    [4.99, 0.73, brass],
+    [4.91, 0.64, 0x96653b],
+    [4.95, 0.49, brass],
+  ]
+  wrist.grid(stud.length, 14, (r, i, a) => {
+    const [x, radius, color] = stud[r]
+    return wrist.vertex(color, s * x, -14.35 + radius * Math.cos(a), s * radius * Math.sin(a))
+  }, true, true)
   wrist.loft(0x1b3036, [
     [-18.24, 2.91, 3.42],
     [-15.73, 3, 3.57],

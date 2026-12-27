@@ -77,6 +77,35 @@ test('The shoulder buttons sit above the tabs and the belt shows through the bra
   }
 })
 
+test('Both cuff tabs hold their brass studs above the leather after changing coats', (t) => {
+  const { scene, player } = model(t, 1)
+  const cuffs = scene.getObjectsByProperty('name', 'Cuff')
+  assert.equal(cuffs.length, 2)
+  for (const coat of ['greatcoat', 'dinner-jacket', 'shirtsleeves', 'greatcoat']) {
+    player.coat(coat)
+    for (const cuff of cuffs) {
+      const s = Math.sign(cuff.parent.position.x)
+      const finish = cuff.geometry.attributes.finishKind
+      const hit = (z) => {
+        const ray = new T.Raycaster(new T.Vector3(s * 9, -14.35, z), new T.Vector3(-s, 0, 0))
+        const first = ray.intersectObject(cuff, false)[0]
+        if (!first) return
+        return { x: first.point.x * s, metal: finish.getY(first.face.a), wool: finish.getZ(first.face.a) }
+      }
+      const stud = hit(0)
+      if (coat !== 'greatcoat') {
+        assert.ok(!stud || stud.metal === 0)
+        continue
+      }
+      assert.ok(stud.metal > 0.5)
+      const strap = hit(-1.6)
+      assert.equal(strap.metal + strap.wool, 0)
+      assert.ok(stud.x > strap.x + 0.28)
+      assert.equal(hit(3.8).wool, 1)
+    }
+  }
+})
+
 test('Lapel fittings change on the same coat, clear its surface and come off cleanly', (t) => {
   const { scene, player } = model(t, 1)
   const coat = scene.getObjectByName('Overcoat')
