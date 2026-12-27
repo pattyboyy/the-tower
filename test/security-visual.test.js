@@ -172,6 +172,24 @@ test('Dag aims at the low screen with his free hand and settles back on the keys
   assert.ok(left.position.y < 62)
 })
 
+test('The padded spring clears the cap and narrows into paired sliders', () => {
+  const { headset, tick } = setup()
+  tick(0)
+  const pos = headset.geometry.attributes.position
+  const vertices = Array.from({ length: pos.count }, (_, i) => new Vector3().fromBufferAttribute(pos, i))
+  const crest = vertices.filter(({ x, y }) => Math.abs(x) < 0.1 && y > 16)
+  assert.ok(crest.length > 0 && crest.every(({ y }) => y > 16.22 && y < 18.5))
+  for (const side of [-1, 1]) {
+    assert.ok(crest.some(({ z }) => z * side > 1.85))
+    const slider = vertices.filter(({ x, y }) => x * side > 10.6 && Math.abs(y - 12.34) < 0.55)
+    assert.ok(slider.some(({ z }) => z > 0.25) && slider.some(({ z }) => z < -0.25))
+  }
+  tick(6, true)
+  const held = headset.matrixWorld.clone()
+  tick(18, true)
+  assert.deepEqual(headset.matrixWorld, held)
+})
+
 test('The headset lead follows the right earcup and stays clipped to the shoulder', () => {
   const { tick, lead, headset } = setup({ x: 523, y: 627, h: 0 })
   const pos = lead.geometry.attributes.position

@@ -650,24 +650,8 @@ export function dell(scene, p, scale) {
     )
   }
   const receiver = part(head, 'Monitor headset')
-  // A flat sprung band over the cap, hard cups on felt cushions hung
+  // A padded spring band over the cap, hard cups on felt cushions hung
   // from wire yokes, and a gooseneck microphone in a foam shield.
-  receiver.stroke(
-    0x24262b,
-    [
-      [-8.6, 7, 0],
-      [-10.42, 14.81, 0],
-      [-9.21, 16.08, 0],
-      [0, 16.92, 0],
-      [9.21, 16.08, 0],
-      [10.42, 14.81, 0],
-      [8.6, 7, 0],
-    ],
-    0.55,
-    [0, 0, 1],
-    2.6,
-    8,
-  )
   for (const s of sides) {
     receiver.oval(0x30353c, s * 8, 5, 0, 1.5, 4.6, 4.3)
     receiver.oval(ink, s * 9.2, 5, 0, 1.6, 4, 3.7)

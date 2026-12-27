@@ -67,7 +67,42 @@ export function watchUniform(body, head, hair) {
   }), 0.16, [0, 1, 0], 1, 4)
 }
 
+// The spring passes under a pad of waxed leather. The pleats tighten
+// towards the sliders, leaving the middle broad enough to sit on the cap.
+function springBand(m) {
+  const brass = 0xad763f, leather = 0x4a3026
+  const dome = x => 17.37 - 0.0091 * x * x
+  const xs = [-9.68, -9.4, -8.55, -8, -7.72, -7.36, -6, -5, -4.1, -3.8, -2, 0]
+  xs.push(...xs.slice(0, -1).reverse().map(x => -x))
+  m.fabric = [0.48, 0.04, 0.5]
+  m.grid(xs.length, 12, (i, j, a) => {
+    const x = xs[i]
+    const tuck = Math.abs(x) === 7.72 || Math.abs(x) === 4.1
+    const width = 1.97 - 0.009 * x * x
+    const y = dome(x) + 0.91 * cos(a) * (tuck ? 0.71 : 1)
+    return m.vertex(leather, x, y, width * sin(a), tuck ? 0.64 : 1 + 0.28 * cos(a))
+  }, true, true)
+  for (const s of sides) {
+    const edge = x => [x, dome(x) + 0.28, s * (1.89 - 0.009 * x * x)]
+    m.stroke(0x99653d, xs.map(edge), 0.14, undefined, 1, 5, 20)
+    m.fabric = [0.32, 0.51, 0.1]
+    for (const f of sides) {
+      m.stroke(0x8695a1, [
+        [8.66 * s, 8.94, 0.71 * f], [9.7 * s, 10.82, 0.85 * f],
+        [10.49 * s, 14.44, 0.91 * f], [10.3 * s, 15.78, 0.98 * f], [9.17 * s, 16.61, 0.94 * f],
+      ], 0.32, undefined, 1, 6, 9)
+    }
+    m.oval(0x20262b, 9.92 * s, 12.15, 0, 0.72, 1.55, 1.67, -0.22 * s, 7)
+    m.oval(brass, 10.41 * s, 12.34, 0, 0.48, 0.94, 1.31, -0.22 * s, 7)
+    m.oval(0xe7bc79, 10.84 * s, 12.34, 0, 0.14, 0.37, 0.4, 0, 5)
+    m.stroke(brass, [[s * 8.65, 16.58, -1.31], [s * 8.65, 17.55, 0], [s * 8.65, 16.58, 1.31]], 0.27, undefined, 1, 5, 6)
+    m.fabric = [0.48, 0.04, 0.5]
+  }
+  m.fabric = null
+}
+
 export function earPlates(m) {
+  springBand(m)
   for (const s of sides) {
     m.fabric = [0.41, 0.48, 0.08]
     // A single stamped shell, with the same cushioned rim on both sides.
