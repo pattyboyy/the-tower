@@ -123,6 +123,43 @@ test('The glasses and forelock stay behind the focusing hood during both exposur
   }
 })
 
+test('Frank aims the flash through an open fluted reflector with the bulb clear of the rim', () => {
+  const { pose, parts } = performer(1)
+  const [dish] = parts('Flash reflector')
+  const [flash] = parts('Camera flash')
+  const vertices = dish.geometry.attributes.position
+  const p = new Vector3()
+  let tip = 0
+  for (let i = 0; i < vertices.count; i++) {
+    p.fromBufferAttribute(vertices, i)
+    assert.ok(Math.hypot(p.x, p.z) <= 5.7)
+    if (p.y > 3) assert.ok(Math.hypot(p.x, p.z) < 1.7)
+    tip = Math.max(tip, p.y)
+  }
+  for (const t of [3.91, 6.22]) {
+    pose(t)
+    const light = dish.worldToLocal(flash.getWorldPosition(new Vector3()))
+    assert.ok(Math.hypot(light.x, light.z) < 1e-5)
+    assert.ok(light.y - tip > 1 && light.y - tip < 1.6)
+    // Both the valley and crest of each flute must sit behind the rolled rim.
+    const ray = new Raycaster()
+    const surface = (a, side) => {
+      const at = dish.localToWorld(new Vector3(4.12 * Math.sin(a), 6 * side, 4.12 * Math.cos(a)))
+      ray.set(at, new Vector3(0, -side, 0).transformDirection(dish.matrixWorld))
+      const [hit] = ray.intersectObject(dish, false)
+      assert.ok(hit, 'missing metal at angle ' + a)
+      const y = dish.worldToLocal(hit.point).y
+      if (side > 0) assert.ok(y > 1.6 && y < 2.1)
+      else assert.ok(y > 0.9 && y < 1.4)
+      return y
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6
+      for (const side of [-1, 1]) assert.ok(surface(a + Math.PI / 15, side) - surface(a, side) > 0.1)
+    }
+  }
+})
+
 test('Frank holds the shutter clear of the focus wheel on both exposures', () => {
   const { pose, parts } = performer(1)
   const [camera] = parts('Twin lens camera')

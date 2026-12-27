@@ -376,36 +376,39 @@ export function frank(scene, p, scale) {
     )
   const dish = part(cam, 'Flash reflector', 12, 12.5, -1.2)
   dish.rotation.x = PI / 2
-  dish.fabric = [0.31, 0.7, 0.06]
-  dish.loft(
-    0x949693,
-    [
-      [-0.4, 1.7, 1.7, 0, 0.66],
-      [0.4, 3.1, 3.1, 0, 0.74],
-      [1.3, 4.5, 4.5, 0, 0.8],
-      [2.3, 5.3, 5.3, 0, 0.86],
-      [2.8, 5.5, 5.5, 0, 1],
-      [2.7, 5.1, 5.1, 0, 1.2],
-      [1.7, 4.1, 4.1, 0, 1.08],
-      [0.9, 2.6, 2.6, 0, 0.9],
-      [0.7, 0.3, 0.3, 0, 0.78],
-    ],
-    48,
-    (v, a) => {
-      v[3] *= 0.79 + 0.38 * cos(12 * a) + 0.32 * sin(a)
-    },
-  )
-  // Leave the mouth open so the stamped silver flutes are visible.
-  const lip = [[2.58, 5.63], [2.94, 5.56], [2.92, 5.29], [2.55, 5.23]]
-  dish.grid(lip.length, 32, (i, j, a) => {
-    const [y, r] = lip[i]
-    return dish.vertex(0xd4bb8b, r * sin(a), y, r * cos(a))
+  // Each pressed flute has a dark fold, a flat and a narrow return.
+  // Keep the rear of the bowl satin and roll the lip over the silver.
+  dish.fabric = [0.29, 0.71, 0.04]
+  const bowl = [
+    [-0.4, 1.7, 0x454042], [0.4, 3.1, 0x766e66], [1.3, 4.5, 0x676569],
+    [2.3, 5.3, 0x909398], [2.51, 5.38, 0x3d3533], [2.62, 5.62, 0xa57a44],
+    [2.89, 5.61, 0xffdf92], [2.97, 5.38, 0xf4e1b5], [2.87, 5.22, 0x574133],
+    [2.71, 5.16, 0xe3ebeb], [2.43, 4.9, 0xb4c6cc], [1.77, 4.12, 0xf6fffd],
+    [1.31, 3.46, 0x9fb3be], [0.86, 2.54, 0xf4d6ac], [0.65, 1.35, 0x675745],
+  ]
+  dish.grid(bowl.length, 60, (row, j, a) => {
+    const [depth, radius, silver] = bowl[row]
+    const fold = [0, 0.22, 1, 0.83, 0.35][j % 5]
+    const light = 0.91 + 0.28 * sin(a + depth)
+    const pressed = row > 0 && row < 4
+    const y = depth + (row >= 9 ? 0.16 : pressed ? 0.13 : 0) * fold
+    const shine = row >= 9 ? 0.44 + 1.04 * fold : pressed ? 0.61 + 0.9 * fold : 1
+    return dish.vertex(silver, radius * sin(a), y, radius * cos(a), shine * light)
   })
-  dish.loft(0x5c5045, [[0.79, 2.31, 2.31], [1.64, 1.84, 1.84], [1.83, 1.52, 1.52]], 24)
-  dish.fabric = [0.17, 0.06, 0.02]
-  dish.oval(ivory, 0, 2.37, 0, 1.35, 1.81, 1.35)
+  // Bayonet fitting, blue flashbulb and the reflected studio windows.
+  dish.loft(0x282630, [[0.6, 2.28, 2.28], [1.29, 2, 2], [1.72, 1.56, 1.56]], 24)
+  dish.loft(0xc99c5e, [[1.55, 1.72, 1.72], [1.88, 1.72, 1.72], [2.07, 1.34, 1.34]], 24)
+  dish.fabric = [0.13, 0.44, 0.02]
+  dish.oval(0x6497a9, 0, 2.84, 0, 1.55, 1.86, 1.55, 0, 14)
+  dish.oval(0xc0dadd, 0.13, 4.05, -0.04, 1.08, 0.73, 1.03, 0, 12)
+  dish.oval(0xf4fdff, -0.64, 4.41, -0.58, 0.49, 0.18, 0.21, 0, 8)
+  dish.oval(0xfbecbd, 0.86, 4.39, 0.27, 0.21, 0.14, 0.23, 0, 6)
+  // The rear contact and locking screw show as he raises the camera.
+  dish.fabric = [0.36, 0.56, 0.08]
+  dish.loft(0x524339, [[-0.74, 1.68, 1.68], [-0.42, 1.83, 1.83], [-0.21, 1.77, 1.77]], 20)
+  dish.oval(nickel, 0, -0.71, 0, 1.26, 0.28, 1.26, 0, 10)
+  dish.stroke(ink, [[-0.76, -1, -0.32], [0.76, -1, 0.32]], 0.13)
   dish.fabric = null
-  dish.oval(nickel, 0, 0.9, 0, 0.9, 0.5, 0.9)
   const bulb = new T.PointLight(0xffefcf, 0, 180 * scale, 1.35)
   bulb.name = 'Camera flash'
   bulb.position.set(12, 12.5, 5)
