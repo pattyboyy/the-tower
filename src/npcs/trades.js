@@ -34,7 +34,7 @@ import {
   PI,
   blend,
 } from './workshop.js'
-import { apron, jacket, snaps, tie, stations, pivotFoot, workBoot } from './rounds.js'
+import { apron, jacket, snaps, stations, pivotFoot, workBoot } from './rounds.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { benchApron, silverLocks, readers, shopBoot, filePass } from './bladesmith.js'
 
@@ -84,23 +84,36 @@ function receptionCollar(body) {
       [[4.31, 28.98, 8.74], [4.78, 30.09, 7.86], [5.28, 31.39, 6.1]],
     ].map(row => row.map(([x, y, z]) => [side * x, y, z])))
   }
-  const first = body.vertices.length
-  tie(body, 0xdf972a, true)
-  const z = body.chest(0, 30) + 2.24
-  for (const side of sides) {
-    for (const seam of sides) {
-      body.stroke(seam > 0 ? 0xffce64 : 0x884016, [
-        [side * 1.1, 29.86 + seam * 0.36, z - 0.05, 0.19],
-        [side * 2.99, 30 + seam * 0.86, z - 0.37],
-        [side * 5.39, 30 + seam * 1.89, z - 0.73, 0.05],
-      ], 0.34)
-    }
+  // Pleats fan out from the pinched centre to a turned hem. The upper
+  // edge comes forward under the chin as she bends over the guest book.
+  const z = body.chest(0, 30) + 1.66
+  const satin = 0xe49a27
+  body.fabric = [0.44, 0.025, 0.52]
+  for (const s of sides) {
+    body.grid(11, 32, (i, j, a) => {
+      const u = Math.min(i / 9, 1)
+      const v = cos(a), face = s * sin(a)
+      const x = s * (0.63 + u * (5.17 - 0.71 * v * v + 0.29 * v) - (i === 10 ? 0.19 : 0))
+      const y = 31.26 + 0.07 * x + v * (0.83 + 2.03 * u * (1.63 - 0.63 * u)) - 0.19 * u * u
+      const fold = cos(7.18 * v - 0.63 * u + s * 0.42)
+      const roll = 1.09 * ease(y, 31, 34)
+      const depth = face * (i === 10 ? 0.21 : 0.66 + 0.13 * u)
+      const f = z + depth + roll - 0.43 * u + (0.46 - 0.17 * u) * fold
+      const dye = i === 9 ? 0xffbc4c : i === 10 ? 0xb9641d : satin
+      return body.vertex(dye, x, y, f, 0.89 + 0.29 * fold + 0.15 * v)
+    }, true, true)
   }
-  for (let k = first; k < body.vertices.length; k += 3) {
-    body.vertices[k + 1] += 1.32 + 0.07 * body.vertices[k]
-    // Curl the upper folds forward to leave room for her chin at the ledger.
-    body.vertices[k + 2] += 1.09 * ease(body.vertices[k + 1], 31, 34) - 0.38
-  }
+  // Silk wrapped twice around the knot.
+  body.loft(satin, [
+    [29.78, 0.98, 0.9, z + 0.36, 0.62],
+    [30.07, 1.28, 1.03, z + 0.44],
+    [31.29, 1.49, 1.18, z + 0.84, 1.1],
+    [32.41, 1.26, 0.96, z + 1.03],
+    [32.78, 1.07, 0.79, z + 1.18, 1.18],
+  ], 24, (p, a, i) => {
+    p[3] *= 0.89 + 0.29 * cos(8 * a + 0.47 * i)
+  })
+  body.fabric = null
   // Curve the pin with the lapel instead of letting one corner stand out.
   const edge = (x, y, lift) => [x, y, body.chest(x, y) + lift]
   const plate = (c, w, h, lift) => body.panel(c,

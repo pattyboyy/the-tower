@@ -83,6 +83,29 @@ test('The raised bow clears Nadia’s chin at the bell, the ledger and the key h
   }
 })
 
+test('The satin pleats stay visible across both wings of the reception bow', () => {
+  const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
+  const torso = scene.getObjectByName('Torso')
+  const { finishKind } = torso.geometry.attributes
+  const ray = new Raycaster()
+  frame(10.2)
+  for (const side of [-1, 1]) {
+    const depths = []
+    for (let i = -7; i <= 7; i++) {
+      const origin = new Vector3(side * 3.6, 31.18 + side * 0.25 + i * 0.24, 20)
+      ray.set(torso.localToWorld(origin), new Vector3(0, 0, -1).transformDirection(torso.matrixWorld))
+      const [hit] = ray.intersectObject(torso, false)
+      assert.ok(hit)
+      assert.ok(Math.abs(finishKind.getX(hit.face.a) - 0.44) < 0.001, 'Collar showing through silk')
+      depths.push(torso.worldToLocal(hit.point).z)
+    }
+    // The centre ridge stands proud of a trough above and below it.
+    const ridge = Math.max(...depths.slice(6, 10))
+    assert.ok(ridge > Math.min(...depths.slice(1, 6)) + 0.3)
+    assert.ok(ridge > Math.min(...depths.slice(10, 14)) + 0.2)
+  }
+})
+
 test('Nadia lifts the nib, holds the same line for a guest and resumes before returning the pen', () => {
   const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
   const pen = scene.getObjectByName('Fountain pen')
