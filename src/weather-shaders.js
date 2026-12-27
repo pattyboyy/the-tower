@@ -8,7 +8,7 @@ import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection, sconceLight } from './corner-light.js'
 import { boothLight, boothCarpet } from './carrier.js'
 import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
-import { westGlass, westLift, westLight, westMarble, marbleProjection } from './sunset.js'
+import { westGlass, westLift, westLight, westMarble, shadowProjection, marbleProjection } from './sunset.js'
 import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js'
 import { bookSpines, libraryDesk } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
@@ -159,6 +159,13 @@ const common = `
   uniform float time, speed, phase, amount, param;
   varying vec2 p, q;
   ${lightPatterns}
+  float passingFeet(float u,float t){
+    float s=mod(t+.6,27.)-.6;
+    float walk=.12+s*.54;
+    float l=walk-.115*sin(s*6.04);
+    float r=walk+.115*sin(s*6.04)-.28;
+    return clamp(bell((u-l)*8.)+bell((u-r)*7.),0.,1.);
+  }
   float lum(vec3 col){return dot(col,vec3(.24,.66,.1));}
   // Texture mip levels are linear-light neighbourhood averages. Suppress
   // aliasing at overview scale and keep the original contrast of the print.
@@ -1357,11 +1364,7 @@ const fragments = {
     a=line*smoothstep(.0,.2,edge(u))*smoothstep(.02,.27,lum(base));
     rgb=expose(base,tint,1.53,.18);
     if(param>0.){
-      float s=mod(t+.6,27.)-.6;
-      float walk=.12+s*.54;
-      float l=walk-.115*sin(s*6.04);
-      float r=walk+.115*sin(s*6.04)-.28;
-      float cut=clamp(bell((u-l)*8.)+bell((u-r)*7.),0.,1.);
+      float cut=passingFeet(u,t);
       rgb=mix(rgb,base*.19,cut);
       a=mix(a*.33,cut*bell(c.x*1.58)*fade,cut);
     }else a*=.7+.10*sin(t)+.10*softNoise(vec2(t*2.,phase));
@@ -2037,7 +2040,8 @@ export function fragmentShader(kind) {
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
-  const west = kind === 'westLift' ? westLight + 'uniform sampler2D reflection; uniform vec2 feet; uniform float scale;\n'
+  const west = kind === 'sortingLight' ? shadowProjection
+    : kind === 'westLift' ? westLight + 'uniform sampler2D reflection; uniform vec2 feet; uniform float scale;\n'
     : kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''

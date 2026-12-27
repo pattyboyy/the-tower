@@ -982,6 +982,33 @@ export const scenery = {
     rgb=brass*(1.-.42*coat)+(1.-brass)*polish*(1.-.86*coat)+tint*.22*edgeLight*metal;
     a=smoothstep(0.,.036,edge(p.x))*smoothstep(0.,.13,edge(p.y));
   `,
+  sortingLight: `
+    // Undo the skew of the tiled sill. The two leaves cast a widening
+    // wedge, interrupted by the narrow stile between them.
+    vec3 tile=paint(q);
+    float depth=q.y-295.6-.425*(q.x-655.);
+    float reach=max(0.,depth);
+    float width=1.+.023*reach;
+    float across=(q.x-655.+1.16*depth)/width;
+    float soft=1.5+.12*reach;
+    float light=smoothstep(-soft,soft,across)*(1.-smoothstep(39.-soft,39.+soft,across));
+    float bar=bell((across-26.)/(1.+.022*reach));
+    float rim=bell((across-3.)/3.)+.76*bell((across-24.)/1.35);
+    float wear=lum(tile)-lum(blurPaint(q,3.3));
+    float grain=noiseAt(q*vec2(.76,2.04));
+    float wet=clamp(.64+.36*grain+1.7*wear,.25,1.26);
+
+    // Follow the footfalls already visible under the sorting door.
+    float passer=passingFeet((across+5.)/45.,t);
+    float body=max(castStrip(q,sunShadow[0],sunShadow[1],7.2),castStrip(q,sunShadow[1],sunShadow[2],5.2));
+    float boots=max(castStrip(q,sunShadow[2],sunShadow[3],2.9),castStrip(q,sunShadow[2],sunShadow[4],2.9));
+    float occlusion=max(body,boots)*(1.-.42*smoothstep(18.,63.,depth));
+    float shade=max(occlusion,passer*bell(reach/32.));
+    float glow=(.42+.48*param+.19*rim)*wet;
+    rgb=expose(tile,tint,glow,.11);
+    rgb=mix(rgb,tile*vec3(.61,.68,.8),max(shade,.56*bar));
+    a=light*smoothstep(.2,3.,depth)*(1.-smoothstep(28.,76.,depth));
+  `,
   postalStone: `
     vec3 stone=paint(q);
     float l=lum(stone);

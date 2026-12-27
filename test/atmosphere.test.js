@@ -2126,6 +2126,49 @@ test('The case movements land on the two Watch Hospital tick cues', () => {
   }
 })
 
+test('Sorting Hall light reaches the coat and floor together, with moving boot shadows on a paused clock', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  porter.head.name = 'Elias'
+  for (let i = 0; i < 2; i++) {
+    const boot = new T.Group()
+    boot.name = 'Boot'
+    porter.root.add(boot)
+  }
+  const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const { sourceCount, sources } = porter.compile()
+  const floor = scene.getObjectByName('Atmosphere • sortingLight').material
+  const { sunShadow, phase, param, time } = floor.uniforms
+  const threshold = scene.getObjectsByProperty('name', 'Atmosphere • strip')
+    .find((mesh) => mesh.material.uniforms.param.value === 1)
+  assert.equal(phase.value, threshold.material.uniforms.phase.value)
+  assert.equal(time, threshold.material.uniforms.time)
+  assert.equal(floor.stencilWriteMask, 0)
+  const at = (t, x, reduced = false) => {
+    const p = { x, y: 329, h: 0 }
+    porter.root.position.set(...world(p))
+    draw(t, p, { illuminate() {} }, 1, reduced)
+    const data = sources.value
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (data[i] === 683 && data[i + 7] === 1) return data[i + 4]
+    }
+    assert.fail('missing doorway light')
+  }
+  const low = at(1, 649)
+  assert.equal(param.value, 0)
+  const high = at(4.5, 649)
+  assert.equal(param.value, 1)
+  assert.ok(high > low)
+  const [head, , , left, right] = sunShadow.value
+  assert.ok(head.x < left.x && head.y > left.y)
+  assert.equal(left.x, 649)
+  assert.equal(at(11, 665, true), high)
+  assert.equal(time.value, 4.5)
+  assert.equal(param.value, 1)
+  assert.equal(right.x, 665)
+  assert.equal(at(11, 665), low)
+})
+
 test('The postal lamp reaches the brass and stone together while the visitor crosses the paused room', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)

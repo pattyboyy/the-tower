@@ -4,7 +4,7 @@ import { hireCounter } from './hire-counter.js'
 import { tankSky } from './tank-sky.js'
 import { evidenceWall } from './evidence-wall.js'
 import { gallerySun } from './scenic-loft.js'
-import { hallSun } from './sunset.js'
+import { hallSun, windowShadow } from './sunset.js'
 import { loftLight } from './organ-light.js'
 import { stackLight } from './stack-light.js'
 import { eastLights } from './east-hall.js'
@@ -18,7 +18,7 @@ import { hallPapers } from './laundry-paper.js'
 import { landingFixtures } from './landing.js'
 import { cloakroom, cloakLamp } from './cloakroom.js'
 import { tankLamp, tankWater } from './tank-light.js'
-import { neighbors } from './cues.js'
+import { neighbors, pulse } from './cues.js'
 import * as T from 'three'
 import { world, point, clamp } from './navigation.js'
 import { hallSize } from './hallway.js'
@@ -417,7 +417,26 @@ export function atmosphere(scene, map, name, room) {
   const trafficOrder = -100 + sequence - 0.5
   const oil = name === 'winding' ? motorLights(fx) : null
   if (name === 'library') patch('readingLight', rect(645, 815, 282, 216), 0xffcb78, 0.94)
-  if (name === 'postal') outgoingMail(scene)
+  let sortingDoor
+  if (name === 'postal') {
+    outgoingMail(scene)
+    // The bank of mailboxes cuts across the foreground. Outline its top
+    // so the beam stays on the tiles, including the sliver to its right.
+    const floor = patch('sortingLight', [
+      577, 274, 651, 291, 694, 309, 694, 363, 678, 370, 678, 323,
+      674, 321, 643, 342, 637, 340, 628, 338, 617, 345, 617, 372, 577, 353,
+    ], 0xffdd98, 1, 1, 0, -neighbors.postal[0][1])
+    const step = windowShadow(scene, floor, room.playerScale, -0.86, 0.44, 0)
+    const beam = fx.windowLight(683, 295, 609, 333, 36, 87, 0xffe3a6, 0)
+    beam.modulated = true
+    sortingDoor = (time) => {
+      // The same five-second rise as the windows in Sorting Hall.
+      const light = pulse(time % 14, 2, 5)
+      floor.material.uniforms.param.value = light
+      beam.power = 0.16 + 0.19 * light
+      step()
+    }
+  }
   const plane = name === 'daycare' ? biplane(scene) : null
   const loft = name === 'organ' ? loftLight(scene, fx) : null
   const hire = name === 'skates' ? hireCounter(scene, patch) : null
@@ -653,6 +672,7 @@ export function atmosphere(scene, map, name, room) {
     if (tableLight) sampleStage(movingLamps, clock.value, 472, 448, tableLight)
     marquee?.(clock.value, p, reduced)
     sunset?.update()
+    sortingDoor?.(clock.value)
     scenic?.update(p)
     updateStage(clock.value, player.footfall, reduced, p)
     fan?.(clock.value)
