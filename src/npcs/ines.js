@@ -57,6 +57,35 @@ export function ferryCap(head, cloth, hair) {
 }
 
 export function rainCollar(body) {
+  // Buttoned rain tabs curve over the shoulder seam and turn down
+  // at the sleeve head. Keep them on the moving coat with the collar.
+  for (const s of sides) {
+    const rows = [[7.64, 33.35, 1.1], [8.28, 33.65, 2.46], [10.2, 33.31, 2.75],
+      [12.8, 32.68, 2.86], [14.4, 31.43, 2.8], [15.53, 30.14, 2.62], [15.77, 28.45, 2.52]]
+    const edge = ([x, y, w], u) => [s * x, y - .51 * u * u, .76 + w * u]
+    const rim = (u) => rows.map(row => edge(row, u))
+    // Pad the cap of the sleeve beneath the tab during the lift.
+    body.loft(0x213f4a, [
+      [26.5, 3.39, 3.94, .54, .76, s * 12.02],
+      [29.2, 3.86, 4.21, .54, .94, s * 11.89],
+      [30.54, 3.61, 3.65, .54, 1, s * 11.01],
+      [32.12, 2.59, 2.65, .45, 1, s * 10.13],
+    ], 16)
+    const panels = rows.map(row => [-1, -.62, 0, .62, 1].map(u => edge(row, u)))
+    const lining = ([x, y, z]) => [x * .92, y - 1.69, z * .88]
+    body.panel(0x17444c, panels)
+    body.panel(ink, panels.map(row => row.map(lining)))
+    for (const end of [panels[0], panels.at(-1)]) body.panel(ink, [end, end.map(lining)])
+    for (const side of sides) {
+      const seam = rim(side)
+      body.panel(0x102c35, [seam, seam.map(lining)])
+      body.stroke(0x0d202a, seam, .22, undefined, 1, 5, 9)
+      body.stroke(0x66807c, rim(.83 * side), .11, undefined, 1, 4, 9)
+    }
+    body.stroke(ink, [rim(-1)[0], rim(0)[0], rim(1)[0]], .23)
+    body.oval(ink, s * 9.57, 33.56, 1, 1.28, .34, 1.28, 0, 8)
+    body.oval(gold, s * 9.57, 33.9, 1, 1.1, .4, 1.1, 0, 9)
+  }
   // Cut away the front of the standing collar for the shirt and tie.
   const rim = (y, w, d, turn) => Array.from({ length: 25 }, (_, i) => {
     const a = turn + (2 * PI - 2 * turn) * i / 24

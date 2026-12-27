@@ -2078,6 +2078,29 @@ test('Both rows of brass clear the rain lapels and frame the tie through the sig
   }
 })
 
+test('Ines’s two brass fasteners stay seated on top of her rain tabs as she lifts the lamp', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const coat = scene.getObjectByName('Torso')
+  const { color } = coat.geometry.attributes
+  const ray = new Raycaster()
+  for (const t of [0, 2, 2.8, 3.4, 4.2, 5.1, 27, 29]) {
+    pose(t, false, { x: 344, y: 233, h: 0 })
+    for (const s of [-1, 1]) {
+      ray.set(
+        coat.localToWorld(new Vector3(s * 9.57, 39, 1)),
+        new Vector3(0, -1, 0).transformDirection(coat.matrixWorld),
+      )
+      const hits = ray.intersectObject(coat, false)
+      const top = hits[0].face.a
+      assert.ok(color.getX(top) > 3 * color.getZ(top), 'covered button at ' + t)
+      const cloth = hits.find(({ face }) => color.getZ(face.a) > 2 * color.getX(face.a))
+      assert.ok(cloth)
+      const height = coat.worldToLocal(hits[0].point).y - coat.worldToLocal(cloth.point).y
+      assert.ok(height > .36 && height < 1.4, 'button clearance ' + height)
+    }
+  }
+})
+
 test('Ines keeps a rigid peaked cap while the loose ends of her hair trail the signal', () => {
   const { scene, pose } = model(residentsIn('platform')[0])
   const head = scene.getObjectByName('Eyelids').parent
