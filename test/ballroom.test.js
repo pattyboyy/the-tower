@@ -319,3 +319,26 @@ test('Ludvig smiles through his moustache and clears his neckband through the tu
   }
   assert.ok(peak > 0.5)
 })
+
+test('The matching gold braid follows both tailcoat panels through the turn and bow', () => {
+  const { draw, roots } = ballroom()
+  const torso = roots[0].getObjectByName('Torso')
+  const { position, color } = torso.geometry.attributes
+  const braid = [...torso.userData.tails].filter(i =>
+    color.getX(i) > 0.35 && color.getY(i) > 0.15 && color.getZ(i) < color.getY(i) * 0.6,
+  )
+  const left = braid.filter(i => position.getX(i) < 0)
+  assert.ok(left.length >= 28)
+  assert.equal(2 * left.length, braid.length)
+  let nearest = -Infinity, farthest = Infinity
+  for (let frame = 0; frame <= 135; frame++) {
+    draw(frame / 5, frame > 108 ? 'cadence' : undefined)
+    for (const i of braid) {
+      assert.ok(position.getY(i) < -10 && position.getZ(i) < -2)
+    }
+    const z = position.getZ(left[0])
+    nearest = Math.max(nearest, z)
+    farthest = Math.min(farthest, z)
+  }
+  assert.ok(nearest - farthest > 1)
+})

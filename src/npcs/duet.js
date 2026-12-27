@@ -386,13 +386,20 @@ export function lucian(scene, p, scale) {
       const z = -8.85 + 3.07 * u ** 2 - 1.91 * t - t * (1.07 + 0.34 * t) * pleat
       return [x, y, z]
     }
+    // Echo the two lines on Alva's skirt. Cut the braid into the pleats
+    // themselves so the facing stays attached through the dip.
+    const cuts = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.84, 0.862, 0.885, 0.928, 0.95, 0.972, 1]
     body.grid(
-      9,
+      cuts.length,
       15,
       (row, col) => {
-        const t = row / 8,
-          u = col / 14
-        return body.vertex(shirt, ...panel(u, t), 0.94 + 0.22 * sin(3 * PI * u + 0.48 * t))
+        const t = cuts[row], u = col / 14
+        const rise = 0.048 * cos(PI * u * 2) ** 6
+        const hem = t - rise * ease(t, 0.5, 0.82) * (1 - ease(t, 0.9, 1))
+        let dye = shirt
+        if (row === 8 || row === 11) dye = 0xe6b667
+        else if (row === 9 || row === 10) dye = 0x751f29
+        return body.vertex(dye, ...panel(u, hem), 0.94 + 0.22 * sin(3 * PI * u + 0.48 * hem))
       },
       false,
     )
