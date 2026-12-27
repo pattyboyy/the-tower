@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { point, mix } from '../src/navigation.js'
+import { Raycaster, Scene } from 'three'
+import { amenities } from '../src/room.js'
+import { point, mix, world, sin, cos } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import {
   gallery,
@@ -121,4 +123,22 @@ test('The library route uses the ladder in both directions, including mid-climb 
   assert.deepEqual(library.route(middle, a)[0], ladderFoot)
   assert.deepEqual(library.route(middle, b)[0], ladderTop)
   assert.deepEqual(library.route(b, a).at(-1), a)
+})
+
+test('The bowling lounge keeps the rug and the aisle clear right up to the seats and rail', () => {
+  const scene = new Scene()
+  amenities(scene, null, 'bowling')
+  const room = scene.children.find(mesh => mesh.name.endsWith('projected architecture'))
+  const ray = new Raycaster()
+  ray.ray.direction.set(0, -sin, -cos)
+  function height(x, y) {
+    ray.ray.origin.fromArray(world(point(x, y, 160)))
+    return ray.intersectObject(room)[0].point.y
+  }
+  for (const [x, y] of [[730, 614], [753, 617], [778, 621], [800, 618], [832, 633], [873, 635]]) {
+    assert.ok(Math.abs(height(x, y)) < 0.01, `clear carpet at ${x}, ${y}`)
+  }
+  for (const [x, y] of [[730, 624], [762, 629], [800, 627], [827, 646], [872, 645]]) {
+    assert.ok(height(x, y) > 12, `foreground at ${x}, ${y}`)
+  }
 })
