@@ -63,7 +63,7 @@ export function kit(scene, person, scale) {
     22,
     fold,
   )
-  workClothes(body, limbs, head, hair)
+  const drape = workClothes(body, limbs, head, hair)
   const paint = paintingTools(part, root)
   const turn = new T.Euler()
   const target = new T.Quaternion()
@@ -95,6 +95,7 @@ export function kit(scene, person, scale) {
     turn.set(-0.23 + 0.048 * sin(3.1 * t), yaw, -0.095 + 0.08 * sin(1.96 * t), 'YXZ')
     head.quaternion.slerp(target.setFromEuler(turn), glance)
     paint(t, r, body, pose, check, wash, match, wipe)
+    drape()
     r.face.x = lerp(r.face.x, 0.73 * yaw, glance)
     r.face.y = lerp(r.face.y, 0.48, glance)
     r.face.brow += 0.31 * glance

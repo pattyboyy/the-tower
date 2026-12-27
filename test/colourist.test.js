@@ -246,3 +246,31 @@ test('Klara’s apron ends clear the stool and both folds of the bow sit behind 
   assert.ok(hem.every((y) => y > -4 && y < 1))
   assert.ok(Math.abs(hem[0] - hem[1]) > 2)
 })
+
+test('The brush clears the indigo wrap as the loose corners fall and settle', () => {
+  const { scene, pose, brush } = painter()
+  const wrist = scene.getObjectsByProperty('name', 'Forearm')[1]
+  const cloth = wrist.geometry.attributes.position
+  const shaft = new Line3()
+  const vertex = new Vector3()
+  const closest = new Vector3()
+  const atRest = new Vector3()
+  let travel = 0
+  for (let frame = 0; frame <= 32 * 24; frame++) {
+    pose(frame / 24)
+    wrist.worldToLocal(brush.localToWorld(shaft.start.set(0, -11.77, 0)))
+    wrist.worldToLocal(brush.localToWorld(shaft.end.set(0, 9.45, 0)))
+    for (let j = 0; j < cloth.count; j++) {
+      vertex.fromBufferAttribute(cloth, j)
+      shaft.closestPointToPoint(vertex, true, closest)
+      assert.ok(vertex.distanceToSquared(closest) > 1, 'brush clearance at frame ' + frame)
+    }
+    if (!frame) atRest.copy(vertex)
+    travel = Math.max(travel, vertex.distanceTo(atRest))
+  }
+  assert.ok(travel > 1)
+  pose(0, true)
+  const still = cloth.array.slice()
+  pose(22, true)
+  assert.deepEqual(cloth.array, still)
+})

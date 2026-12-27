@@ -59,6 +59,79 @@ function paintShoes(foot, side) {
   stain(foot, surface, 0xe9a84d, side * 1.71, 2 - offset, 0.08, 0.78)
 }
 
+// A folded strip of paint rag on the working wrist, clear of the brush hand.
+function wristRag(arm) {
+  const first = arm.vertices.length
+  const navy = 0x23465c
+  const folds = [
+    [-18.67, 2.03, 2.38, 0, 0.55],
+    [-18.38, 2.56, 2.88],
+    [-17.77, 2.61, 2.96, 0, 1.2],
+    [-17.43, 2.39, 2.76, 0, 0.68],
+    [-16.51, 2.76, 3.09, 0, 1.18],
+    [-15.23, 2.82, 3.18],
+    [-14.91, 2.73, 3.05, 0, 0.67],
+    [-14.44, 2.97, 3.29, 0, 1.2],
+    [-13.65, 2.99, 3.22],
+    [-13.4, 2.56, 2.74, 0, 0.51],
+  ]
+  const rise = (a, y) => 0.45 * sin(a + y * 0.47) + 0.18 * cos(3 * a)
+  arm.loft(navy, folds, 28, (v, a) => {
+    v[1] += rise(a, v[1])
+    v[3] *= 0.96 + 0.17 * sin(a * 8)
+  })
+  for (const j of [2, 7]) {
+    const [y, w, d] = folds[j]
+    arm.grid(2, 28, (i, k, a) =>
+      arm.vertex(cream, (w + 0.05) * sin(a), y + rise(a, y) + (i - 0.5) * 0.32, (d + 0.05) * cos(a)))
+  }
+  arm.oval(navy, -2.75, -16.1, 0.85, 1.33, 1.65, 1.51, 0.28)
+  const cloth = (a, y) => [2.91 * sin(a), y, 3.26 * cos(a)]
+  stain(arm, cloth, thread, -0.54, -16.3, 0.16, 1.15, 0.24)
+  stain(arm, cloth, teal, 0.17, -15.7, 0.22, 0.83, 0.09)
+  stain(arm, cloth, cream, -0.88, -15.2, 0.08, 0.53)
+
+  // Let the two loose corners fall under gravity as she turns the brush.
+  const start = arm.vertices.length / 3
+  const weights = []
+  for (const side of [-1, 1]) {
+    arm.grid(9, 7, (i, j) => {
+      const u = i / 8, v = j / 3 - 1
+      const length = u * (4.23 - side * 0.92 + v * side * 0.64)
+      const x = -3.03 - 2.58 * sin(u * 1.84) - 0.34 * cos(v * 4)
+      const y = -16 + length * 0.76 + 0.73 * v
+      const z = 0.68 + side * length * 0.59 + v * (0.87 + u * 0.51)
+      weights.push(u * u * (1 - side * 0.21))
+      const colour = i === 7 ? thread : j === 1 ? 0x3e858e : navy
+      return arm.vertex(colour, x, y, z, 0.93 + 0.25 * cos(v * 5 - u * 3))
+    }, false)
+  }
+  // Seat the wrap above the wrist bones, where the arm widens.
+  for (let i = first; i < arm.vertices.length; i += 3) {
+    arm.vertices[i] *= 1.18
+    arm.vertices[i + 1] += 2.92
+    arm.vertices[i + 2] *= 1.14
+  }
+  const rest = arm.vertices.slice(start * 3)
+  const down = new Vector3()
+  const inverse = arm.quaternion.clone()
+  return () => {
+    down.set(0, -1, 0).applyQuaternion(inverse.copy(arm.quaternion).invert())
+    const { position } = arm.geometry.attributes
+    for (let i = 0; i < weights.length; i++) {
+      const w = weights[i]
+      position.setXYZ(
+        start + i,
+        rest[i * 3] + w * down.x,
+        rest[i * 3 + 1] + 2.4 * w * down.y,
+        rest[i * 3 + 2] + 1.86 * w * down.z,
+      )
+    }
+    position.needsUpdate = true
+    arm.geometry.computeVertexNormals()
+  }
+}
+
 export function workClothes(body, limbs, head, hair) {
   // Flat woven braces meet at the back. The tails fall over the waist seam.
   for (const { s, upper, foot } of limbs) {
@@ -144,6 +217,7 @@ export function workClothes(body, limbs, head, hair) {
   apronBow(body)
   copperBob(head, hair)
   beret(head)
+  return wristRag(limbs[1].lower)
 }
 
 // The two faces of each canvas loop double back into the knot. The
@@ -503,12 +577,13 @@ export function paintingTools(part, root) {
       swirl.matrix.set(c, 0, s, 0, 0, 1, 0, 0.53 * (pressing - 1), -k * s, 0, k * c, 0, 0, 0, 0, 1)
       swirl.matrixWorldNeedsUpdate = true
     }
-    const turn = 1.08 - 0.29 * sight + 0.34 * lift
-    const pitch = lerp(-0.84, 0.85, sight) + 0.038 * sin(t * 5)
+    // Turn the handle across the palm as the point rises past the wrist.
+    const turn = 1.08 - 1.28 * sight + 0.34 * lift
+    const pitch = lerp(-0.84, 0.35, sight) + 0.038 * sin(t * 5)
     axis.set(-sin(turn) * cos(pitch), sin(pitch), cos(turn) * cos(pitch))
     axis
       .lerp(wipePoint.set(-0.04, -0.92, 0.37), wash)
-      .lerp(wipePoint.set(-0.13, 0.76, 0.64), match)
+      .lerp(wipePoint.set(0.6, 0.76, 0.8), match)
       .lerp(wipePoint.set(-0.49, -0.74, -0.46), wipe)
       .normalize()
     hand.copy(contact).addScaledVector(axis, -11.77)
