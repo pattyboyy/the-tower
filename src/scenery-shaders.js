@@ -384,6 +384,44 @@ export const scenery = {
     rgb=expose(base,tint,1.03+1.18*edgeLight,.18);
     a=beam*(.74+.26*edgeLight);
   `,
+  swanRail: `
+    vec2 local=vec2(q.x-305.2,q.y-245.27+.335*(q.x-300.));
+    float slot=floor(local.x/47.5+.5);
+    float centre=local.x-47.5*slot;
+    float x=abs(centre);
+    float y=local.y;
+    float radius=length(vec2(1.24*x,y));
+    float border=bell((radius-4.95)*2.45);
+    float stone=1.-smoothstep(4.37,4.65,radius);
+    // Stepped feathers fan out from the onyx medallion.
+    float u=x-4.26;
+    float fan=y-.64*smoothstep(10.,19.,x)-.5*sin(.29*u)+.005*u*u;
+    float row=clamp(floor((fan+3.65)/1.92),0.,3.);
+    float line=fan+2.69-1.92*row;
+    float tip=14.97-row*2.46;
+    float feather=max(abs(line)-.58,max(.25+.31*row-u,u-tip+1.82*line));
+    float wing=1.-smoothstep(-.13,.14,feather);
+    float rail=.76*bell((fan-4.37)*3.9)*smoothstep(4.,6.,x)*(1.-smoothstep(18.,19.,x));
+    float sweep=bell((q.x-304.-77.*sin(t*6.2831853/18.)+.61*y)/29.);
+    float patina=softNoise(q*2.47);
+    vec3 gold=tint*(.34+.28*patina+.39*sweep);
+    gold+=vec3(1.,.85,.58)*(.24+.54*sweep)*bell((line+.38)*6.)*wing;
+    // A white swan in profile, with the neck curled over the wing.
+    float body=length(vec2((centre-.13)/2.43,(y-1.25)/1.14));
+    float neck=abs(centre+1.32-.51*sin(1.76*y));
+    float bird=max(1.-smoothstep(.8,1.1,body),(1.-smoothstep(.29,.57,neck))*smoothstep(-2.6,-2.,y)*(1.-smoothstep(.88,1.4,y)));
+    bird=max(bird,1.-smoothstep(.57,.92,length(vec2(centre+.72,1.21*(y+2.14)))));
+    float beak=length(vec2((centre-.02)/.79,(y+1.94-.33*centre)/.29));
+    float eye=length(vec2(centre+.44,y+2.24));
+    float plumage=length(vec2((centre-.59)/1.63,(y-.85+.24*centre)/.57));
+    bird=max(bird,1.-smoothstep(.76,1.31,plumage));
+    vec3 enamel=mix(vec3(.084,.058,.099),vec3(.97,.84,.66),bird);
+    enamel*=1.-.48*bell((plumage-1.)*4.)*smoothstep(.91,1.09,y);
+    enamel=mix(enamel,vec3(.93,.35,.11),1.-smoothstep(.66,1.14,beak));
+    enamel*=1.-.9*bell(eye*6.1);
+    rgb=mix(gold,enamel,stone);
+    a=clamp(max(rail,max(wing,max(border,stone))),0.,1.)*(.40+.39*patina+.15*stone);
+  `,
   swanGold: `
     // The return from the ice grazes the foil. The tiny pieces of
     // glass keep their individual angles as the beam passes.

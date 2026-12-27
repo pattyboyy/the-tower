@@ -119,6 +119,8 @@ export const environments = {
       [254, 108, 295, 95, 295, 204, 254, 218],
       [309, 91, 351, 78, 351, 185, 309, 199],
     ], 0xffbc5b, 0.95)
+    // Three wing badges under the pink seats share the ice spot's clock.
+    patch('swanRail', [232, 260, 377, 211.425, 377, 226.425, 232, 275], 0xffca78, 1, 1, 0, 0)
   },
   organ({ glint, shaft }) {
     glint(291, 201, 232, 174, gold, 0.24, 0.29, -56)

@@ -1208,6 +1208,33 @@ test('Every room supplies finite light footprints that pause with its scenery', 
   }
 })
 
+test('The winged swan medallions stay on the boards behind both skaters and freeze with the spot', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'rink', locations.rink)
+  const board = scene.getObjectByName('Atmosphere • swanRail')
+  const ice = scene.getObjectByName('Atmosphere • skateLight')
+  const { material, geometry } = board
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(geometry.index.count, 6)
+  const p = geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + 512
+    const y = p.getZ(i) * sin + 700 + 0.335 * (x - 300)
+    assert.ok(x >= 232 && x <= 377)
+    assert.ok(Math.abs(y - 244.72) < 7.51)
+  }
+  const { speed, phase, time } = material.uniforms
+  assert.equal(time, ice.material.uniforms.time)
+  assert.equal(speed.value, ice.material.uniforms.speed.value)
+  assert.equal(phase.value, ice.material.uniforms.phase.value)
+  draw(13.5, point(301, 284), { illuminate() {} }, 1, false)
+  draw(18, point(408, 246), { illuminate() {} }, 1, true)
+  assert.equal(time.value, 13.5)
+})
+
 test('The three swan panels take their sweep from the ice and pause behind the skater', () => {
   const scene = new T.Scene()
   const map = new T.Texture()
