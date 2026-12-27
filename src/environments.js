@@ -557,6 +557,7 @@ export const environments = {
     glint(500, 734, 321, 86, sun, 0.24, 0.53, -67)
     lamp(356, 620, 107, ice, 0.275, 'tube')
     const bulb = lamp(713, 634, 172, gold, 0.275)
+    patch('amberCrown', [330, 799, 570, 679, 678, 733, 438, 853], gold, 1, 1, 0, 0)
     const desk = patch('libraryDesk', [676, 598, 812, 598, 812, 701, 676, 701], gold, 1, 1, 0, 0)
     desk.material.uniforms.param = bulb
     scatter(706, 595, 38, 17, 2, 0xffedba, 'moth')

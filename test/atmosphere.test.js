@@ -2313,6 +2313,30 @@ test('Winding House gauges, oil, brass, grate and hatch lamp follow one pausable
   sample(6.42).forEach((v, i) => assert.ok(Math.abs(v - impact[i]) < 1e-8))
 })
 
+test('The amber fanlight uses the Library painting and stays behind the porter as motion pauses', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'library', locations.library)
+  const crown = scene.getObjectByName('Atmosphere \u2022 amberCrown')
+  const desk = scene.getObjectByName('Atmosphere \u2022 libraryDesk')
+  const { time, plate } = crown.material.uniforms
+  assert.equal(plate.value, map)
+  assert.equal(time, desk.material.uniforms.time)
+  assert.equal(crown.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(crown.material.stencilFuncMask, 1)
+  assert.equal(crown.material.stencilRef, 0)
+  const cross = (t, x, quiet = false) => {
+    draw(t, point(x, 775, 0), { illuminate() {} }, 1.52, quiet)
+    return time.value
+  }
+  const entering = cross(1, 438)
+  const underGlass = cross(1.3, 454)
+  assert.notEqual(entering, underGlass)
+  assert.equal(cross(2, 496, true), underGlass)
+  assert.equal(cross(3, 573, true), underGlass)
+  assert.notEqual(cross(4, 630), underGlass)
+})
+
 test('The library desk follows the bulb, keeps the porter clear and holds the page under reduced motion', () => {
   const scene = new T.Scene()
   const map = new T.Texture()

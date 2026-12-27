@@ -1247,6 +1247,29 @@ const fragments = {
   bookSpines,
   hireDesk,
   libraryDesk,
+  amberCrown: `
+    // Reproject the painted fanlight onto the end of the sunlit boards.
+    // Keep the leading still while the reflected light changes underneath.
+    vec2 d=q-vec2(492.,772.);
+    vec2 pane=vec2(.5*d.x+d.y,.5*d.x-d.y);
+    vec2 uv=pane/vec2(1.41,1.85);
+    vec2 source=vec2(865.,283.)+vec2(uv.x,uv.y+.41*uv.x);
+    vec3 glass=blurPaint(source,1.86);
+    vec3 base=paint(q);
+    float bow=length(uv*vec2(.033,.022));
+    float outer=1.-smoothstep(.91,1.075,bow);
+    float crown=outer*(1.-smoothstep(-4.,2.,uv.y));
+    float amber=smoothstep(.32,.88,glass.r);
+    float band=1.-smoothstep(32.,41.,abs(pane.x));
+    float beam=band*smoothstep(-1.,12.,pane.y)*(1.-smoothstep(57.,115.,pane.y));
+    float bars=.62*bell((abs(pane.x)-18.)*.34)+.77*bell((pane.y-54.)*.2);
+    float swell=sin(.095*d.y+.043*d.x-t*1.21+sin(.08*d.x+.88*t));
+    float sky=.83+.115*swell+.07*sin(t*.68);
+    vec3 honey=mix(vec3(1.,.61,.22),glass*mix(glass,vec3(1.,.49,.15),.39),crown);
+    float energy=sky*(crown*amber*2.07+.87*beam*(max(0.,1.-bars)));
+    rgb=expose(base,honey,energy,.065);
+    a=fade*.91*max(crown,beam);
+  `,
   readingLight: `
     // Light from the last amber pane. Break the beam at the edge of
     // the reading table and let a weaker band spill onto the parquet.
