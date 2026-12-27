@@ -38,6 +38,7 @@ import { blackLapel } from './black-lapel.js'
 import { breakfastTray } from './breakfast-tray.js'
 import { teaRings } from './tea-rings.js'
 import { hiveVeil } from './hive-veil.js'
+import { wornMarble } from './worn-marble.js'
 import { springCup } from './spring-cup.js'
 import { revolvingDoor } from './revolving-door.js'
 import { deskSaucer } from './desk-saucer.js'
@@ -817,6 +818,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'breakfast') passages[0].inset = breakfastTray(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'rings') passages[0].inset = teaRings(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'beesuit') passages[0].inset = hiveVeil(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'footprints') passages[0].inset = wornMarble(seen(obj), past.length > 0 && !progress.rolls.footprints && !reduced())
       if (obj.id === 'springs') passages[0].inset = springCup(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'revolving') passages[0].inset = revolvingDoor(seen(obj) && past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
