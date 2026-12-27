@@ -73,6 +73,7 @@ export function motorLights({ patch, rect, lamp }) {
     patch('sightGlass', rect(217.5, 294, 41, 53), 0xffad47, 0.88, 0),
     patch('feedPipe', rect(203, 342, 50, 60), 0xffbd66, 0.82, 0),
     patch('oilSpill', rect(240, 418, 104, 52, 25), 0xffae55, 0.75, 0),
+    patch('hatchLight', rect(112, 416, 88, 132), 0xffbb6c, 1, 0),
   ].map((mesh) => mesh.material.uniforms)
   return (time) => {
     const age = (time + 0.16) % 3.2
@@ -92,6 +93,35 @@ const headlights = `
     float entering=smoothstep(0.,.8,mod(time,9.));`
 
 export const crosswind = {
+  hatchLight: `
+    // The filament dips as the winding motor takes the load. The return
+    // glances along the rim of the black shade and the wet threshold.
+    vec3 b=paint(q);
+    vec2 d=q-vec2(102.45,373.3);
+    float y=d.y;
+    float x=d.x-.27*y;
+    float voltage=1.-.24*param;
+    float swing=.038*sin(phase*18.)*param;
+    x-=swing*y;
+    float lamp=bell(d.x*.093)*bell(y*.16);
+    float wire=bell((y+.037*d.x*d.x)*1.4)*bell(d.x*.133);
+    float light=smoothstep(-.9,2.1,y)*(1.-smoothstep(6.+.45*y,11.+.69*y,abs(x)));
+    float cone=light*bell(x*.034)*bell(y*.032);
+    float warm=light*bell(x*.024)*bell((y-32.)*.026);
+    // The top lip shades the recessed side of the hatch.
+    vec2 jamb=q-vec2(119.2,423.5);
+    float arch=length(vec2(jamb.x,(jamb.y-.43*jamb.x)*.733))-32.6;
+    float rim=bell(arch*.94);
+    float recess=(1.-smoothstep(-4.,-.4,arch))*(1.-smoothstep(99.,107.,q.x));
+    vec2 latch=q-vec2(126.6,412.7);
+    float shadow=bell((latch.x-.48*latch.y)*.47)*bell((latch.y-4.)*.2)*smoothstep(0.,2.,latch.y);
+    float sill=bell((q.y-461.-.42*d.x)*.19)*bell(d.x*.042);
+    float glow=.47*lamp+1.24*cone+.66*warm+.54*rim*light+1.38*sill;
+    glow*=1.-.68*recess-.85*shadow;
+    rgb=expose(b,tint,voltage*glow,.13);
+    rgb=expose(rgb,vec3(1.,.8,.5),voltage*(4.65*wire+.81*lamp+2.9*bell(d.x*.45)*bell((y-.39)*.89)),.34);
+    a=fade;
+  `,
   sightGlass: `
     vec2 d=q-vec2(217.5,301.7);
     float x=d.x/16.7;

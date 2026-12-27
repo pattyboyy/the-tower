@@ -1845,11 +1845,11 @@ test('The two amber doors and the end tube cast the coat and both boots onto the
   assert.ok(param.value > dim)
 })
 
-test('Winding House gauges, oil, brass and grate follow one pausable roller stroke', () => {
+test('Winding House gauges, oil, brass, grate and hatch lamp follow one pausable roller stroke', () => {
   const scene = new T.Scene()
   const room = locations.winding
   const draw = atmosphere(scene, new T.Texture(), 'winding', room)
-  const layers = ['relay', 'sightGlass', 'feedPipe', 'oilSpill'].map((kind) => {
+  const layers = ['relay', 'sightGlass', 'feedPipe', 'oilSpill', 'hatchLight'].map((kind) => {
     const { material } = scene.getObjectByName('Atmosphere • ' + kind)
     assert.equal(material.stencilFunc, T.EqualStencilFunc)
     assert.equal(material.stencilFuncMask, 1)
