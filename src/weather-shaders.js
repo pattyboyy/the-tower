@@ -1044,6 +1044,42 @@ const fragments = {
   vaultWax,
   evidence,
   newsprint,
+  toolRail: `
+    // Graduated combination spanners on the strip below the tube.
+    // Project the board on its slope, but hang the steel vertically.
+    vec2 d=q-vec2(551.,310.);
+    float rail=d.y-.54*d.x;
+    float slot=clamp(floor(d.x/3.65+.5),-2.,2.);
+    float x=d.x-3.65*slot;
+    float y=d.y-1.97*slot+.38;
+    float size=1.-.077*slot;
+    float drop=10.1-1.03*slot;
+    x+=.021*y*sin(slot*3.83+.28);
+    float shaft=max(abs(x)-.46*size,max(.59-y,y-drop+.83*size));
+    float ring=abs(length(vec2(x,y-drop))-.84*size)-.345*size;
+    float mouth=length(vec2(x,y));
+    float gap=max(abs(x+.2*y)-.59*size,y-.36*size);
+    float jaw=max(mouth-1.38*size,-gap);
+    float tool=min(shaft,min(jaw,ring));
+    float wear=softNoise(q*vec2(3.2,5.2));
+    float strip=max(abs(d.x)-9.5,abs(rail)-1.15);
+    float pin=length(vec2(x,y+.28));
+    float shade=bell((x-.49)*.94)*smoothstep(-1.,1.,y)*(1.-smoothstep(drop+1.,drop+3.,y));
+    vec3 board=paint(q)*(1.-.50*shade-.39*bell((rail-1.27)*1.14)*(1.-smoothstep(9.,10.,abs(d.x))));
+    vec3 oak=vec3(.21,.107,.052)+vec3(.41,.3,.14)*bell((rail+.7)*3.);
+    board=mix(board,oak,1.-smoothstep(-.12,.17,strip));
+    float line=bell((x+.29)*6.)*smoothstep(.71,1.84,y)*(1.-smoothstep(drop-.9,drop,y))+.83*bell((y+1.24*size)*5.);
+    vec3 metal=vec3(.095,.147,.155)+line*vec3(.57,.67,.68);
+    metal+=vec3(.34,.42,.39)*bell((tool+.103)*10.)*(.59+.4*cos(y*2.1));
+    float grip=smoothstep(1.34,1.9,y)*(1.-smoothstep(drop-1.84,drop-1.31,y));
+    if(slot==-2.||slot==1.)metal=mix(metal,vec3(.64,.19,.063)*(.77+.64*line),grip);
+    float ferrule=bell((y-1.75)*5.)+bell((y-drop+1.51)*5.);
+    metal+=vec3(.23,.19,.11)*ferrule;
+    metal*=.76+.34*wear;
+    board=mix(board,metal,1.-smoothstep(-.105,.106,tool));
+    rgb=mix(board,vec3(.72,.43,.1)+.46*bell((pin-.23)*12.),1.-smoothstep(.22,.46,pin));
+    a=fade;
+  `,
   boilerGrille: `
     // Back-project the raking light to the ironwork at the sill.
     float depth=q.y-132.8-.505*(q.x-642.);

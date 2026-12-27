@@ -907,6 +907,7 @@ export const environments = {
     door.material.uniforms.amount = signal
     const bars = patch('boilerGrille', rect(648, 172, 115, 113), 0xffb459, 1)
     bars.material.uniforms.amount = furnace
+    patch('toolRail', rect(551, 315, 24, 22, 6.48), ice, 1, 0, 0, 0)
   },
   boiler(fx) {
     const { fire, lamp, plume, glint, shaft } = fx

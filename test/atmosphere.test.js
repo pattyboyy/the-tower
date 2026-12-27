@@ -1896,6 +1896,27 @@ test('The dispatch register, gauges, lamps and exhaust follow all three carriers
   assert.deepEqual(carriers.map((mesh) => mesh.material.uniforms.phase.value).sort((a, b) => a - b), [0, 5, 10])
 })
 
+test('The tool rail stays on the sloping board behind the porter in Maintenance Junction', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
+  const rack = scene.getObjectByName('Atmosphere • toolRail')
+  assert.equal(rack.material.stencilFuncMask, 1)
+  assert.equal(rack.material.stencilRef, 0)
+  const corners = rack.geometry.attributes.position
+  const v = new T.Vector3()
+  assert.equal(corners.count, 4)
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(v.fromBufferAttribute(corners, i))
+    assert.equal(Math.abs(x - 551), 12)
+    assert.ok(Math.abs(Math.abs(y - 315 - .54 * (x - 551)) - 11) < .001)
+  }
+  for (const quiet of [false, true]) {
+    draw(5, point(527, 377), { illuminate() {} }, 1, quiet)
+    assert.ok(rack.visible)
+    assert.equal(rack.material.uniforms.speed.value, 0)
+  }
+})
+
 test('Furnace shadows on the junction floor share the boiler light and stop on reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
