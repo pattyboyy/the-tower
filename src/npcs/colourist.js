@@ -397,11 +397,62 @@ export function paintingTools(part, root) {
       if (i === 3) p[1] += 0.32 * sin(3 * a)
     },
   )
-  const ripple = part(root, 'Water ring', 9, 68.52, 32)
-  ripple.grid(3, 20, (i, j, a) => {
-    const r = [3.1, 3.04, 2.78][i]
-    return ripple.vertex(0xa0cbc3, r * sin(a), i === 1 ? 0.07 : 0, r * cos(a))
+  const rinse = part(root, 'Blue rinse jar', 9, 65, 32)
+  // Turn the rolled lip back down to the water. The window catches a
+  // narrow strip of enamel and breaks at the edges of the paper band.
+  rinse.fabric = [0.24, 0.13, 0.06]
+  const enamel = 0x24516e
+  const rows = [
+    [-5, 3.56, 0.35], [-4.83, 3.93, 0.57], [-4.51, 4.04, 1.24],
+    [-4.24, 3.96, 0.8], [-2.31, 4, 1], [0.46, 4, 1], [3.54, 4, 1.09],
+    [3.84, 4.06, 0.58], [4.05, 4.32, 0.69, 0x9e5224], [4.36, 4.42, 1.09, gold],
+    [4.59, 4.23, 1.28, 0xffdf94], [4.61, 3.97, 1.16, gold],
+    [4.36, 3.8, 0.51], [3.35, 3.71, 0.6], [3.19, 3.68, 0.43],
+  ]
+  rinse.grid(rows.length, 48, (i, j, a) => {
+    const [y, r, shade, colour] = rows[i]
+    const reflection = Math.exp(-43 * (a - 1.49 - 0.026 * y) ** 2)
+    const tone = shade * (0.84 + 0.25 * sin(4 * a) + 0.93 * reflection)
+    const fleck = (j === 11 && i === 9) || (j === 20 && i === 10)
+    return rinse.vertex(fleck ? edge : colour ?? enamel, r * sin(a), y, r * cos(a), tone)
   })
+  const band = [-2.22, -2.1, -1.25, -1.14, -0.81, -0.72, 0.29, 0.38]
+  rinse.grid(band.length, 48, (i, j, a) => {
+    const nick = j === 14 || j === 15 ? 0.27 * (i === 7 ? -1 : i === 0 ? 1 : 0) : 0
+    const y = band[i] + nick + 0.1 * sin(3 * a)
+    return rinse.vertex(i === 3 || i === 4 ? red : cream, 4.04 * sin(a), y, 4.04 * cos(a),
+      (i === 0 || i === 7 ? 0.5 : 0.85) + 0.23 * cos(3 * a + 1.26))
+  })
+  // Paint trails cling to the outside and end in a thicker bead.
+  for (const [a, low, colour, w] of [
+    [1.27, 1.64, cream, 0.22], [2.27, -2.69, 0xee9a32, 0.31], [2.58, 1.48, teal, 0.39],
+  ]) {
+    const trail = [[4.57, 4.23, 1.51], [4.33, 4.39, 1.67], [3.83, 4.13, 1.22],
+      [3.4, 4.03, 1.1], [2.8, 4.03, 0.62], [low + 0.43, 4.07, 0.48], [low, 4.07, 0.8]]
+    rinse.grid(trail.length, 7, (i, j) => {
+      const [y, r, width] = trail[i]
+      const u = j / 3 - 1
+      const b = a + 0.043 * sin(y * 1.38 + a) + u * width * w / r
+      const d = r + 0.15 * (1 - u * u)
+      return rinse.vertex(colour, d * sin(b), y, d * cos(b), 0.97 - 0.32 * u)
+    }, false)
+    const end = a + 0.043 * sin(low * 1.38 + a)
+    rinse.oval(colour, 4.08 * sin(end), low, 4.08 * cos(end), w, w * 1.32, w, 0, 8)
+  }
+  rinse.oval(0x477785, 0, 3.29, 0, 3.76, 0.16, 3.76, 0, 22)
+  rinse.oval(0x91bdb7, -1.61, 3.41, 1.33, 0.92, 0.06, 0.45, 0, 10)
+  const ripple = part(root, 'Water ring', 9, 68.52, 32)
+  ripple.grid(3, 28, (i, j, a) => {
+    const r = [2.09, 1.96, 1.69][i]
+    return ripple.vertex(i === 1 ? 0xeafae1 : 0x54918f, r * sin(a), i === 1 ? 0.07 : 0, r * cos(a))
+  })
+  const wake = part(root, 'Rinse pigment', 9, 68.49, 32)
+  wake.grid(5, 42, (i, j) => {
+    const t = j / 41, a = -6.1 * t
+    const r = 0.96 + 2.16 * t + (i / 2 - 1) * (0.15 + 0.52 * sin(PI * t))
+    return wake.vertex([0x629c99, 0x7edac5, 0x187c87, 0x15536e, 0x559a9b][i],
+      r * sin(a), 0.025 * sin(PI * t), r * cos(a))
+  }, false)
   const down = new Vector3(0, -1, 0),
     axis = new Vector3(),
     contact = new Vector3(),
@@ -463,7 +514,17 @@ export function paintingTools(part, root) {
       0.76 * windowed(cycle, 23.28, 23.56, 24.19, 24.53)
     bristles.scale.set(wet, 1, wet)
     ripple.visible = contact.y < 68.32 && dip > 0.3
-    ripple.scale.setScalar(0.83 + 0.11 * sin(t * 12))
+    if (ripple.visible) ripple.position.set(contact.x, 68.52, contact.z)
+    ripple.scale.setScalar(0.84 + 0.15 * sin(t * 12))
+    // The tip runs clockwise. The pigment coasts to a stop and sinks.
+    const tail = Math.max(0, cycle - 11.82)
+    const cloud = windowed(cycle, 10.9, 11.16, 11.83, 12.63)
+    wake.visible = cloud > 0
+    if (wake.visible) {
+      wake.rotation.y = 11 * (t - tail + 0.21 * (1 - Math.exp(-tail / 0.21)))
+      wake.scale.setScalar(0.38 + 0.62 * cloud)
+      wake.position.y = 68.34 + 0.15 * cloud
+    }
     pose(
       1,
       [8, 5.6, 25, 0.18],

@@ -190,3 +190,36 @@ test('The blue and cream swirl follows the wet point, settles on lift and freeze
   pose(11, true)
   assert.ok(swirl.visible && swirl.matrix.equals(rest))
 })
+
+test('Klara draws a curl of pigment around the brush and lets it dissipate within the enamel lip', () => {
+  const { pose, named, tip } = painter()
+  const cup = named('Blue rinse jar')
+  const wake = named('Rinse pigment')
+  const ring = named('Water ring')
+  const v = new Vector3()
+  let turns = 0, fading = 0
+  for (let i = 600; i <= 790; i++) {
+    pose(i / 60)
+    if (ring.visible) {
+      assert.ok(wake.visible)
+      const end = cup.worldToLocal(tip())
+      const center = cup.worldToLocal(ring.getWorldPosition(v))
+      assert.ok(Math.hypot(end.x - center.x, end.z - center.z) < 0.12)
+      turns++
+    } else if (wake.visible) fading++
+    for (const mesh of [ring, wake]) {
+      if (!mesh.visible) continue
+      const position = mesh.geometry.attributes.position
+      for (let j = 0; j < position.count; j++) {
+        cup.worldToLocal(mesh.localToWorld(v.fromBufferAttribute(position, j)))
+        assert.ok(Math.hypot(v.x, v.z) < 3.69 && v.y > 3.25 && v.y < 3.78)
+      }
+    }
+  }
+  assert.ok(turns > 45 && fading > 20)
+  assert.equal(wake.visible, false)
+  pose(11.2)
+  assert.equal(wake.visible, true)
+  pose(11.3, true)
+  assert.equal(wake.visible, false)
+})

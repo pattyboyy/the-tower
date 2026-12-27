@@ -65,44 +65,6 @@ export function kit(scene, person, scale) {
   )
   workClothes(body, limbs, head, hair)
   const paint = paintingTools(part, root)
-  const rinse = part(root, 'Blue rinse jar', 9, 65, 32)
-  // An enamel jar with a rolled lip, open on tinted water, with a
-  // chipped label band and paint run down the side.
-  rinse.loft(
-    0x234359,
-    [
-      [-5, 3.6, 3.6, 0, 0.8],
-      [-4.5, 4, 4],
-      [3.7, 4, 4],
-      [4.3, 4.3, 4.3],
-      [4.6, 4.15, 4.15],
-      [4.3, 3.8, 3.8, 0, 0.8],
-      [3.2, 3.7, 3.7, 0, 0.6],
-    ],
-    18,
-  )
-  rinse.stroke(
-    gold,
-    Array.from({ length: 9 }, (_, i) => [4.3 * sin((i * PI) / 4), 4.4, 4.3 * cos((i * PI) / 4)]),
-    0.3,
-  )
-  rinse.oval(0x477785, 0, 3.3, 0, 3.72, 0.16, 3.72)
-  rinse.oval(0x8fbcc4, -1, 3.4, 0.8, 1.6, 0.1, 0.9, 0.4)
-  stripe(rinse, ivory, -2.2, 4.05, 4.05, 2.6)
-  stripe(rinse, 0x8e3a31, -1.2, 4.08, 4.08, 0.5)
-  for (const [c, x, z, low] of [
-    [0xd9a43c, 2.2, 3.5, 0.6],
-    [0x8e3a31, -1.6, 3.82, 1.9],
-  ])
-    rinse.stroke(
-      c,
-      [
-        [x, 4.4, z],
-        [x * 1.02, 3, z * 1.02],
-        [x * 1.02, low, z * 1.02],
-      ],
-      0.34,
-    )
   const turn = new T.Euler()
   const target = new T.Quaternion()
   let listening = 0, answering = 0
