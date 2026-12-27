@@ -19,6 +19,7 @@ import { pianoPhrase } from './phrase.js'
 import { pianoDrawer } from './piano-drawer.js'
 import { eastRoom } from './east-room.js'
 import { deskBlotter } from './desk-blotter.js'
+import { dinnerNote } from './dinner-note.js'
 import { recitalTV } from './recital-tv.js'
 import { shiftLedger } from './shift-ledger.js'
 import { deskSaucer } from './desk-saucer.js'
@@ -766,6 +767,10 @@ export function gameUI(view, walk, callCat) {
       }
       if (obj.id === 'eastdoor') passages[0].inset = eastRoom(seen(obj), past.length > 0, s.facts.occupancy, reduced())
       if (obj.id === 'blotter') passages[0].inset = deskBlotter(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'table') {
+        const firstRead = past.length > 0 && !progress.rolls.table && !reduced()
+        passages[0].inset = dinnerNote(seen(obj), firstRead)
+      }
       if (obj.id === 'tv') {
         const firstPlay = past.length > 0 && !progress.rolls.tv && !reduced()
         passages[0].inset = recitalTV(seen(obj), firstPlay)
