@@ -8,7 +8,7 @@ import { newsprint } from './laundry-paper.js'
 import { cornerLight, cornerProjection, sconceLight } from './corner-light.js'
 import { boothLight, boothCarpet } from './carrier.js'
 import { alarmUniforms, alarmGlass, alarmReflection } from './storage-alarm.js'
-import { westGlass, westLight, westMarble, marbleProjection } from './sunset.js'
+import { westGlass, westLift, westLight, westMarble, marbleProjection } from './sunset.js'
 import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js'
 import { bookSpines, libraryDesk } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
@@ -990,6 +990,7 @@ const fragments = {
   boothCarpet,
   ...penthouseFragments,
   westGlass,
+  westLift,
   westMarble,
   eastSill,
   eastGlass,
@@ -2036,7 +2037,8 @@ export function fragmentShader(kind) {
   const reader = kind === 'bookSpines' ? 'uniform vec2 reader[7];\n' : ''
   const tunnel = kind === 'sillLight' ? 'uniform vec2 threshold, tunnelBody[5];\n' : ''
   const east = kind === 'eastSill' ? 'uniform vec2 sill, feet[2], steps;\n' : ''
-  const west = kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
+  const west = kind === 'westLift' ? westLight + 'uniform sampler2D reflection; uniform vec2 feet; uniform float scale;\n'
+    : kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
   const corner = kind === 'cornerLight' ? cornerProjection : ''

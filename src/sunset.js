@@ -10,6 +10,14 @@ export function hallSun(scene, { patch }, scale) {
   // The navigation stencil stops short of the painted floor. Follow the
   // inlay itself and keep the default actor stencil across the whole span.
   const stone = patch('westMarble', [162, 319, 607, 130, 735, 185, 290, 374], 0xffcb85, 1)
+  // The floor camera already has a softly filtered image of the coat.
+  // Only the two worn leaves, excluding the jambs, pick it up.
+  const mirror = scene.getObjectByName('Porter reflection')
+  if (mirror) {
+    const lift = patch('westLift', [83.4, 279.3, 112.5, 267.6, 112.8, 338.2, 83.9, 349.8], 0xffbf70, 1)
+    const { reflection, feet, scale: size } = mirror.material.uniforms
+    Object.assign(lift.material.uniforms, { reflection, feet, scale: size })
+  }
   return {
     clock: glass.material.uniforms.time,
     update: windowShadow(scene, stone, scale, castX, castY, 0),
@@ -122,4 +130,29 @@ export const westGlass = `
   float glow=.51+.49*softNoise(vec2(q.x*.018-.11*time,q.y*.033));
   rgb=expose(b,tint,light*(.69+3.48*sun*glow),.14);
   a=fade*clear*smoothstep(243.,268.,span)*(1.-smoothstep(338.,365.,span));
+`
+
+export const westLift = `
+  // Two imperfect sheets. Break the image at the dark lip of each one.
+  vec3 b=paint(q);
+  float seam=q.x-94.8-.008*(q.y-300.);
+  float edgeLight=bell((seam-1.16)/.28)+.68*bell((seam+1.08)/.27);
+  float leaf=smoothstep(.65,1.1,abs(seam));
+  float grain=noiseAt(q*vec2(1.85,.19))-.5;
+  float brass=clamp(.86+3.2*(lum(b)-lum(blurPaint(q,3.))),.24,1.2);
+  float distanceToWall=feet.y+.4*feet.x-383.;
+  // A compressed, reversed return on brushed metal. Keep the stride
+  // tied to the floor sample as the porter moves away from the seam.
+  vec2 foot=feet-vec2(.87,.64)*distanceToWall;
+  vec2 d=(q-foot)*vec2(-1.16,-1.03)/scale;
+  d.x+=1.7*sign(seam)+2.2*grain;
+  vec2 uv=(d+vec2(48.,24.))/vec2(96.,160.);
+  vec4 coat=textureLod(reflection,uv,2.54+.51*grain);
+  vec3 dyed=sRGBTransferOETF(vec4(coat.rgb/max(.01,coat.a),1.)).rgb;
+  float shadow=coat.a*(1.-smoothstep(22.,54.,distanceToWall));
+  float beam=bell((q.x+.45*q.y-237.+grain)/5.4)*westCloud(283.,time);
+  rgb=expose(b,tint,beam*.72,.09);
+  rgb=mix(rgb,.17*b+dyed*vec3(.61,.51,.4),shadow*.96);
+  rgb+=tint*(.34+.38*beam)*edgeLight;
+  a=fade*leaf*brass;
 `

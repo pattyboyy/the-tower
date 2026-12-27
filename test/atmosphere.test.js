@@ -2229,6 +2229,33 @@ test('Executive Hall keeps the west windows, coat and marble on the same paused 
   assert.equal(westTime.value, 21)
 })
 
+test('The executive lift and the marble sample one porter pass at each step', async () => {
+  const { floorReflections } = await import('../src/reflections.js')
+  const scene = new T.Scene()
+  let draws = 0
+  const reflect = floorReflections({
+    getClearAlpha: () => 1,
+    setClearAlpha() {},
+    setRenderTarget() {},
+    render() { draws++ },
+  })(scene, locations.executive, 'executive')
+  const light = atmosphere(scene, new T.Texture(), 'executive', locations.executive)
+  const floor = scene.getObjectByName('Porter reflection').material.uniforms
+  const lift = scene.getObjectByName('Atmosphere • westLift').material
+  for (const key of ['feet', 'reflection', 'scale']) assert.equal(lift.uniforms[key], floor[key])
+  assert.equal(lift.stencilRef, 0)
+  assert.equal(lift.stencilWriteMask, 0)
+  const frozen = lift.uniforms.time.value
+  for (const [i, x] of [168, 143, 118].entries()) {
+    const p = { x, y: 358, h: 0 }
+    light(i, p, { illuminate() {} }, 1, true)
+    reflect(p, i, true)
+    assert.deepEqual(lift.uniforms.feet.value.toArray(), [x, p.y])
+    assert.equal(lift.uniforms.time.value, frozen)
+    assert.equal(draws, i + 1)
+  }
+})
+
 test('The west window shadow follows the head and each boot independently across the inlay', () => {
   const scene = new T.Scene()
   const { root, head } = testFigure(scene, 'porter')
