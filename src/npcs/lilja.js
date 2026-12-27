@@ -38,42 +38,78 @@ export function managerFace(head, front, section, silver) {
   function comb(a, t, lift = 0) {
     const side = sin(a)
     const front = Math.max(0, cos(a))
-    const hairline = 7.6 + 4.44 * front + 1.69 * sin(2 * a) ** 2 * front + 0.33 * sin(5 * a)
+    const hairline = 7.6 + 5.93 * front + 1.18 * sin(2 * a) ** 2 * front + 0.21 * sin(5 * a)
     const y = hairline + (14.7 - hairline) * sin(1.56 * t)
     const [, w, d, z] = section(y)
     const angle = a + 1.12 * t + 0.3 * t * side
-    const rise = 0.4 + 0.48 * sin(PI * t) + lift + 0.08 * cos(17 * a + 3 * t)
+    const rise = 0.22 + 0.31 * sin(PI * t) + lift + 0.08 * cos(17 * a + 3 * t)
     return [
       (w + rise * (1 - t)) * sin(angle) + 1.19 * t * t,
       y + rise * t,
       z + (d + rise * (1 - t)) * cos(angle) - 0.54 * t,
     ]
   }
-  head.grid(14, 58, (j, i, a) => head.vertex(0x938879, ...comb(a, j / 13), 0.72 + j * 0.022), true, true)
+  head.grid(14, 58, (j, i, a) => head.vertex(0x897d71, ...comb(a, j / 13), 0.72 + j * 0.022), true, true)
   for (let i = 0; i < 38; i++) {
     const a = i * PI / 19
+    if (cos(a) > 0.13) continue
     const path = [0.99, 0.76, 0.47, 0.22, 0].map((t, j) => {
       const v = comb(a + 0.06 * sin(i * 2.37 + t * 3), t, 0.14)
       if (!t) v[1] -= 0.4 * (1 + sin(3.61 * i))
       return [...v, [0.08, 0.94, 1, 0.86, 0.06][j]]
     })
-    head.stroke([silver, 0x948a7e, 0xbeb6ab, 0xa29788][i % 4], path, 0.64, [sin(a), 0.39, cos(a)], 0.52, 5)
+    head.stroke([silver, 0x948a7e, 0xbeb6ab, 0xa29788][i % 4], path, 0.49, [sin(a), 0.39, cos(a)], 0.52, 5)
   }
-  // Fine ends lifting from the part, swept in the same direction as
-  // the crown. Only a few strands fall free over the high temple.
+  // Swept from a high part on his left. Keep the tips clear of the raised brows.
+  const colours = [0x756453, 0xb5a796, 0xd6cdbd, silver, 0x8f8174]
+  for (let i = 0; i < 11; i++) {
+    const u = i / 10
+    const curl = sin(2.4 * i)
+    const path = [
+      [2.42 + 0.3 * curl, 14.6 - 0.45 * u, -0.65 + 3.82 * u, 0.19],
+      [1.28 - 0.76 * u, 15.76 - 1.04 * u + 0.29 * curl, 1.36 + 3.5 * u],
+      [-1.94 - 0.84 * u, 15.39 - 2.2 * u + 0.47 * curl, 2.22 + 3.79 * u],
+      [-4.23 + 0.7 * u, 14.03 - 2.56 * u - 0.39 * curl, 2.84 + 3.37 * u, 0.79],
+      [-5.81 + 1.63 * u, 12.11 - 1.57 * u + 0.29 * curl, 3.3 + 2.98 * u, 0.4],
+      [-6.27 + 1.21 * u - 0.29 * curl, 10.52 + 0.47 * curl, 3.1 + 2.51 * u, 0.03],
+    ]
+    head.stroke(colours[i % 5], path, 0.36 + 0.135 * curl, [0, 0.44, 1], 0.59, 6)
+  }
+  // Comb back over each ear in a wave following the curve of the temple.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8
+      const path = [
+        [s * 2.25, 14.85 - 0.95 * u, -1.47 + 4.88 * u, 0.15],
+        [s * 4.43, 14.64 - 2.56 * u, -1.26 + 5.73 * u],
+        [s * 6.28, 12.78 - 3.33 * u, -1.64 + 5.35 * u],
+        [s * 6.88, 10.54 - 2.31 * u, -1.37 + 2.19 * u, 0.9],
+        [s * 6.42, 9.36 - 1.2 * u, -3.85 + 1.3 * u, 0.52],
+        [s * 5.73, 8.64 - 0.47 * u, -4.78 + 0.65 * u, 0.05],
+      ]
+      head.stroke(colours[(i + 3) % 5], path, 0.5, [s, 0.35, 0], 0.55, 5)
+    }
+  }
+  // Break the edge of the part with fine hairs brushing back towards the ear.
   for (let i = 0; i < 9; i++) {
-    const a = -0.44 - i * 0.083
-    const wisp = sin(i * 4.83)
-    const path = [0.86, 0.63, 0.38, 0.19, 0].map((t, j) => {
-      const v = comb(a + 0.07 * wisp * (1 - t), t, 0.33 + wisp * 0.14)
-      if (j === 4) {
-        v[0] -= 0.56 + 0.17 * wisp
-        v[1] -= 1.55 + wisp
-        v[2] += 0.73
-      }
-      return [...v, [0.08, 0.91, 1, 0.62, 0.03][j]]
-    })
-    head.stroke([0xd8cdbd, 0x918372, silver][i % 3], path, 0.21 + 0.1 * wisp, [0, 0.7, 1], 0.77, 5)
+    const u = i / 8
+    const drift = 0.23 * sin(2.51 * i)
+    head.stroke(colours[(i + 1) % 5], [
+      [1.73 + drift, 14.93 - 0.79 * u, -0.93 + 4.94 * u, 0.09],
+      [2.9, 15.25 - 1.34 * u + drift, -0.68 + 5.18 * u],
+      [4.53, 14.29 - 2.15 * u + drift, -0.59 + 5.34 * u],
+      [6.31, 12.17 - 2.51 * u, -0.46 + 4.1 * u, 0.56],
+      [6.82, 11.2 - 2.63 * u, -1.7 + 3.14 * u, 0.08],
+    ], 0.26 + 0.4 * drift, [1, 0.42, 0.32], 0.6, 5)
+  }
+  for (let i = 0; i < 5; i++) {
+    const curl = sin(3.72 * i)
+    head.stroke(i % 2 ? 0xa09586 : 0xe4dbcc, [
+      [2.22, 14.5, 3.05, 0.1], [-0.31, 14.77, 5.32 + 0.26 * curl],
+      [-2.52, 13.18 + 0.6 * curl, 6.35], [-3.56, 11.23 + 0.68 * curl, 6.73, 0.69],
+      [-4.9 - 0.39 * curl, 10.4 + 0.52 * curl, 5.84, 0.43],
+      [-5.96, 10.62 + curl, 5.32, 0.04],
+    ], 0.16, [0, 0, 1], 0.67, 5)
   }
   head.fabric = null
 }

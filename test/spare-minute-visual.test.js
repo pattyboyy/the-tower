@@ -154,6 +154,20 @@ test('The manager keeps the same face and swept hair on both floors', () => {
   assert.deepEqual(hall.geometry.attributes.position.array, kitchen.geometry.attributes.position.array)
 })
 
+test('The silver wave falls to one side, clear of the brows and high across the part', () => {
+  const head = fixture(true).actor.getObjectByName('Torso').getObjectByName('Torsten Lilja')
+  const position = head.geometry.attributes.position
+  let tip = Infinity
+  for (let i = head.userData.faceCount; i < position.count; i++) {
+    if (position.getZ(i) < 5.8) continue
+    const x = position.getX(i)
+    const y = position.getY(i)
+    if (x < -2) tip = Math.min(tip, y)
+    else assert.ok(y > 12.5, 'the part leaves the forehead open')
+  }
+  assert.ok(tip > 9.5 && tip < 11, 'loose ends above the raised brow')
+})
+
 function pads(hand, surface) {
   return hand.userData.tips.map((start) => {
     const pad = new Vector3()
