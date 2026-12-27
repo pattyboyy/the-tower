@@ -36,6 +36,17 @@ test('Lift dial holds through loading, clears on failure and follows a return tr
   await page.locator('#passage').dblclick()
   await arrived('Hallway')
   await ring()
+  const choices = panel.locator('.choice')
+  const plates = choices.locator('.floor-sign[aria-hidden="true"]')
+  const count = await choices.count()
+  await expect(plates).toHaveCount(count)
+  expect(await plates.evaluateAll(list => new Set(list.map(svg => svg.innerHTML)).size)).toBe(count)
+  await expect(choices.filter({ hasText: 'Radio Hall' }).locator('kbd.zero')).toHaveText('0')
+  await expect(choices.filter({ hasText: 'Harvest Exchange' }).locator('kbd:not(.zero)')).toHaveText('O')
+  for (const [key, floor] of [['0', '10'], ['o', 'B7']]) {
+    await page.keyboard.press(key)
+    await expect(panel.locator('.refusal b')).toHaveText(floor)
+  }
   await page.keyboard.press('t')
   await expect(panel.locator('.refusal')).toContainText('1440')
   await expect(ride).toBeEmpty()

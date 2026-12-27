@@ -1,3 +1,4 @@
+import { floorSign } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits, preparePortraits } from './speakers.js'
@@ -1912,6 +1913,7 @@ export function gameUI(view, walk, callCat) {
     const rung = ringing(progress)
     const choices = others.map(([floor, to, detail], i) => {
       const why = dark(progress, floor)
+      const key = floorKey(floor).toUpperCase()
       return [
         '<span class="floor-code">' +
           floor +
@@ -1919,8 +1921,10 @@ export function gameUI(view, walk, callCat) {
           locations[to].title +
           '<small>' +
           (why ? 'Not lit' + (rung.includes(floor) ? ' · ringing' : '') : rung.includes(floor) ? 'Ringing' : detail) +
-          '</small></span><kbd>' +
-          floorKey(floor).toUpperCase() +
+          '</small></span>' +
+          floorSign(to) +
+          (key === '0' ? '<kbd class="zero">' : '<kbd>') +
+          key +
           '</kbd>',
         why
           ? () => {
