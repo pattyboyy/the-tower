@@ -347,6 +347,26 @@ const fragments = {
     rgb=mix(rgb,vec3(.83,.61,.32),thread);
     a=fade*max(.8*shade,max(card,thread));
   `,
+  stageTape: `
+    vec2 at=q.x<400.?vec2(367.,349.):(q.x<460.?vec2(435.,378.):vec2(486.,399.));
+    float sitter=1.-step(400.,at.x);
+    vec2 p=(q-at)*vec2(1.,2.38)*(2.*sitter-1.);
+    vec2 v=vec2(p.x+p.y,p.x-p.y)*.5;
+    // The strips were laid by hand. Leave a lifted tab on the far mark.
+    v.y+=v.x*(.09-.16*step(460.,at.x));
+    float aa=clamp(.58*fwidth(v.y),.18,1.05);
+    float tooth=noiseAt(q*3.7);
+    float crossbar=max(abs(v.x-5.6)-1.21,abs(v.y)-10.5+tooth);
+    float stem=max(abs(v.y)-1.08,abs(v.x+.84)-5.75+tooth);
+    float edge=min(stem,crossbar);
+    float wear=noiseAt(q*.88);
+    vec3 cloth=mix(vec3(.32,.53,.49),vec3(.82,.54,.27),sitter);
+    cloth*=.45+.21*tooth+.25*wear;
+    rgb=cloth+vec3(.08,.06,.04)*bell((v.x-4.63)*3.)*step(crossbar,stem);
+    float fold=step(460.,at.x)*smoothstep(13.-aa,13.+aa,v.x-v.y);
+    rgb=mix(rgb,vec3(.71,.65,.48),fold);
+    a=fade*(1.-smoothstep(-aa,aa,edge))*smoothstep(.13,.45,wear+.1*tooth);
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

@@ -75,6 +75,12 @@ export function stageEffects(name, fx) {
     case 'lighting': {
       const arc = (t) => pulse(t % 16, 1.02, 0.36) * 0.57 + pulse(t % 16, 1.49, 12.31)
       lamp(185, 212, 136, amber, 0.53, arc)
+      // Asta's mark faces the two stops of Frank's camera walk.
+      fx.quadBatch('stageTape', [
+        rect(367, 349, 39, 22),
+        rect(435, 378, 39, 22),
+        rect(486, 399, 39, 22),
+      ], ivory, 1, 0)
       spill(198, 216, 91, 136, ivory, (t) => 0.38 * arc(t), -22)
       spill(271, 305, 204, 89, amber, (t) => 0.34 * arc(t), -45)
       break

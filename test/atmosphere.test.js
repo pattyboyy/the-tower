@@ -82,6 +82,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
+        if (name === 'lighting' && m.name === 'Atmosphere • stageTape') polygons = 3
         if (name === 'rink' && m.name === 'Atmosphere • swanGold') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
@@ -3820,6 +3821,31 @@ test('The archive tags hang from the two handles behind the porter and pause wit
   assert.equal(time.value, 4.38)
   at(6.5, false)
   assert.equal(time.value, 6.5)
+})
+
+test('Stage tape sits under Asta and both ends of the camera walk in one static batch', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'lighting', locations.lighting)
+  const tape = scene.getObjectByName('Atmosphere • stageTape')
+  assert.equal(tape.material.stencilFuncMask, 1)
+  assert.equal(tape.material.stencilRef, 0)
+  assert.equal(tape.material.uniforms.speed.value, 0)
+  const corners = tape.geometry.attributes.position
+  assert.equal(corners.count, 12)
+  assert.equal(tape.geometry.index.count, 18)
+  for (const [i, [x, y]] of [[367, 349], [435, 378], [486, 399]].entries()) {
+    const box = new T.Box2()
+    for (let j = 0; j < 4; j++) {
+      const p = ground(new T.Vector3().fromBufferAttribute(corners, i * 4 + j))
+      box.expandByPoint(new T.Vector2(p.x, p.y))
+    }
+    assert.ok(box.getCenter(new T.Vector2()).distanceTo(new T.Vector2(x, y)) < 0.001)
+  }
+  const feet = { x: 401, y: 440, h: 0 }
+  for (const reduced of [false, true, false]) {
+    draw(4.9, feet, { illuminate() {} }, 1.5, reduced)
+    assert.equal(tape.visible, true)
+  }
 })
 
 test('The concourse light holds on the tied letters during reduced motion and misses the porter', () => {
