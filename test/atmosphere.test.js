@@ -46,7 +46,7 @@ test('All locations have moving scenery and can pause it independently of the pl
     const surface = scene.children.find((m) => m.isMesh && !/• (lamp|halation)$/.test(m.name))
     assert.ok(surface, name)
     // Check the modelled props separately from the flat shader layers.
-    const props = { hall: 'Apartment 4B door plate', daycare: 'Over the slide', postal: 'On the postal scales' }
+    const props = { hall: 'Apartment 4B door plate', daycare: 'Daycare toys', postal: 'On the postal scales' }
     const prop = props[name] && scene.getObjectByName(props[name])
     if (props[name]) {
       assert.ok(prop?.isGroup, name)
@@ -1491,6 +1491,7 @@ test('The Daycare biplane swings between the ladder and mural with its hook fixe
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
   const toy = scene.getObjectByName('Wooden biplane')
+  assert.equal(toy.parent.name, 'Over the slide')
   const prop = toy.getObjectByName('Maple propeller')
   const hook = toy.parent.getWorldPosition(new T.Vector3())
   const p = { x: 368, y: 455, h: 0 }
@@ -1521,6 +1522,45 @@ test('The Daycare biplane swings between the ladder and mural with its hook fixe
   assert.deepEqual(pose(5, true), moving)
   pose(5, false)
   assert.notEqual(prop.rotation.z, angle)
+})
+
+test('The Daycare cranes turn on separate threads above head height and pause together', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'daycare', locations.daycare)
+  const bar = scene.getObjectByName('Nursery mobile')
+  assert.ok(bar)
+  const birds = bar.getObjectsByProperty('name', 'Paper crane')
+  assert.equal(birds.length, 3)
+  const anchor = bar.position.clone()
+  const tip = new T.Vector3()
+  function pose(t, reduced = false) {
+    draw(t, { x: 602, y: 558, h: 0 }, { illuminate() {} }, 2, reduced)
+    scene.updateMatrixWorld(true)
+    assert.ok(bar.position.equals(anchor))
+    return birds.map((bird) => bird.matrixWorld.toArray())
+  }
+  const start = pose(0)
+  const knots = birds.map((bird) => bird.position.clone())
+  const twists = birds.map((bird) => bird.rotation.y)
+  for (let i = 1; i <= 36; i++) {
+    pose(i / 2)
+    for (const [j, bird] of birds.entries()) {
+      const pin = bar.localToWorld(tip.copy(knots[j]))
+      assert.ok(pin.distanceTo(bird.getWorldPosition(new T.Vector3())) < .001)
+      const vertices = bird.geometry.attributes.position
+      for (let v = 0; v < vertices.count; v++) {
+        tip.fromBufferAttribute(vertices, v).applyMatrix4(bird.matrixWorld)
+        const x = tip.x + 512, y = tip.z * sin + 700 - tip.y * cos
+        assert.ok(x > 545 && x < 671 && y > 335 && y < 451)
+        assert.ok(tip.y > 110)
+      }
+    }
+  }
+  const turned = pose(2)
+  assert.notDeepEqual(turned, start)
+  for (const [j, bird] of birds.entries()) assert.notEqual(bird.rotation.y, twists[j])
+  assert.deepEqual(pose(6, true), turned)
+  assert.notDeepEqual(pose(6), turned)
 })
 
 test('Daycare windows and hanging label pause with the light on the coat', () => {
