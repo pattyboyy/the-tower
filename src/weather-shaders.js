@@ -939,6 +939,37 @@ const fragments = {
     float jamb=smoothstep(559.5,564.,q.x+.26*max(0.,q.y-230.));
     rgb=expose(base,tint,intensity*(1.-.95*shade),.41)*(1.-.36*shade*bell(ray.y/16.));
     a=smoothstep(0.,3.,ray.x)*(1.-smoothstep(64.,103.,ray.x))*jamb*(1.-smoothstep(26.,45.,abs(ray.y)));
+
+    // A ribbon of wash water gathers along the broken grout, then
+    // breaks into little islands of lather above the first grate holes.
+    vec2 run=q-vec2(575.,200.);
+    float down=run.y+.456*run.x;
+    if(down>0.&&down<30.&&abs(run.x)<30.){
+      float flow=down-4.1*t;
+      float crossRun=run.x-.67*down+1.35*sin(.35*down)+.45*sin(.52*flow);
+      vec2 water=vec2(crossRun,flow);
+      float rough=softNoise(water*vec2(.34,.54));
+      float film=abs(crossRun)+4.7*rough;
+      float bank=7.1+1.3*cos(.42*down)+1.4*sin(.66*flow);
+      float wetTile=smoothstep(0.,5.,down)*(1.-smoothstep(21.,28.,down));
+      float skim=wetTile*(1.-smoothstep(bank,bank+1.5,film));
+      float fringe=bell((film-bank)/.95);
+      float foam=softNoise(.32*water+vec2(23.,4.));
+      vec2 cell=water*vec2(.52,.72);
+      // Stagger the beads along the current and keep the rims inside each cell.
+      cell.x+=.47*floor(cell.y);
+      float seed=noiseAt(floor(cell));
+      float radius=.12+.29*seed;
+      vec2 jitter=vec2(noiseAt(floor(cell)+2.3),noiseAt(floor(cell)+17.))-.5;
+      vec2 local=fract(cell)-.5+jitter*(.84-2.*radius);
+      float rim=bell((length(local)-radius)*8.);
+      float pearl=bell(length(local+vec2(.14,.15))*6.);
+      float suds=smoothstep(.43,.76,foam+.14*fringe+.16*(rough-.5))*(.23+.45*rim+.7*pearl);
+      vec3 gleam=mix(vec3(.82,.83,.75),vec3(1.,.96,.82),ray.z);
+      vec3 soap=mix(base*vec3(.72,.83,.9),gleam,clamp(suds+.2*fringe+.08*rough,0.,1.));
+      rgb=mix(rgb,soap*(1.-.45*shade),skim);
+      a=max(a,skim);
+    }
   `,
   skateSpill: `
     // A stripe through the gap and two smaller reflections from the

@@ -3082,6 +3082,9 @@ test('The Laundromat sill casts one moving light over the porter and Utility Cor
   assert.equal(material.uniforms.plate.value, plate)
   const { time, contactPoint } = material.uniforms
   assert.equal(shader.uniforms.utilityTime, time)
+  // Lather travels on the wet tile only, using the same reduced-motion clock.
+  assert.match(material.fragmentShader, /float suds=/)
+  assert.doesNotMatch(shader.fragmentShader, /float suds=/)
   for (const program of [material, shader]) {
     assert.match(program.fragmentShader, /#define UTILITY_LIGHTS/)
     assert.match(program.fragmentShader, /vec3 washBeam\(/)
@@ -3090,6 +3093,9 @@ test('The Laundromat sill casts one moving light over the porter and Utility Cor
     draw(t, { x, y, h: 0 }, { illuminate() {} }, 1.5, quiet)
     assert.deepEqual(contactPoint.value.toArray(), [x, y])
   }
+  step(586, 209, 1.1, false)
+  step(600, 216, 1.3, true)
+  assert.equal(time.value, 1.1)
   step(536, 243, 1.4, false)
   step(558, 233, 2.2, true)
   assert.equal(time.value, 1.4)
