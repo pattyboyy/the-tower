@@ -122,33 +122,37 @@ export function benchApron(body) {
 export function silverLocks(head) {
   // Dark roots between the pale waves. The high hairline rises towards
   // the centre, where just a few strands comb back over the crown.
-  head.oval(0x53463d, 0, 10.7, -2.46, 6.61, 4.75, 5.69, 0, 12)
+  head.oval(0x53463d, 0, 10.7, -2.46, 6.85, 4.89, 6.31, 0, 18)
   head.fabric = [0.57, 0, 0.53]
   for (const s of sides) {
     for (let i = 0; i < 9; i++) {
       const u = i / 8, bend = sin(2.3 * i + s)
       const x = 7.12 - 6.55 * u ** 2
-      const y = 8.22 + 6.85 * u + 0.63 * bend
-      const curl = 1.13 * sin(i * 2.24 + s)
+      const y = 8.22 + 6.85 * u - 0.36 * u ** 4 + 0.29 * bend
+      const curl = 0.69 * sin(i * 2.24 + s)
       const wave = [
-        [0.79 * x, y - 1.54 + 0.65 * curl, 4.79 - 1.47 * u, 0.06],
-        [0.9 * x, y + 0.22 * curl, 3.87 - 1.8 * u, 0.54],
+        [0.7 * x, y - 1.31 + 0.67 * curl, 4.13 - 1.41 * u, 0.21],
+        [0.88 * x, y - 0.47 + 0.45 * curl, 3.56 - 1.69 * u, 0.72],
         [x, y + 0.31, 2.11 - 1.64 * u, 0.92],
-        [x + 0.51, y + 0.63 + 0.67 * bend, -0.74, 1.09],
-        [x + 0.62, y - 0.5 - 0.51 * bend, -3.62, 1],
+        [x + 0.51, y + 0.63 + 0.38 * bend, -0.74, 1.09],
+        [x + 0.62, y - 0.5 - 0.25 * bend, -3.62, 1],
         [0.9 * x + 0.42, y - 1.53 + 0.49 * curl, -6.31, 0.86],
-        [0.79 * x + 0.84, y - 1.79 + 0.76 * curl, -7.82 - 0.6 * bend, 0.76],
+        [0.79 * x + 0.84, y - 1.95 + 0.76 * curl, -7.82 - 0.6 * bend, 0.76],
         [0.69 * x + 0.89, y - 2.28 + 1.75 * curl, -8.92 - bend, 0.48],
-        [0.57 * x + 1.21, y - 2.81 + 2.66 * curl, -9.31 - 1.55 * bend, 0.025],
+        [0.57 * x + 1.21, y - 2.61 + 2.64 * curl - 0.95 * u, -9.31 - 1.35 * bend, 0.32],
+        [0.46 * x + 1.26, y - 2.29 + 3.15 * curl - 1.53 * u, -9.97 - 1.11 * bend, 0.12],
+        [0.44 * x + 1.13, y - 2.1 + 3.41 * curl - 1.9 * u, -10.03 - 1.08 * bend, 0.015],
       ]
       const angle = u * 1.46
       const nx = cos(angle), ny = sin(angle)
       const ridge = (rise, drift) => wave.map(([a, b, z, w], j) => {
-        const d = drift * (1 + 0.53 * sin(j + bend))
-        return [s * (a + nx * w * rise - ny * d), b + ny * w * rise + nx * d, z, w]
+        // A highlight narrows at the turn and fades back into the roots.
+        const d = drift * (0.87 + 0.59 * sin(j + bend)) * Math.sqrt(w)
+        return [s * (a + nx * w * rise - ny * d), b + ny * w * rise + nx * d, z, rise ? w * (0.84 + 0.3 * sin(j * 1.24 + i)) : w]
       })
-      head.stroke([0x63584f, 0xafa292, 0x75675f][i % 3], ridge(0, 0), 1.41, [s * nx, ny, 0], 0.91, 6, 14)
-      head.stroke(i % 2 ? 0xe6d9c3 : 0xb0a292, ridge(1.46, 0.24 * bend), 0.17, undefined, 1, 4, 12)
+      head.stroke([0x74665c, 0x94877c, 0x695c55][i % 3], ridge(0, 0), 1.41, [s * nx, ny, 0], 0.94, 6, 17)
+      head.stroke(i % 2 ? 0xe6d9c3 : 0xb0a292, ridge(1.33, 0.24 * bend), 0.23, undefined, 1, 4, 15)
+      if (i % 3 !== 2) head.stroke(i % 2 ? 0xb6a898 : 0xdbcdb6, ridge(1.36, -0.44 * bend), 0.13, undefined, 1, 4, 15)
       if (i % 2) head.stroke(0x564a44, ridge(1.32, -0.56), 0.16, undefined, 1, 3, 10)
     }
     head.stroke(0x74655a, [

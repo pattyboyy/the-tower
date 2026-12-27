@@ -202,3 +202,25 @@ test('Reduced motion clears the grinder light and arrests the hands even during 
   update(15.7)
   assert.ok(!wheel.visible)
 })
+
+test("Otto's swept crown stays rounded above his ears and clear of the reading lenses", () => {
+  const { head, pose } = shop()
+  const { position, finishKind } = head.geometry.attributes
+  const strands = []
+  for (let i = head.userData.faceCount; i < position.count; i++) {
+    if (Math.abs(finishKind.getX(i) - 0.57) < 0.001) strands.push(i)
+  }
+  const p = new Vector3()
+  for (const t of [1.8, 7.5, 10.2, 12, 19.8]) {
+    pose(t)
+    const nape = [false, false]
+    for (const i of strands) {
+      head.getVertexPosition(i, p)
+      // Keep both lens planes open, including the lower temple locks.
+      assert.ok(p.z < 5 || p.y > 8)
+      assert.ok(p.y < 17.5)
+      if (p.z < -9.8 && p.y < 9) nape[Number(p.x > 0)] = true
+    }
+    assert.deepEqual(nape, [true, true])
+  }
+})
