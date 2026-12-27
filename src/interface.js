@@ -19,6 +19,7 @@ import { pianoPhrase } from './phrase.js'
 import { pianoDrawer } from './piano-drawer.js'
 import { eastRoom } from './east-room.js'
 import { deskBlotter } from './desk-blotter.js'
+import { reflectPorter, washbasin } from './washbasin.js'
 import { rainGlass } from './rain-glass.js'
 import { dinnerNote } from './dinner-note.js'
 import { recitalTV } from './recital-tv.js'
@@ -768,6 +769,7 @@ export function gameUI(view, walk, callCat) {
       }
       if (obj.id === 'eastdoor') passages[0].inset = eastRoom(seen(obj), past.length > 0, s.facts.occupancy, reduced())
       if (obj.id === 'blotter') passages[0].inset = deskBlotter(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'bath') passages[0].inset = washbasin(seen(obj), past.length > 0, reduced())
       if (obj.id === 'window') {
         const firstBreath = past.length > 0 && !progress.rolls.window && !reduced()
         passages[0].inset = rainGlass(seen(obj), firstBreath)
@@ -789,7 +791,10 @@ export function gameUI(view, walk, callCat) {
       }
       if (obj.id === 'directory') passages[0].inset = tenantDirectory(seen(obj), reduced())
       const illustration = obj.id === 'tray' ? velvetTray(seen(obj)) : ''
-      turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()) })
+      const reached = obj.id === 'bath' && seen(obj)
+        ? () => reflectPorter(paper, el('character').querySelector('img'))
+        : undefined
+      turn({ open, heading, illustration, past: [...past], passages, notices: all, replies, cards: cards.map((card) => card()), reached })
       past.push(...passages.map((p) => said(p)), all)
     }
     // Once he has done the thing, all that is left is its check, if it has one.
