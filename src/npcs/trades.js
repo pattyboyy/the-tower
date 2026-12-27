@@ -272,7 +272,7 @@ export function nadia(scene, p, scale) {
 export function pearl(scene, p, scale) {
   const hair = 0x462520,
     shirt = 0x544e52
-  const { root, body, head, part, pose, finish } = figure(scene, p, scale, {
+  const { root, body, head, limbs, part, pose, finish } = figure(scene, p, scale, {
     yaw: 0,
     hair,
     shirt,
@@ -289,6 +289,27 @@ export function pearl(scene, p, scale) {
   jacket(body, shirt, -12, 1.05)
   stripe(body, 0x423d3a, -10.3, 13, 10, .7)
   stripe(body, 0xc3af91, -9.3, 13, 10, .32)
+  // Repeat the mark woven into the bath sheets on each sleeve.
+  for (const { upper, s } of limbs) {
+    const thread = (u, y, lift) => {
+      const a = s * PI / 2 + u / 5
+      const r = 5.19 + .09 * (y + 5) + .15 * cos(4 * a + s) + .09 * sin(7 * a) + lift
+      return [r * .97 * sin(a), y, r * cos(a)]
+    }
+    for (const side of sides) {
+      const wing = (color, rows, lift) => upper.panel(color, rows.map(([x, y, h]) =>
+        [thread(side * x, y, lift), thread(side * x, y + h, lift)]))
+      wing(0xd55438, [[.1, -6, 1], [1.4, -5.85, 2.15], [2.26, -5.31, 2.24], [3.33, -3.32, .33]], .16)
+      wing(0xc73e33, [[.16, -6.3, .38], [1.2, -8.1, 2.2], [1.94, -7.87, 1.98], [2.44, -6.25, .49]], .16)
+      upper.stroke(0xf5bc66, [
+        thread(0, -4.8, .24), thread(side * .32, -4.08, .25), thread(side * .94, -3.49, .24),
+      ], .108)
+      wing(0xffc770, [[.76, -5.13, .2], [1.82, -5.16, 1.08], [2.62, -4.21, .22]], .29)
+      wing(0xf8d9a1, [[.67, -6.67, .15], [1.37, -7.54, 1.11], [1.88, -7.08, .23]], .29)
+    }
+    upper.stroke(0xffcd72, [thread(0, -7.21, .27), thread(0, -5.74, .31), thread(0, -4.59, .29)], .27)
+    stripe(upper, 0xa82e28, -12.39, 4.88, 4.96, .46)
+  }
   laundryBib(body)
   stripe(body, ivory, 9, 11.56, 8.58, 2.02)
   apron(body, ivory, 0xcdaf82, 11, -16, 8)

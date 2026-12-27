@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Raycaster, Scene, Vector3 } from 'three'
+import { Color, Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { foreground } from '../src/foreground.js'
 import { ground, world } from '../src/navigation.js'
@@ -29,6 +29,34 @@ function shift(room, visitor) {
     else globalThis.document = old
   }
 }
+
+test('Both laundry moths sit on the outside of the sleeves clear of the cuff during work and conversation', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  const arms = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  const sides = new Set()
+  for (const arm of arms) {
+    const { color } = arm.geometry.attributes
+    const wings = []
+    const dye = new Color(0xd55438)
+    for (let i = 0; i < color.count; i++) {
+      const k = color.getX(i) / dye.r
+      if (k > 0 && Math.abs(color.getY(i) - k * dye.g) < 1e-5 &&
+          Math.abs(color.getZ(i) - k * dye.b) < 1e-5) wings.push(i)
+    }
+    assert.equal(wings.length, 16)
+    const point = new Vector3()
+    for (const t of [0, 2.5, 3.5, 5, 8, 10]) {
+      frame(t, t === 10, t >= 8)
+      for (const i of wings) {
+        arm.getVertexPosition(i, point)
+        assert.ok(Math.abs(point.x) > 3 && point.y > -9 && point.y < -1)
+        sides.add(Math.sign(point.x))
+      }
+    }
+  }
+  assert.equal(sides.size, 2)
+})
 
 test('The tilted pillbox clears the wave and covers the roots as Nadia looks down', () => {
   const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
