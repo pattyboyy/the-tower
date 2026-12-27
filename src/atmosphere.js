@@ -366,6 +366,11 @@ export function atmosphere(scene, map, name, room) {
   }
   const scenic = name === 'backdrop' ? gallerySun(scene, fx, room.playerScale) : null
   if (name === 'harvest') espalier(patch)
+  if (name === 'utility') {
+    // Register after the lamps to keep their phase, but draw behind the steam.
+    patch('extractor', rect(532, 109.1, 16.8, 20.8, -3.9), 0xffddaf, 1, 2.2, 0, 0).renderOrder = -101
+    patch('extractor', rect(720, 85, 15.1, 18.8, 3.3), 0xc9f7ff, 1, -1.57, 0, 0.42).renderOrder = -101
+  }
   if (name === 'hall') {
     // Register after the hallway lamps so their phases stay put. Lay the
     // weave beneath the moving light and keep the actors in front.

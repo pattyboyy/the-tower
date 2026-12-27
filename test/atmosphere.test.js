@@ -2400,6 +2400,35 @@ test('Vault candles share their light with the pear and freeze behind the visito
   assert.notEqual(frame(8)[1], last[1])
 })
 
+test('Both extractors stay inside their painted grilles and stop with the corridor clock', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'utility', locations.utility)
+  const fans = scene.getObjectsByProperty('name', 'Atmosphere • extractor')
+  assert.equal(fans.length, 2)
+  const clock = scene.getObjectByName('Atmosphere • washSpill').material.uniforms.time
+  for (const [i, fan] of fans.entries()) {
+    const { material, geometry } = fan
+    assert.equal(material.uniforms.time, clock)
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.stencilWriteMask, 0)
+    const [x, y] = i ? [720, 85] : [532, 109.1]
+    const centre = geometry.getAttribute('position')
+    for (const j of [0, 1]) {
+      assert.ok(Math.abs((centre.getX(j) + centre.getX(j + 2)) / 2 + 512 - x) < 0.001)
+      assert.ok(Math.abs((centre.getZ(j) + centre.getZ(j + 2)) * sin / 2 + 700 - y) < 0.001)
+    }
+  }
+  const [left, right] = fans.map(fan => fan.material.uniforms.speed.value)
+  assert.ok(left * right < 0 && Math.abs(left) !== Math.abs(right))
+  const frame = (t, quiet) => draw(t, { x: 548, y: 240, h: 0 }, { illuminate() {} }, 1, quiet)
+  frame(2, false)
+  frame(4, true)
+  assert.equal(clock.value, 2)
+  frame(5, false)
+  assert.equal(clock.value, 5)
+})
+
 test('The Laundromat sill casts one moving light over the porter and Utility Corridor tiles', () => {
   const scene = new T.Scene()
   const coat = new T.MeshBasicMaterial()

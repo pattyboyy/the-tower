@@ -1674,6 +1674,21 @@ const fragments = {
     rgb=mix(rgb,vec3(.96,1.,1.),core);
     a=fade*param*min(3.,core*3.+glow*1.83+cone*2.6);
   `,
+  extractor: `
+    // Four bent blades sit behind the wire. Keep the stationary painted hub and rim.
+    float r=length(c);
+    float theta=atan(c.y,c.x+.0001);
+    float turn=t+.09*sin(1.34*t);
+    float fold=4.*(theta-turn+.86*r);
+    float aa=clamp(4.*length(fwidth(c))/max(.26,r),.08,1.25);
+    float blade=smoothstep(-aa,aa,cos(fold)+.22-.54*r);
+    float lip=bell((cos(fold)-.38)/(.19+.54*aa))*smoothstep(-.2,.24,sin(fold));
+    vec3 base=paint(q);
+    float cage=1.-smoothstep(.2,.36,lum(base));
+    float lamp=.49+.41*dot(c,normalize(vec2(sign(speed),-1.)));
+    rgb=base*(.74+.31*blade)+tint*lamp*(.085*blade+.132*lip);
+    a=cage*smoothstep(.247,.36,r)*(1.-smoothstep(.76,.93,r));
+  `,
   drum: `
     // Orthogonal coordinates turn with the load. The surface stays level
     // in the painting as the port is skewed in either laundry.
