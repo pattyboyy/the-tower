@@ -362,7 +362,8 @@ export function porter(scene, room, scale, navigation) {
     const inverse = new T.Quaternion()
     const rotation = new T.Quaternion()
     const axis = new T.Vector3(1, 0, 0)
-    leg.drape = (lift, incline, onFoot) => {
+    let trail = 0, rate = 0
+    leg.drape = (lift, incline, onFoot, dt, amount, sprint, turned) => {
       inverse.copy(body.quaternion).invert()
       const gather = smoothstep(incline, 0.05, 0.4) * smoothstep(-leg.hip.rotation.x, 0.38, 1.04)
       rotation.setFromAxisAngle(axis, Math.max(-1.02 - 0.21 * gather, leg.hip.rotation.x + 0.04 + 0.05 * lift))
@@ -374,6 +375,22 @@ export function porter(scene, room, scale, navigation) {
       const kick = cut === 'greatcoat' && onFoot
         ? 0.35 * smoothstep(leg.height - leg.hip.position.y, -40, -29) * smoothstep(-leg.reach, 5, 19)
         : 0
+      // Let the heavy vent follow each stride and fall after the heel
+      // has left it. Solve a critically damped hinge over the frame.
+      if (calm || !onFoot || dt >= .25) {
+        trail = rate = 0
+      } else if (dt > 0 && cut === 'greatcoat') {
+        // Positive yaw carries the left hip farther forward.
+        const outside = clamp(-leg.s * turned / dt, 0, 8)
+        const pull = amount * (.035 + .16 * sprint) + .38 * kick + .031 * outside
+        const delta = trail - pull
+        const decay = Math.exp(-16 * dt)
+        const step = (rate + 16 * delta) * dt
+        trail = pull + (delta + step) * decay
+        rate = (rate - 16 * step) * decay
+        if (Math.abs(trail) < .0004 && Math.abs(rate) < .007) trail = rate = 0
+      }
+      const flare = Math.max(kick, .42 * kick + trail)
       for (let i = 0; i < hem.count; i++) {
         const j = 3 * i,
           x = original[j],
@@ -391,8 +408,8 @@ export function porter(scene, room, scale, navigation) {
           const loose = back * (0.93 - 0.38 * lift)
           point.z = lerp(point.z, z, loose) - Math.min(10, leg.knee.rotation.x * 5) * folds
           point.y = lerp(point.y, y, loose)
-          if (kick && y < -5) {
-            const angle = kick * smoothstep(-y, 3, 27) * smoothstep(-z, 0, 10)
+          if (flare && y < -5) {
+            const angle = flare * smoothstep(-y, 3, 27) * smoothstep(-z, 0, 10)
             const c = Math.cos(angle), s = Math.sin(angle)
             const down = point.y
             point.y = c * down - s * point.z
@@ -939,7 +956,7 @@ export function porter(scene, room, scale, navigation) {
       else leg.contact.scale.set(step ? 0.29 : 0.32, step ? 0.48 : 0.62, 1)
       leg.contact.rotation.z = leg.toeOut
       leg.contact.material.opacity = 0.93 * clamp(1 - (leg.height - tread - 6) / (step ? 6 : 11), 0, 1)
-      leg.drape?.(amount * (0.5 - 0.5 * load), ladder ? 0 : slope, !climbing && !skating)
+      leg.drape?.(amount * (0.5 - 0.5 * load), ladder ? 0 : slope, !climbing && !skating, dt, amount, sprint, turned)
       if (s === -1) keys.rotation.x += Math.min(0, hip.rotation.x + 0.2)
     }
     if (ladder && previousH !== undefined && p.h !== previousH) {

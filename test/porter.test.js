@@ -1203,3 +1203,55 @@ test('Each half of the greatcoat clears the heel through takeoff and full sprint
     }
   }
 })
+
+// Subtract a reduced-motion run at the same joint poses to isolate the
+// extra swing from the panel's normal motion with the thigh and heel.
+function compareVents(t) {
+  const moving = model(t, 1)
+  const still = model(t, 1)
+  still.player.reduceMotion(true)
+  const panels = ({ scene }) => scene.getObjectsByProperty('name', 'Vent')
+  const tails = panels(moving), resting = panels(still)
+  const gap = (i) => {
+    const a = tails[i].geometry.attributes.position
+    const b = resting[i].geometry.attributes.position
+    let farthest = 0
+    for (let j = 0; j < a.count; j++)
+      farthest = Math.max(farthest, Math.abs(a.getZ(j) - b.getZ(j)))
+    return farthest
+  }
+  return { moving, still, gap }
+}
+
+test('The greatcoat trails a sprint, settles after braking and drops its swing in reduced motion', (t) => {
+  const { moving, still, gap } = compareVents(t)
+  const p = point(512, 700), goal = point(512, 400)
+  for (const { player } of [moving, still]) player.face(p, goal)
+  for (let frame = 0; frame < 160; frame++) {
+    const running = frame < 60 || frame >= 130
+    if (frame === 153) moving.player.reduceMotion(true)
+    for (const { player } of [moving, still])
+      player.update(p, running ? goal : null, running ? 224 / 60 : 0, running, frame / 60, 1 / 60)
+    for (const side of [0, 1]) {
+      if (frame === 59) assert.ok(gap(side) > 4 && gap(side) < 9)
+      if (frame === 70) assert.ok(gap(side) > 1 && gap(side) < 4)
+      if (frame === 80) assert.ok(gap(side) > .1 && gap(side) < 1)
+      if (frame === 120 || frame === 153) assert.equal(gap(side), 0)
+    }
+  }
+})
+
+test('Turning in place lifts just the outside vent on either side', (t) => {
+  for (const side of [-1, 1]) {
+    const { moving, still, gap } = compareVents(t)
+    const p = point(512, 700), goal = point(512 + side * 200, 700)
+    for (const { player } of [moving, still]) {
+      player.face(p, point(512, 400))
+      player.update(p, null, 0, false, 0, .5)
+      for (let i = 1; i <= 12; i++) player.update(p, goal, 0, false, i / 60, 1 / 60)
+    }
+    const outside = side < 0 ? 0 : 1
+    assert.ok(gap(outside) > 3)
+    assert.equal(gap(1 - outside), 0)
+  }
+})
