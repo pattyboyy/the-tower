@@ -14,6 +14,7 @@
 //          aboard after the name: 'saloon signe'
 // Where the boat goes has a list of its own, in lighthouse.js.
 import { chance, fade, glow, H, paint, person, porter, seated, shape, sheet, sister, sky, W } from './brush.js'
+import { atRail, deckLight, sternLight } from './stern.js'
 import { fire, gap, island, lantern, lens, light, match, room } from './lighthouse.js'
 
 // --- the two pictures --------------------------------------------------------
@@ -260,6 +261,7 @@ const shades = ['255,214,142,', '244,178,92,', '222,146,66,', '250,196,112,']
       for (let col = 0; col < 11; col++)
         windows.push({
           floor,
+          col,
           x: tower.x + 10 + col * 11.7 + 2.4 * random(),
           y: tower.top + 33 + i * band + row * (band / 4.25) + 1.8 * random(),
           w: 4.8 + 2.6 * random(),
@@ -340,8 +342,10 @@ function sea(c) {
     c.fillStyle = '#b9b39c'
     c.fillRect(px - 5, 776 - px * 0.015, 10, 156)
   }
+  deckLight(c)
   person(c, 238, 962, 286, { ...porter, light: '#8a6a45', back: true })
   person(c, 330, 962, 262, { ...sister, coat: '#566062', light: '#7d8885', way: -1, back: true })
+  atRail(c)
 }
 
 // --- the saloon ---------------------------------------------------------------
@@ -719,7 +723,8 @@ export function quayside(under, still) {
   const c = canvas.getContext('2d')
   const random = chance(5)
   const rain = Array.from({ length: 150 }, () => [random() * W, random() * H, 0.5 + random()])
-  let name,
+  let stern,
+    name,
     lit = new Map(),
     frame = 0,
     last = 0
@@ -734,9 +739,12 @@ export function quayside(under, still) {
     // beam is round the other side.
     const t = still() ? 3 : now / 1000
     if (name === 'sea') {
+      stern ??= sternLight()
+      stern.begin()
       for (const w of windows) {
         const up = w.k < 0.74 ? on(now, w.floor, w.k) : 0
         const a = Math.max(w.home ? 0.85 : 0, up)
+        if (a) stern.pane(c, w, a)
         c.fillStyle = a ? 'rgba(' + shades[(w.n * 97) % 4 | 0] + a * (0.8 + 0.16 * Math.sin(t * 0.7 + 40 * w.k)) + ')' : '#0c1314b0'
         c.fillRect(w.x, w.y, w.w, w.h)
       }
@@ -745,16 +753,9 @@ export function quayside(under, still) {
         const a = on(now, floor, 0)
         if (a) glow(c, tower.x + 44 + 62 * i, tower.foot + 7, 46, (i ? '#a9d08a' : '#f0a04e') + Math.round(150 * a).toString(16).padStart(2, '0'), 0.32)
       })
-      // Its light on the water, longer for every floor that is up.
-      const up = lit.size / 15
-      for (let i = 0; i < 26; i++) {
-        const d = i / 26
-        const sway = 5 * Math.sin(t * 1.3 + i * 1.7) * (0.4 + d)
-        c.fillStyle = 'rgba(232,160,76,' + (0.05 + 0.3 * up) * (1 - d) + ')'
-        c.fillRect(tower.x + 14 + sway + 12 * Math.sin(i * 2.4), tower.foot + 8 + 200 * d, tower.w - 44 + 20 * Math.sin(i), 3.4)
-      }
       // Once in twelve seconds, from behind the boat.
       const beam = Math.max(0, Math.cos((t / 12) * 2 * Math.PI)) ** 26
+      stern.water(c, tower, t, beam)
       if (beam > 0.01) {
         const pale = (a) => 'rgba(214,226,206,' + a * beam + ')'
         c.fillStyle = fade(c, 0, 380, 0, H, [0, pale(0)], [0.4, pale(0.07)], [0.5, pale(0.13)], [1, pale(0.05)])
@@ -926,7 +927,9 @@ export function quayside(under, still) {
     const k = narrow ? Math.max((0.34 * h) / (to - from), w / W) : Math.max(w / W, h / H)
     const x = Math.min(0, Math.max(w - W * k, free / 2 - middle * k))
     const y = narrow ? -from * k : Math.min(0, Math.max(h - H * k, h / 2 - 560 * k))
-    if (narrow) {
+    // The soft perimeter of the stern painting has partial alpha. Clear
+    // the previous rain there, including when motion is held.
+    if (narrow || name === 'sea') {
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.fillStyle = '#0a1013'
       c.fillRect(0, 0, w, h)
