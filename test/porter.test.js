@@ -1126,3 +1126,29 @@ test('The short jacket hem stays joined to the waist through the stair climb', (
     }
   }
 })
+
+test('The tread stays inside the two original contact pads with a recessed channel between ribs', (t) => {
+  const { scene, player } = model(t, 1)
+  for (const pair of ['shoes', 'skates', 'shoes']) {
+    player.footwear(pair)
+    if (pair === 'skates') continue
+    for (const foot of scene.getObjectsByProperty('name', 'Boot')) {
+      const p = foot.geometry.attributes.position
+      for (const [z, w, d] of [[-1.71, 4.01, 4.31], [8.14, 4.43, 5.22]]) {
+        let rim = 0, tread = 0, channel = 0
+        for (let i = 0; i < p.count; i++) {
+          const y = p.getY(i)
+          assert.ok(y >= -6)
+          if (y > -5.6 || Math.abs(p.getZ(i) - z) > d + 0.01) continue
+          const r = Math.hypot(p.getX(i) / w, (p.getZ(i) - z) / d)
+          if (y === -6) {
+            assert.ok(r <= 1.00001)
+            if (r > 0.99999) rim++
+            if (r < 0.73) tread++
+          } else if (r < 0.8) channel++
+        }
+        assert.ok(rim >= 22 && tread > 12 && channel > 12)
+      }
+    }
+  }
+})

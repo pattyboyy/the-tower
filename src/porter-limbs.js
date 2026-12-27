@@ -240,14 +240,29 @@ export function trousers(hip, knee) {
 }
 
 export function boot(foot) {
-  foot.loft(0x211b1c, [
-    [-6, 4.01, 4.31, -1.71],
-    [-4.54, 4.11, 4.56, -1.71],
-  ])
-  foot.loft(0x211b1c, [
-    [-6, 4.43, 5.22, 8.14],
-    [-4.37, 4.52, 5.61, 8.14],
-  ])
+  // A recessed rubber sole with worn chevrons. The peripheral edges
+  // and the raised ribs both meet the floor at the original height.
+  for (const [z, w, d, top, ribs] of [
+    [-1.71, 4.01, 4.31, [-4.54, 4.11, 4.56, -1.71], 4],
+    [8.14, 4.43, 5.22, [-4.37, 4.52, 5.61, 8.14], 5],
+  ]) {
+    foot.loft(0x211b1c, [
+      [-5.74, w - 0.67, d - 0.64, z, 0.34],
+      [-6, w - 0.54, d - 0.5, z, 1.67],
+      [-6, w, d, z, 1.25],
+      top,
+    ])
+    for (let i = 0; i < ribs; i++) {
+      const offset = (i - (ribs - 1) / 2) * 1.46
+      const reach = (w - 0.77) * Math.sqrt(1 - ((Math.abs(offset) + 0.87) / (d - 0.48)) ** 2)
+      foot.grid(4, 7, (row, col) => {
+        const u = col / 3 - 1
+        const edge = row === 0 || row === 3 || col === 0 || col === 6
+        const along = (row - 1.5) * 0.36 + 0.64 * (0.5 - Math.abs(u))
+        return foot.vertex(edge ? 0x261b1b : 0x564036, reach * u, edge ? -5.69 : -6, z + offset + along)
+      }, false)
+    }
+  }
   foot.loft(
     0x24191a,
     [
@@ -284,6 +299,36 @@ export function boot(foot) {
       else if (v[1] < 0) v[3] *= 0.85
     },
   )
+  // Bound leather heel counter above the welt. Use the same last as the
+  // upper and wrap the patch around the back of the ankle.
+  const counter = [
+    [-3.25, 4.57, 9.94, 3.92, 0.47],
+    [-2.97, 4.67, 9.94, 3.93, 0.96],
+    [-2.31, 4.74, 9.91, 3.94, 0.8],
+    [-0.72, 4.57, 9.17, 3.78, 1.12],
+    [0.11, 4.31, 7.58, 2.59, 1.23],
+    [0.46, 4.12, 6.2, 1, 1.17],
+    [2.6, 4.05, 5.32, -0.26, 1.09],
+    [2.92, 4.03, 5.12, -0.25, 0.53],
+  ]
+  const back = (i, u) => {
+    const [y, w, d, z] = counter[i]
+    // End each strip on the same sloping line as the last narrows.
+    const edge = 0.11 - 1.12 * y
+    const a = u * Math.acos((z - edge) / d)
+    return [w * Math.sin(a), y, z - d * Math.cos(a)]
+  }
+  foot.grid(counter.length, 25, (i, j) => {
+    const u = 1 - j / 12
+    const bound = j === 0 || j === 24 || i === 7
+    return foot.vertex(bound ? 0x311c1d : 0x77402a, ...back(i, u), counter[i][4] * (1.2 - 0.55 * u * u))
+  }, false)
+  for (const s of [-1, 1]) {
+    foot.stroke(0xc28955, counter.map((_, i) => back(i, 0.925 * s)), 0.088, undefined, 1, 4, 11)
+  }
+  // Reinforce the seam over the Achilles and catch the lamplight at the top.
+  foot.stroke(0x3e241c, counter.map((_, i) => back(i, 0)), 0.58, [0, 0, 1], 0.31, 7, 13)
+  foot.oval(0xc08a49, 0, 2.03, -5.71, 0.35, 0.35, 0.18, 0, 7)
   const seam = [
     [-3.97, -3, 9.52],
     [-3.16, -0.54, 9],
