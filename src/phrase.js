@@ -22,3 +22,14 @@ export function pianoPhrase(found) {
   })
   return `<div class="label phrase">${upright}<span>Piano phrase &nbsp; · &nbsp; </span><span class="keybed">${marks.join(' &nbsp; ')}</span></div>`
 }
+
+// Count the papers without identifying any evidence still missing.
+export function proofTally(count) {
+  if (!count) return ''
+  const slips = '<i class="filed"></i>'.repeat(count) + '<i></i>'.repeat(10 - count)
+  return (
+    '<div class="label proof-tally">Proof that she came &nbsp; · &nbsp; ' +
+    count +
+    ' of 10<span aria-hidden="true">' + slips + '</span></div>'
+  )
+}

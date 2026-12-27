@@ -2197,6 +2197,46 @@ p i {
     width: 42px;
   }
 }
+#paper .proof-tally {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  justify-content: space-between;
+  letter-spacing: .065em;
+}
+.proof-tally > span {
+  display: flex;
+  flex: 1 0 99px;
+  gap: 2px;
+  padding: 3px 4px;
+  background: #10191b;
+  border-block: 1px solid #ac8758;
+  box-shadow: inset 0 2px #0007, 0 2px 3px #101618;
+}
+.proof-tally i {
+  flex: 1;
+  height: 14px;
+  border: 1px solid #52716a;
+  background: #273638;
+}
+.proof-tally i:nth-child(6) {
+  margin-left: 3px;
+}
+.proof-tally .filed {
+  border-color: #dbb878;
+  background:
+    linear-gradient(#723c26 0 0) 50% 33% / 58% 1px no-repeat,
+    linear-gradient(#723c26 0 0) 50% 55% / 58% 1px no-repeat,
+    linear-gradient(#ffe3ab, #cb9558);
+  box-shadow: 0 1px #734631;
+}
+@media (max-width: 410px) {
+  #paper .proof-tally {
+    letter-spacing: .045em;
+  }
+}
+
 #paper .label.phrase {
   display: flex;
   align-items: center;
