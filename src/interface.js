@@ -36,6 +36,7 @@ import { swanRack } from './swan-rack.js'
 import { tableNine } from './table-nine.js'
 import { blackLapel } from './black-lapel.js'
 import { breakfastTray } from './breakfast-tray.js'
+import { teaRings } from './tea-rings.js'
 import { springCup } from './spring-cup.js'
 import { revolvingDoor } from './revolving-door.js'
 import { deskSaucer } from './desk-saucer.js'
@@ -813,6 +814,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'tablenine') passages[0].inset = tableNine(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'mending') passages[0].inset = blackLapel(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'breakfast') passages[0].inset = breakfastTray(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'rings') passages[0].inset = teaRings(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'springs') passages[0].inset = springCup(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'revolving') passages[0].inset = revolvingDoor(seen(obj) && past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
