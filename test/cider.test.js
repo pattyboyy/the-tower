@@ -554,3 +554,38 @@ test('Olaf’s braces lie above both shoulders from the front of the yoke to the
     }
   }
 })
+
+test('Olaf’s leather patches stay outside the elbows while the wool folds under the mallet', () => {
+  const room = vault()
+  const arms = room.root.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  const patches = arms.map((arm, side) => {
+    const { position, finishKind } = arm.geometry.attributes
+    const indices = []
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(finishKind.getX(i) - 0.53) > 0.001) continue
+      indices.push(i)
+      assert.ok(position.getZ(i) < 0.04)
+    }
+    assert.ok(indices.length > 50)
+    const averageX = indices.reduce((x, i) => x + position.getX(i), 0) / indices.length
+    assert.ok((side ? 1 : -1) * averageX > 1)
+    return indices
+  })
+  assert.equal(patches[0].length, patches[1].length)
+  let travel = 0
+  const initial = arms.map((arm, side) => new Vector3().fromBufferAttribute(arm.geometry.attributes.position, patches[side][0]))
+  const n = new Vector3()
+  room.run(7, {}, () => {
+    arms.forEach((arm, side) => {
+      const { position, normal } = arm.geometry.attributes
+      for (const i of patches[side]) {
+        n.fromBufferAttribute(normal, i)
+        assert.ok(Math.abs(n.length() - 1) < 0.001)
+      }
+      const p = new Vector3().fromBufferAttribute(position, patches[side][0])
+      travel = Math.max(travel, p.distanceTo(initial[side]))
+    })
+  })
+  assert.ok(travel > 1)
+})

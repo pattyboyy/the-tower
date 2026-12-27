@@ -23,6 +23,41 @@ function adaSleeve(base, distance, channel) {
   return base
 }
 
+// Keep the gold cross threads narrow even on the longest panels.
+// Interpolate between the existing cuts, leaving the cuff rings alone.
+const cooperChecks = [-17, -10, -3.1, 3.5, 9.5]
+function cooperRows(rows) {
+  for (const check of cooperChecks) {
+    for (const d of [check - 0.68, check + 0.68]) {
+      const i = rows.findIndex(([height]) => height > d)
+      const [a, w, z] = rows[i - 1], [b, width, depth] = rows[i]
+      const t = (d - a) / (b - a)
+      rows.splice(i, 0, [d, MathUtils.lerp(w, width, t), MathUtils.lerp(z, depth, t)])
+    }
+  }
+}
+
+// Cut the elbow patch on the outside of the same two-bone tube.
+const cooperHide = new Color(0x572919)
+const cooperBinding = new Color(0xb77b44)
+const cooperEdge = new Color(0x382018)
+const oiledHide = [0.53, 0, 0.21]
+function cooperSleeve(upper, base, distance, column, side) {
+  const j = side < 0 ? tubeColumns - column : column
+  const edge = Math.hypot((j - 11) / 4.1, (distance + 0.35) / 5.63)
+  upper.fabric = edge < 1.1 ? oiledHide : fabricFor('Olaf')
+  if (edge < 1.1) {
+    const binding = Math.max(0, 1 - Math.abs(edge - 0.79) * 5.3)
+    return (edge < 0.79 ? cooperHide : cooperEdge).clone().lerp(cooperBinding, binding)
+  }
+  const warp = j % 7 === 2
+  const weft = cooperChecks.includes(distance)
+  if (warp && weft) return 0xb97c43
+  if (weft) return 0x9f5633
+  if (warp) return 0x974c2a
+  return base
+}
+
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from
 // twisting when the forearm crosses the chest. Distances run from the
@@ -146,6 +181,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         if (channel === 1) cloth = 0xffefcb
         if (channel === 2) cloth = 0xc9ba9c
       }
+      if (!leg && name === 'Olaf') cloth = cooperSleeve(upper, cloth, distance, j, side)
       if (facing) cloth = adaSleeve(cloth, distance, Math.abs(j - (side < 0 ? 21 : 7)))
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
@@ -442,6 +478,7 @@ export function sleeve(upper, lower, s, o, relative = false) {
         [-16.63, 2.05, 2.42, 0, 0.67],
       ])
   }
+  if (name === 'Olaf') cooperRows(rows)
   if (name === 'Leon') {
     // Keep both rings on the gathered wool. The broad band crosses the
     // bicep, with one fine row of ochre towards the elbow.
