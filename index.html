@@ -15,33 +15,53 @@
     <div id="markers"></div>
     <div id="destination"></div>
     <div class="location">
-      <svg class="tower" viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M5 54V27L32 9l27 18v27L32 69z" opacity=".5" stroke-width=".8"/>
-        <path d="M11 49V33l10-6v27M24 55V17L36 10v51L24 55M36 10l7 7v39M46 52V25l8 6v17M29 14V5m4 7V1"/>
-        <path fill="currentColor" stroke="none" d="M27 21l6-3v35l-6-3zM14 35l4-2v15l-4-2zm34-4 4 3v12l-4 2z"/>
-        <path d="M1 49l31 17 31-17M4 55l28 16 28-16"/>
+      <svg class="tower" viewBox="0 0 64 72" aria-hidden="true">
+        <path d="M5 53V26L32 9l27 17v27L32 68Z" fill="#17383e" stroke="#bc884e"/>
+        <path d="M32 12 8 27v24l24 13Z" fill="#306064" stroke="none"/>
+        <path d="M11 49V33l10-6v27ZM24 55V17L36 10v51ZM46 53V25l8 6v18Z" fill="#edbe77" stroke="#ffdd99"/>
+        <path d="M36 10l7 7v40l-7 4ZM21 27l3 3v25l-3-1Z" fill="#9d572f" stroke="#c58c4f"/>
+        <path d="M28 21l4-2v35l-4-2ZM14 36l4-2v14l-4-2ZM49 32l2 1v12l-2 1Z" fill="#39272a" stroke="none"/>
+        <path d="M30 24v5m0 7v5m0 6v3m-14-12v3" stroke="#fff0bd" stroke-width="2.1"/>
+        <path d="M29 14V6m4 6V2M2 50l30 17 30-17M5 56l27 15 27-15" stroke="#edbb73"/>
+        <path d="m33 0 2.4 3L33 6l-2.4-3Z" fill="#ffedaa" stroke="none"/>
       </svg>
       <div><h1>Apartment 4B</h1><div class="level" id="level">Lower floor</div></div>
     </div>
     <div class="tools">
       <div class="time">
         <svg viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="14.35" fill="#122830"/>
+          <circle cx="16" cy="16" r="14.7" fill="#123139" stroke="#d09a59" stroke-width="2.2"/>
+          <path d="M2 16A14 14 0 0 1 27 7" stroke="#ffe4aa" stroke-width="1.45"/>
+          <path d="M5 22Q14 16 28 20A12 12 0 0 1 5 22Z" fill="#23555a" stroke="none"/>
           <path d="M16 4v2M16 26v2M4 16h2M26 16h2" stroke-width="1.6"/>
           <path d="M10 5.61l.65 1.13M5.61 10l1.13.65M22 5.61l-.65 1.13M26.39 10l-1.13.65M10 26.39l.65-1.13M5.61 22l1.13-.65M22 26.39l-.65-1.13M26.39 22l-1.13-.65" stroke-width="1" opacity=".78"/>
           <path fill="#87bbb2" stroke="none" d="M18.6 24A4 4 0 0 1 15 18.2a3.9 3.9 0 1 0 3.6 5.8Z"/>
           <path id="dial-hour" transform="rotate(308.5 16 16)" d="M16 16v-6.8" stroke-width="2.6" stroke="#ffe9c1"/>
           <path id="dial-minute" transform="rotate(102 16 16)" d="M16 18.3V5.7" stroke-width="1.7" stroke="#ffe9c1"/>
-          <circle cx="16" cy="16" r="1.5" fill="#ffe6af" stroke="none"/>
+          <circle cx="16" cy="16" r="1.8" fill="#b3512e" stroke="#ffe6af" stroke-width="1.1"/>
         </svg>
         <time id="clock">22:17</time>
       </div>
       <i></i>
       <button id="audio" aria-label="Enable sound" title="Enable sound">
-        <svg viewBox="0 0 28 28"><path d="M4 10h5l6-5v18l-6-5H4z"/><path class="off" d="m19 11 6 6m0-6-6 6"/><path class="on" d="M19 10q4 4 0 8m3-12q8 8 0 16"/></svg>
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path class="horn" d="M3 10h5l8-6v20l-8-6H3Z" fill="#cf8a49" stroke="#ffe0a6"/>
+          <path d="M4 11h4v6H4Z" fill="#386e70" stroke="none"/>
+          <path d="M9 11v6m4-9v6" stroke="#ffe0a6" stroke-width="1.3"/>
+          <g class="off">
+            <circle cx="21.5" cy="14" r="5.95" fill="#a32724" stroke="#f3b77a" stroke-width="1.15"/>
+            <path d="m19 11.5 5 5m0-5-5 5" stroke="#fff7da" stroke-width="1.9"/>
+          </g>
+          <path class="on" d="M20 10q4 4 0 8m3-12q8 8 0 16" stroke="#88d9cc" stroke-width="2.4"/>
+        </svg>
       </button>
       <button id="settings" aria-label="Settings and controls" title="Settings and controls (Esc)">
-        <svg viewBox="0 0 28 28"><path d="m11.5 3 .5-1h4l.9 3.1 2.3 1.2 3.1-.7 2.3 3.8-2.2 2.4v4.1l2.2 2.5-2.3 3.8-3.1-.8-2.3 1.3-.9 3.1h-4l-.9-3.1-2.4-1.3-3.1.8-2.3-3.8 2.2-2.5v-4.1L3.3 9.4l2.3-3.8 3.1.7 2.4-1.2z"/><circle cx="14" cy="14" r="4"/></svg>
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path fill="#c98b4a" stroke="#ffdda0" stroke-width="1.3" d="m11.5 3 .5-1h4l.9 3.1 2.3 1.2 3.1-.7 2.3 3.8-2.2 2.4v4.1l2.2 2.5-2.3 3.8-3.1-.8-2.3 1.3-.9 3.1h-4l-.9-3.1-2.4-1.3-3.1.8-2.3-3.8 2.2-2.5v-4.1L3.3 9.4l2.3-3.8 3.1.7 2.4-1.2z"/>
+          <circle cx="14" cy="14" r="7.6" fill="#633a29" stroke="#ffdc90" stroke-width="1.2"/>
+          <circle cx="14" cy="14" r="5.4" fill="#285259" stroke="#b1ded0" stroke-width="1.45"/>
+          <circle cx="14" cy="14" r="2.55" fill="#15232a" stroke="#ffdc90" stroke-width="1.35"/>
+        </svg>
       </button>
     </div>
     <button id="character" aria-label="Elias Vale, character details" title="Elias Vale (C)">
