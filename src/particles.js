@@ -73,14 +73,31 @@ export function particles(scene, clouds, scale, map, dimensions) {
           angle=.3*sin(s*2.8);
           size*=1.72;
           rgb=mix(vec3(.87,.26,.037),tint,1.-age);
-        }else if(mode==2. || mode==4.){
+        }else if(mode==4.){
+          // A draught travels down the row. As a petal clears the bough
+          // it rolls, drifts out over the path and settles on the tile.
+          age=fract(time*(.074+.056*motion.z)+motion.x);
+          float progress=min(1.,age/.84);
+          float air=1.-smoothstep(.71,1.,progress);
+          float wind=1.19*time-.032*pt.x;
+          float roll=3.16*s+.83*sin(wind);
+          float drift=scale*(31.*sin(wind)+16.*sin(roll)*motion.w);
+          pt.x+=drift*air+scale*(16.+61.*motion.w)*progress;
+          float tile=169.+.425*pt.x+31.*motion.z;
+          float start=pt.y-.47*motion.y;
+          pt.y=mix(start,tile,progress)+scale*air*7.*sin(roll);
+          angle=mix(.4+2.7*motion.z,1.23*sin(roll)+.83*sin(wind)+1.4*progress,air);
+          size=5.8+5.6*motion.w;
+          alpha=.95;
+          rgb=tint*(.93+.14*motion.w);
+        }else if(mode==2.){
           age=fract(time*(.081+.062*motion.z)+motion.x);
           pt.y+=(age-.5)*motion.y+scale*6.*sin(s*2.2);
           pt.x+=scale*(27.*sin(s*1.12)+49.*age);
-          size=mode==4.?3.+motion.w*4.:5.+motion.w*7.;
+          size=5.+motion.w*7.;
           alpha=.83;
           angle=.86*sin(2.2*s)+s*.51;
-          rgb=tint*(mode==4.?.88+.12*motion.w:.44+.54*motion.w);
+          rgb=tint*(.44+.54*motion.w);
         }else if(mode==5.){
           pt.y+=(motion.x-.5)*motion.y;
           pt+=scale*vec2(29.*sin(s*.88)+11.*cos(s*1.81),16.*sin(s*1.41)+5.*sin(s*2.72));
@@ -121,9 +138,13 @@ export function particles(scene, clouds, scale, map, dimensions) {
         }
         // The same ivory wings go russet in silhouette against a lampshade.
         if(mode==3.)rgb=mix(tint,vec3(.75,.45,.23),smoothstep(.14,.68,illum));
-        if(mode<5.)alpha*=smoothstep(0.,.2,age)*smoothstep(0.,.25,1.-age);
+        if(mode==4.){
+          rgb*=.78+.4*smoothstep(.012,.36,illum);
+          alpha*=smoothstep(.01,.17,age)*(1.-smoothstep(.88,1.,age));
+        }else if(mode<5.)alpha*=smoothstep(0.,.2,age)*smoothstep(0.,.25,1.-age);
         alpha*=smoothstep(.0003,.005,illum);
         flutter=sin(s*(mode==6.?78.:mode==3.?37.:3.6));
+        if(mode==4.)flutter=mix(flutter,-.35,smoothstep(.68,.84,age));
         vec3 origin=vec3(pt.x-512.,0.,(pt.y-700.)/.425);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(origin,1.);
         gl_PointSize=clamp(size*pixels*scale,1.,48.);
@@ -141,11 +162,22 @@ export function particles(scene, clouds, scale, map, dimensions) {
         else if(mode==5.) a*=exp(-dot(q,q)*74.)+.19*exp(-dot(q,q)*5.);
         else if(mode==1.){
           a*=exp(-dot(p*p,vec2(46.,7.)))+.23*exp(-dot(p,p)*4.);
-        }else if(mode==2.||mode==4.){
+        }else if(mode==4.){
+          float u=p.x;
+          float v=(p.y+.18*u*u)/(.68+.26*flutter);
+          float notch=.17*exp(-52.*v*v)*(1.-smoothstep(-.72,-.28,u));
+          float curve=length(vec2((u+.13-notch)*1.39,v*(1.61+.57*u)));
+          float edge=clamp(fwidth(curve)*.52,.06,.49);
+          float rib=exp(-19.*abs(v+.08*u));
+          float fold=smoothstep(-.23,.3,v);
+          col=mix(rgb*vec3(.86,.65,.59),rgb*1.19,fold);
+          col+=vec3(.14,.095,.085)*(rib+.58*smoothstep(.57,1.,curve));
+          a*=1.-smoothstep(1.-edge,1.+edge,curve);
+        }else if(mode==2.){
           float u=p.x;
           float v=p.y/(.6+.31*flutter)+.14*(u*u-.37);
           float profile=1.-u*u*1.54;
-          float shape=profile*(mode==4.?.48-.2*u:.41+.054*sin(23.*u));
+          float shape=profile*(.41+.054*sin(23.*u));
           float blade=smoothstep(-.085,.08,shape-abs(v));
           float rib=exp(-abs(v)*21.);
           col*=.82+.22*flutter+.25*sign(v)+.31*rib;

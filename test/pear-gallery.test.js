@@ -130,3 +130,30 @@ test('Only the blossom end sheds petals and the original footstep still rustles 
   assert.ok(hits.length > 0 && hits.every(Boolean))
   assert.ok(petals.every((d) => field.allowed(d.x, d.z)))
 })
+
+test('Airborne petals share the existing particle draw and hold the wake as the gallery pauses', () => {
+  const { scene, tick } = gallery()
+  const clouds = scene.children.filter((m) => m.isPoints)
+  assert.equal(clouds.length, 1)
+  const [{ geometry, material }] = clouds
+  const { position, motion, tint } = geometry.attributes
+  const banks = new Map()
+  for (let i = 0; i < position.count; i++) {
+    if (position.getZ(i) !== 4) continue
+    const y = position.getY(i)
+    banks.set(y, (banks.get(y) ?? 0) + 1)
+    assert.equal(motion.getY(i), 186)
+    assert.equal(tint.getZ(i) > 0.75, y < 300)
+  }
+  assert.deepEqual([...banks.values()], [13, 13, 13, 4, 4])
+  const { time, eddies } = material.uniforms
+  const sample = () => [time.value, ...eddies.value.flatMap((v) => v.toArray())]
+  tick(1, false, point(212, 285))
+  tick(1.1, false, point(226, 291))
+  assert.ok(eddies.value[0].z > 0)
+  const moving = sample()
+  tick(2, true, point(257, 303))
+  assert.deepEqual(sample(), moving)
+  tick(2.1)
+  assert.notDeepEqual(sample(), moving)
+})
