@@ -405,31 +405,91 @@ export function bathSheet(m, layer) {
       const dye = u >= 8.89 && u <= 9.65 ? stripe : u >= 7.96 && u <= 8.17 ? 0xb47350 : cloth
       const lip = Math.max(0, z - 5.4) / 3.4
       const wave = 0.192 * sin(x * 0.43 + z * 0.21 + layer * 1.19) + 0.117 * sin(x * 0.92 + z * 0.57)
-      const roll = 1 - 0.57 * k * k
+      const roll = 1 - 0.51 * k * k
       return m.vertex(
         dye,
         x + 0.16 * sin(z * 0.48 + layer) + 0.18 * k * sin(z * 0.8),
         1.44 + y * roll + wave * (0.54 + lip) + 0.32 * (u / 13) ** 2 - 0.37 * k,
         z * (1 - 0.082 * k * k) + 0.22 * sin(x * 0.57 + layer) + lip * 0.17 * cos(x * 1.51),
-        shade * (1 + 0.23 * wave - 0.12 * k),
+        shade * (1 + 0.39 * wave - 0.18 * k),
       )
     },
     true,
     true,
   )
+  if (layer === 3) towelMark(m, width, seam)
   // Piping on the exposed folded ends, tucked under the selvedge.
   for (const side of sides) {
+    // The short woven tab turns over the piping at the fold.
+    const loopZ = 3.37 - layer * 1.96
+    const stitches = [
+      [12.39, 1.01, cloth], [13.18, 0.73, stripe], [13.52, 0.89, stripe],
+      [13.83, 1.17, cloth], [13.97, 1.53, cloth], [13.88, 1.9, stripe],
+      [13.65, 2.16, stripe], [13.15, 2.37, cloth], [12.16, 2.52, cloth],
+    ]
+    m.grid(stitches.length, 6, (j, i) => {
+      const [x, y, dye] = stitches[j]
+      const f = i / 5
+      return m.vertex(dye, side * (x + 0.15 * sin(f * PI)), y + 0.12 * f,
+        loopZ + (f - 0.5) * 3.56, i === 0 || i === 5 ? 0.42 : 1.21)
+    }, false)
     m.grid(8, 5, (j, i, a) => {
       const z = j * 1.92 - 6.62
-      const r = 0.16 + 0.083 * sin((j * PI) / 7)
+      const r = 0.206 + 0.129 * sin((j * PI) / 7)
       return m.vertex(
-        layer === 1 ? 0x517477 : 0xc7aa86,
+        layer === 1 ? 0x345967 : 0xa47759,
         side * 13.11 + 0.16 * sin(z * 0.48 + layer) + 0.18 * sin(z * 0.8) + r * sin(a),
         1.41 + 0.13 * sin(z * 0.63 + side) + r * cos(a),
         z,
       )
     })
   }
+}
+
+// The same moth as the hotel badge, worked in satin stitch.
+// Lay each stitch on the triangle of terry underneath it.
+function towelMark(m, width, seam) {
+  const terry = m.fabric
+  m.fabric = [0.68, 0, 0.79]
+  // Row 13 starts the top fold. Interpolate along the same diagonals
+  // as the sheet grid to keep both wings on its rippled surface.
+  const point = (x, z, lift) => {
+    const j = width.findIndex((w) => w < x)
+    const i = seam.findIndex(([d], k) => k >= 14 && d < z)
+    const u = (width[j - 1] - x) / (width[j - 1] - width[j])
+    const v = (seam[i - 1][0] - z) / (seam[i - 1][0] - seam[i][0])
+    const a = ((j - 1) * seam.length + i - 1) * 3
+    const b = a + (seam.length + 1) * 3
+    const c = a + (u > v ? seam.length : 1) * 3
+    const at = (axis) => m.vertices[a + axis] * (1 - Math.max(u, v))
+      + m.vertices[b + axis] * Math.min(u, v) + m.vertices[c + axis] * Math.abs(u - v)
+    return [at(0), at(1) + lift, at(2)]
+  }
+  const wing = 0x842423, body = 0x492f30, gold = 0xda8e3f
+  const satin = (color, s, rows, lift = 0.079) => {
+    m.grid(rows.length, 4, (r, i) => {
+      const [x, z, w, d] = rows[r]
+      const f = i / 3
+      return m.vertex(color, ...point(s * (x + w * f), z + d * f, lift + 0.04 * sin(f * PI)),
+        [0.52, 1.24, 0.97, 0.68][i])
+    }, false)
+  }
+  for (const s of sides) {
+    satin(wing, s, [
+      [0.27, -1.26, 0, 2], [1.1, -2.32, 0, 2.59], [2.1, -3.21, 0, 3.52],
+      [3.2, -3.74, 0, 3.74], [4.42, -4.04, 0, 3.09], [5.17, -4.09, 0, 2.2], [5.82, -4.28, 0, 0.27],
+    ])
+    satin(wing, s, [
+      [0.31, 0.33, 0, 0.66], [0.88, 0.33, 0, 2.14], [1.61, 0.38, 0, 3.06],
+      [2.31, 0.4, 0, 3.52], [3.14, 0.18, 0, 2.88], [3.83, 0.03, 0, 1.29], [4, 0, 0, 0.18],
+    ])
+    satin(gold, s, [[2.1, -1.45, 0, 0.18], [3.21, -2.67, 0, 1.76], [4.37, -3.12, 0, 0.31]], 0.17)
+    satin(gold, s, [[1.52, 1.52, 0, 0.11], [2.33, 1.19, 0, 1.84], [3.08, 1.53, 0, 0.13]], 0.17)
+    satin(body, s, [[0.03, -1.66, 0.29, 0], [0.67, -3.11, 0.38, 0], [1.56, -3.96, 0.38, 0]], 0.14)
+  }
+  satin(body, 1, [[-0.28, -2.18, 0.56, 0], [-0.64, -1, 1.28, 0], [-0.53, 0.51, 1.06, 0],
+    [-0.37, 2.2, 0.74, 0], [-0.05, 3.24, 0.1, 0]], 0.17)
+  m.fabric = terry
 }
 
 export function settleLinen(stack, t, leadTurn, lag, tug, count, bob) {

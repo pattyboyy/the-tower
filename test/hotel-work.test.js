@@ -219,6 +219,29 @@ test('Nadia presses the button with her index fingertip on both strokes', () => 
   assert.equal(Math.abs(button.position.y), 0)
 })
 
+test('The hotel moth follows the fold of the upper bath sheet', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  frame(4.1)
+  const sheet = scene.getObjectByName('Fresh linen').children.at(-1)
+  const { position, finishKind } = sheet.geometry.attributes
+  const thread = (i) => Math.abs(finishKind.getX(i) - 0.68) < 0.001
+  const down = new Vector3(0, -1, 0).transformDirection(sheet.matrixWorld)
+  const ray = new Raycaster()
+  let right = 0, left = 0
+  for (let i = 0; i < position.count; i++) {
+    if (!thread(i)) continue
+    const stitch = new Vector3().fromBufferAttribute(position, i)
+    ray.set(sheet.localToWorld(new Vector3(stitch.x, 9, stitch.z)), down)
+    const cotton = ray.intersectObject(sheet, false).find(({ face }) => !thread(face.a))
+    assert.ok(cotton)
+    const lift = stitch.y - sheet.worldToLocal(cotton.point).y
+    assert.ok(lift > 0.035 && lift < 0.24, 'thread height ' + lift)
+    if (stitch.x > 3) right++
+    if (stitch.x < -3) left++
+  }
+  assert.ok(right > 10 && right === left)
+})
+
 test('Märta supports the stack through turns and each fold settles with its neighbour', () => {
   const { scene, frame } = shift('linen', { x: 385, y: 391, h: 0 })
   const stack = scene.getObjectByName('Fresh linen')
