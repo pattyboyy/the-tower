@@ -330,6 +330,32 @@ test('The pear turns through release and catch even when a choice lands mid-flig
   }
 })
 
+test('Both bites remove the freckles in the scoop and keep the two halves joined', () => {
+  const room = studio('harvest', 'bengt')
+  room.run(0.1)
+  const join = (mesh) => {
+    const p = mesh.geometry.attributes.position
+    const ring = []
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) === 0) ring.push([p.getX(i), p.getZ(i)])
+    }
+    return ring
+  }
+  const waist = join(room.find('Skin 1'))
+  assert.ok(waist.length >= 18)
+  for (const n of [1, 2]) {
+    const skin = room.find('Skin ' + n)
+    const bite = room.find('Bite ' + n)
+    assert.deepEqual(join(skin), waist)
+    assert.deepEqual(join(bite), waist)
+    const peel = skin.geometry.attributes.position
+    const cut = bite.geometry.attributes.position
+    assert.ok(cut.count < peel.count, 'Some skin markings should leave with each bite')
+    assert.ok(cut.array.every(Number.isFinite))
+    assert.equal(bite.parent, skin.parent)
+  }
+})
+
 test('He eats a whole pear, and the stalk goes behind his ear', () => {
   const room = studio('harvest', 'bengt')
   room.run(12, {})

@@ -183,17 +183,44 @@ export function orchardPear(pear, part) {
     const [skin, flesh] = ['Skin ', 'Bite '].map((name, cut) => {
       const m = part(pear, name + (i + 1))
       m.fabric = [0.45, 0, 0.22]
-      m.grid(half.length, 18, (r, j, a) => {
+      // Dapple the yellow cheek with lenticels. Build them on the same
+      // rings as the flesh so the scoops take the marks away with the skin.
+      const bruiseAt = (y, a) => Math.exp(-0.7 * (y + 1.2) ** 2 - 9 * (1 - cos(a + 0.36)))
+      const skinPoint = (y, radius, a, tooth, lift = 0) => {
+        const bruise = bruiseAt(y, a)
+        const lobe = 0.021 * cos(a * 5 + y * 0.3) + 0.016 * sin(3 * a)
+        const d = radius * (1 + lobe - 0.44 * Math.sqrt(tooth) - 0.082 * bruise) + lift
+        return [d * sin(a) + 0.018 * y * y, y, d * cos(a)]
+      }
+      const scoop = (y, a) => 1 - ((y + (i ? 1.7 : -1.95)) / (i ? 1.7 : 1.95)) ** 2 - 2.5 * (1 - cos(a + 1.36))
+      m.grid(half.length, 36, (r, j, a) => {
         const [y, radius] = half[r]
-        const bruise = Math.exp(-((y + 1.2) ** 2) * 0.65 - 12 * (1 - cos(a + 0.36)))
-        const bite = cut * Math.max(0, 1 - ((y + (i ? 1.7 : -1.95)) / (i ? 1.7 : 1.95)) ** 2 - 2.5 * (1 - cos(a + 1.36)))
-        const d = radius * (1 + 0.029 * cos(3 * a + y * 0.3) - 0.54 * Math.sqrt(bite) - 0.055 * bruise)
-        const color = new Color(0xeab638).lerp(new Color(0x9ca43d), ease(y, 0, 5))
-          .lerp(new Color(0xc05a23), 0.75 * ease(cos(a + 1.55), 0.52, 1))
-          .lerp(new Color(0x713517), bruise).lerp(new Color(0xffedb8), ease(bite, 0, 0.16))
-        const shade = 0.92 + 0.12 * sin(53 * a + 17.1 * y) + 0.04 * y
-        return m.vertex(color, d * sin(a) + 0.018 * y * y, y, d * cos(a), shade)
+        const bite = cut * Math.max(0, scoop(y, a))
+        const fleck = sin(43 * a + y * 11) * sin(21.2 * y - 4 * a)
+        const russet = ease(cos(a - 1.45) + 0.12 * fleck, 0.47, 1) * ease(4.6 - y, 0.2, 4)
+        const bruise = bruiseAt(y, a)
+        const color = new Color(0xeeba40).lerp(new Color(0x8a9f3d), ease(y, 0.1, 4.7))
+          .lerp(new Color(0xc34b22), 0.77 * russet + 0.46 * ease(cos(a + 1.55), 0.65, 1))
+          .lerp(new Color(0x6c341d), ease(bruise, 0.08, 0.93))
+          .lerp(new Color(0xfff1c8), ease(bite, 0, 0.13))
+        const shade = 0.93 + 0.13 * fleck + 0.034 * y - 0.15 * bite
+        return m.vertex(color, ...skinPoint(y, radius, a, bite), shade)
       })
+      for (let k = 0; k < 72; k++) {
+        const row = 1 + (k % (half.length - 3))
+        const a = k * 2.39996 + 0.7 * i
+        const [y0, r0] = half[row], [y1, r1] = half[row + 1]
+        const t = 0.51 + 0.32 * sin(k * 1.74)
+        const y = y0 + (y1 - y0) * t
+        if (cut && scoop(y, a) > -0.19) continue
+        const radius = r0 + (r1 - r0) * t
+        const size = 0.055 + 0.043 * (1 + cos(17 * k))
+        const tip = (h, side) => skinPoint(y + h, radius + h * (r1 - r0) / (y1 - y0), a + side / radius, 0, 0.026)
+        m.panel(k % 3 ? 0x995221 : 0xffde84, [
+          [tip(-size * 0.74, -size), tip(-size * 0.64, size * 0.6)],
+          [tip(size * 0.76, -size * 0.37), tip(size * 0.51, size)],
+        ])
+      }
       return m
     })
     return (eaten) => {
@@ -201,11 +228,20 @@ export function orchardPear(pear, part) {
       flesh.visible = eaten
     }
   })
-  pear.stroke(0x593821, [[0.4, 4.6, 0], [0.57, 6.2, 0], [1.38, 7.4, 0, 0.7]], 0.38)
-  pear.panel(0x789236, [
-    [[0.62, 6.1, 0], [2.3, 6.33, 1.04, 0.66], [4.7, 7.5, -0.1]],
-    [[0.63, 6.16, 0], [2.45, 7.16, 0, 1.6], [4.7, 7.52, -0.1]],
-    [[0.64, 6.2, 0], [2.61, 7.66, -0.91], [4.7, 7.54, -0.1]],
-  ])
+  // The stem bends under the curled blade of the leaf.
+  pear.stroke(0x563121, [[0.41, 4.57, 0], [0.56, 6.18, 0], [1.45, 7.43, 0, 0.66]], 0.35)
+  const blade = (u, v) => {
+    const w = sin(Math.PI * u)
+    return [0.61 + 5.05 * u, 6.03 + 1.48 * w - 0.83 * u - w * (0.81 * v + 0.53 * Math.abs(v)), 1.26 * w * v - 0.52 * u]
+  }
+  pear.grid(13, 7, (i, j) => {
+    const u = i / 12, v = (j - 3) / 3
+    const tone = 0.91 + 0.24 * v - 0.12 * cos(4 * i)
+    return pear.vertex(j === 3 ? 0xc4b748 : j < 3 ? 0x4a6225 : 0x729230, ...blade(u, v), tone)
+  }, false)
+  for (let k = 0; k < 5; k++) {
+    const a = k * 2 * Math.PI / 5
+    pear.stroke(0x69331d, [[0.3, -4, 0], [0.3 + 0.8 * sin(a), -4.24, 0.8 * cos(a), 0.27]], 0.19, null, 1, 5, 2)
+  }
   return bites
 }
