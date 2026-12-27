@@ -560,6 +560,7 @@ export function atmosphere(scene, map, name, room) {
     baggage: name === 'luggage',
     utilityClock: name === 'utility' ? clock : null,
     dialClock: name === 'twelve' ? clock : null,
+    landingShadow: fx.landingShadow,
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
     pool,

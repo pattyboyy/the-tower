@@ -8,7 +8,7 @@ export const guardProjection = `
   }
 `
 
-const silhouette = `
+export const silhouette = `
     // A collar, brow and shoulder coat recede behind frosted glass.
     float age=mod(t,17.);
     float stride=age*5.27;

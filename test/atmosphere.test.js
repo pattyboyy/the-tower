@@ -672,10 +672,16 @@ test('Skate Hire varnish follows the runner, collar and both hands in desk space
 
 test('The landing shadow shares the passer’s stride and pauses on the boards with the glass', () => {
   const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
   const draw = atmosphere(scene, new T.Texture(), 'landing', locations.landing)
   const pane = scene.getObjectByName('Atmosphere • landingPasser')
   const shadow = scene.getObjectByName('Atmosphere • landingShadow')
   const { time, speed, phase, param } = shadow.material.uniforms
+  const coat = porter.compile()
+  assert.equal(coat.landingTime, time)
+  assert.equal(coat.landingPhase, phase)
+  assert.equal(coat.landingSpeed, speed)
+  assert.equal(coat.paneRatio, param)
   assert.equal(time, pane.material.uniforms.time)
   assert.equal(phase.value, pane.material.uniforms.phase.value)
   assert.equal(speed.value, pane.material.uniforms.speed.value)

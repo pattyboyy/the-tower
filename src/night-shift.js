@@ -280,6 +280,7 @@ export function nightShift(name, room, fx) {
       // The same silhouette falls across the threshold and the parquet.
       patch('landingPasser', rect(361, 185, 47, 100, -12), dark, 0.83, 1, 0.47, 0.9)
       crossing = patch('landingShadow', [336, 249, 386, 224, 551, 349, 502, 373], dark, 0.78, 1, 0.47, 0.9)
+      fx.landingShadow = crossing.material.uniforms
       break
     case 'corner':
       scurry = floorMouse(fx, room.playerScale, 307, 384, 214, -95)

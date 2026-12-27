@@ -1,3 +1,4 @@
+import { silhouette as passerSilhouette } from './night-shaders.js'
 import { galleryIron } from './gallery-runner.js'
 import { gardenCoat, gardenLight } from './glasshouse.js'
 import { lacePattern } from './cloakroom.js'
@@ -26,7 +27,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, scenic, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, utilityClock, dialClock, wellClock, watchBench, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, scenic, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, utilityClock, dialClock, landingShadow, wellClock, watchBench, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -143,6 +144,12 @@ export function characterLighting(
   const blinds = compact && !spots.length && projections.every((p) => p.kind === 'blinds')
   const bench = watchBench && blinds
   const well = wellClock && blinds
+  if (landingShadow) {
+    uniforms.landingTime = landingShadow.time
+    uniforms.landingPhase = landingShadow.phase
+    uniforms.landingSpeed = landingShadow.speed
+    uniforms.paneRatio = landingShadow.param
+  }
   if (well) uniforms.wellTime = wellClock
   const dial = dialClock && blinds
   if (dial) uniforms.dialTime = dialClock
@@ -159,7 +166,7 @@ export function characterLighting(
   if (windowLight) uniforms.gateTime = gallery
   if (scenic) uniforms.gallerySunTime = scenic.clock
   if (west) uniforms.westTime = sunset.clock
-  const variant = archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : scenic ? 'SCENIC_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : gardenClock ? 'GARDEN_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : utilityClock ? 'UTILITY_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
+  const variant = landingShadow ? 'LANDING_LIGHTS' : archive ? 'ARCHIVE_LIGHTS' : cloakClock ? 'CLOAK_LIGHTS' : sashPhase ? 'CORNER_LIGHTS' : scenic ? 'SCENIC_LIGHTS' : west ? 'WEST_LIGHTS' : loft ? 'LOFT_LIGHTS' : cafe ? 'CAFE_LIGHTS' : gardenClock ? 'GARDEN_LIGHTS' : palmClock ? 'PALM_LIGHTS' : surf ? 'BEACH_LIGHTS' : pool ? 'POOL_LIGHTS' : pearClock ? 'PEAR_LIGHTS' : playroom ? 'NURSERY_LIGHTS' : handLamp ? 'SIGNAL_LIGHTS' : radio && blinds ? 'RADIO_LIGHTS' : utilityClock ? 'UTILITY_LIGHTS' : baggage ? 'BAGGAGE_LIGHTS' : flood ? 'FLOOD_LIGHTS' : lobby && blinds ? 'LOBBY_LIGHTS' : kitchenLight ? 'KITCHEN_LIGHTS' : dial ? 'DIAL_LIGHTS' : well ? 'WELL_LIGHTS' : bench ? 'WORKBENCH_LIGHTS' : basins ? 'BATH_LIGHTS' : stairLight ? 'STAIR_LIGHTS' : windowLight ? 'GALLERY_LIGHTS' : orchard ? 'ORCHARD_LIGHTS' : studio ? 'STUDIO_LIGHTS' : ice ? 'ICE_LIGHTS' : dance ? 'DANCE_LIGHTS' : glass ? 'BASIC_LIGHTS' : ''
   for (const root of scene.children) {
     const headCenter = new Vector3(),
       chestCenter = new Vector3()
@@ -413,6 +420,9 @@ uniform float floodTime, floodLevel;
 #endif
 #ifdef BATH_LIGHTS
 uniform float bathTime, tubeLight;
+#endif
+#ifdef LANDING_LIGHTS
+uniform float landingTime, landingPhase, landingSpeed, paneRatio;
 #endif
 #ifdef WELL_LIGHTS
 uniform float wellTime;
@@ -900,6 +910,29 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     // The worktop screens the stool and blocks the light on his shoes.
     float shadow=(1.-smoothstep(25.,51.,length((floorPt-vec2(388.,255.))*vec2(1.,2.))))*(1.-smoothstep(7.,42.,height));
     color*=mix(vec3(.85,.86,.9),vec3(.28,.24,.23),shadow);
+  #endif
+  #ifdef LANDING_LIGHTS
+  {
+    // Invert the two edges of the painted shaft, then follow the light
+    // uphill from each point on the coat to the frosted glass.
+    vec2 offset=floorPt-vec2(336.,249.);
+    vec2 uv=vec2(dot(offset,vec2(125.,-165.)),dot(offset,vec2(25.,50.)))/10375.;
+    float path=uv.y+actorWorld.y/161.;
+    float opening=(1.-smoothstep(.39,.59,abs(uv.x-.5)))*smoothstep(-.06,.08,uv.y)*(1.-smoothstep(.91,1.15,path));
+    if(opening>.001){
+      float t=landingTime*landingSpeed+landingPhase;
+      float param=paneRatio;
+      vec2 pane=vec2(uv.x,1.-path);
+      ${passerSilhouette}
+      float soft=.044+.063*clamp(uv.y,0.,1.);
+      float shade=1.-smoothstep(-soft,soft,shape);
+      vec3 north=normalize(vec3(-.53,.48,-.94));
+      float edge=rim*smoothstep(-.44,.4,dot(n,north));
+      color*=mix(vec3(1.),mix(vec3(.75,.86,.97),vec3(.29,.34,.44),shade),opening);
+      float spill=(.54+.46*smoothstep(7.,39.,height))*opening*(1.-shade);
+      color+=vec3(.38,.81,1.)*spill*(3.95*response(n,viewRay,north,base,finish,rim)+1.17*edge*(.16+sqrt(base))+.22*base);
+    }
+  }
   #endif
   #ifdef LOBBY_LIGHTS
     // High, raking light through the bowed window. Follow the bend in
