@@ -1152,3 +1152,28 @@ test('The tread stays inside the two original contact pads with a recessed chann
     }
   }
 })
+
+test('Each half of the greatcoat clears the heel through takeoff and full sprint', (t) => {
+  const { scene, player } = model(t, 1)
+  const vents = scene.getObjectsByProperty('name', 'Vent')
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const p = point(512, 700), goal = point(512, 400)
+  const triangle = new T.Triangle(), closest = new T.Vector3(), heel = new T.Vector3()
+  player.face(p, goal)
+  for (let frame = 0; frame < 68; frame++) {
+    player.update(p, goal, 224 / 60, true, frame / 60, 1 / 60)
+    scene.updateMatrixWorld(true)
+    for (const [i, vent] of vents.entries()) {
+      // A sphere inside the heel block. Compare to the faces themselves,
+      // since the heel can slip between rows of the vent mesh.
+      heel.set(0, -1.7, -1.8).applyMatrix4(boots[i].matrixWorld)
+      vent.worldToLocal(heel)
+      const { attributes, index } = vent.geometry
+      for (let j = 0; j < index.count; j += 3) {
+        triangle.setFromAttributeAndIndices(attributes.position, index.getX(j), index.getX(j + 1), index.getX(j + 2))
+        triangle.closestPointToPoint(heel, closest)
+        assert.ok(closest.distanceToSquared(heel) > 4 * 4, 'Heel ' + i + ' at frame ' + frame)
+      }
+    }
+  }
+})
