@@ -384,6 +384,10 @@ kbd {
 .actions svg {
   transform: rotate(-45deg);
   width: 32px;
+  color: #ffe6b9;
+}
+#eye[aria-pressed='true'] .iris {
+  fill: #fff2a5;
 }
 kbd {
   font-size: 13px;

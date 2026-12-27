@@ -59,19 +59,47 @@
     </button>
     <div class="actions">
       <button id="eye" title="Highlight doors and objects (Tab)" aria-label="Highlight objects" aria-pressed="false">
-        <span><svg viewBox="0 0 36 36"><path d="M2 18Q18 1 34 18 18 35 2 18Z"/><circle cx="18" cy="18" r="6"/><circle fill="currentColor" cx="18" cy="18" r="2"/><path d="M18 2v4M8 5l2 3m18-3-2 3M18 30v4M8 31l2-3m18 3-2-3"/></svg></span>
+        <span><svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M2 18Q18 .7 34 18 18 35.3 2 18Z" fill="#17282c"/>
+          <circle cx="18" cy="18" class="iris" r="7.1" fill="#73bbae" stroke="#ffe3a4"/>
+          <circle cx="18" cy="18" r="3.7" fill="#121c22" stroke="none"/>
+          <circle cx="20.2" cy="15.6" r="1.65" fill="#fff5cf" stroke="none"/>
+          <path d="M6 5l3 3m21-3-3 3M6 31l3-3m21 3-3-3" stroke="#eab36f"/>
+          <path d="m18 1 2.4 5h-4.8Zm0 34 2.4-5h-4.8Z" fill="#f8cb77" stroke="none"/>
+        </svg></span>
         <kbd>Tab</kbd>
       </button>
       <button id="routes" title="Porter’s routes (R)" aria-label="Porter’s routes">
-        <span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 9l10-5 10 5 10-5v23l-10 5-10-5-10 5ZM13 4v8m0 10v5m10-18v6m0 10v7"/><path d="M9 22c2-15 11 8 18-6" stroke-dasharray="2 3"/><circle cx="9" cy="23" r="2.1"/><circle cx="28" cy="14" r="2.1"/></svg></span>
+        <span><svg viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#eac588" d="m3 9 10-5 10 5 10-5v23l-10 5-10-5-10 5Z"/>
+          <path fill="#9c6538" stroke="none" d="m13 5 10 5v21l-10-5Z"/>
+          <path fill="#40696a" stroke="none" d="m4 12 8-4v6l-8 7Zm20 11 8-6v9l-8 4Z"/>
+          <path d="M9 24c4-15 12 7 17-9" stroke-width="2.2" stroke-dasharray="2 3" stroke="#46221b"/>
+          <circle cx="9" cy="24" r="2.2" fill="#643526" stroke="#fff1c6"/>
+          <path d="M22 10a5 5 0 1 1 10 0q0 3-5 9-5-6-5-9Z" fill="#ac3527" stroke="#38221c" stroke-width="1.4"/>
+          <circle cx="27" cy="10" r="1.9" fill="#fff0c4" stroke="none"/>
+        </svg></span>
         <kbd>R</kbd>
       </button>
       <button id="pockets" title="What you have (I)" aria-label="What you are wearing, holding and keeping">
-        <span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 5 6 9v21h24V9l-6-4-6 5ZM18 10v20M9 19h6v6H9zm12 0h6v6h-6z"/></svg></span>
+        <span><svg viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#bc8654" d="m12 5 6-2 6 2 8 5-3 6 1 15H6l1-15-3-6Z"/>
+          <path fill="#8e2922" stroke="none" d="M12 5h12l-6 14Z"/>
+          <path fill="#f7cd88" stroke="#4c2b21" stroke-width="1.2" d="m12 4-3 7 4 1-2 3 7 6Zm12 0 3 7-4 1 2 3-7 6Z"/>
+          <path stroke="#4b3025" d="M18 21v9M7 20h22"/>
+          <path stroke="#ffedb0" d="M10 24h4m8 0h4"/>
+          <path d="M16 19h4v3h-4z" fill="#613523" stroke="#ffde8c" stroke-width="1.3"/>
+        </svg></span>
         <kbd>I</kbd>
       </button>
       <button id="journal" title="Journal (J)" aria-label="Open journal">
-        <span><svg viewBox="0 0 36 36"><path d="M7 6 28 3v25L8 32q-3-.5-2-4V8q0-2 2-2Zm0 22 21-4M11 6v21m5-15 8-1m-8 5 6-.8M9 32l21-3V7"/></svg></span>
+        <span><svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M6 9v19q0 4 4 4l21-3V7l-5-2Z" fill="#f1d49b"/>
+          <path d="M6 29q0-2 3-2l19-3V3L8 6q-2 0-2 3Z" fill="#305c5e"/>
+          <path d="M11 6v20M7 12l3-.5M7 20l3-.5" stroke="#edb762" stroke-width="1.4"/>
+          <path d="m20 8 1.8 4.2 4.2 1.1-4.2 2.4L20 21l-1.8-4.5-4.1-1.2 4.1-2.4Z" stroke="none" fill="#ffe2a2"/>
+          <path d="m19 26 6-.7V34l-3-1.8L19 35Z" fill="#eb6242" stroke="#222828" stroke-width="1.05"/>
+        </svg></span>
         <kbd>J</kbd>
       </button>
     </div>
