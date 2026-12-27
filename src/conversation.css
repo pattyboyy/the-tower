@@ -989,7 +989,7 @@ svg.throws {
 }
 
 /* A framed detail follows the current inspection as the paper scrolls. */
-#panel.conversation :is(.hire-line, .peg-label, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
+#panel.conversation :is(.hire-line, .peg-label, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .frame-nine, .minutes-slate, .cue-board) {
   width: 100%;
   height: auto;
   max-height: clamp(82px, 24vh, 200px);
@@ -998,7 +998,7 @@ svg.throws {
   pointer-events: none;
 }
 @media (max-width: 580px), (max-width: 760px) and (min-height: 531px) {
-  #game #panel.conversation:has(.hire-line, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
+  #game #panel.conversation:has(.hire-line, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .frame-nine, .minutes-slate, .cue-board) {
     max-height: 92%;
   }
   #game #panel.conversation:has(.peg-label, .fifth-print, .arbor-link, .claim-ticket, .directory-glass, .bulb-docket, .returned-post) {
@@ -1255,14 +1255,14 @@ svg.throws {
 }
 @media (max-height: 420px) {
   .conversation:has(.piano-drawer) .notice { margin-bottom: 2px; }
-  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .said {
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .said {
     margin-bottom: 5px;
     line-height: 1.25;
   }
-  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .log + .choice { margin-top: 0; }
+  .conversation:has(.tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack) .log + .choice { margin-top: 0; }
 }
 @media (max-height: 600px) {
-  #panel.conversation :is(.claim-ticket, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link) {
+  #panel.conversation :is(.claim-ticket, .tall-mirror, .organ-mittens, .green-fridge, .piano-drawer, .east-room, .desk-saucer, .shift-ledger, .recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet, .desk-blotter, .clock-rack, .fifth-print, .arbor-link) {
     max-height: 16vh;
     margin-bottom: 6px;
   }
@@ -1421,18 +1421,18 @@ svg.throws {
   to { transform: none; }
 }
 @media (max-height: 620px) {
-  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) { max-height: 96%; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .said { line-height: 1.23; margin-bottom: 6px; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice { margin-block: 3px; }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .log + .choice { margin-top: 0; }
+  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) { max-height: 96%; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .said { line-height: 1.23; margin-bottom: 6px; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice { margin-block: 3px; }
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .log + .choice { margin-top: 0; }
 }
 
 @media (min-width: 581px) and (max-height: 440px) {
-  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) {
+  #game #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) {
     width: min(500px, 67vw);
     max-height: 100%;
   }
-  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice {
+  #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .spring-cup, .brass-door, .coverlet) .notice {
     display: inline-block;
     margin-right: 11px;
     padding-left: 6px;
@@ -1701,4 +1701,30 @@ svg.throws {
   from, to { transform: none; }
   28% { transform: rotate(-3deg); }
   66% { transform: rotate(1.5deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .isle-rail.playing .isle-lever { animation: isle-throw .38s ease-in-out both; }
+  .isle-rail.playing .isle-handle { animation: isle-snap .38s ease-in-out both; }
+  .isle-rail.playing .isle-lit { animation: isle-warm .57s .25s ease-out both; }
+  .isle-rail.playing .isle-sweep { animation: isle-sweep .85s .46s ease-in-out both; }
+}
+@keyframes isle-throw {
+  0%, 25% { transform: scaleY(1); }
+  80% { transform: scaleY(-1.06); }
+  to { transform: scaleY(-1); }
+}
+@keyframes isle-snap {
+  0%, 25% { transform: translateY(49px); }
+  52% { transform: translateY(0) scale(1.12); }
+  80% { transform: translateY(-52px); }
+  to { transform: translateY(-49px); }
+}
+@keyframes isle-warm {
+  from { opacity: 0; }
+  to { opacity: .14; }
+}
+@keyframes isle-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(940px); }
 }
