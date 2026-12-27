@@ -1335,6 +1335,22 @@ const fragments = {
     rgb=mix(tint,vec3(1.),.18)*(.72+.28*light);
   `,
   // Soft, moving bands of reflected light on polished floors and stone.
+  galleryGlass: `
+    // A fluted cup, with the original brass rim and foot showing through.
+    vec3 wall=paint(q);
+    vec2 d=c*51.;
+    float r=length(c);
+    float broad=(1.-smoothstep(.24,1.,r))*bell(2.62*r);
+    float aa=clamp(.44*fwidth(d.x),.12,.76);
+    float flare=2.19-.195*d.y;
+    float edge=min(flare-abs(d.x),min(d.y+2.47-.07*d.x*d.x,2.8-d.y-.18*d.x*d.x));
+    float glass=smoothstep(-aa,aa,edge);
+    float ribs=.16*cos(3.32*d.x*2./max(1.,flare));
+    float bloom=bell(length(d)*.127);
+    rgb=mix(expose(wall,tint,1.7,.09),vec3(1.,.59,.18),.63*bloom);
+    rgb=mix(rgb,vec3(1.,.76,.39)+vec3(.0,.18,.49)*bell(.46*d.x),glass);
+    a=(.38+1.28*lum(wall))*broad+.78*bloom+1.6*glass*(.67+ribs+.7*lum(wall));
+  `,
   galleryRunner,
   galleryDust,
   galleryShade,

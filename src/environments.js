@@ -734,6 +734,10 @@ export const environments = {
     rug.renderOrder = -101
     const shade = patch('galleryShade', [504, 262, 538, 274, 435, 330, 401, 318], 0xffffff, 1)
     shade.renderOrder = -100
+    // Leave the fluorescent tube and shaft phases in their original order.
+    for (const [x, y] of [[126.3, 155.6], [199.3, 118.2]]) {
+      lamp(x, y, 102, 0xffa04e, 0.36, 'warm', 'galleryGlass')
+    }
   },
   security({ patch, rect, lamp, shaft, glint, plume }) {
     // Follow each painted bezel. The right stack turns away from the desk.

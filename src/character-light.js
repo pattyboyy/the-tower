@@ -267,7 +267,7 @@ export function characterLighting(
             if (data[i] + radius < west || data[i] - radius > east) continue
             if (data[i + 1] + radius < north || data[i + 1] - radius > south) continue
           }
-        } else if (data[i + 7] === 1 && beams[i / 12 - lights.length]?.modulated && west !== undefined) {
+        } else if (data[i + 7] === 1 && west !== undefined && (windowLight || beams[i / 12 - lights.length]?.modulated)) {
           // Use the supplied bounds even on the first frame, before
           // the porter has been placed at the gallery entrance.
           const dx = (west + east) / 2 - data[i]

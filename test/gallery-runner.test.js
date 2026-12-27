@@ -62,3 +62,40 @@ test('Sun on the window ironwork reaches the porter and the red runner together'
   draw(4.5, crossing, visitor, 1, false)
   assert.equal(time.value, 4.5)
 })
+
+test('The two west sconces light the coat from the painted cups and hold with reduced motion', () => {
+  const scene = new Scene()
+  const coat = new Mesh()
+  coat.material.userData.actorFinish = 'porter'
+  scene.add(coat)
+  const plate = new Texture()
+  const draw = atmosphere(scene, plate, 'gallery', locations.gallery)
+  const shader = { vertexShader: '', fragmentShader: 'void main() {}', uniforms: {} }
+  coat.material.onBeforeCompile(shader)
+  const cups = scene.getObjectsByProperty('name', 'Atmosphere \u2022 galleryGlass')
+  assert.equal(cups.length, 2)
+  const sample = (t, reduced) => {
+    draw(t, { x: 186, y: 208, h: 0 }, { illuminate() {} }, 1, reduced)
+    const data = shader.uniforms.sources.value
+    const active = Array.from({ length: shader.uniforms.sourceCount.value }, (_, k) => data[12 * k])
+    assert.ok(active.includes(144))
+    assert.ok(!active.includes(523) && !active.includes(533))
+    return cups.map((cup, i) => {
+      const { position } = cup.geometry.attributes
+      const { amount } = cup.material.uniforms
+      assert.equal(cup.material.uniforms.plate.value, plate)
+      assert.equal(cup.material.stencilFunc, EqualStencilFunc)
+      const [x, y] = [[126.3, 155.6], [199.3, 118.2]][i]
+      assert.ok(Math.abs((position.getX(0) + position.getX(2)) / 2 + 512 - x) < 0.01)
+      assert.ok(Math.abs((position.getZ(0) + position.getZ(2)) * sin / 2 + 700 - y) < 0.01)
+      const source = data.findIndex((n, k) => k % 12 === 0 && Math.abs(n - x) < 0.01)
+      assert.ok(source >= 0 && source / 12 < shader.uniforms.sourceCount.value)
+      assert.ok(Math.abs(data[source + 1] - y) < 0.01)
+      assert.ok(amount.value > 0 && Math.abs(data[source + 4] - amount.value) < 1e-6)
+      return amount.value
+    })
+  }
+  const light = sample(1, false)
+  assert.deepEqual(sample(4, true), light)
+  assert.notDeepEqual(sample(5, false), light)
+})
