@@ -315,36 +315,31 @@ export function oona(scene, person, scale) {
   }
   hairline(head, hair, 9)
   const curl = studioWaves(head, part, hair)
-  phones.stroke(
-    0x24262b,
-    [
-      [-9.3, 8.8, 0.3],
-      [-9.1, 12.6, 0.1],
-      [-5, 16.2, 0],
-      [0, 16.9, 0],
-      [5, 16.2, 0],
-      [9.1, 12.6, 0.1],
-      [9.3, 8.8, 0.3],
-    ],
-    0.5,
-    [0, 0, 1],
-    2.6,
-    8,
-  )
-  phones.stroke(
-    0xb89c76,
-    [
-      [-4.6, 16.2, 0, 0.7],
-      [-2.4, 16.75, 0],
-      [0, 16.95, 0],
-      [2.4, 16.75, 0],
-      [4.6, 16.2, 0, 0.7],
-    ],
-    0.85,
-    [0, 0, 1],
-    1.9,
-    8,
-  )
+  // A split steel spring carries the stitched pad. Both sliders ride
+  // with the yokes as the cups turn from her ears to her collar.
+  for (const f of sides) {
+    const z = f * 1.03
+    phones.stroke(0xd4af74, [
+      [-9.36, 9.16, z + 0.17], [-9.28, 12.7, z], [-6.09, 15.98, z],
+      [0, 17.15, z], [6.09, 15.98, z], [9.28, 12.7, z], [9.36, 9.16, z + 0.17],
+    ], 0.21, undefined, 1, 6, 30)
+  }
+  const arch = [
+    [-7.15, 15.2, 0, 0.55], [-5.5, 16.25, 0, 0.88], [-2.5, 16.97, 0],
+    [0, 17.13, 0], [2.5, 16.97, 0], [5.5, 16.25, 0, 0.88], [7.15, 15.2, 0, 0.55],
+  ]
+  phones.stroke(0x523027, arch, 0.95, [0, 0, 1], 2.18, 10, 32)
+  for (const s of sides) {
+    phones.stroke(0xd59b57, arch.map(([x, y, , k = 1]) => [x, y + 0.49 * k, s * 1.63 * k, k]), 0.15)
+    phones.oval(0x202127, s * 9.21, 11.12, 0.1, 0.74, 1.35, 1.68, 0, 8)
+    phones.oval(0xe1b472, s * 9.88, 11.12, 0.1, 0.32, 0.58, 0.62, 0, 6)
+    for (let i = 0; i < 8; i++) {
+      const x = (i + 0.42) * 0.74
+      const y = 17.979 - 0.032 * x * x
+      phones.stroke(0xd4a666, [[s * x, y, 0.93], [s * (x + 0.39), y - 0.028 * x, 0.93]],
+        0.11, undefined, 1, 5, 1)
+    }
+  }
   for (const s of sides) {
     for (const f of [-1, 1])
       phones.stroke(

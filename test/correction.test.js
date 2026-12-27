@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { Mesh, Scene, ShaderMaterial, Texture, Triangle, Vector3 } from 'three'
+import { Section } from '../src/porter-mesh.js'
 import { peopleIn } from '../src/npcs/index.js'
 import { locations } from '../src/locations.js'
 
@@ -271,4 +272,35 @@ test('With reduced motion the headphones settle immediately and follow the broad
   assert.ok(phones.position.y > 37 && desk.hand().y > 74)
   assert.deepEqual(take('mark'), ears)
   assert.deepEqual(take('out'), collar)
+})
+
+test('Every crown stitch meets the leather of the monitor band at both ends', () => {
+  const stroke = Section.prototype.stroke
+  const ends = []
+  let faces, position
+  try {
+    Section.prototype.stroke = function (color, path, ...args) {
+      const start = this.triangles.length
+      const result = stroke.call(this, color, path, ...args)
+      if (this.name === 'Monitor set') {
+        if (color === 0x523027) faces = this.triangles.slice(start)
+        if (color === 0xd4a666) ends.push(...path)
+      }
+      return result
+    }
+    position = studio().root.getObjectByName('Monitor set').geometry.attributes.position
+  } finally {
+    Section.prototype.stroke = stroke
+  }
+  assert.equal(ends.length, 32)
+  const triangle = new Triangle(), nearest = new Vector3(), point = new Vector3()
+  for (const end of ends) {
+    point.fromArray(end)
+    let gap = Infinity
+    for (let i = 0; i < faces.length; i += 3) {
+      triangle.setFromAttributeAndIndices(position, faces[i], faces[i + 1], faces[i + 2])
+      gap = Math.min(gap, triangle.closestPointToPoint(point, nearest).distanceTo(point))
+    }
+    assert.ok(gap < 0.1, 'loose thread at ' + end)
+  }
 })
