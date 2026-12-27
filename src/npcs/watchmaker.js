@@ -131,12 +131,26 @@ export function workCoat(body) {
     [0, 0.25, 0.5, 0.75, 1].map((u) => [...at(a + u * (b - a), y, lift + 0.28 * sin(Math.PI * u)), 0.84 + 0.16 * u]),
   ))
 
-  panel(0x173a38, [[32, -4.2, 4.2], [28, -3.1, 3.1], [22, -0.5, 0.5]], 0.2)
-  panel(0xb9a180, [[32.6, -3.5, 3.5], [30.8, -2.05, 2.05], [29.42, 0, 0.28]], 0.42)
-  stitch(edge, [[-3.2, 31.6], [0, 29.7], [3.2, 31.6]], 0.28, 0.8)
+  // A rolled stand cups the nape and opens over the shirt. Bring the
+  // bound edges down to the notch on either side of the lapels.
+  const fold = (a, u) => {
+    const f = cos(a)
+    const radius = 5.36 + 1.26 * (1 - u) + 0.56 * sin(Math.PI * u)
+    return [radius * sin(a), 30.9 + 4.67 * u - 1.47 * u * f, 0.44 + radius * f]
+  }
+  const edgeAt = (i, u) => fold((0.53 + (2 * Math.PI - 1.06) * i / 28), u)
+  body.panel(0x2d6059, [1, 0.88, 0.62, 0.28, 0].map((u) =>
+    Array.from({ length: 29 }, (_, i) => [...edgeAt(i, u), 0.71 + 0.26 * u])))
+  body.stroke(edge, Array.from({ length: 29 }, (_, i) => edgeAt(i, 1)), 0.22)
+  panel(0x112c2c, [[32.8, -4.2, 4.2], [28, -3.6, 3.6], [22, -0.5, 0.5]], 0.2)
+  panel(0xbea980, [[33.6, -3.62, 3.62], [31, -3.61, 3.61], [28.7, -2.11, 2.11], [26.8, 0, 0.25]], 0.55)
+  stitch(0x947953, [[-0.14, 31.4], [0, 29.2], [0, 27.3]], 0.15, 1.11)
+  body.oval(0xefbb61, ...at(0, 28.86, 1.14), 0.47, 0.51, 0.31)
   for (const s of [-1, 1]) {
+    panel(0xffe8b9, [[34.2, s * 1.08, s * 3.44], [32.8, 0, s * 3.62], [30.27, s * 1.88, s * 2.26]], 1.15)
+    body.stroke(edge, [fold(s * 0.53, 1), fold(s * 0.53, 0.69), at(s * 3.27, 30.37, 1.39)], 0.22)
     const lapel = [
-      [32.6, 3.8, 5.6], [31, 3.1, 8], [29.4, 2.7, 10.4],
+      [33.88, 2.89, 5.48], [32.5, 3.61, 6.56], [31, 3.1, 8], [29.4, 2.7, 10.4],
       [28.2, 2.4, 7.1], [27.2, 2.1, 8.36], [25.8, 1.6, 6.7],
       [23, 0.54, 3], [21.3, 0, 0.23],
     ]

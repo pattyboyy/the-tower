@@ -2134,6 +2134,32 @@ test('The linen rolls meet both garters and leave the brass clasps exposed as To
   }
 })
 
+test('The bound collar on the watchmaker’s coat stands clear of his turning neck', () => {
+  const person = residentsIn('watch').find((p) => p.profile === 'Tom')
+  const { scene, pose } = model(person)
+  const torso = scene.getObjectByName('Torso')
+  const neck = torso.getObjectByName('Neck')
+  const { position, color } = torso.geometry.attributes
+  const rim = []
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) > 34 && color.getX(i) > color.getZ(i)) {
+      rim.push(new Vector3().fromBufferAttribute(position, i))
+    }
+  }
+  assert.ok(rim.some((p) => p.z < -4.5))
+  for (const side of [-1, 1]) assert.ok(rim.some((p) => p.x * side > 5))
+  const skin = neck.geometry.attributes.position
+  const v = new Vector3()
+  for (let i = 0; i <= 90; i++) {
+    pose(3 + i / 6)
+    for (let j = 0; j < skin.count; j++) {
+      v.fromBufferAttribute(skin, j)
+      if (v.y < 33.5 || v.y > 37) continue
+      for (const p of rim) assert.ok(p.distanceToSquared(v) > 0.04, 'Piping cuts into neck')
+    }
+  }
+})
+
 test('The loupe pivots at the temple through an interrupted greeting and a second approach', () => {
   const person = residentsIn('watch').find((p) => p.profile === 'Tom')
   const { scene, pose } = model(person)
