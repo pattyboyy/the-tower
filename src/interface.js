@@ -27,6 +27,7 @@ import { shiftLedger } from './shift-ledger.js'
 import { redThread, developPrints } from './evidence-wall.js'
 import { collectorPost } from './collector-post.js'
 import { scarfTag } from './scarf-tag.js'
+import { quayLamp } from './quay-lamp.js'
 import { caskBill } from './cask-bill.js'
 import { islandRail } from './island-rail.js'
 import { swanRack } from './swan-rack.js'
@@ -799,6 +800,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'wall') passages[0].inset = redThread(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'pigeonholes') passages[0].inset = collectorPost(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'hook') passages[0].inset = scarfTag(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'greenlamp') passages[0].inset = quayLamp(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'laiddown') {
         passages[0].inset = caskBill(seen(obj), past.length > 0 && !reduced(), !!s.facts.barrel)
       }
