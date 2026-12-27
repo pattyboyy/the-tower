@@ -1786,6 +1786,43 @@ test('Oona finds the earcup through the cue and Tom holds his watch beside his e
   }
 })
 
+test('Sara’s silk loops turn about a fixed knot above her glasses and settle in reduced motion', () => {
+  const { scene, pose } = model(residentsIn('cocoa')[0])
+  const bow = scene.getObjectByName('Tied silk ribbon')
+  const curl = scene.getObjectByName('Loose temple curl')
+  assert.ok(bow && bow.parent === curl.parent)
+  const knot = bow.position.clone()
+  const cloth = bow.geometry.attributes.position
+  const p = new Vector3()
+  const ends = [0, 0]
+  for (let i = 0; i < cloth.count; i++) {
+    if (cloth.getX(i) < cloth.getX(ends[0])) ends[0] = i
+    if (cloth.getX(i) > cloth.getX(ends[1])) ends[1] = i
+  }
+  assert.ok(ends.every((i) => Math.abs(cloth.getX(i)) > 3))
+  let last, travel = 0
+  const tip = () => new Vector3().fromBufferAttribute(cloth, ends[1]).applyMatrix4(bow.matrix)
+  pose(0)
+  const rest = tip()
+  for (let i = 0; i <= 630; i++) {
+    pose(i / 30)
+    assert.deepEqual(bow.position, knot)
+    for (let j = 0; j < cloth.count; j++) {
+      p.fromBufferAttribute(cloth, j).applyMatrix4(bow.matrix)
+      assert.ok(p.y > 9.15 || p.x > 7.5, 'clear of the spectacle rims')
+    }
+    const next = tip()
+    if (last) assert.ok(next.distanceTo(last) < 0.32)
+    travel = Math.max(travel, rest.distanceTo(next))
+    last = next
+  }
+  assert.ok(travel > 0.4 && travel < 2)
+  for (const t of [3, 8, 11, 17]) {
+    pose(t, true)
+    assert.deepEqual(tip(), rest)
+  }
+})
+
 test('Sara’s loose curl falls forward over the jug and swings back on the turn', () => {
   const { scene, pose } = model(residentsIn('cocoa')[0])
   const curl = scene.getObjectByName('Loose temple curl')

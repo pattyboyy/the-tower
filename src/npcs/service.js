@@ -389,7 +389,7 @@ export function raoul(scene, p, scale) {
 // starts inside the roll and comes back under the preceding section.
 function pinnedHair(head, hair, part) {
   head.fabric = [0.78, -0.64, 0.44]
-  head.oval(hair, 3, 8, -8, 5.06, 5.38, 4.88, -0.3, 11)
+  head.oval(hair, 3, 8, -8, 5.06, 5.38, 4.88, -0.3, 18)
   for (let j = 0; j < 7; j++) {
     const path = Array.from({ length: 6 }, (_, i) => {
       const t = i / 5
@@ -400,7 +400,7 @@ function pinnedHair(head, hair, part) {
       const width = 0.18 + (1 + 0.18 * cos(3 * j)) * sin(PI * t)
       return [3 + 0.89 * x - 0.46 * z, 8 + 1.08 * r * sin(a), -8 + 0.46 * x + 0.89 * z, width]
     })
-    head.stroke(j % 2 ? hair : 0x332633, path, 2.15, undefined, 1, 6)
+    head.stroke(j % 2 ? hair : 0x332633, path, 2.15, undefined, 1, 11, 22)
     // Broken streaks of reflected light and a few stray hairs.
     const strand = (offset) => path.map(([x, y, z, w]) => {
       const r = (2.12 + offset) * w / Math.hypot(x - 3, y - 8, z + 8)
@@ -410,23 +410,48 @@ function pinnedHair(head, hair, part) {
     if (j % 2) head.stroke(hair, strand(0.68), 0.12, undefined, 1, 3)
   }
   head.fabric = null
-  // The ribbon twists as it doubles back on itself.
+  const bow = part(head, 'Tied silk ribbon', 6.22, 12.88, 6.36)
+  bow.fabric = [0.29, 0.04, 0.72]
+  // Double the ribbon back through the knot. Give the inside a dark
+  // lining and roll each edge into the light as it comes forward.
   for (const s of sides) {
-    head.stroke(0xd54738, [
-      [6.1, 12.1, 6, 0.52], [6.2 + s * 1.55, 12.3 + s * 1.3, 5.9 - s, 1],
-      [6.56 + s * 2.34, 12.84 + s * 1.86, 6.64 - s * 1.65, 1.34],
-      [6.7 + s * 1.72, 12.49 + s * 1.43, 7.74 - s, 1.06], [6.32, 12.1, 6.85, 0.44],
-    ], 1.16, [0.65, 0.38, 1], 0.3, 6)
+    const loop = s > 0 ? 4.74 : 3.92
+    bow.grid(25, 11, (row, col) => {
+      const t = row / 24, u = col / 5 - 1
+      const bend = sin(PI * t)
+      const across = 0.49 + 1.13 * bend
+      const x = s * (loop * bend + 0.23 * u * sin(PI * 2 * t))
+      const y = (1.02 + 0.32 * s) * bend + across * u + 0.27 * sin(2 * PI * t)
+      const fold = (0.26 * cos(PI * u) - 0.13 * cos(2 * PI * u)) * bend
+      const z = 0.41 + 0.68 * bend - 1.18 * sin(2 * PI * t) + fold + s * u * (t - 0.5)
+      const shade = (0.47 + 0.61 * bend) * (0.87 + 0.17 * cos(PI * u))
+      const silk = t < 0.44 ? 0x81222a : 0xdf4334
+      return bow.vertex(Math.abs(u) === 1 ? 0xffad74 : silk, x, y, z, shade)
+    }, false)
+    // Two short ends finish in a diagonal cut under the loop.
+    bow.grid(10, 7, (row, col) => {
+      const u = col / 3 - 1, t = row / 9
+      const x = s * t * (3.55 + 0.78 * s + 0.67 * u)
+      const y = -(1.32 + 0.29 * s) * t + u * (0.48 + 0.45 * t)
+      const z = 0.11 + t * (0.38 + 0.27 * sin(2 * PI * t) + 0.26 * u)
+      return bow.vertex(col === 6 ? 0xf88555 : 0xb82e29, x, y, z, 0.69 + 0.31 * t)
+    }, false)
     head.oval(gold, s * 6.82, 3.32, 0.76, 0.59, 0.59, 0.53, 0, 6)
     head.oval(ivory, s * 6.95, 3.52, 1.15, 0.18, 0.16, 0.13, 0, 6)
   }
-  head.oval(0xec5b41, 6.42, 12.1, 6.46, 1.14, 1.36, 1.09, -0.52, 7)
+  bow.loft(0xd34939, [
+    [-1.26, 0.7, 0.61, 0.47, 0.5],
+    [-0.89, 1.13, 1.02, 0.48],
+    [0.21, 0.97, 1.31, 0.54, 1.14],
+    [1.05, 1.06, 0.98, 0.41],
+    [1.25, 0.59, 0.66, 0.39, 0.7],
+  ], 14, (v) => { v[0] -= 0.16 * v[1] })
   const wisp = part(head, 'Loose temple curl', 7.58, 9.84, 2.64)
   wisp.stroke(hair, [
     [-0.67, 0.3, 0], [-0.02, -1.23, 0.53], [0.6, -3.36, 0.82, 0.69],
     [-0.23, -5.28, 1.26, 0.45], [0.25, -7.12, 1.53, 0.24], [1.19, -7.74, 1, 0.03],
   ], 0.7, [1, 0, 0], 0.53, 5)
-  return wisp
+  return { curl: wisp, bow }
 }
 
 export function sora(scene, p, scale) {
@@ -464,7 +489,7 @@ export function sora(scene, p, scale) {
     v[1] += 0.68 * sin(a) + 0.46 * cos(2 * a)
     v[3] *= 0.83 + 0.13 * sin(a * 6)
   })
-  const curl = pinnedHair(head, hair, part)
+  const { curl, bow } = pinnedHair(head, hair, part)
   spectacles(head, ink)
   const jug = part(root, 'Enamel milk jug')
   // A bellied enamel jug. The rim is drawn out into a pouring lip on the
@@ -623,6 +648,9 @@ export function sora(scene, p, scale) {
     )
     // Fall forward over the jug, trailing her turn back to the urn.
     curl.rotation.x = -0.44 * head.rotation.x + 0.21 * leadTurn - 0.094 * sweep
+    // A dip toward the milk draws the loops forward. They swing
+    // back over her temple on the way to the urn.
+    bow.rotation.set(-0.2 * follow + 0.09 * nod, 0.77 + 0.15 * leadTurn, 0.28 - 0.14 * sweep - 0.15 * follow, 'YXZ')
     mug.position.set(
       -9 + 3 * follow + 6 * offer,
       57 - 10 * follow + 9 * offer + 4 * check + 0.42 * bob * (1 - follow) + 4 * r.hello * (1 - follow),
