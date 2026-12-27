@@ -177,6 +177,7 @@ export function stageEffects(name, fx) {
       flyingLetter(patch, [366.4, 357], [403, 426], 55.4, 16, 14, -4.2 / 14, 'roller')
       patch('haze', rect(420, 176, 324, 196), mint, 0.097, 0.41)
       plume(396, 303, 21, 36, ivory, 0.43, 0.8, 0.26)
+      patch('archiveTwine', rect(672, 376, 109, 151), ivory, 1, 1, 0, 0)
       break
     }
     case 'promenade':

@@ -182,6 +182,22 @@ const common = `
     float a = 1.;
 `
 const fragments = {
+  archiveTwine: `
+    // A narrow return from the open concourse door catches the packets
+    // and their red ties. The jamb leaves a sliver of shade on the stack.
+    vec3 b=paint(q);
+    vec2 d=q-vec2(677.,392.);
+    float swing=sin(t*1.24)+.33*sin(t*2.91);
+    float shadow=1.-smoothstep(22.,32.,abs(d.x-2.*swing+.27*d.y));
+    float spill=bell((d.y-.51*d.x+4.*swing)/33.);
+    float gap=1.-smoothstep(1.8,4.8,abs(d.y-12.-.41*d.x+4.*swing));
+    float paper=smoothstep(.049,.23,lum(b));
+    float twine=smoothstep(.008,.071,b.r-b.g);
+    float light=shadow*spill*(1.-.78*gap);
+    rgb=expose(b,vec3(1.,.61,.26),1.74*light,.072);
+    rgb+=vec3(.31,.038,.009)*twine*light;
+    a=fade*max(twine,paper);
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

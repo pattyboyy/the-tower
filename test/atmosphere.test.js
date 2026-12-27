@@ -2928,3 +2928,19 @@ test('Three shielded heaters follow the gallery signal and hold still in reduced
   assert.deepEqual(at(7.22, true), held)
   assert.notEqual(at(7.22)[0], held[0])
 })
+
+test('The concourse light holds on the tied letters during reduced motion and misses the porter', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'archive', locations.archive)
+  const mail = scene.getObjectByName('Atmosphere • archiveTwine').material
+  assert.equal(mail.stencilFuncMask, 1)
+  assert.equal(mail.stencilRef, 0)
+  const at = (time, reduced = false) => {
+    draw(time, { x: 644, y: 420, h: 0 }, { illuminate() {} }, 1.5, reduced)
+    return mail.uniforms.time.value
+  }
+  const start = at(0.23)
+  assert.equal(at(2.7, true), start)
+  assert.equal(at(14.1, true), start)
+  assert.notEqual(at(14.2), start)
+})
