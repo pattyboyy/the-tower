@@ -221,6 +221,28 @@ const fragments = {
     }
     a=fade*cone*flecks;
   `,
+  windowQuilt: `
+    // Light through the narrow gap in the curtain. The lower hem blows
+    // inward on the same thirteen-second draught as the pasted clippings.
+    vec3 b=paint(q);
+    vec2 d=q-vec2(488.,433.);
+    float age=mod(t,13.);
+    float billow=sin(3.28*age);
+    float gust=billow*billow*exp(-1.12*age)*(1.-smoothstep(2.7,3.4,age));
+    float fold=2.1*sin(.19*d.x+.29*d.y)+1.4*sin(.45*d.x-.07*d.y);
+    float curtain=sin(1.27*t+.018*d.x)*3.3+17.*gust;
+    float v=d.y+.54*d.x+fold-curtain;
+    float u=d.x-.74*d.y+fold;
+    float aperture=1.-smoothstep(18.,34.,abs(v+2.));
+    float bar=1.-smoothstep(1.3,6.6,abs(v+6.+.05*d.x));
+    float sash=1.-smoothstep(1.9,8.7,abs(u-13.));
+    float beam=aperture*(1.-.79*bar)*(1.-.96*sash);
+    float paper=smoothstep(.08,.39,lum(b));
+    float cover=bell((u-11.)/70.);
+    float cloudLight=.74+.26*sin(.78*t+.015*d.x);
+    rgb=expose(b,tint,beam*cloudLight*(1.46+.29*paper),.082);
+    a=fade*cover;
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

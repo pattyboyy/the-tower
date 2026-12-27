@@ -12,7 +12,7 @@ function table(room = 'laundry') {
   assert.equal(pages.length, 2)
   const step = (time, p = point(550, 596), reduced = false) =>
     draw(time, p, { illuminate() {} }, 1, reduced)
-  return { pages, step }
+  return { scene, pages, step }
 }
 
 test('The newspapers stay pinned to the painting and bend without stretching the printed columns', () => {
@@ -26,6 +26,23 @@ test('The pasted clippings lift on the draught while the top edges stay on the p
   assert.ok(pages.every((page) => page.visible))
   step(14, point(312, 506), true)
   assert.ok(pages.every((page) => !page.visible))
+})
+
+test('The window light on the quilt pauses with the draught and leaves the porter clear', () => {
+  const { scene, step } = table('collector')
+  const quilt = scene.getObjectByName('Atmosphere • windowQuilt')
+  const { uniforms, stencilRef, stencilFuncMask } = quilt.material
+  assert.equal(stencilRef, 0)
+  assert.equal(stencilFuncMask, 1)
+  assert.equal(uniforms.phase.value, 0)
+  assert.equal(uniforms.speed.value, 1)
+  const aisle = point(370, 552)
+  step(13.41, aisle)
+  assert.equal(uniforms.time.value, 13.41)
+  step(15.4, aisle, true)
+  assert.equal(uniforms.time.value, 13.41)
+  step(16, aisle)
+  assert.equal(uniforms.time.value, 16)
 })
 
 test('The hallway piles keep the painted creases pinned as the corner of each page rises', () => {

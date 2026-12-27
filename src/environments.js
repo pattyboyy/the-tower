@@ -577,7 +577,7 @@ export const environments = {
     const bank = patch('dryerLights', [349, 136, 609, 312, 609, 449, 349, 273], 0xb9fff4, 1)
     bank.material.uniforms.param = current
   },
-  collector({ rain, shaft, lamp, scatter, plume }) {
+  collector({ rain, shaft, lamp, scatter, plume, patch, rect }) {
     rain([602, 261, 674, 303, 674, 376, 602, 346], 0.62)
     rain([408, 165, 450, 192, 450, 252, 408, 229])
     shaft(637, 302, 368, 531, 51, 182, ice, 0.24)
@@ -586,6 +586,7 @@ export const environments = {
     lamp(599, 366, 233, blue, 0.16, 'passing')
     scatter(277, 321, 24, 18, 3, sun, 'moth')
     plume(271, 373, 45, 94, sun, 0.29, 0.65, -0.47)
+    patch('windowQuilt', rect(485, 434, 154, 116, -39), 0x92dcff, 1, 1, 0, 0)
   },
   landing({ rain, strip, glint, shaft, lamp, patch }) {
     rain([336, 144, 386, 102, 386, 229, 336, 250], 0.58)
