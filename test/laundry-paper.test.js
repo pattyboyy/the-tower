@@ -45,6 +45,27 @@ test('The window light on the quilt pauses with the draught and leaves the porte
   assert.equal(uniforms.time.value, 16)
 })
 
+test('All four dark screens share the window light clock and track the porter in reduced motion', () => {
+  const { scene, step } = table('collector')
+  const glass = scene.getObjectByName('Atmosphere • cabinetGlass')
+  const quilt = scene.getObjectByName('Atmosphere • windowQuilt')
+  const { uniforms, stencilFuncMask, stencilRef, stencilWriteMask } = glass.material
+  assert.equal(uniforms.time, quilt.material.uniforms.time)
+  assert.equal(uniforms.plate.value, quilt.material.uniforms.plate.value)
+  assert.equal(glass.geometry.attributes.position.count, 16)
+  assert.equal(glass.geometry.index.count, 24)
+  assert.equal(stencilFuncMask, 1)
+  assert.equal(stencilRef, 0)
+  assert.equal(stencilWriteMask, 0)
+  step(13.43, point(230, 460))
+  assert.deepEqual(uniforms.contactPoint.value.toArray(), [230, 460])
+  step(14.11, point(288, 392), true)
+  assert.deepEqual(uniforms.contactPoint.value.toArray(), [288, 392])
+  assert.equal(uniforms.time.value, 13.43)
+  step(15.5, point(266, 410))
+  assert.equal(uniforms.time.value, 15.5)
+})
+
 test('The hallway piles keep the painted creases pinned as the corner of each page rises', () => {
   checkFolds('hall')
 })

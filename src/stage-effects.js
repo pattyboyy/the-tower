@@ -101,8 +101,23 @@ export function stageEffects(name, fx) {
       }
       break
     }
-    case 'collector':
-      return clippings(fx)
+    case 'collector': {
+      const paper = clippings(fx)
+      // Three sets behind the stacks and one by the bed. The curved
+      // glass catches the room even with the sets switched off.
+      const glass = fx.quadBatch('cabinetGlass', [
+        [265.2, 258.1, 285.3, 247.8, 284.3, 262.9, 265.8, 272.1],
+        [265.3, 281.3, 293.6, 265.6, 297.3, 288.2, 270.1, 302.8],
+        [301.2, 267.9, 323.9, 254.8, 326.4, 275.1, 304.9, 287.2],
+        [563.6, 381.6, 589.7, 389.0, 589.5, 408.9, 563.9, 401.6],
+      ], 0xa6dfff, 1)
+      const visitor = new Vector2()
+      glass.material.uniforms.contactPoint = { value: visitor }
+      return (time, contact, reduced, player) => {
+        paper(time, contact, reduced)
+        visitor.set(player.x, player.y)
+      }
+    }
     case 'laundry': {
       const papers = foldingTable(fx)
       const glass = fx.quadBatch('drinkCase', [

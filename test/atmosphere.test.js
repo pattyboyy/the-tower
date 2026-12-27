@@ -86,6 +86,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         if (name === 'bathhouse' && m.name === 'Atmosphere • bathReturn') polygons = 4
+        if (name === 'collector' && m.name === 'Atmosphere • cabinetGlass') polygons = 4
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
         if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
           polygons = 15 * 4

@@ -246,6 +246,48 @@ const fragments = {
     }
     a=fade*cone*flecks;
   `,
+  cabinetGlass: `
+    bool bedside=q.x>500.;
+    bool shelf=q.x<288.&&q.y+.51*(q.x-265.)<276.;
+    bool wired=!shelf&&q.x<300.;
+    float offset=bedside?-.54:shelf?.46:wired?.04:.86;
+    vec2 lens=c*(1.+.22*dot(c,c));
+    vec3 b=paint(q);
+    float corner=length(max(abs(c)-vec2(.62,.55),0.));
+    float glass=fade*(1.-smoothstep(.33,.47,corner));
+    // A bowed image of the window, the curtain and the lines of print.
+    float age=mod(t,13.);
+    float gust=pow(abs(sin(3.28*age)),2.)*exp(-1.12*age)*(1.-smoothstep(2.7,3.4,age));
+    vec2 w=lens-vec2(offset+.13*lens.y,shelf?-.62:wired?-.36:-.47);
+    float pane=(1.-smoothstep(.43,.53,abs(w.x)))*(1.-smoothstep(.56,.69,abs(w.y)));
+    float frame=max(bell(w.x*17.),bell((w.y+.09)*24.));
+    float drape=smoothstep(-.51,-.23,w.x+.18*gust+.03*sin(1.27*t));
+    float rain=softNoise(vec2(w.x*20.,w.y*3.-2.1*t));
+    float light=pane*(1.-.88*frame)*drape*(.48+.57*rain);
+    vec2 stack=bedside?vec2(521.,476.):vec2(281.+offset*43.,shelf?328.:359.);
+    vec3 paper=blurPaint(stack+vec2(-lens.x*31.,lens.y*27.),2.56);
+    vec3 reflection=paper*smoothstep(-.13,.56,lens.y)*.45+tint*light*.35;
+    float bulb=length((lens-vec2(-.62+offset*.51,shelf?.63:wired?.49:.24))*vec2(.85,1.26));
+    reflection+=vec3(.95,.54,.18)*(.43*bell(bulb*3.9)+.68*bell(bulb*12.));
+    // Break the light when the porter comes between the sets and the lamp.
+    vec2 delta=contactPoint-vec2(281.,396.);
+    float nearDesk=1.-smoothstep(55.,110.,length(delta));
+    vec2 f=lens-vec2(.024*delta.x-.013*delta.y+offset-.15,.03+delta.y*.004);
+    float head=1.-smoothstep(.2,.36,length(f*vec2(1.08,.88)));
+    float coat=smoothstep(.14,.42,f.y-.72*abs(f.x))*(1.-smoothstep(.42,.68,abs(f.x)));
+    float block=bedside?0.:nearDesk*max(head,coat);
+    reflection=mix(reflection,vec3(.28,.14,.055)*coat,block);
+    float rim=bell((lens.x+.88+.11*lens.y)*19.);
+    rgb=b*.88+reflection+tint*rim*.15;
+    // Keep the painted lead draped over the lower left tube.
+    if(wired){
+      float y=q.y-267.;
+      float bend=max(0.,y-15.);
+      float cord=288.1+.045*y-.073*bend*bend;
+      glass*=smoothstep(.44,1.07,abs(q.x-cord));
+    }
+    a=glass*.85;
+  `,
   windowQuilt: `
     // Light through the narrow gap in the curtain. The lower hem blows
     // inward on the same thirteen-second draught as the pasted clippings.
@@ -2405,7 +2447,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boilerTile', 'hiveTiles', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'hiveTiles', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
