@@ -17,6 +17,7 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   lamp(402, 417, 534, cool, 0.21, () => flash)
   const panes = patch('harbourSky', [186, 250, 475, 130, 475, 255, 186, 376], cool, 1)
   const piano = patch('pianoLid', [273, 314, 303, 321, 315, 329, 313, 336, 293, 339, 262, 337, 264, 324, 274, 323], cool, 1)
+  const lampShade = patch('pianoLamp', rect(265, 326, 46, 52), warm, 1)
   const glass = patch('loungeRail', [233, 330.5, 449, 435.2, 595.5, 376.4, 595.5, 397.7, 449, 456.5, 233, 352], cool, 0.91)
   const boards = patch('harbourParquet', rect(387, 357, 240, 128, -40), cool, 0.9)
   const grate = patch('marbleHearth', rect(591, 319, 57, 44, 11), warm, 0.96)
@@ -27,7 +28,7 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   Object.assign(boards.material, { stencilFuncMask: 5, stencilRef: 4 })
   for (const mesh of [glass, pool, boards]) mesh.material.uniforms.contactPoint = { value: foot }
   const storm = panes.material.uniforms.param
-  for (const mesh of [piano, boards, glass, tug]) mesh.material.uniforms.param = storm
+  for (const mesh of [piano, lampShade, boards, glass, tug]) mesh.material.uniforms.param = storm
   pool.material.uniforms.param = grate.material.uniforms.param
   const sky = windowLight(327, 218, 417, 391, 193, 225, cool, 0)
   const hearth = windowLight(591, 302, 552, 387, 43, 107, warm, 0)
@@ -104,6 +105,49 @@ export const penthouseFragments = {
     rgb*=1.-plume*(.06+.28*noiseAt(d*.54-vec2(time,0.)));
     rgb=expose(rgb,vec3(.62,.85,1.),.8*param*smoothstep(186.,189.,q.x),.12);
     a=water*fade*(1.-smoothstep(8.,11.,abs(y)))*smoothstep(-11.,-9.,d.x)*(1.-smoothstep(32.,35.,d.x));
+  `,
+  pianoLamp: `
+    // Brass piano lamp on the near cheek. A cool line in the enamel
+    // answers the lightning behind the glass, while the bulb stays lit.
+    vec2 d=q-vec2(269.5,336.1);
+    vec2 u=d+vec2(4.8,15.2);
+    vec2 h=vec2(dot(u,vec2(.918,-.397)),dot(u,vec2(.397,.918)));
+    vec3 brass=vec3(.57,.306,.106);
+    vec3 gleam=vec3(1.,.86,.56);
+    vec3 b=paint(q);
+    float pool=bell((d.x+5.)*.112)*bell((d.y+4.)*.128);
+    float fall=bell((h.y-2.)*.3)*bell(h.x*.12);
+    b=expose(b,vec3(1.,.56,.18),pool*1.14+fall*.74,.13);
+    float foot=length(vec2(d.x,2.42*d.y));
+    float base=1.-smoothstep(2.54,3.27,foot);
+    vec3 metal=brass*(.57+.35*sign(-d.y))+.61*gleam*bell((foot-2.38)*2.8);
+    b=mix(b,metal,base);
+    vec2 arm=d+vec2(0.,12.7);
+    float post=length(vec2(d.x,d.y-clamp(d.y,-12.7,0.)));
+    float neck=length(arm+vec2(4.8,2.5)*clamp(dot(arm,vec2(-4.8,-2.5))/29.29,0.,1.));
+    float pivot=length(arm);
+    float stem=min(min(post,neck),pivot-.64);
+    b=mix(b,brass*.83+gleam*(.48*bell((d.x+.21)*5.)+.38*bell((pivot-.7)*4.)),1.-smoothstep(.24,.69,stem));
+    // A short beaded switch hangs from the outer end.
+    vec2 chain=u-vec2(-4.7,1.9);
+    float bead=length(vec2(chain.x,(chain.y-6.35)*.69));
+    float cord=length(vec2(chain.x,chain.y-clamp(chain.y,0.,6.3)));
+    float beads=.5+.5*sin(6.3*chain.y);
+    b=mix(b,brass*(.48+.65*beads)+.47*gleam*bell((bead-.39)*5.),1.-smoothstep(.09,.42,min(cord,bead-.29)));
+    float cap=length(vec2(max(abs(h.x)-4.75,0.),h.y));
+    float skirt=1.-smoothstep(2.04,2.49,cap);
+    float rim=bell((h.y-1.63)*2.8);
+    vec3 glass=vec3(.025,.117,.084)+vec3(.036,.28,.116)*bell((h.y-.78)*.92);
+    glass+=vec3(.41,.86,.81)*bell((h.y+1.58)*2.25)*(.15+.41*param+.3*bell((h.x-2.)*.82));
+    glass+=gleam*rim*.85+vec3(.069,.129,.084)*bell((h.x+.35*h.y+3.)*2.);
+    float bevel=bell((cap-2.02)*4.4);
+    float band=bell((abs(h.x)-4.67)*4.6);
+    vec3 crown=brass*(.28+.77*bell((h.y+.91)*1.25))+.51*gleam*bevel;
+    glass=mix(glass,crown,smoothstep(4.94,5.32,abs(h.x)))+.57*gleam*band;
+    glass*=.89+.21*softNoise(q*vec2(2.,3.));
+    b=mix(b,glass,skirt);
+    rgb=b+gleam*(.11*fall+.17*bell((h.y-1.83)*1.2)*bell(h.x*.21));
+    a=fade*max(1.-smoothstep(4.5,8.,length(vec2(d.x+1.8,max(abs(d.y+8.)-8.,0.)))),min(1.,3.*pool+3.*fall+skirt));
   `,
   pianoLid: `
     vec3 b=paint(q);

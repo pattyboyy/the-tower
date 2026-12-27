@@ -630,6 +630,8 @@ test('Penthouse windows share both lightning pulses and the hearth lights only t
   const layer = (name) => scene.getObjectByName('Atmosphere • ' + name)
   const panes = layer('harbourSky')
   const piano = layer('pianoLid')
+  const shade = layer('pianoLamp')
+  assert.equal(shade.material.stencilFuncMask, 1)
   const floor = layer('harbourParquet')
   const rail = layer('loungeRail')
   const glow = layer('fireReturn')
@@ -638,13 +640,14 @@ test('Penthouse windows share both lightning pulses and the hearth lights only t
   assert.equal(heat, layer('marbleHearth').material.uniforms.param)
   assert.equal(floor.material.stencilFuncMask, 5)
   assert.equal(floor.material.stencilRef, 4)
-  for (const mesh of [rail, piano, floor]) assert.equal(mesh.material.uniforms.param, storm)
+  for (const mesh of [rail, piano, shade, floor]) assert.equal(mesh.material.uniforms.param, storm)
   const at = (time, reduced = false, p = { x: 340, y: 367, h: 118 }) => {
     porter.root.position.set(...world(p))
     draw(time, p, { illuminate() {} }, 1.5, reduced)
     for (const mesh of [rail, floor, glow]) {
       assert.deepEqual(mesh.material.uniforms.contactPoint.value.toArray(), [p.x, p.y])
     }
+    assert.ok(shade.visible)
     for (const mesh of [panes, piano]) assert.equal(mesh.visible, storm.value > 0.0001)
     const beam = {}
     for (let i = 0; i < 12 * sourceCount.value; i += 12) {
