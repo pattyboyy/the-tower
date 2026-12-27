@@ -991,6 +991,23 @@ test('The Cocoa Bar glass, doors, urns, terrazzo and coat follow the rink light 
   assert.deepEqual(feet.toArray(), [p.x, p.y])
 })
 
+test('The Organ Loft pipe light covers the reading lamp, both clips and the wash on the rack', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'organ', locations.organ)
+  const { geometry } = scene.getObjectByName('Atmosphere • loftPipes')
+  const { index, attributes } = geometry
+  const at = (i) => new T.Vector3().fromBufferAttribute(attributes.position, index.getX(i))
+  const face = new T.Triangle()
+  for (const [x, y] of [[282, 237], [322, 219], [297, 242], [314, 235], [282, 274], [330, 253]]) {
+    const sample = new T.Vector3(...world(point(x, y)))
+    let covered = false
+    for (let i = 0; i < index.count; i += 3) {
+      if (face.set(at(i), at(i + 1), at(i + 2)).containsPoint(sample)) covered = true
+    }
+    assert.ok(covered, 'rack light clipped at ' + x + ', ' + y)
+  }
+})
+
 test('The Organ Loft windows, pipes, boards and clothing follow the rink and pause together', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

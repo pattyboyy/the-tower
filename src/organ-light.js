@@ -11,7 +11,7 @@ export function loftLight(scene, { patch, rect }) {
   const sweep = { value: 0 }
   const glass = patch('loftGlass', rect(520, 292, 195, 82, 40), 0x9ceaff, 1)
   const pipes = patch('loftPipes', [
-    160, 232, 282, 52, 375, 90, 430, 171, 423, 234, 343, 222, 218, 281, 161, 314,
+    160, 232, 282, 52, 375, 90, 430, 171, 423, 234, 343, 257, 218, 312, 161, 314,
   ], 0x74d3ff, 1)
   pipes.material.uniforms.iceSweep = sweep
   // Bound the draw to the oblique footprint, with room for the soft edges.
@@ -116,6 +116,41 @@ export const loftPipes = `
   vec3 sheen=expose(base,tint,1.36*band,.21);
   rgb=mix(sheen,vec3(.70,.92,1.),.42*rim);
   a=strip*cut*min(.83,.7*band);
+  // A little hooded light clips onto the sloping music rack. Work
+  // along the painted rail, with the posts leaning back with the wood.
+  vec2 d=q-vec2(302.4,227.8);
+  float v=d.y+.435*d.x;
+  float u=d.x-.24*v;
+  if(abs(u)<43. && v>-13. && v<42.){
+    float x=abs(u);
+    float spill=bell(u/(17.+.37*max(v,0.)))*bell((v-10.)*.057);
+    float down=smoothstep(-1.,4.,v)*(1.-smoothstep(27.,41.,v));
+    vec3 warm=vec3(1.,.58,.19);
+    float grain=noiseAt(q*.71)-.5;
+    vec3 lit=base+warm*spill*down*(.013+1.19*lum(base))*(1.+.22*grain);
+    float pin=abs(x-8.65);
+    lit*=1.-.36*bell(pin*.53)*bell((v-12.)*.41);
+    float stem=(1.-smoothstep(.52,1.,pin))*smoothstep(0.,2.,v)*(1.-smoothstep(11.,13.,v));
+    float foot=1.-smoothstep(1.,1.5,length(vec2(pin*.6,v-12.)));
+    lit=mix(lit,vec3(.14,.082,.054)+warm*.63*bell((x-8.98)*3.),max(stem,foot));
+    float tip=max(0.,x-17.5);
+    float shade=1.-smoothstep(2.75,3.6,length(vec2(tip,v)));
+    float seam=bell((x-16.2)*1.8);
+    float shine=bell((v+1.5)*1.21)*(.46+.54*bell((u+7.)*.12));
+    vec3 brass=vec3(.14,.104,.07)+warm*(.12*grain+.67*shine+.44*seam);
+    brass+=vec3(.13,.18,.16)*bell((v+.24)*1.52)*bell(u*.061);
+    brass+=vec3(.43,.31,.13)*bell((v-.82)*4.);
+    float stud=length(vec2(x-18.49,v+.11));
+    brass=mix(brass,vec3(.79,.55,.28),1.-smoothstep(.42,.85,stud));
+    brass+=tint*.22*bell((u-12.*iceSweep)*.22)*bell((v+2.)*1.45);
+    lit=mix(lit,brass,shade);
+    float bulb=1.-smoothstep(0.73,1.28,length(vec2(max(x-15.,0.),v-2.33)));
+    lit=mix(lit,vec3(1.,.89,.63)+grain*.045,bulb);
+    lit+=warm*.205*bell((v-3.)*.24)*bell(u*.055);
+    float edgeFade=(1.-smoothstep(31.,42.,x))*smoothstep(-12.,-5.,v)*(1.-smoothstep(31.,41.,v));
+    rgb=mix(mix(base,rgb,a),lit,edgeFade);
+    a=max(a,edgeFade);
+  }
 `
 
 export const loftBoards = `
