@@ -321,6 +321,8 @@ export const environments = {
       [408, 161],
     ])
       lamp(x, y, 14, red, 0.47, (t) => 0.2 + 0.8 * Math.max(0, Math.sin(2 * t + y)) ** 6)
+    const carpet = patch('bayCarpet', rect(421, 380, 248, 232), ice, 1, 1, 0, 0)
+    Object.assign(carpet.material, { stencilFuncMask: 5, stencilRef: 4 })
     patch('silverService', rect(441, 217, 66, 66), 0xa1dcff, 1, 1, 0, 0)
   },
   promenade({ shaft, glint, lamp, scatter, patch }) {

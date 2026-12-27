@@ -595,6 +595,7 @@ export function atmosphere(scene, map, name, room) {
     lobby: name === 'lobby',
     playroom: name === 'daycare' ? clock : null,
     radio: !!boothFoot,
+    suiteClock: name === 'suite' ? clock : null,
     baggage: name === 'luggage',
     utilityClock: name === 'utility' ? clock : null,
     dialClock: name === 'twelve' ? clock : null,

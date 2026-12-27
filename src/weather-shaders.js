@@ -1,3 +1,4 @@
+import { bayProjection, bayCarpet } from './suite-light.js'
 import { hireDesk } from './hire-counter.js'
 import { gardenFloor, gardenLight } from './glasshouse.js'
 import { vaultWax } from './lantern.js'
@@ -561,6 +562,7 @@ const fragments = {
     }
     a=fade;
   `,
+  bayCarpet,
   silverService: `
     vec3 base=paint(q);
     float grain=noiseAt(q*3.1)-.5;
@@ -2368,7 +2370,7 @@ export function fragmentShader(kind) {
     : kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
-  const corner = kind === 'cornerLight' ? cornerProjection : ''
+  const corner = kind === 'bayCarpet' ? bayProjection : kind === 'cornerLight' ? cornerProjection : ''
   const news = kind === 'newsprint' ? 'varying vec2 fold;\n' : ''
   const stairs = kind === 'stairGlass' || kind === 'stairPool' ? stairWeather : ''
   const landing = kind === 'stairPool' ? 'uniform vec3 stairFoot;\n' : ''

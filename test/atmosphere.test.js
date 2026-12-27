@@ -3147,6 +3147,30 @@ test('The drink case and tile reflection dim with the lamp and leave the coin re
   assert.ok(frame(13, 593) > dim)
 })
 
+test('The Ivory Suite bay shares one light across the carpet and coat and holds it in reduced motion', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'suite', locations.suite)
+  const carpet = scene.getObjectByName('Atmosphere • bayCarpet')
+  assert.equal(carpet.material.stencilFuncMask, 5)
+  assert.equal(carpet.material.stencilRef, 4)
+  const { time } = carpet.material.uniforms
+  assert.equal(porter.compile().bayTime, time)
+  const bounds = new T.Box3().setFromBufferAttribute(carpet.geometry.attributes.position)
+  for (const [x, y, t, reduced, expected] of [
+    [347, 402, 1, false, 1],
+    [421, 393, 2, false, 2],
+    [453, 403, 5, true, 2],
+    [479, 403, 7, false, 7],
+  ]) {
+    const p = { x, y, h: 0 }
+    porter.root.position.set(...world(p))
+    assert.ok(bounds.containsPoint(porter.root.position))
+    draw(t, p, { illuminate() {} }, 1, reduced)
+    assert.equal(time.value, expected)
+  }
+})
+
 test('Both breakfast settings sit behind the porter and the silver holds its light in reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'suite', locations.suite)
