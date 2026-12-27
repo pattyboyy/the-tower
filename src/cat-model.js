@@ -392,19 +392,29 @@ export function catModel(scene, scale, ginger) {
             14,
           )
         }
-      paw.oval(bib, 0, 0.88, 0.48, 1.19, 0.85, 1.84)
+      paw.oval(bib, 0, 0.96, 0.28, 1.17, 0.81, 1.65)
       paw.oval(bib, 0, 1.63, -0.2, 0.99, 1.36, 1.06)
-      // Two clefts part the toes.
-      for (const x of [-0.42, 0.42])
-        paw.stroke(
-          0x9d917e,
+      // The middle toes reach past the outer pair. The soles turn out during grooming.
+      const leather = ginger ? 0xc57465 : 0x754758
+      const sole = (x, z, w, d) =>
+        paw.loft(
+          leather,
           [
-            [x * 0.8, 1.44, 1.52],
-            [x, 1.14, 2.03],
-            [x * 1.1, 0.7, 2.07],
+            [0.03, 0.01, 0.01, z, 0.91, x],
+            [0.07, w * 0.82, d * 0.82, z, 0.97, x],
+            [0.18, w, d, z, 1, x],
+            [0.36, 0.01, 0.01, z, 1, x],
           ],
-          0.075,
+          8,
         )
+      sole(0, 0.29, 0.66, 0.64)
+      for (const sign of [-1, 1]) {
+        sole(sign * 0.41, -0.11, 0.38, 0.43)
+        paw.oval(bib, sign * 0.305, 0.76, 1.49, 0.436, 0.646, 0.83, 0, 10)
+        paw.oval(bib, sign * 0.797, 0.72, 1.23, 0.39, 0.58, 0.737, 0, 10)
+        sole(sign * 0.315, 1.6, 0.245, 0.37)
+        sole(sign * 0.81, 1.29, 0.224, 0.32)
+      }
       const contact = pad.clone()
       contact.material = pad.material.clone()
       contact.scale.set(0.085, 0.131, 1)

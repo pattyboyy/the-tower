@@ -95,6 +95,32 @@ test('The tabby has dark bars and lighter guard hairs on both flanks of its movi
   assert.deepEqual(color.array, coat)
 })
 
+test('Each sock rests on a heel pad and four toe pads with the middle pair leading', () => {
+  for (const name of Object.keys(rounds)) {
+    const scene = new Scene()
+    makeCat(scene, name)
+    const socks = scene.getObjectsByProperty('name', 'Sock')
+    assert.equal(socks.length, 4)
+    for (const sock of socks) {
+      const { position, color } = sock.geometry.attributes
+      const contact = []
+      for (let i = 0; i < position.count; i++) {
+        if (position.getY(i) > 0.04) continue
+        assert.ok(color.getY(i) < 0.25, 'only the darker pads touch the floor')
+        contact.push([position.getX(i), position.getZ(i)])
+      }
+      assert.ok(contact.some(([x, z]) => Math.abs(x) < 0.2 && z < 0.6))
+      for (const sign of [-1, 1]) {
+        const toes = contact.filter(([x, z]) => x * sign > 0 && z > 1)
+        const middle = toes.filter(([x]) => Math.abs(x) < 0.55)
+        const outer = toes.filter(([x]) => Math.abs(x) > 0.65)
+        assert.ok(middle.length && outer.length)
+        assert.ok(Math.min(...middle.map(p => p[1])) > Math.max(...outer.map(p => p[1])))
+      }
+    }
+  }
+})
+
 test('Both cats keep the tail above the floor and groom against the raised paw', () => {
   for (const name of Object.keys(rounds)) {
     const scene = new Scene()
