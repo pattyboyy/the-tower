@@ -2026,6 +2026,45 @@ test('Nora looks over the rims at her visitor, then resumes reading without movi
   assert.ok(speaking[1].yaw < quiet[1].yaw - 0.46)
 })
 
+test('Nora supports the tray from underneath and holds the raised card between thumb and fingers', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const tray = scene.getObjectByName('Index tray')
+  const slip = scene.getObjectByName('Misfiled index card')
+  const [support, pinch] = slip.parent.children.filter((part) => part.name === 'Fingers')
+  const v = new Vector3()
+  function contact(hand, prop, sample) {
+    const local = prop.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    const p = hand.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) sample(v.fromBufferAttribute(p, i).applyMatrix4(local), i)
+  }
+  let lifts = 0
+  for (let frame = 0; frame < 200; frame++) {
+    pose(frame / 10)
+    let below = 0
+    contact(support, tray, ({ x, y, z }) => {
+      if (Math.abs(x) >= 11.5 || Math.abs(z) >= 6) return
+      assert.ok(y < -2.87, 'palm outside the wood')
+      if (y > -3.25) below++
+    })
+    assert.ok(below > 5, 'contact with underside')
+    if (slip.position.y < tray.position.y + 14) continue
+    lifts++
+    let front = 0, back = 0
+    contact(pinch, slip, ({ x, y, z }, i) => {
+      if (Math.abs(x) > 7.5 || Math.abs(y) > 4) return
+      if (i >= pinch.userData.digits[4]) {
+        assert.ok(z < -0.14, 'thumb behind the paper')
+        if (z > -0.5) back++
+      } else {
+        assert.ok(z > 0.22, 'fingers on the face')
+        if (z < 0.58) front++
+      }
+    })
+    assert.ok(front && back, 'both sides of the card in contact')
+  }
+  assert.ok(lifts > 15)
+})
+
 test('Nora lifts the loose card clear of the tabs and exposes the catalogue file only as she pulls', () => {
   const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
   const tray = scene.getObjectByName('Index tray')

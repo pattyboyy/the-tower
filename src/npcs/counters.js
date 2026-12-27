@@ -863,7 +863,7 @@ export function noor(scene, person, scale) {
   const skin = 0xeebfa3,
     hair = 0x362326,
     shirt = 0x9e5b32
-  const { root, body, head, part, fixture, pose, finish } = figure(scene, person, scale, {
+  const { root, body, head, limbs, part, fixture, pose, finish } = figure(scene, person, scale, {
     skin,
     shirt,
     hair,
@@ -990,14 +990,36 @@ export function noor(scene, person, scale) {
     box(cards, i % 4 ? 0xebd099 : 0xb98445, 0, h - 1.5, z, 20, 3, 0.55)
     if (i % 2 === 1) box(cards, guides[((i - 1) / 2) % 3], ((i % 3) - 1) * 6, h + 0.39, z, 4.54, 1.02, 0.52)
   }
+  // Shade the webs between fingers and warm the knuckles. The bare
+  // palms pick up less of the archive lamp under the wooden file.
+  for (const { hand, s } of limbs) {
+    const start = hand.userData.digits[0], thumb = hand.userData.digits[4]
+    for (let i = 0; i < hand.vertices.length; i += 3) {
+      const y = hand.vertices[i + 1], z = hand.vertices[i + 2]
+      const web = i >= 3 * start && i < 3 * thumb ? sin(z * PI / 1.19) ** 2 : 1
+      const light = (s < 0 ? 0.71 : 0.91) * (0.38 + 0.62 * web)
+      const blush = ease(-y, 0.5, 3)
+      hand.pigment[i] *= light
+      hand.pigment[i + 1] *= light * (1 - 0.32 * blush)
+      hand.pigment[i + 2] *= light * (1 - 0.4 * blush)
+    }
+  }
   const slip = part(root, 'Misfiled index card')
   box(slip, 0xd5aa6d, 0, 0, 0, 15, 8, 0.41)
   box(slip, ivory, 0, 0, 0.22, 14.92, 7.89, 0.1)
   box(slip, 0xa34631, 0, 1.97, 0.29, 14.84, 0.23, 0.06)
   box(slip, 0x77332a, -3.86, 2.8, 0.33, 5.25, 0.57, 0.08)
-  for (const [i, w] of [7.25, 9.48, 5.7].entries()) {
-    box(slip, 0x6e5341, -6.45 + w * 0.5, 0.96 - i * 1.12, 0.33, w, 0.28, 0.07)
-    box(slip, 0xaf9580, 0, 0.53 - i * 1.12, 0.29, 14.66, 0.12, 0.06)
+  // Faded ruling, clusters of type and a worn edge.
+  box(slip, 0xbd7856, -5.4, -0.94, 0.29, 0.16, 5.71, 0.04)
+  box(slip, 0xb38352, -7.19, 0.32, 0.28, 0.27, 6.58, 0.03)
+  for (const [i, row] of [[3.7, 1.3, 2.1], [1.4, 3.3, 2.8], [2, 2.4], [3.4]].entries()) {
+    const y = 0.96 - i * 1.12
+    box(slip, 0xaf9580, 0, y - 0.43, 0.29, 14.66, 0.12, 0.06)
+    let x = -4.87
+    for (const w of row) {
+      box(slip, 0x503933, x + w / 2, y, 0.34, w, 0.32, 0.06)
+      x += w + 0.46
+    }
   }
   hoop(slip, 0xa13b27, 4.36, -1.7, 0.37, 1.53, 0.23)
   box(slip, 0xa13b27, 4.36, -1.7, 0.4, 3.89, 0.5, 0.08)
@@ -1048,6 +1070,12 @@ export function noor(scene, person, scale) {
     box(files, i % 3 ? 0xe8cb95 : 0xb89a6c, 0, 4.53, 1.28 * i + 0.67, 16.53, 7.12, 0.81)
     box(files, guides[i % 3], 5.1 * ((i % 3) - 1), 8.39, 1.28 * i + 0.67, 3.28, 1.38, 0.74)
   }
+  // Local finger axes run down the hand (-Y). Turn one palm up
+  // under the wooden file, the other across the face of the slip.
+  const cradle = new Quaternion(-0.5, -0.5, 0.5, 0.5)
+  const grasp = new Quaternion(-0.5, -0.5, -0.5, 0.5)
+  const pads = [-4.15, -4.97, -5.44, -5.08].map((y, i) => new Vector3(-0.59, y, (i - 1.5) * 1.39))
+  const wrist = new Quaternion(), tilt = new Euler()
   let listening = 0
   const update = finish((t, g, r) => {
     const { at, foot, shift, bob, lag, leadTurn } = route(t)
@@ -1095,10 +1123,22 @@ export function noor(scene, person, scale) {
       cards.rotation.y * (1 - clear - offer) + 0.38 * offer - 0.36 * compare,
       0.23 * clear - 0.43 * compare + 0.08 * cant - 0.08 * offer,
     )
-    const palm = blend(grip(slip, 6, 1, 0), [6 + 3 * sort, 69 + 7 * sort, drawer.position.z - 11 + 8 * sort], reach)
+    const hold = 1 - ease(reach, 0, 0.58)
+    // Slide off the top edge to free the drawer hand. Come back
+    // across the paper only once the hand clears the tray's tabs.
+    const liftGrip = 1 - ease(Math.max(read, show), 0, 0.41)
+    const palm = blend(
+      grip(slip, 10.03, 1.61 + 1.89 * liftGrip, 1.31),
+      [6 + 3 * sort, 69 + 7 * sort, drawer.position.z - 11 + 8 * sort],
+      reach,
+    )
     palm[1] += 5 * sin(PI * reach)
-    pose(-1, foot(-1), grip(cards, -10.6, 0, 0))
+    pose(-1, foot(-1), grip(cards, -10.5, -4.77, 1.18))
     pose(1, foot(1), palm)
+    limbs[0].hand.quaternion.multiplyQuaternions(cards.quaternion, cradle)
+    wrist.setFromEuler(tilt.set(0, 0, 0.095 - 0.075 * liftGrip + 0.023 * compare))
+    wrist.premultiply(slip.quaternion).multiply(grasp)
+    limbs[1].hand.quaternion.slerp(wrist, hold)
     r.face = {
       smile: 0.46 * show,
       brow: 0.46 * open + 0.49 * glance,
@@ -1107,11 +1147,13 @@ export function noor(scene, person, scale) {
       x: 0.46 * reach + lerp(0.38 * read - 0.26 * compare, r.aim, glance),
     }
     r.hands = [
-      { curl: 0.51 + 0.17 * reach, spread: 0.35 },
+      { curl: 0.1, spread: 0.3 },
       {
-        curl: 0.38 + 0.27 * open,
-        point: 0.86 * read,
-        pinch: 0.84 * sort + 0.46 * show,
+        targets: pads,
+        targetWeight: hold,
+        curl: 0.11 + 0.54 * open,
+        spread: 0.16,
+        pinch: 0.84 * sort + 0.36 * hold,
         roll: 0.25 * open,
         bend: 0.14 * sort,
       },
