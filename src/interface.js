@@ -26,6 +26,7 @@ import { recitalTV } from './recital-tv.js'
 import { shiftLedger } from './shift-ledger.js'
 import { redThread, developPrints } from './evidence-wall.js'
 import { collectorPost } from './collector-post.js'
+import { caskBill } from './cask-bill.js'
 import { islandRail } from './island-rail.js'
 import { swanRack } from './swan-rack.js'
 import { tableNine } from './table-nine.js'
@@ -796,6 +797,9 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'shelf') passages[0].inset = shiftLedger(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'wall') passages[0].inset = redThread(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'pigeonholes') passages[0].inset = collectorPost(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'laiddown') {
+        passages[0].inset = caskBill(seen(obj), past.length > 0 && !reduced(), !!s.facts.barrel)
+      }
       if (obj.id === 'lighthouse') passages[0].inset = islandRail(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'pairs') passages[0].inset = swanRack(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'tablenine') passages[0].inset = tableNine(seen(obj), past.length > 0 && !reduced())
