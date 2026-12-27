@@ -11,6 +11,7 @@ import { resident } from './cats.js'
 import { shadowPass } from './receivers.js'
 import { residentsIn } from './npcs/residents.js'
 import { peopleIn } from './npcs/index.js'
+import { prepareRoomPortraits } from './speakers.js'
 import * as T from 'three'
 import { floorReflections } from './reflections.js'
 import { atmosphere } from './atmosphere.js'
@@ -132,12 +133,15 @@ export async function createView(canvas) {
   camera.rotation.x = -Math.asin(sin)
   const shadow = shadowPass(renderer)
   const reflections = floorReflections(renderer)
+  let facts = {}
   async function loadRoom(name) {
     const [file, ink, build] = scenes[name] ?? ['/' + name + '.png', 0x000000, towerRoom]
     const scene = new T.Scene()
     scene.background = new T.Color(ink)
     const source = window.roomArt ? await window.roomArt(file) : file
-    const map = await new T.TextureLoader().loadAsync(source)
+    const painting = new T.TextureLoader().loadAsync(source)
+    const portraits = prepareRoomPortraits(peopleIn(name), facts)
+    const map = await painting
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
     build(scene, map, name, locations[name])
@@ -146,6 +150,7 @@ export async function createView(canvas) {
       name,
       scene,
       map,
+      portraits,
       butterflies: butterflies(scene, name, locations[name]),
       drafts: drafts(scene, name, locations[name], map),
       resident: resident(scene, name, locations[name]),
@@ -208,8 +213,7 @@ export async function createView(canvas) {
   let zoom = 1
   let overview = false
   let reduced = false
-  let facts = {},
-    dressed = {},
+  let dressed = {},
     speaker,
     voiced = -1,
     speechStart = 0,
@@ -435,6 +439,9 @@ export async function createView(canvas) {
       return room.player
     },
     prepare,
+    get portraits() {
+      return room.portraits
+    },
     setFacts(next) {
       facts = next
       room.player.setFacts(facts)

@@ -391,7 +391,9 @@ export function gameUI(view, walk, callCat) {
       '</span>'
     btn.onclick = (e) => walk(person.stand || person.spot, person, e)
     contacts.set(person, btn)
-    paintings.set(btn, preparePortraits(person))
+    // Retry a failed preload or prepare a contact who only just appeared.
+    const ready = view.portraits?.get(person)
+    paintings.set(btn, ready?.size ? ready : preparePortraits(person))
     // The first door is the last of them in the page, so a name lies over them all.
     buttons[0].after(btn)
     tags.add(btn)

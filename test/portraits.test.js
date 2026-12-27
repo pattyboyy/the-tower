@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { cast, rides } from '../src/npcs/index.js'
 import { residents, visits } from '../src/npcs/residents.js'
-import { portraits, preparePortraits, speakerPortrait } from '../src/speakers.js'
+import { portraits, preparePortraits, prepareRoomPortraits, speakerPortrait } from '../src/speakers.js'
 
 test('Every resident has a painting, including the other half of the ballroom conversation', () => {
   for (const person of [...cast, ...residents, ...rides, ...visits]) {
@@ -41,7 +41,7 @@ test('The portrait follows the latest speaker through an exchange, never the nex
     assert.ok(speakerPortrait([npc(name)], 1), name)
 })
 
-test('First meetings prepare just the current contact and release failed images for a retry', async (t) => {
+function imageEnvironment(t) {
   const original = { Image: globalThis.Image, window: globalThis.window }
   t.after(() => {
     for (const [key, value] of Object.entries(original)) {
@@ -49,6 +49,11 @@ test('First meetings prepare just the current contact and release failed images 
       else globalThis[key] = value
     }
   })
+  globalThis.window = {}
+}
+
+test('First meetings prepare just the current contact and release failed images for a retry', async (t) => {
+  imageEnvironment(t)
   const decoded = []
   globalThis.Image = class {
     async decode() {
@@ -58,7 +63,6 @@ test('First meetings prepare just the current contact and release failed images 
       }
     }
   }
-  globalThis.window = {}
   const signe = preparePortraits({ name: 'Signe Lindholm' })
   assert.deepEqual([...signe.keys()], ['/signe.png'])
   assert.equal(preparePortraits({ name: 'A woman in a ferry cap' }).size, 0)
@@ -68,4 +72,27 @@ test('First meetings prepare just the current contact and release failed images 
   assert.deepEqual(decoded, ['/signe.png', 'offline:/portraits/alva.webp', 'offline:/portraits/ludvig.webp'])
   assert.equal(pair.get('/portraits/alva.webp').src, 'offline:/portraits/alva.webp')
   assert.equal(pair.has('/portraits/ludvig.webp'), false)
+})
+
+test('Preparing a destination starts only present contacts and never waits for a portrait', (t) => {
+  imageEnvironment(t)
+  const started = []
+  globalThis.Image = class {
+    decode() {
+      started.push(this.src)
+      return new Promise(() => {})
+    }
+  }
+  const clerk = cast.find((person) => person.id === 'karin')
+  const staff = { name: 'Signe Lindholm', away: (facts) => facts.posted }
+  const list = [clerk, staff]
+  const first = prepareRoomPortraits(list, { posted: true })
+  assert.deepEqual(started, [clerk.portrait])
+  assert.equal(first.has(staff), false)
+  const face = first.get(clerk).get(clerk.portrait)
+  assert.equal(face.fetchPriority, 'low')
+  assert.strictEqual(first.get(clerk).get(clerk.portrait), face)
+  const second = prepareRoomPortraits(list, { posted: false })
+  assert.equal(second.get(staff).get('/signe.png').src, '/signe.png')
+  assert.notEqual(second.get(clerk).get(clerk.portrait), face)
 })

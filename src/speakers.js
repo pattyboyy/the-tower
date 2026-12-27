@@ -42,3 +42,13 @@ export function preparePortraits({ name, partner }) {
   }
   return images
 }
+
+// Start these alongside the destination painting. A change of course
+// releases the unused set with its room. New arrivals are handled by label().
+export function prepareRoomPortraits(people, facts) {
+  const prepared = new Map()
+  for (const person of people) {
+    if (!person.away?.(facts)) prepared.set(person, preparePortraits(person))
+  }
+  return prepared
+}
