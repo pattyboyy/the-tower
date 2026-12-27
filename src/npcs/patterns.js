@@ -267,11 +267,11 @@ function textile(name, base, hem) {
       return cos(a * 24) > 0.99 ? fabric.clone().multiplyScalar(0.7) : base
     }
   if (name === 'Maris') return (a, y) => blend(fabric, dark, fade(y - 1.5 * cos(2 * a), 22, 26))
-  if (name === 'Nini' || name === 'Gus')
+  if (name === 'Nini') return (a, y) => blend(fabric, dark, fade(y + 1.42 * sin(6 * a), 19.9, 20.9))
+  if (name === 'Gus')
     return (a, y) => {
       const w = y + 1.6 * sin(6 * a)
-      if (name === 'Gus') return w < 7 ? 0x973e32 : w < 9 ? gold : base
-      return blend(w > 22 ? dark : fabric, snow, 1 - fade(abs(w - 22), 0.67, 1.23))
+      return w < 7 ? 0x973e32 : w < 9 ? gold : base
     }
   if (name === 'Pearl' || name === 'Sora' || name === 'Fern')
     return (a, y) => (cos(a * 12 + y * 0.28) + cos(y * 0.89) > 1.79 ? light : base)
@@ -440,6 +440,32 @@ function embroidery(m, name, grid, cols, start, uniform) {
       p.map(([x, y, size]) => [-x, y, size]),
       w,
     )
+  }
+  if (name === 'Nini') {
+    // Pick up the ball's sun and double breaker in her jersey. Follow
+    // each folded column around the body, including the side seams.
+    const wave = (height, width, dye) => {
+      m.grid(3, cols, (row, i, a) => {
+        const y = height - 1.42 * sin(6 * a) + (row - 1) * width
+        const r = grid.findIndex(([h]) => h >= y)
+        const t = (y - grid[r - 1][0]) / (grid[r][0] - grid[r - 1][0])
+        const k = start + 3 * (r * cols + i)
+        const at = (axis) => lerp(m.vertices[k - 3 * cols + axis], m.vertices[k + axis], t)
+        const lift = row === 1 ? 0.21 : 0.13
+        return m.vertex(dye, at(0) + lift * sin(a), at(1), at(2) + lift * cos(a), row === 0 ? 0.76 : 1)
+      })
+    }
+    wave(20.4, 0.84, cream)
+    wave(17.9, 0.56, 0x8ce4df)
+    const colors = [0xd93718, 0xf15419, 0xffbb2c, 0xffdb55, 0xffeca0, 0xd66a1d]
+    const disk = [0.01, 1.24, 1.64, 2.41]
+    m.grid(6, 40, (r, i, a) => {
+      const radius = disk[r] ?? ((i % 4 === 0 ? 3.98 : 2.54) + (r - 4) * 0.26)
+      const x = -0.562 + 0.067 * radius * cos(a)
+      const y = 25.98 + radius * sin(a)
+      const [u, v, z] = onBack([x, y], 0.15)
+      return m.vertex(colors[r], u, v, z)
+    })
   }
   if (name === 'Frank') {
     // A pair of deep pleats under the shoulder yoke, caught into a
