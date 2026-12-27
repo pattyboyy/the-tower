@@ -70,6 +70,27 @@ function travellerSleeve(base, distance, column, side) {
   return warp < -0.25 || weft < -0.25 ? 0x694832 : base
 }
 
+// Four lozenges around the upper arm echo the turquoise bead on
+// Mira's headband. The darker elbow patch faces away from the book.
+function atlasSleeve(base, d, j, side) {
+  const x = Math.abs((j + 3) % 7 - 3)
+  const y = Math.abs(d + 14.5)
+  if (y < 5.28) {
+    if (y > 4.64) return 0xcd7734
+    const diamond = 1.21 * x + y
+    if (diamond < 0.65) return 0x358582
+    if (diamond < 1.63) return 0xf0bd71
+    if (diamond < 2.68) return 0x502225
+    if (diamond < 3.72) return 0xcc7734
+    if (x === 3 && y > 3.46) return 0xe8b16c
+    return 0x873023
+  }
+  const edge = Math.hypot(j - (side > 0 ? 9 : 19), d * 0.86)
+  if (edge < 3.3) return 0x5b3026
+  if (edge < 4.14) return 0x945135
+  return base
+}
+
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from
 // twisting when the forearm crosses the chest. Distances run from the
@@ -214,6 +235,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         if (channel === 1) cloth = 0xffefcb
         if (channel === 2) cloth = 0xc9ba9c
       }
+      if (!leg && name === 'Mira') cloth = atlasSleeve(cloth, distance, j, side)
       if (!leg && name === 'Milo') cloth = travellerSleeve(cloth, distance, j, side)
       if (!leg && name === 'Olaf') cloth = cooperSleeve(upper, cloth, distance, j, side)
       if (!leg && name === 'Edith' && distance >= -15.43 && distance <= -9.35) {
@@ -534,6 +556,14 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [-15.43, 4.7, 5.11], [-14.57, 4.64, 5], [-13.48, 4.51, 4.88],
       [-12.39, 4.41, 4.75], [-11.3, 4.31, 4.62], [-10.21, 4.21, 4.46],
       [-9.35, 4.16, 4.42], [-8.9, 4.19, 4.46, 0, 1, 0xcc8f70], [-8.48, 4.11, 4.38])
+  }
+  if (name === 'Mira') {
+    rows.splice(0, 7,
+      [-24.6, 1.21, 1.9], [-23.7, 3.34, 3.8], [-22.4, 4.6, 5.18], [-20.12, 5.02, 5.37],
+      ...[-5.25, -4.72, -4.38, -3.5, -2.49, -1.35, -0.61, 0, 0.61, 1.35, 2.49, 3.5, 4.38, 4.72, 5.25].map((row) => [
+        row - 14.5, 4.72 - row * 0.06, 5.07 - row * 0.07,
+      ]),
+      [-8.94, 4.21, 4.49])
   }
   if (name === 'Petra') {
     // Round the outer shoulder under the apron strap. A broad repeat of

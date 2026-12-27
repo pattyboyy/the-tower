@@ -252,3 +252,31 @@ test('Mira’s ribbon clears the high curl opposite the knot and holds its shape
     assert.ok(head.matrixWorld.elements.every(Number.isFinite))
   }
 })
+
+test('Mira’s four turquoise repeats stay above each elbow and the knit stays inside the cuffs', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const arms = scene.getObjectsByProperty('name', 'Shoulder')
+  const cuffs = scene.getObjectsByProperty('name', 'Forearm')
+  const v = new Vector3()
+  assert.equal(arms.length, 2)
+  for (const t of [2, 6.4, 6.9, 7.7, 9.2, 10.1]) {
+    frame(t)
+    for (const [i, arm] of arms.entries()) {
+      const { position, color } = arm.geometry.attributes
+      const repeats = new Set()
+      for (let j = 0; j < position.count; j++) {
+        if (color.getY(j) < 2 * color.getX(j)) continue
+        // Measure from the shoulder seam in the arm's local frame.
+        const drop = -position.getY(j)
+        assert.ok(drop > 4 && drop < 6)
+        repeats.add(j % 28)
+      }
+      assert.equal(repeats.size, 4)
+      for (let j = 0; j < 28; j++) {
+        cuffs[i].worldToLocal(arm.localToWorld(v.fromBufferAttribute(position, j)))
+        assert.ok(v.y < -15.1 && v.y > -17.45)
+        assert.ok(Math.hypot(v.x, v.z) < 3.75)
+      }
+    }
+  }
+})
