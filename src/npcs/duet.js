@@ -508,28 +508,54 @@ export function alba(scene, p, scale) {
     })
     head.stroke(j % 2 ? 0x492232 : 0x281521, path, 1.02)
   }
-  for (let j = 0; j < 9; j++) {
-    const a = j * 2.4
-    const r = 0.98 + j * 0.255
-    head.oval(
-      j < 3 ? 0xff835b : j % 2 ? 0xb42029 : 0xe43d35,
-      -5.74 + r * cos(a),
-      13 + r * sin(a),
-      -11.51 + 0.26 * r + 0.63 * cos(a),
-      1.71,
-      0.91,
-      1.19,
-      a + 1.34,
-      9,
-    )
-  }
-  head.oval(0xffcf88, -5.81, 12.99, -12.1, 0.92, 0.94, 0.77)
-  for (let j = 0; j < 8; j++) {
-    const a = j * 0.32
-    head.oval(ivory, -3.52 + 5.3 * sin(a), 12.28 + 4.88 * cos(a), -10.8 - 0.51 * sin(a), 0.53, 0.54, 0.59, 0, 6)
-  }
+  silkRose(head)
   for (const { lower } of limbs) stripe(lower, gold, -16, 3.47, 3.6, 1.32)
   return waltz(rig, true)
+}
+
+// Set the silk flower against the back-left coil. Each petal rolls
+// out of the same cup and turns its hem back towards the lamp.
+function silkRose(head) {
+  const place = (x, y, z) => [
+    -5.73 + 0.8 * x + 0.14 * y - 0.58 * z,
+    13.26 + 0.97 * y + 0.23 * z,
+    -11.71 - 0.6 * x + 0.19 * y - 0.78 * z,
+  ]
+  head.fabric = [0.39, 0, 0.78]
+  // The folded backing anchors the petal bases in the bun, even in profile.
+  head.oval(0x71122a, ...place(0, 0, 0.1), 2.27, 2.3, 1.66, 0, 12)
+  for (const [count, reach, height, colour, rim] of [
+    [7, 4.57, 1.72, 0xa2132b, 0xf45446],
+    [5, 3.29, 2.24, 0xc71a31, 0xff7551],
+    [4, 1.94, 2.75, 0xd5372c, 0xff9059],
+  ]) {
+    for (let j = 0; j < count; j++) {
+      const start = 2 * PI * j / count + 0.63 * reach
+      head.grid(6, 10, (row, col) => {
+        const t = row / 5, u = 2 * col / 9 - 1
+        const a = start + 0.52 * t + u * 4.24 / count
+        const r = reach * (0.14 + 0.86 * t) * (1 - 0.29 * u * u + 0.07 * sin(3 * a))
+        const z = height * (1 - (t - 0.84) ** 2) + 0.48 * u - 0.4 * u * u + 0.15 * sin(9 * u + j)
+        const light = 0.32 + 0.81 * t + 0.17 * cos(u * 5 + j)
+        return head.vertex(row === 5 ? rim : colour, ...place(r * cos(a), r * sin(a), z), light)
+      }, false)
+    }
+  }
+  head.fabric = null
+  head.oval(gold, ...place(0, 0, 2.71), 0.98, 0.98, 0.98, 0, 9)
+  head.oval(ivory, ...place(0, 0, 3.27), 0.67, 0.67, 0.67, 0, 8)
+
+  // A pearl wire follows the curvature of the chignon.
+  const wire = [place(-0.2, 2.2, 0)]
+  for (let j = 0; j < 12; j++) {
+    const a = -0.24 + j * 0.19
+    const bead = [-3.7 + 6.62 * sin(a), 11.92 + 5.53 * cos(a), -11.31 - 1.06 * sin(1.58 * a)]
+    wire.push(bead)
+    const size = 0.41 + 0.19 * sin(PI * j / 11)
+    head.oval(ivory, ...bead, size, size, size, 0, 7)
+  }
+  wire.push([2.5, 10.27, -10.2])
+  head.stroke(gold, wire, 0.14)
 }
 
 export function lune(scene, p, scale) {

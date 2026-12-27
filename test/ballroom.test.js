@@ -155,6 +155,34 @@ test('Alva’s straps and back binding stay on the surface through the turn, dip
   }
 })
 
+test('The pearl and surrounding silk stay above the hair on the back of Alva\'s bun', () => {
+  const { roots, draw } = ballroom()
+  const head = roots[1].getObjectByName('Torso').getObjectByName(roots[1].name)
+  const { color, finishKind } = head.geometry.attributes
+  const pin = new Vector3(-5.73, 13.26, -11.71)
+  const normal = new Vector3(-0.58, 0.23, -0.78).normalize()
+  const across = new Vector3(0.8, 0, -0.6)
+  const up = new Vector3(0.14, 0.97, 0.19)
+  for (const t of [6.7, 19.8, 34]) {
+    draw(t, t === 34 ? 'cadence' : undefined, t === 34)
+    const direction = normal.clone().negate().transformDirection(head.matrixWorld)
+    for (let i = 0; i <= 8; i++) {
+      const angle = i * Math.PI / 4
+      const radius = i ? 3 : 0
+      const from = pin.clone().addScaledVector(normal, 9)
+      from.addScaledVector(across, radius * Math.cos(angle)).addScaledVector(up, radius * Math.sin(angle))
+      const [hit] = new Raycaster(head.localToWorld(from), direction).intersectObject(head, false)
+      assert.ok(hit)
+      const j = hit.face.a
+      if (!i) assert.ok(color.getY(j) > 0.7, 'pearl centre')
+      else {
+        assert.ok(color.getX(j) > 4 * color.getY(j), 'red petals')
+        assert.ok(Math.abs(finishKind.getZ(j) - 0.78) < 0.001, 'silk outside the pin curls')
+      }
+    }
+  }
+})
+
 test('Alva lands on the ball and heel with daylight under the arch', () => {
   const { roots, draw } = ballroom()
   const shoes = roots[1].getObjectsByProperty('name', 'Shoe')
