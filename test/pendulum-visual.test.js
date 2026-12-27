@@ -55,6 +55,40 @@ test('The counterweight bell hangs below the latch and stops with the pendulum',
   }
 })
 
+test('Five lamps sit inside the handrail side of the painted flight and follow the bob', () => {
+  const { patch, update } = fixture()
+  const steps = patch('copperSteps')
+  const { uniforms, fragmentShader } = steps.material
+  assert.equal(uniforms.time, patch('brassBob').material.uniforms.time)
+  assert.equal(uniforms.phase.value, 0)
+  assert.equal(uniforms.speed.value, 1)
+  assert.equal(steps.material.stencilFuncMask, 1)
+  const origin = fragmentShader.match(/offset=q-vec2\(([\d.]+),([\d.]+)\)/)
+  const pitch = fragmentShader.match(/pitch=vec2\(([\d.]+),(-[\d.]+)\)/)
+  assert.ok(origin && pitch, 'Missing stair lamp coordinates')
+  assert.match(fragmentShader, /float index=clamp\(floor\(.*\),0\.,4\.\)/)
+  const [x, y] = origin.slice(1).map(Number)
+  const [dx, dy] = pitch.slice(1).map(Number)
+  const corner = (i) => ground(new Vector3().fromBufferAttribute(steps.geometry.attributes.position, i))
+  const top = corner(0)
+  const bottom = corner(3)
+  const run = top.x - bottom.x
+  const rise = bottom.y - top.y
+  const span = Math.hypot(run, rise)
+  const width = ((corner(2).x - bottom.x) * rise + (corner(2).y - bottom.y) * run) / span
+  for (let i = 0; i < 5; i++) {
+    const u = x + dx * i - bottom.x
+    const v = y + dy * i - bottom.y
+    const along = (u * run - v * rise) / span
+    const inset = (u * rise + v * run) / span
+    assert.ok(along > 12 && along < span - 12)
+    assert.ok(inset > 12 && inset < width / 2)
+  }
+  update(0.26)
+  update(1.18, undefined, true)
+  assert.equal(uniforms.time.value, 0.26)
+})
+
 test('The bob, shadows, stair lighting and coat stop and resume on the same room clock', () => {
   const { patch, shader, update } = fixture()
   const bob = patch('brassBob')

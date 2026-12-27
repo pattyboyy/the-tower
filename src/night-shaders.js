@@ -615,6 +615,32 @@ export const night = {
     float sky=.64*(1.-height)+.61*bell((rung-85.-14.*sin(3.14159265*t))*.022);
     rgb=expose(base,mix(vec3(.41,.76,.86),tint,height),1.47*wear+.12,.094);
     a=fade*(.25+.61*treads)*(.59*sky+.89*height);
+    // Five louvred lamps, set into every third riser beside the handrail.
+    // Choose the nearest fitting in the painting's projection.
+    vec2 pitch=vec2(27.35,-36.78);
+    float aa=clamp(.5*fwidth(q.y-.397*q.x),.14,1.45);
+    vec2 offset=q-vec2(530.65,440.99);
+    float index=clamp(floor(dot(offset,pitch)/dot(pitch,pitch)+.5),0.,4.);
+    vec2 d=offset-index*pitch;
+    d.y-=.397*d.x;
+    vec2 corner=abs(d)-vec2(5.,1.19);
+    float dist=length(max(corner,0.))+min(max(corner.x,corner.y),0.);
+    float plateMask=1.-smoothstep(.85-aa,.85+aa,dist);
+    float trim=smoothstep(-.08-aa,-.08+aa,dist);
+    float slit=1.-smoothstep(.52-aa,.52+aa,abs(abs(d.y)-.77));
+    slit*=1.-smoothstep(3.56-aa,3.56+aa,abs(d.x));
+    float pulse=.79+.15*sin(3.14159265*t-.62*index);
+    vec3 bronze=mix(vec3(.14,.085,.045),vec3(.84,.56,.24),.48-.18*d.y);
+    vec3 fixture=mix(vec3(.12,.065,.036),bronze,trim);
+    float stud=length(vec2(abs(d.x)-4.65,d.y));
+    fixture*=clamp(.79+2.7*grain,.41,1.1);
+    fixture+=tint*.74*(1.-smoothstep(.32-aa,.48+aa,stud));
+    fixture+=vec3(1.,.81,.47)*slit*pulse;
+    float pool=bell(length((d-vec2(-2.,5.56))*vec2(.072,.31)));
+    float glow=bell(length(d*vec2(.106,.19)));
+    float light=pulse*(1.16*pool+.7*glow);
+    rgb=mix(expose(rgb,tint,light,.28),fixture,plateMask);
+    a=max(a,fade*clamp(1.16*light+plateMask,0.,1.));
   `,
   brassBob: `
     vec3 base=paint(q);
