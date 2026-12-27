@@ -103,14 +103,14 @@ export function pearPose(time, fruit, contact) {
 }
 
 export function windfall({ patch, rect }) {
-  const mesh = patch('windfall', rect(mark, 399, 46, 61), 0xefaf35, 1, 1, 0, 0)
+  const mesh = patch('windfall', rect(mark, 399, 68, 86), 0xefaf35, 1, 1, 0, 0)
   const fruit = new Vector4(),
     contact = new Vector4()
   Object.assign(mesh.material.uniforms, { pear: { value: fruit }, landing: { value: contact } })
   return (time) => {
     pearPose(time, fruit, contact)
-    // Crop the draw to the fruit and the first 46 units of its shadow.
-    mesh.position.set(fruit.x - mark - 5, 0, (fruit.y + 18 - 399) / sin)
+    // Crop the draw to the fruit and the last stretch of its cast shadow.
+    mesh.position.set(fruit.x - mark - 10, 0, (fruit.y + 28 - 399) / sin)
     mesh.visible = contact.w > 0
   }
 }
@@ -183,10 +183,30 @@ export const orchardFragments = {
     skin=expose(skin,vec3(1.,.93,.69),.42*key+1.29*sparkle,.35);
     skin+=vec3(.19,.066,.022)*smoothstep(.74,1.,n.x);
     skin=mix(vec3(.18,.085,.04),skin,flesh);
-    float foot=bell(length((q-pos)*vec2(.276,.77)))*bell(h*.63);
-    float shadow=bell(length((q-pos+vec2(1.5+.23*h,-.66))*vec2(.154,.38)))*bell(h*.048);
-    float shade=.8*foot+.53*shadow;
-    rgb=mix(vec3(.07,.022,.011),skin,fruit);
-    a=max(fruit,shade)*landing.w*fade;
+    // The ceiling lamp throws the pear down the aisle. The cast
+    // separates and softens with height, but stays on the grout.
+    vec2 tile=q-pos;
+    vec2 offset=tile+vec2(3.6+.31*h,-1.34-.12*h);
+    float blur=1.+.026*h;
+    vec2 ground=vec2(offset.x+.47*offset.y,offset.y*2.06);
+    float cheek=bell(length(ground)/(5.02*blur));
+    float tip=bell(length(ground-2.72*vec2(spin.y,-spin.x))/(3.12*blur));
+    float shadow=max(cheek,.89*tip)*bell(.027*h);
+    float foot=bell(length(tile*vec2(.29,.77)))*bell(h*.63);
+    float shade=min(.94,.79*foot+.74*shadow);
+
+    // Pick up the lamp on the glaze below the swinging fruit. Leave
+    // the mortar and dark pits in the tile unpolished.
+    vec3 brick=paint(q);
+    float glaze=smoothstep(.12,.4,lum(brick)+3.2*(lum(brick)-lum(blurPaint(q,2.))));
+    vec2 light=tile-vec2(.6,3.8+.68*h);
+    light.x-=.29*light.y;
+    float glint=bell(length(light*vec2(.289,.215)))*bell(.063*h)*smoothstep(0.,2.,tile.y);
+    vec3 bounce=vec3(.91,.45,.12);
+    float shine=glint*(.075+.39*glaze);
+    float coverage=shade+shine*(1.-shade);
+    vec3 floorInk=mix(vec3(.049,.014,.012),bounce,shine*(1.-shade)/max(.001,coverage));
+    rgb=mix(floorInk,skin,fruit);
+    a=max(fruit,coverage)*landing.w*fade;
   `,
 }

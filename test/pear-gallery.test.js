@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Scene, Texture, Vector4, Mesh, BoxGeometry, MeshBasicMaterial } from 'three'
+import { Scene, Texture, Vector3, Vector4, Mesh, BoxGeometry, MeshBasicMaterial } from 'three'
 import { score } from '../src/cues.js'
-import { point } from '../src/navigation.js'
+import { ground, point } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { hiveWindow, pearPose } from '../src/pear-gallery.js'
 import { atmosphere } from '../src/atmosphere.js'
@@ -156,4 +156,32 @@ test('Airborne petals share the existing particle draw and hold the wake as the 
   assert.deepEqual(sample(), moving)
   tick(2.1)
   assert.notDeepEqual(sample(), moving)
+})
+
+test('The moving windfall patch keeps the cast shadow and the glazed tile inside its feather', () => {
+  const { scene, tick } = gallery()
+  const pear = scene.getObjectByName('Atmosphere • windfall')
+  const points = pear.geometry.attributes.position
+  for (let i = -19; i <= 90; i++) {
+    const t = impact + i / 120
+    tick(t)
+    const { fruit, landing } = pose(t)
+    const corners = Array.from({ length: points.count }, (_, n) =>
+      ground(new Vector3().fromBufferAttribute(points, n).add(pear.position)),
+    )
+    const inside = (x, y) => {
+      for (const [axis, value] of [['x', x], ['y', y]]) {
+        const coords = corners.map((p) => p[axis])
+        const lo = Math.min(...coords), hi = Math.max(...coords)
+        const margin = (hi - lo) * 0.06
+        assert.ok(value > lo + margin && value < hi - margin)
+      }
+    }
+    inside(fruit.x, fruit.y - 6)
+    const h = landing.y
+    if (h < 46) {
+      inside(fruit.x - 3.6 - 0.31 * h - 12, landing.x + 1.34 + 0.12 * h + 6)
+      if (h < 24) inside(fruit.x, landing.x + 3.8 + 0.68 * h + 6)
+    }
+  }
 })
