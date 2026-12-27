@@ -26,6 +26,7 @@ import { recitalTV } from './recital-tv.js'
 import { shiftLedger } from './shift-ledger.js'
 import { redThread, developPrints } from './evidence-wall.js'
 import { collectorPost } from './collector-post.js'
+import { breakfastTray } from './breakfast-tray.js'
 import { springCup } from './spring-cup.js'
 import { revolvingDoor } from './revolving-door.js'
 import { deskSaucer } from './desk-saucer.js'
@@ -791,6 +792,7 @@ export function gameUI(view, walk, callCat) {
       if (obj.id === 'shelf') passages[0].inset = shiftLedger(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'wall') passages[0].inset = redThread(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'pigeonholes') passages[0].inset = collectorPost(seen(obj), past.length > 0 && !reduced())
+      if (obj.id === 'breakfast') passages[0].inset = breakfastTray(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'springs') passages[0].inset = springCup(seen(obj), past.length > 0 && !reduced())
       if (obj.id === 'revolving') passages[0].inset = revolvingDoor(seen(obj) && past.length > 0 && !reduced())
       if (obj.id === 'saucer') passages[0].inset = deskSaucer(seen(obj), past.length > 0 && !reduced())
