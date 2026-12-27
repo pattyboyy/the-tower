@@ -310,6 +310,43 @@ const fragments = {
     rgb=expose(b,tint,beam*cloudLight*(1.46+.29*paper),.082);
     a=fade*cover;
   `,
+  fileTags: `
+    // The loose cards stir in the draught from the typewriter carriage.
+    vec3 wood=paint(q);
+    float aa=clamp(.55*fwidth(q.y),.11,.95);
+    float second=step(284.8,q.x);
+    vec2 pull=mix(vec2(274.6,285.3),vec2(294.9,277.),second);
+    float beat=mod(t+9.8,14.);
+    float drift=sin(2.4*t+second*2.)*.027;
+    drift+=.24*sin(beat*(7.+second))*exp(-1.29*beat);
+    float tilt=mix(-.12,.15,second)+drift;
+    vec2 d=q-pull;
+    d.x-=tilt*d.y;
+    float cord=abs(abs(d.x)-.27*abs(4.8-d.y));
+    float thread=(1.-smoothstep(.21-aa,.21+aa,cord))*(1.-smoothstep(2.5,3.,abs(d.y-2.4)));
+    vec2 v=d-vec2(0.,9.2);
+    v.y+=.39*v.x;
+    float width=3.65+.31*second;
+    float grain=noiseAt(q*2.2);
+    float foot=6.-2.35*second+.43*(grain-.5);
+    float cut=max(abs(v.x)-width,max(max(-v.y-6.,v.y-foot),abs(v.x)-v.y-width-4.2));
+    cut=max(cut,v.y+.86*v.x-foot-1.91);
+    float card=1.-smoothstep(-aa,aa,cut);
+    vec2 shadow=v-vec2(-1.6+drift,1.56);
+    float shade=1.-smoothstep(-.4,1.3,max(abs(shadow.x)-width,max(-shadow.y-6.,shadow.y-foot)));
+    vec3 paper=mix(vec3(.84,.70,.47),vec3(.67,.27,.13),second);
+    paper*=.69+.25*grain+.032*v.y+.14*bell((v.x+1.62)*1.19);
+    paper+=vec3(.21,.145,.08)*smoothstep(-.48,0.,cut);
+    float rule=1.-smoothstep(.16-aa,.16+aa,min(abs(v.y+1.2),abs(v.y-.52)));
+    paper*=1.-.58*grain*rule*(1.-smoothstep(width-1.5,width-.84,abs(v.x)));
+    float hole=length(d-vec2(0.,4.85));
+    paper=mix(paper,vec3(.33,.13,.055),1.-smoothstep(1.09-aa,1.09+aa,hole));
+    paper+=vec3(.53,.39,.21)*bell((hole-.84)*4.);
+    thread*=1.-smoothstep(4.63,5.01,d.y);
+    rgb=mix(wood*.44,paper,card);
+    rgb=mix(rgb,vec3(.83,.61,.32),thread);
+    a=fade*max(.8*shade,max(card,thread));
+  `,
   stairSigns: `
     vec3 wall=paint(q);
     float wear=.56*softNoise(q*.57)+.44*softNoise(q*1.64);

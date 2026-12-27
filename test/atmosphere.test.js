@@ -3794,6 +3794,34 @@ test('Three shielded heaters follow the gallery signal and hold still in reduced
   assert.notEqual(at(7.22)[0], held[0])
 })
 
+test('The archive tags hang from the two handles behind the porter and pause with the mail', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'archive', locations.archive)
+  const tags = scene.getObjectByName('Atmosphere • fileTags')
+  const { time, speed, phase } = tags.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • archiveTwine').material.uniforms.time)
+  assert.equal(speed.value, 1)
+  assert.equal(phase.value, 0)
+  assert.equal(tags.material.stencilFuncMask, 1)
+  assert.equal(tags.material.stencilRef, 0)
+  const corners = tags.geometry.attributes.position
+  const box = new T.Box2()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(corners, i))
+    box.expandByPoint(new T.Vector2(x, y))
+  }
+  for (const [x, y] of [[274.6, 285.3], [294.9, 277]]) {
+    assert.ok(box.containsPoint(new T.Vector2(x - 8, y - 1)))
+    assert.ok(box.containsPoint(new T.Vector2(x + 8, y + 18)))
+  }
+  const at = (t, reduced) => draw(t, { x: 303, y: 405, h: 0 }, { illuminate() {} }, 1.5, reduced)
+  at(4.38, false)
+  at(5.42, true)
+  assert.equal(time.value, 4.38)
+  at(6.5, false)
+  assert.equal(time.value, 6.5)
+})
+
 test('The concourse light holds on the tied letters during reduced motion and misses the porter', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'archive', locations.archive)
