@@ -628,6 +628,8 @@ function embroidery(m, name, grid, cols, start, uniform) {
       [-0.97, -0.84, -0.6, -0.3, 0, 0.3, 0.6, 0.84, 0.97].map((x) => [x, 9.5 + x * x]),
       1.13,
     )
+    // The laundress has a separate bow with two moving ties in hotel-work.js.
+    if (name === 'Pearl') return
     mirror(
       ribbon,
       [

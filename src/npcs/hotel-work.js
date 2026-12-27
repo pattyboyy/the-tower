@@ -700,36 +700,39 @@ export function apronDetails(body, part) {
   band(0xf8e4c0, -8.81, 11.59, -0.81, -0.09, 0.27)
   band(0xa33f2f, 2.43, 0.62, -0.82, -0.08, 0.37)
   const ends = []
+  // Two folded loops and a single pair of moving tails. The back of the
+  // waistband is fitted with the dress, the tails sit in joint coordinates.
+  const across = [-1, -.8, -.55, -.36, 0, .36, .55, .8, 1]
+  const tape = j => j === 1 || j === 7 ? 0x8f3423 : j === 0 || j === 8 ? 0xe9b68b : ivory
   for (const s of sides) {
-    body.stroke(
-      ivory,
-      [
-        [0, 9.8, -8.35],
-        [s * 3.67, 11.62, -9.28],
-        [s * 5.34, 10.14, -9.63],
-        [s * 3.21, 9.19, -9.8],
-        [s * 0.2, 9.63, -9.38],
-      ],
-      1.04,
-      [0, 0, 1],
-      0.44,
-    )
-    const tail = part(body, 'Apron tie', 0, 9.42, -9.2)
+    body.grid(15, across.length, (i, j) => {
+      const u = across[j], a = PI * i / 14
+      const reach = sin(a)
+      const x = .46 + (5.73 + .38 * s + .32 * u) * reach
+      const y = 9.68 + (2.02 - .67 * s) * reach + u * (.65 + 1.52 * reach)
+      const pinch = cos(u * 5 + .57 * a) * (.3 - .15 * reach)
+      const z = -11.01 + .033 * x * x + 1.17 * cos(a) + pinch
+      return body.vertex(tape(j), s * x, y, z, .76 - .32 * cos(a) - pinch)
+    }, false)
+    const tail = part(body, 'Apron tie', 0, 9.42, -10.62)
     ends.push(tail)
-    tail.stroke(
-      ivory,
-      [
-        [0, 0, 0],
-        [s * 2.6, -3.05, -0.61],
-        [s * 3.7, -7.36 + 1.16 * s, -1.65],
-        [s * 3.1, -11.79 + 2 * s, -2.45],
-      ],
-      1.15,
-      [0, 0, 1],
-      0.24,
-    )
+    tail.grid(12, across.length, (i, j) => {
+      const t = i / 11, u = across[j]
+      const x = .47 + (4.18 + .38 * s) * t + .91 * sin(PI * t) + (.84 + .93 * t) * u
+      const y = -(12.46 - 1.64 * s) * t + (.45 * u - 1.14 * Math.abs(u)) * t
+      const fold = .24 * cos(4.5 * u + 4 * t + s)
+      const z = -2.05 * t + .62 * u * t * s + fold
+      return tail.vertex(tape(j), x * s, y, z, .77 + .24 * sin(PI * t) - fold)
+    }, false)
   }
-  body.oval(ivory, 0, 9.53, -9.66, 1.56, 1.44, 0.94)
+  // Roll the binding around both roots so the loose ends can pivot inside.
+  body.grid(across.length, 12, (j, i, a) => {
+    const u = across[j]
+    const x = 1.44 * u
+    const y = 9.58 + 1.78 * sin(a) + .22 * u
+    const z = -10.82 + (1.84 + .15 * cos(5 * u)) * cos(a) + .14 * u
+    return body.vertex(tape(j), x, y, z, .83 + .14 * sin(a) + .1 * cos(6 * u))
+  }, true, true)
   return (lag, sweep, turn, lean, tug) => {
     for (const [i, end] of ends.entries()) {
       const weight = i === 0 ? 1 : 0.71

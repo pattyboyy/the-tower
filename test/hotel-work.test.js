@@ -265,6 +265,28 @@ test('The hotel moth follows the fold of the upper bath sheet', () => {
   assert.ok(right > 10 && right === left)
 })
 
+test('Märta has just the two loose apron ends, both carried by their own joints', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  frame(1)
+  const ties = scene.getObjectsByProperty('name', 'Apron tie')
+  assert.equal(ties.length, 2)
+  const { position, color } = ties[0].parent.geometry.attributes
+  // Below the knot, there should be no fixed cream strips on the back.
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i)
+    if (y > 2 && y < 6.7 && position.getZ(i) < -6 && Math.abs(position.getX(i)) < 6)
+      assert.ok(color.getY(i) < .34, 'fixed duplicate apron tail')
+  }
+  for (const tie of ties) {
+    const { position, color } = tie.geometry.attributes
+    let binding = 0
+    for (let i = 0; i < position.count; i++) {
+      if (color.getX(i) > 3 * color.getY(i)) binding++
+    }
+    assert.ok(binding > 0 && binding < position.count / 2)
+  }
+})
+
 test('Märta supports the stack through turns and each fold settles with its neighbour', () => {
   const { scene, frame } = shift('linen', { x: 385, y: 391, h: 0 })
   const stack = scene.getObjectByName('Fresh linen')
