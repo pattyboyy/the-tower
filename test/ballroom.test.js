@@ -115,6 +115,36 @@ test('The two free palms follow the jacket shoulder and back of the gown through
   supports.forEach((check) => check())
 })
 
+test('Ludvig and Alva trade a nod as they rise from the bow without losing their grip', () => {
+  const { draw, roots, scale } = ballroom()
+  const heads = roots.map((root) => root.getObjectByName('Torso').getObjectByName(root.name))
+  const hands = roots.map((root, i) => root.getObjectsByProperty('name', 'Fingers')[1 - i])
+  draw(6.95)
+  draw(7.03, 'cadence')
+  const previous = []
+  const pitch = []
+  for (let frame = 0; frame <= 240; frame++) {
+    const elapsed = 6 + frame / 60
+    draw(7.03 + elapsed, 'cadence')
+    checkGrip(hands, scale)
+    const positions = heads.map((head) => head.getWorldPosition(new Vector3()))
+    heads.forEach((head, i) => {
+      const forward = head.getWorldDirection(new Vector3())
+      if (frame) assert.ok(forward.angleTo(previous[i]) < 0.09, 'Head snaps between frames')
+      previous[i] = forward
+      if (elapsed >= 7.6 && elapsed <= 8.3) {
+        const toward = positions[1 - i].clone().sub(positions[i]).normalize()
+        assert.ok(forward.dot(toward) > 0.8, 'Lost sight of partner while nodding')
+      }
+    })
+    pitch.push(heads.map((head) => head.rotation.x))
+  }
+  // Sample the lead, her answer and the lift back into hold.
+  const [lead, answer, lift] = [102, 126, 150].map((frame) => pitch[frame])
+  assert.ok(lead[0] > answer[0] + 0.12)
+  assert.ok(answer[1] > lead[1] + 0.09 && answer[1] > lift[1] + 0.09)
+})
+
 test('The dancers keep their grip through the bow and clear one another with both elbows', () => {
   const { draw, roots, scale } = ballroom()
   const arms = roots.map((root, i) => root.getObjectsByProperty('name', 'Forearm')[1 - i])

@@ -188,6 +188,18 @@ function waltz(rig, partner, swing) {
       bow,
       dip,
     }
+    // He turns to her as they rise. She catches his eye a little later
+    // and answers his nod before their shoulders come back into hold.
+    const reply = bows && held && !plain ? rested - (partner ? 0.42 : 0) : 0
+    const eyes = windowed(reply, 6.51, 6.92, 8.51, 9.2)
+    const glance = windowed(reply, 6.65, 7.34, 8.67, 9.42)
+    const nod = windowed(reply, 7.39, 7.68, 7.72, 8.12)
+    if (glance) {
+      r.focus *= 1 - glance
+      head.rotation.y = lerp(head.rotation.y, side * (partner ? 0.79 : 1.02) * open, glance)
+      head.rotation.x += (partner ? 0.13 : 0.21) * nod
+      head.rotation.z -= side * (partner ? 0.14 : 0.075) * glance
+    }
     const reach = 31.5 + 3.6 * dip - 6.5 * close + 1.26 * sin(((b - 0.25) * PI) / 3)
     // The palms face one another across the centre of the turn. Stop
     // each arm half a palm thickness short of the shared contact plane.
@@ -287,6 +299,11 @@ function waltz(rig, partner, swing) {
       y: (partner ? 0.47 : -0.47) * dip,
     }
     if (held) r.face.smile = lerp(r.face.smile, bows ? 0.5 + 0.3 * bow : 0.05, held)
+    if (eyes || glance) {
+      r.face.x = lerp(r.face.x, side * open * (1 - 0.44 * glance), eyes)
+      r.face.smile += 0.25 * glance
+      r.face.brow += 0.31 * (eyes - nod)
+    }
   })
   return (time, dt, player, active, facts, reduced) => {
     over = ['struck', 'cadence'].includes(facts?.dancing)
