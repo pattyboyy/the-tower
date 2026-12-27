@@ -988,6 +988,40 @@ export function ivo(scene, person, scale) {
   }
 }
 
+// Three overlapping bias-cut tiers. Gather the inner edges at the
+// underarm so the fan can rise without the silk cutting into the bodice.
+function eveningSleeve(arm, side) {
+  const green = 0x195f44, deep = 0x0b392f
+  arm.fabric = [.38, 0, .78]
+  arm.loft(deep, [
+    [-13.5, 3.46, 4.11], [-12, 3.57, 4.2], [-6, 3.89, 4.46], [-1, 4.01, 4.74],
+    [1.7, 4.03, 4.48], [3.54, 3.48, 3.87, 0, 1, -side * 1.12],
+    [4.53, 1.45, 1.67, 0, .89, -side * 2.31],
+  ], 24)
+  for (let k = 0; k < 3; k++) {
+    const seam = -13.3 + 4.61 * k
+    const rows = [
+      [.4, .12, .46], [0, .94, .8], [.18, 1, 1.04], [.52, .98, 1],
+      [.74, .93, .82], [2.38, .67, 1], [4.63, .35, .76], [k === 2 ? 7.94 : 6.61, 0, .6],
+    ]
+    arm.grid(rows.length, 44, (i, j, a) => {
+      const [rise, spread, tone] = rows[i]
+      const out = side * sin(a)
+      const roll = cos(7 * a - side * (.24 * rise + .36 * k))
+      const drape = .6 + .4 * out
+      const gather = k === 2 && i === rows.length - 1
+      const r = gather ? 2.71 : 4.16 + k * .29 + (2.57 * spread + .67 * roll * (.26 + spread)) * drape
+      const fall = (.2 + .8 * spread) * (.72 * roll - 1.21 * out - 1.34 * cos(a))
+      const y = seam + rise + fall
+      const stitch = i === 2 || i === 3
+      const shade = tone * (1 + .4 * roll) * (.76 + .24 * drape)
+      return arm.vertex(stitch ? 0xd69a45 : i < 2 ? deep : green,
+        .9 * r * sin(a) - side * Math.max(0, y - 1) * .58, y, r * cos(a), shade)
+    })
+  }
+  arm.fabric = null
+}
+
 export function selma(scene, person, scale) {
   const skin = 0xe1a579,
     shirt = 0x145c4b,
@@ -1003,6 +1037,7 @@ export function selma(scene, person, scale) {
     shoulder: 11,
     short: true,
     trim: gold,
+    sleeveCap: eveningSleeve,
     shoe: gold,
     jaw: 4.16,
     mouth: 0xa70e18,

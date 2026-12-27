@@ -230,3 +230,40 @@ test("Selma's bracelet follows the free arm and holds through a pause", () => {
   step(28, true)
   assert.deepEqual(sample(), held)
 })
+
+test('Selma wears three gathered gold hems on each arm through the fan salute', () => {
+  const { step, fan } = club()
+  step(17.18)
+  const arms = fan.parent.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  for (const arm of arms) {
+    const { position, color } = arm.geometry.attributes
+    const side = Math.sign(arm.position.x)
+    const hems = []
+    let edge
+    for (let i = 0; i < position.count; i++) {
+      if (color.getX(i) > 1.65 * color.getY(i) && color.getY(i) > 4.4 * color.getZ(i)) {
+        if (!edge) {
+          edge = []
+          hems.push(edge)
+        }
+        edge.push(side * position.getX(i))
+      } else edge = null
+    }
+    assert.equal(hems.length, 3)
+    for (const hem of hems) {
+      assert.ok(Math.min(...hem) > -5 && Math.min(...hem) < -4)
+      assert.ok(Math.max(...hem) > 6.4 && Math.max(...hem) < 7.2)
+    }
+  }
+  const sleeve = arms.find(arm => arm.position.x > 0)
+  const rest = sleeve.rotation.z
+  const fabric = sleeve.geometry
+  step(18.7)
+  assert.ok(sleeve.rotation.z > rest + 1)
+  assert.equal(sleeve.geometry, fabric)
+  step(17, true)
+  const still = sleeve.matrixWorld.clone()
+  step(40, true)
+  assert.ok(still.equals(sleeve.matrixWorld))
+})
