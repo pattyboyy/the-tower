@@ -74,6 +74,7 @@ export function pendulum({ patch, rect }) {
     // Lay the light and shadow on the restored wall and sand.
     // Draw the moving brass over both to keep its silhouette sharp.
     if (moving) {
+      patch('serviceBell', rect(193, 325, 44, 38), 0xffc376, 1, 1, 0, 0)
       patch('wellArc', rect(444, 193, 110, 166), 0xffda95, 1, 1, 0, 0)
       patch('copperHatch', rect(674, 201, 182, 182), 0xffb65f, 0.92, 1, 0, 0)
       patch('copperSteps', [634, 249, 705, 279, 568, 481, 496, 447], 0xffc179, 0.96, 1, 0, 0)

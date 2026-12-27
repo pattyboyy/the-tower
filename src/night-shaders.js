@@ -440,6 +440,45 @@ export const night = {
     rgb+=tint*shine*(.38+.1*cos(3.14159*t))+.029*(noiseAt(q*1.8)-.5);
     a=smoothstep(0.,min(13.,p.y*.4),edge(p.x)*p.y);
   `,
+  serviceBell: `
+    // The two tocks drive alternating strokes. The clapper leads the shell.
+    float beat=fract(t);
+    float kick=sin(3.14159265*t)*exp(-6.*beat);
+    float tilt=1.09*kick*cos(14.*beat);
+    vec2 pin=q-vec2(193.,313.6);
+    vec2 d=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*pin;
+    float aa=clamp(.57*fwidth(q.x),.14,1.2);
+    vec3 base=paint(q);
+    vec2 drop=d-vec2(2.7,3.);
+    float shade=bell(length((drop-vec2(0.,10.))*vec2(.13,.12)));
+    vec3 wall=base*(1.-.86*shade);
+    float arm=sin(3.14159265*t)*exp(-8.*beat)*cos(16.*beat);
+    float clapper=length(d-vec2(21.*arm,16.3));
+    float bead=1.-smoothstep(1.72-aa,1.72+aa,clapper);
+    wall=mix(wall,vec3(.26,.16,.07)+.45*tint*bell(clapper),bead);
+    float ring=abs(length(d*vec2(1.24,1.)-vec2(0.,1.8))-1.92);
+    float hook=1.-smoothstep(.65-aa,.65+aa,ring);
+    wall=mix(wall,mix(vec3(.12,.083,.048),tint,.31-.22*d.x),hook);
+    float stud=length(pin-vec2(0.,.52));
+    float nut=1.-smoothstep(1.07-aa,1.07+aa,stud);
+    wall=mix(wall,vec3(.15,.12,.09)+.37*tint*bell(length(pin+vec2(.34,.16))*1.6),nut);
+    // Turned bronze, convex shoulder and rolled lower rim.
+    float y=d.y+.024*d.x*d.x;
+    float width=2.3+2.24*smoothstep(3.,6.,y)+1.32*smoothstep(7.,13.,y)+2.27*smoothstep(11.,14.,y);
+    float x=d.x/width;
+    float shell=max(abs(d.x)-width,max(3.-y,y-15.7));
+    float cover=1.-smoothstep(-aa,aa,shell);
+    float line=bell((y-13.91)*1.8)+.61*bell((y-5.6)*2.3);
+    float cut=.61*bell((y-11.3)*2.9)+bell((y-12.69)*2.)+.91*bell((y-15.59)*2.);
+    float polish=bell((x+.35+tilt*1.26)*4.8)+.37*bell((x-.82)*10.);
+    vec3 metal=mix(vec3(.21,.129,.076),vec3(.55,.36,.174),.54-.43*x);
+    metal*=.74+.34*noiseAt(d*2.9)-.43*cut-.36*bell((y-7.)*.68);
+    metal+=tint*(.36*line+.39*polish+.22*bell((y-4.)*1.31));
+    metal+=vec3(.13,.34,.35)*bell((x+.89)*8.);
+    float oxide=smoothstep(.45,.82,noiseAt(d*.84))*smoothstep(.21,.75,x);
+    rgb=mix(wall,mix(metal,vec3(.105,.218,.173),.55*oxide),cover);
+    a=fade*max(max(max(hook,nut),bead),max(cover,min(1.,2.5*shade)));
+  `,
   wellArc: `
     // The upper window throws a soft shadow to the left of the rod.
     // Its reflected line of light turns faster than the metal itself.

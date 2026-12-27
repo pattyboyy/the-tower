@@ -33,6 +33,28 @@ function fixture(name = 'pendulum') {
   }
   return { room, head, update, shader, patch }
 }
+test('The counterweight bell hangs below the latch and stops with the pendulum', () => {
+  const { patch, update } = fixture()
+  const bell = patch('serviceBell')
+  assert.ok(bell)
+  const { time, phase, speed } = bell.material.uniforms
+  assert.equal(time, patch('brassBob').material.uniforms.time)
+  assert.equal(phase.value, 0)
+  assert.equal(speed.value, 1)
+  assert.equal(bell.material.stencilRef, 0)
+  assert.equal(bell.material.stencilFuncMask, 1)
+  const points = bell.geometry.attributes.position
+  const center = new Vector3()
+  for (let i = 0; i < points.count; i++) center.add(new Vector3().fromBufferAttribute(points, i))
+  const { x, y } = ground(center.divideScalar(points.count))
+  assert.ok(Math.abs(x - 193) < 1 && y > 319 && y < 335)
+  for (const stroke of [0.08, 1.08]) {
+    update(stroke)
+    update(stroke + 0.5, undefined, true)
+    assert.equal(time.value, stroke)
+  }
+})
+
 test('The bob, shadows, stair lighting and coat stop and resume on the same room clock', () => {
   const { patch, shader, update } = fixture()
   const bob = patch('brassBob')
