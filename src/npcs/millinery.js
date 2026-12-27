@@ -319,7 +319,28 @@ export function insignia(head) {
             [-s * 1.27, -0.65 + h, -11.31, 0.12],
           ], 0.79)
         }
-        head.stroke(olive, [[0, -4.3, 6.1], [s * 1.8, -6.2, 7.35, 1.21], [s * 3.2, -8.93 + s, 7.24, 0.63], [s * 3.56, -10.6 + s, 7, 0.05]], 1.32)
+        // Let the two corners of the kerchief turn back on themselves.
+        // The longer point lies over the blouse, the other folds outward.
+        const start = head.vertices.length / 3
+        const rows = [
+          [0.42, -4.49, 6.7, 0.56, 0.02],
+          [1.29, -5.78, 8.07, 1.22, 0.25],
+          [2.24, -7.19, 9.26, 1.87, 0.57],
+          [2.68, -8.71, 9.75, 1.91, 0.89],
+          [3.16, -9.95, 10.1, 1.29, 1],
+          [3.04, -11.06, 10.26, 0.05, 1],
+        ]
+        const silk = (u) => rows.map(([x, y, z, width, turn]) => [
+          s * (x + width * u + turn * s * 0.29),
+          y + turn * (s * 1.04 + u * 0.85),
+          z + width * (0.51 * (1 - Math.abs(u - 0.19)) - u * turn * s * 0.21),
+        ])
+        const pleat = [-1, -0.39, 0.19, 0.84, 1].map(silk)
+        for (const [i, tone] of [0x32351c, 0x626332, 0x414824, 0x79733d].entries())
+          head.panel(tone, rows.map((_, j) => [pleat[i][j], pleat[i + 1][j]]))
+        head.stroke(0x7f753b, pleat[2], 0.13)
+        head.stroke(0x282916, pleat[0], 0.17)
+        ;(head.userData.kerchief ??= []).push([start, head.vertices.length / 3])
       }
       head.oval(0x383e21, 0, -4.58, 6.64, 1.96, 1.61, 1.44)
       head.fabric = null

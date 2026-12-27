@@ -2133,6 +2133,41 @@ test('Reduced motion holds the balance wheel, vise, case and loupe through a con
   }
 })
 
+test('Nora’s kerchief points slide over the blouse while the folds at the brooch stay pinned', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const { position } = head.geometry.attributes
+  const vertex = new Vector3()
+  const visitor = { x: 314, y: 388, h: 0 }
+  const sample = () => head.userData.kerchief.map(([start, end]) => {
+    let tip = start
+    for (let i = start; i < end; i++) {
+      head.getVertexPosition(i, vertex)
+      if (position.getY(i) > -4.7) {
+        assert.ok(vertex.distanceTo(new Vector3().fromBufferAttribute(position, i)) < 1e-5)
+      }
+      if (position.getY(i) < position.getY(tip)) tip = i
+      if (position.getY(i) > -8) continue
+      vertex.applyMatrix4(head.matrix)
+      const gap = vertex.z - head.parent.chest(vertex.x, vertex.y)
+      assert.ok(gap > 0.6 && gap < 7)
+    }
+    return head.getVertexPosition(tip, new Vector3())
+  })
+  pose(1, false, visitor)
+  const first = sample()
+  assert.equal(first.length, 2)
+  for (const t of [2, 3.3, 9.6, 11, 15.9, 17.2, 18.5, 24.9]) {
+    pose(t, false, visitor)
+    const ends = sample()
+    if (t === 9.6) ends.forEach((v, i) => assert.ok(v.distanceTo(first[i]) > 1))
+  }
+  pose(25, true, visitor)
+  const still = sample()
+  pose(29, true, visitor)
+  assert.deepEqual(sample(), still)
+})
+
 test('Nora’s kerchief covers the ears but leaves the wire rims clear through the turn', () => {
   const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
   const head = scene.getObjectByName('Eyelids').parent

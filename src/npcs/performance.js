@@ -208,6 +208,23 @@ export function expressionMotion(head, phase) {
       trail.setZ(i, 0.54 * free)
     }
   }
+  // A nod carries the knot with the chin, but the points have to
+  // slide over the blouse. Counter the pitch only below the pin.
+  const drape = head.userData.kerchief && new Float32BufferAttribute(new Float32Array(p.count * 3), 3)
+  if (drape) {
+    drape.name = 'drape'
+    shapes.push(drape)
+    for (const [start, end] of head.userData.kerchief) {
+      for (let i = start; i < end; i++) {
+        const length = -p.getY(i)
+        const loose = smooth(length, 4.65, 7.82)
+        const free = smooth(length, 5.9, 12.5)
+        drape.setXYZ(i, 0, 5.4 * loose, (length + 3.7) * loose)
+        sway.setX(i, 1.14 * free)
+        trail.setXYZ(i, 0, 0.27 * free, 0.61 * free)
+      }
+    }
+  }
   // Tom's waves curl back over the ears. Leave the roots and the wire
   // spring pinned, with less play on the side pressed to his watch.
   if (head.userData.templeWaves) {
@@ -264,6 +281,7 @@ export function expressionMotion(head, phase) {
     pitch = dip
     w[6] = reduced ? 0 : Math.tanh(swing - 2.9 * (head.rotation.z + body.rotation.z))
     w[7] = reduced ? 0 : Math.tanh(drag - 2 * dip)
+    if (drape) w[8] = Math.max(0, head.rotation.x + 0.025)
     const { hello = 0, linger = 0, focus = 1, watch = 0, nod = 0 } = attention
     const notice = focus * (hello + 0.54 * linger)
     // The greeting is said aloud: two syllables as the hello begins.
