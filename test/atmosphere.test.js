@@ -3008,3 +3008,21 @@ test('The concourse light holds on the tied letters during reduced motion and mi
   assert.equal(at(14.1, true), start)
   assert.notEqual(at(14.2), start)
 })
+
+test('Radio Hall holds the light in the vending machine when motion is reduced', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'radio', locations.radio)
+  const rack = scene.getObjectByName('Atmosphere • bottleRack')
+  assert.ok(rack)
+  assert.equal(rack.material.stencilFuncMask, 1)
+  assert.equal(rack.material.stencilRef, 0)
+  const level = (t, reduced = false) => {
+    draw(t, { x: 175, y: 195, h: 0 }, { illuminate() {} }, 2, reduced)
+    return rack.material.uniforms.amount.value
+  }
+  const on = level(0)
+  const low = level(1.81)
+  assert.ok(low > .45 * on && low < .7 * on)
+  assert.equal(level(4, true), low)
+  assert.ok(level(4) > .95 * on)
+})

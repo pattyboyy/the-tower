@@ -362,7 +362,7 @@ export const environments = {
     glint(369, 133, 177, 25, sun, 0.22, 0.34)
     plume(489, 195, 22, 36, sun, 0.24, 0.73, 0.22)
   },
-  radio({ lamp, strip, glint }) {
+  radio({ lamp, strip, glint, rect }) {
     strip(42, 55, 72, 39, 8, ice, 0.68)
     lamp(55, 48, 92, ice, 0.25, 'tube')
     for (const [x, y] of [
@@ -372,6 +372,9 @@ export const environments = {
       lamp(x, y, 66, red, 0.33, 'neon')
     glint(281, 222, 148, 47, red, 0.16, 0.46, 23)
     glint(525, 301, 135, 47, gold, 0.16, 0.58, 21)
+    // The case and the light on a passing coat share the tube's slow dip.
+    const ballast = (t) => 1 - .49 * (.5 + .5 * Math.cos(1.16 * t - 2.1)) ** 15
+    lamp(164, 113, 104, 0x9dfff0, .29, ballast, 'bottleRack', rect(159, 144, 107, 164))
   },
   studio({ patch, rect, lamp, glint }) {
     // The tape heads stay fixed while the two spools turn at different rates.

@@ -565,6 +565,35 @@ const fragments = {
     }
     a=fade;
   `,
+  bottleRack: `
+    vec3 b=paint(q);
+    float x=q.x-153.;
+    float y=q.y-75.-.315*x;
+    float grain=noiseAt(q*2.);
+    if(y<96.){
+      // Trace the return of the strip on each chrome spiral. The dark
+      // centres and coloured labels come from the stock in the painting.
+      float side=min(x,21.5-x);
+      float glass=smoothstep(-.7,.5,min(side,min(y,64.-y)));
+      float tube=bell((x-1.)*.88);
+      float shelf=bell((mod(y-4.05,12.7)-6.35)*1.3);
+      float bright=clamp(1.+2.45*(lum(b)-lum(blurPaint(q,1.85))),.3,1.6);
+      float glare=bell((x+.14*y-17.)*.36);
+      float shine=.14*glare+.41*tube+.21*shelf;
+      rgb=expose(b,tint,2.45*bright,.044)+tint*shine*bright;
+      a=glass*(2.8+.54*grain);
+      float button=bell(length((q-vec2(180.4,103.))*vec2(.46,.66)));
+      rgb=mix(rgb,vec3(1.,.48,.14),button);
+      a+=button*3.;
+    }else{
+      // The thick carpet scatters the return from the glass.
+      vec2 d=vec2(x+.68*(y-97.)-10.,y-97.);
+      float pool=bell(length(d*vec2(.041,.052)));
+      rgb=expose(b,tint,1.53,.12);
+      a=pool*smoothstep(96.,100.,y)*(1.34+1.05*grain);
+    }
+    a*=fade;
+  `,
   drinkCase: `
     vec3 base=paint(q);
     float x=q.x-622.;
