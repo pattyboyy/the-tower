@@ -5,6 +5,33 @@ const brass = 0xf4bd62,
   cream = 0xffedcf,
   ink = 0x211b26
 const { cos, sin, PI } = Math
+// Fold the navy cloth over the ivory stand. The ends slope down into
+// the lapel notches and leave the silk bow clear as she turns.
+function conductorCollar(body) {
+  const navy = 0x14263e, welt = 0x0a1425
+  const rows = [
+    [31.34, 7.33, welt, 0.62], [31.71, 7.98, welt, 0.91],
+    [32.13, 7.91, navy, 0.92], [32.77, 7.56, navy, 1.16],
+    [33.58, 7.05, navy, 1.18], [34.04, 6.88, welt, 0.83],
+    [34.26, 6.84, 0x945832, 0.97], [34.52, 6.81, 0xf2b861, 1.05],
+    [34.79, 6.69, 0x96663c, 1], [35.07, 6.46, navy, 0.9], [35.54, 6.07, navy, 1.21],
+    [35.76, 5.58, navy, 1],
+    [35.54, 5.17, welt, 0.71], [34.12, 4.77, welt, 0.67],
+  ]
+  body.grid(rows.length, 45, (i, j) => {
+    const [y, r, colour, light] = rows[i]
+    const edge = 0.85 - (y - 32) * 0.066
+    const a = edge + (2 * PI - 2 * edge) * j / 44
+    const side = sin(a), front = cos(a)
+    const dip = Math.max(0, front + 0.21) ** 2
+    const taper = Math.min(j, 44 - j)
+    const width = r - 0.41 * side ** 2
+    const shade = taper === 0 ? 0.66 : 1 - 0.11 * cos(6 * a)
+    return body.vertex(colour, width * side, y - dip * (0.36 + 0.24 * (y - 32)),
+      0.51 + r * front, light * shade)
+  }, false)
+}
+
 // Dress the outer layer after the room-specific pieces have been cut.
 // Coordinates for embroidery and trim follow the garment's front surface.
 export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
@@ -330,6 +357,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
       welt(-1, 20)
       break
     case 'Sylvie':
+      conductorCollar(body)
       // The shirt collar peeks out above the wine bow. Leave the notch
       // open where the two runs of braid meet the shoulder facing.
       body.loft(0xf2dfc4, [

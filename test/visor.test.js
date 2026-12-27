@@ -224,3 +224,31 @@ test('Both sides of the conductor bow clear the brass fasteners through the cap 
     }
   }
 })
+
+test('The conductor’s standing collar covers the nape without cutting into the neck when Sylvia turns', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[1])
+  const torso = scene.getObjectByName('Torso')
+  const neck = torso.getObjectByName('Neck')
+  const v = new Vector3()
+  const ring = (mesh) => {
+    const points = []
+    const { position } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i)
+      if (mesh === neck) v.applyMatrix4(neck.matrix)
+      // The bow and the shoulder buttons are part of the same torso mesh.
+      if (mesh === torso && v.z > 0) continue
+      if (v.y < 34.8 || v.y > 35.85) continue
+      points.push(Math.hypot(v.x, v.z - 0.55))
+    }
+    assert.ok(points.length > 10)
+    return points
+  }
+  for (let i = 0; i <= 120; i++) {
+    pose(1 + i / 30, false, undefined, porter, i < 58)
+    const inside = Math.max(...ring(neck))
+    const outside = ring(torso)
+    assert.ok(Math.min(...outside) > inside + 0.2)
+    assert.ok(Math.max(...outside) < 7.4)
+  }
+})
