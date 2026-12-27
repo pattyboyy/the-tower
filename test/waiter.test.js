@@ -4,7 +4,7 @@ import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { cast } from '../src/npcs/index.js'
 import { locations } from '../src/locations.js'
 
-function restaurant() {
+function restaurant(visitor = { x: 345, y: 270, h: 0 }) {
   const scene = new Scene()
   const person = { ...cast.find((actor) => actor.id === 'rolf') }
   const previous = globalThis.document
@@ -26,7 +26,7 @@ function restaurant() {
   const [palm, free] = root.children.filter((m) => m.name === 'Fingers')
   const cuff = root.getObjectByName('Forearm')
   const sample = (t, quiet = false) => {
-    update(t, 1 / 30, { x: 345, y: 270, h: 0 }, false, {}, quiet)
+    update(t, 1 / 30, visitor, false, {}, quiet)
     scene.updateMatrixWorld(true)
   }
   const head = root.getObjectByName('Eyelids').parent
@@ -100,6 +100,36 @@ test('The tray stays on the supporting hand through service and both sleeves cle
   assert.ok(closest > 4.2 && closest < 6.5)
 })
 
+test('Rolf sweeps his wrist around the jacket and holds it behind the sash through the bow', () => {
+  for (const visitor of [{ x: 345, y: 270, h: 0 }, { x: 531, y: 341, h: 0 }]) {
+    const { sample, free, head } = restaurant(visitor)
+    const torso = free.parent.getObjectByName('Torso')
+    const sleeve = free.parent.children.filter(m => m.name === 'Forearm')[1]
+    const local = new Matrix4(), inverse = new Matrix4()
+    const p = new Vector3()
+    let low, raised
+    for (let frame = 322; frame <= 435; frame++) {
+      sample(frame / 30)
+      inverse.copy(torso.matrixWorld).invert()
+      for (const mesh of [free, sleeve]) {
+        local.multiplyMatrices(inverse, mesh.matrixWorld)
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.getVertexPosition(i, p).applyMatrix4(local)
+          if (p.y > -5 && p.y < 30)
+            assert.ok((p.x / 12.2) ** 2 + (p.z / 9.2) ** 2 > 1, mesh.name + ' meets the jacket at ' + frame)
+        }
+      }
+      if (frame >= 367 && frame <= 397) {
+        p.setFromMatrixPosition(free.matrixWorld).applyMatrix4(inverse)
+        assert.ok(p.z < -13 && Math.abs(p.x) < 4 && p.y > 8)
+      }
+      if (frame === 381) low = head.rotation.x
+      if (frame === 392) raised = head.rotation.x
+    }
+    assert.ok(raised < low - .1)
+  }
+})
+
 test('The hanging linen follows the stride without pulling the cloth off the sleeve', () => {
   const { sample, linen } = restaurant()
   const { position } = linen.geometry.attributes
@@ -125,8 +155,8 @@ test('The hanging linen follows the stride without pulling the cloth off the sle
 })
 
 test('Reducing motion settles the arm, napkin and tray into one repeatable pose', () => {
-  const { sample, tray, linen, palm } = restaurant()
-  const pose = () => [tray, linen, palm].map((m) => m.matrixWorld.toArray())
+  const { sample, tray, linen, palm, free, head } = restaurant()
+  const pose = () => [tray, linen, palm, free, head].map((m) => m.matrixWorld.toArray())
   sample(12.3)
   sample(13, true)
   const rest = pose()

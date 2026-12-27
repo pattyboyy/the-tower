@@ -292,6 +292,7 @@ export function raoul(scene, p, scale) {
     hoop(tray, ivory, x * 1.68, 5.62, 1, 1.95, 0.54, 1.74)
   }
   const towel = tableLinen(root, part, limbs[0])
+  const back = new T.Vector3()
   const balance = balanceTray(limbs[0], tray)
   const pads = [null, new T.Vector3(), new T.Vector3()]
   const route = stations(
@@ -312,6 +313,12 @@ export function raoul(scene, p, scale) {
     const reset = windowed(at(2), 0.27, 1.23, 2.12, 3.14)
     const greet = r.hello * (1 - reset)
     const serve = windowed(away, 0.37, 1.21, 2.37, 3.21)
+    // A glance at the cups precedes the bow. Look up while the
+    // shoulders are still coming back, with the tray held level.
+    const survey = windowed(away, .08, .56, .86, 1.33) * (1 - greet)
+    const nod = (.28 * survey + .13 * windowed(away, 1.08, 1.36, 1.54, 1.82)
+      - .17 * windowed(away, 1.99, 2.24, 2.36, 2.74)) * (1 - greet)
+    const tuck = windowed(away, .06, 1.27, 2.47, 3.61)
     const bow = windowed(away, 1.29, 1.84, 1.97, 2.57) * (1 - greet) + 0.59 * greet
     const steady = windowed(away, -0.19, 0.71, 2.78, 3.51)
     const scan = windowed(stop, 0.31, 0.84, 1.51, 2.31)
@@ -322,8 +329,8 @@ export function raoul(scene, p, scale) {
     body.position.set(shift - 0.96 * serve, 51 + bob - 1.04 * bow, 2.7 * serve)
     body.rotation.set(0.055 + 0.295 * bow, 0.14 * serve, -0.038 * steady)
     head.rotation.set(
-      -0.077 + 0.34 * bow - 0.09 * steady + 0.38 * reset + 0.19 * glance,
-      -0.204 * serve + 0.53 * scan - 0.35 * reset - 0.41 * glance,
+      -0.077 + 0.34 * bow - 0.09 * steady + nod + 0.38 * reset + 0.19 * glance,
+      -0.204 * serve - .31 * survey + 0.53 * scan - 0.35 * reset - 0.41 * glance,
       -0.073 * steady,
     )
     // Keep the tea level. The wrist compensates for most of the stride.
@@ -359,12 +366,20 @@ export function raoul(scene, p, scale) {
     ]
     free = blend(free, [32, 70, 23], direct)
     free[1] += 4 * sin(PI * direct)
-    free = blend(free, [7, 76, 17.6], greet * (1 - serve))
+    free = blend(free, [7, 76, 17.6], greet * (1 - steady))
     free = blend(free, grip(tray, 15.8, 5, 1.8), reset)
     free[0] += 4 * sin(PI * reset)
     free[1] += 10 * sin(PI * reset)
-    free[2] += 5 * sin(PI * greet) * (1 - serve)
-    pose(1, foot(1), free, [1, -1, -0.8], -0.31 * bow)
+    free[2] += 5 * sin(PI * greet) * (1 - steady)
+    // Sweep the wrist round the hip before folding it behind the sash.
+    if (tuck > 0) {
+      back.set(2.2, 9.8, -14.1).applyQuaternion(body.quaternion).add(body.position)
+      const arc = sin(PI * tuck)
+      free[0] += (back.x - free[0]) * tuck + 11.3 * arc
+      free[1] += (back.y - free[1]) * tuck - 5 * arc
+      free[2] += (back.z - free[2]) * tuck - 6.3 * arc
+    }
+    pose(1, foot(1), free, [1 + .4 * tuck, -1, -.8 - .96 * tuck], -.31 * bow + .26 * tuck)
     r.face = {
       smile: 0.69 * serve + 0.31 * bow,
       brow: 0.32 * scan + 0.28 * greet,
@@ -376,9 +391,9 @@ export function raoul(scene, p, scale) {
       { curl: 0.035 + 0.36 * serve, spread: 0.65 + 0.29 * steady, targets: pads },
       {
         curl: 0.37 - 0.29 * bow - 0.15 * direct,
-        spread: 0.58 * bow + 0.46 * serve + 0.6 * direct,
+        spread: 0.19 * bow + 0.18 * serve + 0.6 * direct,
         pinch: 0.68 * reset,
-        roll: 0.48 * serve + 0.84 * direct + 0.75 * greet,
+        roll: 0.48 * serve - .34 * tuck + 0.84 * direct + 0.75 * greet,
         bend: 0.14 * greet,
       },
     ]
