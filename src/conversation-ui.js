@@ -287,7 +287,10 @@ export function startConversation(person, { progress, open, close, sync, voice, 
     const { direction, line, thought, thoughts, result, change, news } = node
     if (result && last) tone(result.pass ? 493.88 : 146.83)
     // His own hand does it, if it is his to do.
-    if (node.cue === 'rap' || node.cue === 'glove') knock?.((at) => (node.cue === 'glove' ? played.glove(at) : knuckles(at)))
+    if (node.cue === 'rap' || node.cue === 'glove') {
+      const wet = node.cue === 'glove'
+      knock?.((at) => (wet ? played.glove(at) : knuckles(at)), wet)
+    }
     else played[node.cue]?.()
     played[node.within?.cue]?.()
     // What he said, and the dice if there were any, come with the first passage.

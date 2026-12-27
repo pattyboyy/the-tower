@@ -238,6 +238,45 @@ function scarfMotion(silk, { count, stride, at }) {
   }
 }
 
+// Swap the glove for the hand at the wrist so the watch stays under the knit.
+function foleyGlove(joint, hand) {
+  const glove = joint(hand.parent, 'Foley glove', 0, -18, 0)
+  glove.visible = false
+  const bend = fingers(glove, 1)
+  glove.scale.set(1.24, 1.09, 1.17)
+  const yarn = new T.Color(0x447986)
+  for (let i = 0; i < glove.pigment.length; i += 3) {
+    const shade = glove.pigment[i] * (i % 2 ? 1.49 : 2.03)
+    glove.pigment[i] = yarn.r * shade
+    glove.pigment[i + 1] = yarn.g * shade
+    glove.pigment[i + 2] = yarn.b * shade
+  }
+  // Ribbed wrist with two narrow bands of undyed yarn.
+  const rows = [
+    [-1.91, 2.18, 3.03, 0x25404c], [-1.56, 2.64, 3.32, 0x538492],
+    [-1.24, 2.61, 3.26, 0x264d5a], [-0.92, 2.64, 3.31, 0xe3be7d],
+    [-0.48, 2.67, 3.32, 0xf5e0b5], [-0.19, 2.67, 3.32, 0x25404c],
+    [0.39, 2.74, 3.39, 0x346478], [0.61, 2.77, 3.43, 0xe3be7d],
+    [0.91, 2.83, 3.46, 0xecd2a1], [1.23, 2.86, 3.47, 0x386074],
+    [2.38, 2.91, 3.5, 0x25404c],
+  ]
+  glove.grid(rows.length, 32, (r, i, a) => {
+    const [y, x, z, color] = rows[r]
+    const rib = i % 2 ? 0.13 : 0
+    return glove.vertex(color, (x + rib) * Math.sin(a), y, (z + rib) * Math.cos(a), rib ? 1.34 : 0.62)
+  })
+  return (on, closed, pull) => {
+    glove.visible = on
+    hand.visible = !on
+    if (!on) return
+    // Let the cuff clear the wrist before the last blow.
+    glove.quaternion.copy(hand.quaternion)
+    glove.scale.y = 1.09 - 0.76 * pull
+    glove.position.set(0, -5.4 * pull, 0).applyQuaternion(hand.quaternion).add(hand.position)
+    bend(closed, 0, 0.14)
+  }
+}
+
 export function porter(scene, room, scale, navigation) {
   const root = new T.Group(),
     actor = new T.Group()
@@ -275,6 +314,8 @@ export function porter(scene, room, scale, navigation) {
   let pin = 'badge'
   const blades = keyring(keys)
   let wearingWatch = false
+  let wearGlove
+  let wetGlove = false
   let fastenWatch
   const limbs = [-1, 1].map((s) => {
     const arm = joint(body, 'Sleeve', 14.28 * s, 29.57, 0.3)
@@ -282,6 +323,7 @@ export function porter(scene, room, scale, navigation) {
     const hand = joint(forearm, 'Hand', 0, -18, 0)
     if (s > 0) fastenWatch = serviceWatch(hand)
     const flex = fingers(hand, s)
+    if (room === 'foley' && s > 0) wearGlove = foleyGlove(joint, hand)
     const hip = joint(actor, 'Thigh', 5.74 * s, 56, 0)
     const knee = joint(hip, 'Calf', 0, -26, 0)
     const foot = joint(knee, 'Boot', 0, -24, 0)
@@ -596,6 +638,7 @@ export function porter(scene, room, scale, navigation) {
     const jab = reach * smoothstep(pushed, 0.3, 0.42) * (1 - smoothstep(pushed, 0.52, 0.7))
     // Knocking at a door. If he is still on his way to it, he gets there first.
     if (rap && moving < 0.05 && Math.abs(angle) < 0.2) {
+      wetGlove = rap.wet
       rap.sound?.(raps[0])
       rap = null
       rapped = 0
@@ -669,6 +712,9 @@ export function porter(scene, room, scale, navigation) {
     // Listen at the door after the last knock. Keep both soles planted.
     const ear = rest * smoothstep(rapped, 1.65, 2.65) * (1 - smoothstep(rapped, 3.46, 4.92))
     const drawBack = smoothstep(rapped, 0.76, 0.99) * (1 - smoothstep(rapped, 1.12, 1.31))
+    const bite = wetGlove && wearGlove && !veil?.visible ? rest * drawBack : 0
+    head.rotation.x += 0.125 * bite
+    head.rotation.y += 0.136 * bite
     const push = fist * (0.42 + 0.58 * blow - 0.52 * drawBack)
     body.rotation.y -= 0.045 * push + 0.23 * ear
     body.rotation.x += 0.097 * push + 0.24 * ear
@@ -828,6 +874,20 @@ export function porter(scene, room, scale, navigation) {
           lerp(hand.rotation.z, -0.16, fist),
         )
       }
+      if (s > 0 && wearGlove) {
+        if (bite > 0) {
+          arm.rotation.x = lerp(arm.rotation.x, -1.186, bite)
+          arm.rotation.y = lerp(arm.rotation.y, -0.208, bite)
+          arm.rotation.z = lerp(arm.rotation.z, 0.131, bite)
+          forearm.rotation.x = lerp(forearm.rotation.x, -2.29, bite)
+          forearm.rotation.y = lerp(forearm.rotation.y, -0.103, bite)
+          forearm.rotation.z = lerp(forearm.rotation.z, -0.008, bite)
+          hand.rotation.x = lerp(hand.rotation.x, -0.12, bite)
+          hand.rotation.y = lerp(hand.rotation.y, -0.308, bite)
+          hand.rotation.z = lerp(hand.rotation.z, -0.584, bite)
+        }
+        wearGlove(rapped < (wetGlove ? 1.12 : 2.3) && !calm, fist, wetGlove ? smoothstep(rapped, 1, 1.12) : 0)
+      }
       if (s < 0) {
         arm.rotation.x += 0.21 * push + 0.24 * ear
         forearm.rotation.x -= 0.1 * push + 0.13 * ear
@@ -906,9 +966,9 @@ export function porter(scene, room, scale, navigation) {
       if (!calm) pushed = 0
     },
     // He knocks. The sound is told how long the first one is in coming.
-    knock(sound) {
+    knock(sound, wet = false) {
       if (calm) sound?.(0)
-      else rap = { sound }
+      else rap = { sound, wet }
     },
     // A resident is greeting him from this spot in the room.
     acknowledge(sign) {

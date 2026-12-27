@@ -547,6 +547,40 @@ test('At the Foley door the three blows land on the same panel, then he listens 
   assert.ok(poses.get(300).ear.z > poses.get(181).ear.z + 8)
 })
 
+test('The Foley glove covers his watch, clears his wrist for the remembered knock and stays off in reduced motion', (t) => {
+  const { scene, player } = model(t, 1, 'foley')
+  const p = point(250, 343)
+  player.face(p, point(240, 316))
+  player.attend(true)
+  player.wrist('service-watch')
+  player.update(p, null, 0, false, 0, 1)
+  const [, hand] = scene.getObjectsByProperty('name', 'Hand')
+  const glove = scene.getObjectByName('Foley glove')
+  const head = scene.getObjectByName('Elias')
+  assert.equal(hand.material, glove.material)
+  assert.equal(glove.visible, false)
+  let time = 0
+  for (const wet of [false, true]) {
+    player.knock(null, wet)
+    for (let i = 1; i <= 150; i++) {
+      time += 1 / 60
+      player.update(p, null, 0, false, time, 1 / 60)
+      assert.notEqual(hand.visible, glove.visible)
+      if (i === 33 || i === 44) assert.ok(glove.visible)
+      if (wet && i === 62) {
+        const mouth = head.localToWorld(new T.Vector3(1, 1.8, 7.6))
+        assert.ok(glove.localToWorld(new T.Vector3(0, -7, 1.7)).distanceTo(mouth) < 2)
+      }
+      if (i === 80) assert.equal(hand.visible, wet)
+    }
+    assert.ok(hand.visible && hand.geometry.drawRange.start === 0)
+  }
+  player.reduceMotion(true)
+  player.knock(null, true)
+  player.update(p, null, 0, false, time + 0.5, 0.5)
+  assert.ok(hand.visible && !glove.visible)
+})
+
 test('The three night keys swing independently from a fixed ring and settle without stretching', (t) => {
   const { scene, player } = model(t, 1, 'hall')
   const keys = scene.getObjectByName('Porter keys')

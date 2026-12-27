@@ -696,7 +696,7 @@ export function gameUI(view, walk, callCat) {
       sync,
       voice: view.voice,
       watch: view.watch,
-      knock: (sound) => view.player.knock(sound),
+      knock: (sound, wet) => view.player.knock(sound, wet),
       tasks: () => taskNews.splice(0),
     })
   }
