@@ -729,7 +729,7 @@ export function oxford(foot, shoe, lace) {
   if (style === 'bowling') return bowlingShoe(foot, shoe, lace)
   if (name === 'Oona') return studioTrainer(foot, shoe)
   if (name === 'Pearl') return laundryClog(foot, shoe)
-  const seaside = name === 'Nini' || name === 'Gus'
+  if (name === 'Nini' || name === 'Gus') return beachTrainer(foot, shoe, name === 'Nini')
   const sole = style === 'rubber' ? 0xebe1cf : 0x211923
   const boot = style === 'boot' && cuts[name][3] === 'boot',
     court = style === 'court',
@@ -742,7 +742,7 @@ export function oxford(foot, shoe, lace) {
     [-5.18, 4.78, 9.87, 3.71],
     [-4.38, 4.81, 10, 3.74],
   ])
-  foot.loft(seaside ? 0x234352 : sport ? 0xe4c697 : 0x906045, [
+  foot.loft(sport ? 0xe4c697 : 0x906045, [
     [-4.39, 4.82, 10.03, 3.74],
     [-4.01, 4.8, 10.01, 3.74],
   ])
@@ -819,22 +819,6 @@ export function oxford(foot, shoe, lace) {
       [4, 4.23, 5.18],
       [6.46, 4.31, 5.17],
     ])
-  if (seaside) {
-    // Two strips of canvas tape follow the sides of the shoe down
-    // from the eyelets to the rubber welt.
-    const tape = name === 'Nini' ? 0x087478 : 0xffe5ac
-    for (const side of [-1, 1]) {
-      for (const shift of [-1.3, 1.3]) {
-        foot.stroke(tape, [
-          [side * 4.51, -3.88, 2.6 + shift],
-          [side * 4.4, -2.44, 3.64 + shift],
-          [side * 4.03, -0.68, 4.95 + shift],
-          [side * 3.32, 0.81, 5.64 + shift, 0.5],
-        ], 0.68, [0, 0, 1], 0.53, 5)
-      }
-    }
-    lace = tape
-  }
   if (style === 'saddle') {
     // Cut the contrast panel from the same last as the shoe upper.
     for (const side of [-1, 1]) {
@@ -876,7 +860,7 @@ export function oxford(foot, shoe, lace) {
         [0, y + 0.43, z + 0.24],
         [2.43, y, z - 0.78],
       ],
-      seaside ? 0.29 : 0.167,
+      0.167,
     )
   }
   foot.stroke(
@@ -890,6 +874,66 @@ export function oxford(foot, shoe, lace) {
     ],
     0.166,
   )
+}
+
+// Canvas high-tops on the sand. Cut the heel, tape and laces on the
+// same last so they follow the curve from the tread to the ankle.
+function beachTrainer(foot, canvas, nina) {
+  const trim = nina ? 0x06787b : 0xffe8af
+  const piping = 0x234352, rubber = 0xf0dfc1
+  const shade = new Color(canvas).multiplyScalar(0.59)
+  // Height, half-width, half-length, offset, material.
+  const rows = [
+    [-5.6, 4.46, 9.53, 3.65, 0x462d26],
+    [-5.31, 4.78, 9.87, 3.71, 0x8a563c],
+    [-5.13, 4.85, 9.99, 3.74, rubber],
+    [-4.64, 4.89, 10, 3.74, rubber],
+    [-4.52, 4.9, 10, 3.74, piping],
+    [-4.18, 4.9, 10, 3.74, piping],
+    [-4.05, 4.86, 10, 3.74, rubber],
+    [-3.58, 4.81, 9.98, 3.74, rubber],
+    [-3.46, 4.73, 9.87, 3.7, shade],
+    [-2.61, 4.64, 9.64, 3.58, canvas],
+    [-1.37, 4.38, 9.12, 3.32, canvas],
+    [-0.42, 4.27, 8.37, 2.83, canvas],
+    [0.35, 4.12, 7.54, 2.16, canvas],
+    [1.12, 4, 6.72, 1.64, canvas],
+    [1.89, 3.84, 5.86, 1.32, canvas],
+    [2.66, 3.71, 5.09, 1.13, canvas],
+    [3.66, 3.65, 4.39, 0.97, canvas],
+    [4.12, 3.68, 4.31, 0.91, shade],
+    [4.31, 3.74, 4.34, 0.91, trim],
+    [4.94, 3.72, 4.16, 0.96, trim],
+    [5.12, 3.49, 3.91, 1, piping],
+    [6.3, 2.58, 2.74, 1.2, piping],
+  ]
+  const last = (i, a, lift = 0) => {
+    const [y, w, d, z] = rows[i]
+    const toe = Math.max(0, cos(a))
+    const cap = i === 7 || i === 8 ? 1.32 * toe ** 6 : 0
+    return [(w + lift) * sin(a), y + cap, z + (d + lift) * cos(a)]
+  }
+  foot.grid(rows.length, 32, (i, j, a) => {
+    const heel = i >= 8 && i <= 16 && cos(a) < -0.72
+    const dye = heel ? trim : rows[i][4]
+    return foot.vertex(dye, ...last(i, a), 0.9 + 0.12 * cos(a))
+  }, true, true)
+  for (const s of [-1, 1]) {
+    for (const offset of [-0.16, 0.16]) {
+      foot.grid(7, 4, (i, j) => {
+        const angle = 1.67 - 0.11 * i + offset + (j - 1.5) * 0.067
+        const edge = j === 0 || j === 3
+        return foot.vertex(trim, ...last(i + 8, s * angle, edge ? 0.04 : 0.15), edge ? 0.72 : 1)
+      }, false)
+    }
+    const counter = [8, 9, 10, 11, 12, 13, 14, 15, 16].map((i) => last(i, s * PI * 0.73, 0.04))
+    foot.stroke(piping, counter, 0.12, null, 1, 4, 10)
+  }
+  for (let i = 12; i <= 15; i++) {
+    const lace = [-3, -2, -1, 0, 1, 2, 3].map((j) => last(i, j * 0.23, 0.17))
+    foot.stroke(trim, lace, 0.24, null, 1, 5, 9)
+    for (const end of [lace[0], lace[6]]) foot.oval(piping, ...end, 0.38, 0.34, 0.4, 0, 6)
+  }
 }
 
 // The laundry clogs keep the same contact ring as the walking shoes.

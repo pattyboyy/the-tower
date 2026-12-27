@@ -586,6 +586,38 @@ test('All eleven walkers plant at least one shoe through strides, service turns 
   }
 })
 
+test('Both pairs of canvas shoes stay on their prints as the players crouch and reach', () => {
+  for (const person of residentsIn('beach')) {
+    const { scene, pose } = model(person)
+    const shoes = scene.getObjectsByProperty('name', 'Shoe')
+    const prints = scene.getObjectsByProperty('name', 'Shore contact')
+    assert.equal(shoes.length, 2)
+    assert.equal(prints.length, 2)
+    const sole = new Vector3()
+    for (const [i, shoe] of shoes.entries()) {
+      const { position } = shoe.geometry.attributes
+      const tread = []
+      for (let j = 0; j < position.count; j++) {
+        const y = position.getY(j)
+        assert.ok(y >= -5.601)
+        if (y < -5.59) tread.push(j)
+      }
+      assert.ok(tread.length >= 24)
+      for (const t of [0, 0.41, 1.7, 3.54, 4.97, 6.3]) {
+        pose(t)
+        const print = prints[i]
+        assert.ok(print.position.y > 0 && print.position.y < 0.25)
+        for (const j of tread) {
+          shoe.localToWorld(sole.fromBufferAttribute(position, j))
+          assert.ok(Math.abs(sole.y) < 1e-5)
+          print.worldToLocal(sole)
+          assert.ok(Math.hypot(sole.x / 30.5, sole.y / 27) < 0.7)
+        }
+      }
+    }
+  }
+})
+
 test('Nina’s curved peak clears her eyes and the beach ball through a complete volley', () => {
   const { scene, pose } = model(residentsIn('beach').find((p) => p.profile === 'Nini'))
   const head = scene.getObjectByName('Eyelids').parent

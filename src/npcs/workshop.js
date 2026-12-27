@@ -958,14 +958,15 @@ export function figure(scene, person, scale, o) {
         bendLeg()
         const rise = Math.max(0, foot.position.y - (person.room === 'rink' ? 9.8 : 5.6))
         const turn = foot.rotation.y
-        contact.position.set(foot.position.x + 3.7 * sin(turn), 1.48, foot.position.z + 3.7 * cos(turn))
+        contact.position.set(foot.position.x + 3.7 * sin(turn), beach ? 0.16 : 1.48, foot.position.z + 3.7 * cos(turn))
         contact.rotation.z = turn
         if (o.skating) {
           contact.scale.set(0.13 + rise * 0.03, 0.58, 1)
           contact.material.opacity = 0.86 * (1 - ease(rise, 0, 4.5))
         } else if (beach) {
-          contact.scale.set(0.23, 0.48, 1)
-          contact.material.opacity = 0.73 * (1 - ease(rise, 0, 7))
+          // Keep the print just above the sand, visible under the rubber rim.
+          contact.scale.set(0.29, 0.58, 1)
+          contact.material.opacity = 0.89 * (1 - ease(rise, 0, 7))
         } else if (ballroom) {
           contact.scale.set(0.34 + 0.018 * rise, 0.69 + 0.02 * rise, 1)
           contact.material.opacity = 0.95 * (1 - ease(rise, 0, 6.4))
