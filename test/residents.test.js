@@ -251,6 +251,34 @@ test('The dancers stay connected throughout a turn', () => {
   }
 })
 
+test('Malte carries the check through both elbows when he raises his ticket', () => {
+  const { scene, pose } = model(cast.find((p) => p.id === 'malte'))
+  pose(2)
+  const arms = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(arms.length, 2)
+  const threads = arms.map(({ geometry }) => {
+    const { position, color } = geometry.attributes
+    const gold = []
+    for (let i = 0; i < color.count; i++) {
+      // Channel ratios distinguish the ochre crossings even in a dark fold.
+      if (color.getY(i) > 0.5 * color.getX(i)) gold.push(i)
+    }
+    assert.ok(gold.length >= 12)
+    return { gold, start: gold.map((i) => new Vector3().fromBufferAttribute(position, i)), dye: color.array.slice() }
+  })
+  pose(9.65)
+  arms.forEach(({ geometry }, index) => {
+    const { position, normal, color } = geometry.attributes
+    const { gold, start, dye } = threads[index]
+    assert.deepEqual(color.array, dye)
+    const travel = gold.map((i, j) => {
+      assert.ok(Math.abs(new Vector3().fromBufferAttribute(normal, i).length() - 1) < 0.001)
+      return start[j].distanceTo(new Vector3().fromBufferAttribute(position, i))
+    })
+    assert.ok(Math.max(...travel) > 0.5)
+  })
+})
+
 test('Malte unlocks the case once for the delivery answer and keeps the carbon in his grip', () => {
   const person = { ...cast.find((p) => p.id === 'malte') }
   const { scene, pose } = model(person)

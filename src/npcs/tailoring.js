@@ -26,8 +26,9 @@ function adaSleeve(base, distance, channel) {
 // Keep the gold cross threads narrow even on the longest panels.
 // Interpolate between the existing cuts, leaving the cuff rings alone.
 const cooperChecks = [-17, -10, -3.1, 3.5, 9.5]
-function cooperRows(rows) {
-  for (const check of cooperChecks) {
+const travellerChecks = [-17, -10, 0, 9.5]
+function checkRows(rows, checks) {
+  for (const check of checks) {
     for (const d of [check - 0.68, check + 0.68]) {
       const i = rows.findIndex(([height]) => height > d)
       const [a, w, z] = rows[i - 1], [b, width, depth] = rows[i]
@@ -56,6 +57,17 @@ function cooperSleeve(upper, base, distance, column, side) {
   if (weft) return 0x9f5633
   if (warp) return 0x974c2a
   return base
+}
+
+// Three repeats of the jacket check around each arm. Mirror the
+// lengthwise threads across the shoulder seams.
+function travellerSleeve(base, distance, column, side) {
+  const warp = cos((column * side - 1) * 6 * PI / tubeColumns)
+  const weft = cos(distance * 0.72)
+  if (travellerChecks.includes(distance)) return warp > 0.92 ? 0xa87c53 : 0x92623f
+  if (warp > 0.92) return 0x956642
+  if (warp < -0.25 && weft < -0.25) return 0x563a29
+  return warp < -0.25 || weft < -0.25 ? 0x694832 : base
 }
 
 // One continuous piece of cloth over two bones. Rows near the hinge
@@ -201,6 +213,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         if (channel === 1) cloth = 0xffefcb
         if (channel === 2) cloth = 0xc9ba9c
       }
+      if (!leg && name === 'Milo') cloth = travellerSleeve(cloth, distance, j, side)
       if (!leg && name === 'Olaf') cloth = cooperSleeve(upper, cloth, distance, j, side)
       if (!leg && name === 'Edith' && distance >= -15.43 && distance <= -9.35) {
         const x = Math.abs((j + 3) % 7 - 3)
@@ -513,7 +526,8 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [-12.39, 4.41, 4.75], [-11.3, 4.31, 4.62], [-10.21, 4.21, 4.46],
       [-9.35, 4.16, 4.42], [-8.9, 4.19, 4.46, 0, 1, 0xcc8f70], [-8.48, 4.11, 4.38])
   }
-  if (name === 'Olaf') cooperRows(rows)
+  if (name === 'Olaf') checkRows(rows, cooperChecks)
+  if (name === 'Milo') checkRows(rows, travellerChecks)
   if (name === 'Leon') {
     // Keep both rings on the gathered wool. The broad band crosses the
     // bicep, with one fine row of ochre towards the elbow.
