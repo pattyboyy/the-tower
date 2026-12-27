@@ -72,6 +72,7 @@ export const environments = {
     scatter(605, 171, 55, 31, 5, gold, 'moth')
     bedsideLamp(lamp)
     plume(418, 210, 16, 39, sun, 0.23, 0.86, 0.1)
+    patch('hiveRug', [435, 300, 522, 350, 485, 375, 398, 325], 0xffd581, 0.93, 1, 0, 0)
     patch('stoveKettle', rect(108, 335, 42, 70), ice, 1, 1, 0, 0)
   },
   cider: ciderPress,

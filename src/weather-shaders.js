@@ -1324,6 +1324,32 @@ const fragments = {
     rgb=mix(tint,vec3(.51,.98,.93),smoothstep(.01,.54,pool+.27*haze));
     a=(.75*metal+.94*pool+.24*haze)*fade;
   `,
+  hiveRug: `
+    // The transom over the hive drawers casts a strip of light across
+    // the rug. Let the texture of the pile show through the shadows.
+    vec3 base=paint(q);
+    float light=smoothstep(.21,.76,lum(base));
+    vec2 cell=p*vec2(4.,1.);
+    float frame=bell((fract(cell.x)-.5)*1.72);
+    float mullion=bell((fract(cell.x+.5)-.5)*12.3);
+    float seam=bell((p.y-.75)*17.);
+    float cluster=0.;
+    for(int i=0;i<10;++i){
+      float k=float(i);
+      float a=t*(.87+.18*mod(k,4.))+k*9.3;
+      vec2 pos=vec2(.421,.36)+vec2(.081,.12)*vec2(sin(a),cos(a*1.56+k));
+      if(i<3)pos=vec2(.53+.31*cos(.86*a),.53+.32*sin(1.23*a+k));
+      vec2 b=(p-pos)*vec2(78.,26.);
+      b.y+=.32*b.x*sin(a);
+      float wing=bell((abs(b.y)-.82)*2.66)*bell(b.x*1.66);
+      cluster+=bell(b.x)*bell(b.y*1.84)+wing*.49;
+    }
+    float veil=bell((p.x-.431+.009*sin(t*1.6)) * 9.)*bell((p.y-.15)*2.45);
+    float shadow=.61*mullion+.34*seam+.64*min(cluster,1.)+.37*veil;
+    float glow=frame*(.09+.027*sin(1.43*t+cell.x*.71));
+    rgb=mix(base*vec3(.39,.32,.48),vec3(1.,.79,.35),smoothstep(.01,.22,glow-shadow));
+    a=light*fade*(shadow+glow);
+  `,
   // A fluorescent tube can lose light as well as throw a halo.
   lamp: `
     // Evaluate both the luminous core and the surrounding bounce in the

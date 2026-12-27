@@ -242,6 +242,28 @@ test('The route past the ice cream cart stays in front of both painted faces', (
   }
 })
 
+test('The hive window shadow follows the rug, leaves the porter clear and holds under reduced motion', () => {
+  const scene = new T.Scene()
+  const room = locations.beekeeper
+  const draw = atmosphere(scene, new T.Texture(), 'beekeeper', room)
+  const rug = scene.getObjectByName('Atmosphere • hiveRug')
+  const { time } = rug.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • stoveKettle').material.uniforms.time)
+  assert.equal(rug.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(rug.material.stencilRef, 0)
+  const pos = rug.geometry.attributes.position
+  assert.equal(pos.count, 4)
+  // Both long edges must recede at the angle of the woven border.
+  for (const [l, r] of [[0, 1], [3, 2]]) {
+    const slope = sin * (pos.getZ(r) - pos.getZ(l)) / (pos.getX(r) - pos.getX(l))
+    assert.ok(Math.abs(slope - 0.575) < 0.01)
+  }
+  for (const [t, reduced, expected] of [[2, false, 2], [6, true, 2], [9, false, 9]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    assert.equal(time.value, expected)
+  }
+})
+
 test('The steam sign stays inside the sloping board above the bathhouse entrance and pauses with the promenade', () => {
   const scene = new T.Scene()
   const room = locations.promenade
