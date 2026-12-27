@@ -43,3 +43,14 @@ test('Every signed route pairs two stops with one two-way indicator at any punch
     }
   }
 })
+
+test('Every discovered crossing has its own sign and no other crossing appears in the list', () => {
+  const signs = (links) => {
+    const page = waybook(links, crossings.length, locations, 'apartment', '')
+    return Array.from(page.matchAll(/<path class="route-symbol" d="([^"]+)"/g), m => m[1])
+  }
+  const all = signs(crossings)
+  assert.equal(new Set(all).size, crossings.length)
+  assert.deepEqual(signs([]), [])
+  assert.deepEqual(signs(crossings.filter(link => link.signed)), all.filter((_, i) => crossings[i].signed))
+})

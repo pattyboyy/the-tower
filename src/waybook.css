@@ -161,14 +161,23 @@
 }
 .route-row > div {
   display: grid;
-  grid-template-columns: 1fr 36px 1fr;
+  grid-template-columns: 1fr 72px 1fr;
   align-items: center;
   margin-top: 6px;
 }
 .route-arrow {
   width: 100%;
-  color: #d8b580;
-  stroke-width: 1.6;
+  color: #d9aa6e;
+  stroke-width: 1.75;
+}
+.route-symbol {
+  fill: #99764752;
+  stroke: #ffda99;
+  stroke-width: 1.8;
+}
+.route-detail {
+  stroke: #aadccc;
+  stroke-width: 2.2;
 }
 .route-stop:last-child {
   flex-direction: row-reverse;
@@ -253,7 +262,7 @@
     font-size: 17px;
   }
   .route-row > div {
-    grid-template-columns: 1fr 26px 1fr;
+    grid-template-columns: 1fr 56px 1fr;
   }
   .route-stop {
     gap: 5px;
@@ -261,6 +270,16 @@
   }
   .route-stop b {
     min-width: 26px;
+  }
+}
+@media (max-width: 360px) {
+  /* Leave room for Transmission Hall without breaking a word. */
+  .route-row > div {
+    grid-template-columns: 1fr 48px 1fr;
+  }
+  .route-stop {
+    gap: 4px;
+    font-size: 15px;
   }
 }
 @media (max-height: 640px) {
