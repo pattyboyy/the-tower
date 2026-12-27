@@ -36,7 +36,7 @@ export const mindful = (within) => (within?.news ?? []).map(([kind, text]) => no
 export const checkTag = (check) =>
   `<span class="tag ${check.white ? 'white' : 'red'}">[${check.voice ?? cap(check.stat)} – ${tier(check.difficulty)} ${check.difficulty}]</span> `
 export const checkCard = (check, { chance, base, parts = [], locked }) =>
-  `<b>${chance}%${oddsChart(chance)}</b><span>${check.voice ?? cap(check.stat)} · ${tier(check.difficulty)} ${check.difficulty}</span>` +
+  `<b>${chance}%${oddsChart(chance, locked)}</b><span>${check.voice ?? cap(check.stat)} · ${tier(check.difficulty)} ${check.difficulty}</span>` +
   `<i>${cap(check.stat)} ${base}</i>` +
   parts.map(([label, n]) => `<i class="${n > 0 ? 'for' : 'against'}">${signed(n)} ${label}</i>`).join('') +
   `<u>${locked ? 'Shut until something changes.' : check.white ? 'White check. It opens again when something changes.' : 'Red check. One try.'}</u>`

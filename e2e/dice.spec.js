@@ -31,7 +31,7 @@ test('The two dice settle on the stored check and stay still on a return visit',
   const odds = panel.locator('#odds b:visible, .choice .odds b:visible').first()
   await expect(odds).toBeVisible()
   const hits = await odds.locator('.throws path').last().getAttribute('d')
-  await expect(odds).toHaveText(Math.round((100 * (hits.split('M').length - 1)) / 36) + '%')
+  await expect(odds).toHaveText(Math.round((100 * (hits.split('M').length - 1)) / 36) + '% Roll 7+')
   await listen.press('Enter')
   await expect(panel.locator('.equation')).toBeVisible()
   const roll = await savedRoll()

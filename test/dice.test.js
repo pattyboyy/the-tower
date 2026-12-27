@@ -48,12 +48,17 @@ test('The odds card displays all 36 ways to throw a sum, including critical roll
       const count = (d) => d.split('M').length - 1
       assert.equal(count(misses) + count(hits), 36)
       assert.equal(Math.round((count(hits) * 100) / 36), chance)
+      let first
       for (let sum = 2; sum <= 12; sum++) {
         const x = 2 + 12 * (sum - 2)
         const hit = (crit && sum === 12) || (!(crit === true && sum === 2) && sum + 4 >= difficulty)
+        if (hit) first ??= sum
         const column = (hit ? hits : misses).split('M' + x + ' ').length - 1
         assert.equal(column, 6 - Math.abs(sum - 7))
       }
+      const label = !first ? 'No roll wins' : first === 2 ? 'Any roll' : first === 12 ? 'Roll 12' : 'Roll ' + first + '+'
+      assert.ok(chart.includes('>' + label + '</strong>'))
+      assert.ok(oddsChart(chance, true).includes('>Locked</strong>'))
     }
   }
 })

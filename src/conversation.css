@@ -517,8 +517,12 @@
   position: fixed;
   z-index: 6;
   width: 266px;
+  max-width: calc(100vw - 38px);
   padding: 14px 16px 13px;
-  background: linear-gradient(117deg, #223438, #0e191ded 76%), #121b1f;
+  background:
+    radial-gradient(ellipse at 0 0, #31505788, transparent 80%),
+    repeating-linear-gradient(124deg, #fcdfa005 0 1px, transparent 1px 4px),
+    #101e23;
   border: 1px solid #99825c;
   border-top: 3px solid #e0b979;
   box-shadow: inset 0 0 0 4px #111b1d, inset 0 0 0 5px #b59b602b, 0 8px 28px #000b;
@@ -526,28 +530,58 @@
   color: #e2dac8;
   pointer-events: none;
 }
-#odds b {
+#odds b,
+.conversation .odds b {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font: 600 36px/1 var(--small);
+  gap: 7px;
   font-variant-numeric: tabular-nums;
+}
+#odds b {
+  font: 600 36px/1 var(--small);
   color: #ffe8b5;
 }
 svg.throws {
   stroke-width: 3;
   stroke-linecap: butt;
 }
-#odds .throws {
-  width: 133px;
+#odds .throws,
+.conversation .odds .throws {
+  flex: 1 1 auto;
+  min-width: 32px;
+  height: 24px;
+  margin: 0;
   color: #f2ca84;
+}
+.roll-target {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-left: 1px dashed #e8ca8d80;
+  padding: 4px 0 4px 8px;
+  font: 600 19px/1 var(--small);
+  color: #ffdfa3;
+  white-space: nowrap;
+}
+.roll-target::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  transform: rotate(-12deg);
+  background:
+    radial-gradient(circle at 28% 28%, #273e40 1.4px, transparent 1.8px),
+    radial-gradient(circle at center, #273e40 1.4px, transparent 1.8px),
+    radial-gradient(circle at 72% 72%, #273e40 1.4px, transparent 1.8px),
+    linear-gradient(#ffedc4, #dbb376);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 #815438;
 }
 #odds span {
   display: block;
   margin: 6px 0 8px;
   padding-bottom: 7px;
-  border-bottom: 1px solid #eed6a533;
+  border-bottom: 1px dashed #e0b97959;
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: .12em;
@@ -583,23 +617,26 @@ svg.throws {
 @media (hover: none) {
   .conversation .choice .odds {
     display: block;
-    margin-top: 4px;
+    margin-top: 5px;
     margin-left: -7px;
-    padding-left: 5px;
+    padding: 3px 6px;
     border-left: 2px solid #daaf66aa;
-    background: linear-gradient(90deg, #111d21dc, transparent);
+    background: linear-gradient(99deg, #101c20, #243f44b0);
     font: 500 14px/1.35 var(--small);
     color: #e1d7bf;
   }
   .conversation .odds b {
     color: #ffe4a8;
-    font-size: 16px;
+    font-size: 20px;
+    line-height: 1.1;
   }
   .conversation .odds .throws {
-    display: inline-block;
-    width: min(20vw, 74px);
-    margin-inline: 6px;
-    vertical-align: -2px;
+    max-width: 133px;
+    height: 20px;
+  }
+  .conversation .odds .roll-target {
+    font-size: 17px;
+    padding-block: 1px;
   }
   .conversation .odds span {
     color: #e6b56a;
@@ -610,6 +647,10 @@ svg.throws {
   #odds {
     display: none;
   }
+}
+@media (max-width: 340px) {
+  .roll-target::before { display: none; }
+  #odds b { font-size: 30px; }
 }
 /* The same crop and mask apply to the plate while a portrait loads.
    A failed request keeps the plate and the speaker's printed name. */
