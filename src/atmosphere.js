@@ -629,7 +629,7 @@ export function atmosphere(scene, map, name, room) {
     flash,
     lantern: signals?.lamp ?? lantern,
   })
-  const papers = name === 'hall' ? hallPapers(fx) : null
+  const papers = name === 'hall' || name === 'landing' ? hallPapers(fx, name) : null
   if (name === 'cloakroom') patch('mothGlass', [589, 191, 622, 191, 622, 233, 589, 233], 0xffcd82, 1, 1, 0, 0)
   const breath = name === 'apartment' ? windowClue(patch, optics) : null
   if (name === 'apartment') patch('washstand', rect(579, 284, 54, 31), 0xffe6ad, 1, 1, 0, 0)

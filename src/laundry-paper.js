@@ -41,10 +41,16 @@ export const newsprint = `
       if(fold.x<0.){
         // The page underneath is shaded at the crease.
         rgb = mix(ink,paint(q+vec2(1.6,-2.)),.66)*(.34+.49*p.y);
+        if(param>=6.)rgb*=.57+.43*smoothstep(.63,1.,p.y);
       }else{
         vec3 light = param<5. ? vec3(.58,.84,1.) : vec3(1.,.73,.46);
         float roll = clamp(-fold.y,0.,1.);
-        rgb = expose(ink,light,1.21*roll,.09)+.084*margin*light;
+        if(param>=6.){
+          // At the lift the free corner turns up into the sconce.
+          float arc=smoothstep(.2,12.,lifted);
+          float edgeLight=arc*(.34+.59*p.y)+.21*roll;
+          rgb=expose(ink,light,edgeLight,.17)+(.07+.19*arc)*margin*light;
+        }else rgb=expose(ink,light,1.21*roll,.09)+.084*margin*light;
       }
     }else if(param>=2. && fold.x<0.){
       vec3 glue=paint(q+vec2(-4.,2.));
@@ -214,17 +220,35 @@ export function foldingTable({ patch }) {
 
 // The hallway papers lie on the parquet. The east sheet curls towards
 // the window, the other pivots on the far edge of the western pile.
-export function hallPapers({ patch }) {
-  const stacks = [
+function hallwayPiles() {
+  return [
     [[795.5, 224.4, 776, 235.25], [802.4, 227.45, 782.6, 238.16],
       [809.3, 230.54, 789.8, 241.1], [816.1, 233.33, 796.3, 243.74], [822.72, 236.35, 803.42, 246.52]],
     [[102.6, 558.54, 92.29, 579.4], [109.85, 559.38, 98.69, 580.5],
       [116.9, 560.32, 105.11, 581.04], [124.34, 561.41, 111.74, 581.98], [131.7, 562.45, 117.88, 582.6]],
   ]
+}
+
+// Eighth floor. Two different folds lie just past the end of the runner.
+// Follow the printed columns from their pinned edge to each loose corner.
+function landingPiles() {
+  return [
+    [[623.6, 437.5, 601.9, 456.1], [630.9, 439.7, 608.7, 458.9],
+      [637.9, 441.7, 615.5, 461.6], [644.6, 443.7, 622, 464.5], [651.1, 445.7, 628.6, 467.1]],
+    [[662.7, 420.3, 658.1, 438.6], [668.8, 421.1, 664.2, 439.3],
+      [675.1, 421.7, 670.7, 439.8], [681.2, 422.2, 676.9, 440.2], [687.3, 422.7, 682.9, 440.5]],
+  ]
+}
+
+export function hallPapers({ patch }, room) {
+  const landing = room === 'landing'
+  const stacks = landing ? landingPiles() : hallwayPiles()
+  const motion = landing
+    ? [[627, 452, .91, .88], [672, 431, 1.32, 1.45]]
+    : [[803, 236, 1.62, .32], [116, 572, 1.14, 1.54]]
   const sheets = stacks.map((outline, index) => {
-    const { mesh, rows, cols, stride, count, positions, rise } = paperMesh(patch, outline, 4 + index)
-    const x = index ? 116 : 803, y = index ? 572 : 236
-    const curl = index ? 1.14 : 1.62
+    const { mesh, rows, cols, stride, count, positions, rise } = paperMesh(patch, outline, (landing ? 6 : 4) + index)
+    const [x, y, curl, delayTime] = motion[index]
     let near = false, wake = -10, last
     return (time, p, reduced) => {
       const distance = Math.hypot(p.x - x, (p.y - y) / sin)
@@ -234,7 +258,7 @@ export function hallPapers({ patch }) {
       last = time
       const gust = .87 + .13 * Math.cos(2.38 * Math.floor(time / 10.5))
       const clearance = T.MathUtils.smoothstep(distance, 23, 53)
-      const age = time % 10.5 - (index ? 1.54 : .32)
+      const age = time % 10.5 - delayTime
       const passing = time - wake
       mesh.visible = !reduced && clearance > 0 && ((age >= 0 && age < 3.46) || (passing >= 0 && passing < 1.85))
       if (!mesh.visible) return
