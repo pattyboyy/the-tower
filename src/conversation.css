@@ -231,7 +231,7 @@
    compact so that the current speaker and the choices remain in view. */
 .conversation .said small.mods {
   --ink: #8ad3c7;
-  --size: 31px;
+  --size: 36px;
   display: block;
   margin-top: 9px;
   padding: 8px 0 8px 5px;
@@ -275,33 +275,51 @@
   flex: 0 0 1.4em;
   text-align: right;
 }
+/* Both contact shadows stay on the cloth, independent of the tumbling
+   faces. Keep the second bounce and the stop in phase with each die. */
 .mods .pair {
+  --delay: 65ms;
+  --flight: .58s;
   flex: none;
   display: flex;
+  position: relative;
   align-items: center;
   justify-content: space-around;
-  width: calc(3.5 * var(--size));
-  background: radial-gradient(ellipse 23% 14% at 25% 90%, #010708aa, transparent),
-    radial-gradient(ellipse 23% 14% at 75% 90%, #010708aa, transparent);
-  height: calc(1.42 * var(--size));
+  width: calc(3.6 * var(--size));
+  height: calc(1.46 * var(--size));
   perspective: 340px;
 }
+.mods .pair::before,
+.mods .pair::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 70%;
+  width: 45%;
+  height: 35%;
+  left: 3%;
+  background: radial-gradient(ellipse, #000e 0%, #0008 44%, transparent 71%);
+  pointer-events: none;
+}
+.mods .pair::after { left: 53%; }
 .mods .die {
-  --top: #ffefc4;
-  --base: #d3ad73;
-  --pip: #3e3024;
+  --top: #fff4d0;
+  --base: #ca9457;
+  --lip: #a56b38;
+  --pip: #301915;
   --rest: -8deg;
   --spin: 1;
   position: relative;
   width: var(--size);
   height: var(--size);
   transform-style: preserve-3d;
-  transform: rotateZ(var(--rest)) rotateX(-13deg) rotateY(calc(-13deg * var(--spin)));
+  transform: rotateZ(var(--rest)) rotateX(-16deg) rotateY(calc(-17deg * var(--spin)));
 }
 .mods .die + .die {
-  --top: #43716e;
-  --base: #153839;
-  --pip: #fff0c0;
+  --top: #538e83;
+  --base: #0c343b;
+  --lip: #b59960;
+  --pip: #ffe3a5;
   --rest: 7deg;
   --spin: -1;
 }
@@ -312,23 +330,33 @@
   grid-template: repeat(3,1fr) / repeat(3,1fr);
   place-items: center;
   padding: 11%;
-  border-radius: 12%;
-  background: linear-gradient(145deg,var(--top),var(--base));
-  box-shadow: inset 0 1px 1px #fff9, inset 0 -1px 2px #0008;
+  border-radius: 10%;
+  background:
+    linear-gradient(125deg, #ffffff36, transparent 24% 68%, #2711142b),
+    linear-gradient(155deg, var(--top) 8%, var(--base));
+  box-shadow: inset 0 1px 1px #fffee5c9, inset 1px 0 1px #ffffff55, inset 0 -1.5px 2px #210d00a8;
   backface-visibility: hidden;
   transform: var(--side, rotateY(0deg)) translateZ(calc(var(--size) * .5));
 }
-.mods .facet:nth-child(2) { --side: rotateX(90deg); }
-.mods .facet:nth-child(3) { --side: rotateY(90deg); filter: brightness(.78); }
+.mods .facet::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 1px solid var(--lip);
+  opacity: .57;
+  border-radius: 10%;
+}
+.mods .facet:nth-child(2) { --side: rotateX(90deg); filter: brightness(1.1); }
+.mods .facet:nth-child(3) { --side: rotateY(90deg); filter: brightness(.67); }
 .mods .facet:nth-child(4) { --side: rotateY(180deg); }
-.mods .facet:nth-child(5) { --side: rotateX(-90deg); }
-.mods .facet:nth-child(6) { --side: rotateY(-90deg); filter: brightness(.8); }
+.mods .facet:nth-child(5) { --side: rotateX(-90deg); filter: brightness(.7); }
+.mods .facet:nth-child(6) { --side: rotateY(-90deg); filter: brightness(.76); }
 .mods .pip {
   width: 65%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--pip);
-  box-shadow: inset 0 1px 1px #0006, 0 1px .5px #fff6;
+  background: radial-gradient(at 63% 72%, #fff4, transparent 60%), var(--pip);
+  box-shadow: inset 0 1px 1px #0008, 0 1px .5px #fff7;
 }
 .mods .p1 { grid-area: 1 / 1; }
 .mods .p3 { grid-area: 1 / 3; }
@@ -347,7 +375,7 @@
 }
 @media (max-width: 390px), (max-height: 530px) {
   .conversation .said small.mods {
-    --size: 21px;
+    --size: 24px;
     padding: 5px 0 5px 3px;
     font-size: 14px;
   }
@@ -355,32 +383,47 @@
   .mods .sum { font-size: 19px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toss .die { animation: settle-die .58s both; }
-  .toss .die + .die { animation-delay: 65ms; }
+  .toss .die { animation: settle-die var(--flight) both; }
+  .toss .pair::before,
+  .toss .pair::after { animation: die-shadow var(--flight) both; }
+  .toss .die + .die,
+  .toss .pair::after { animation-delay: var(--delay); }
+}
+@keyframes die-shadow {
+  0% { opacity: .24; transform: scale(1.13, 1.42); }
+  40%, 78%, 100% { opacity: 1; transform: none; }
+  59% { opacity: .57; transform: scale(1.08, 1.23); }
+  89% { opacity: .87; transform: scale(1, 1.07); }
 }
 @keyframes settle-die {
   0% {
-    transform: translateY(-34%) rotateZ(calc(-46deg * var(--spin)))
-      rotateX(-220deg) rotateY(calc(-133deg * var(--spin)));
+    transform: translate(calc(-9% * var(--spin)), -19%) rotateZ(calc(-40deg * var(--spin)))
+      rotateX(-236deg) rotateY(calc(-133deg * var(--spin)));
     animation-timing-function: ease-in;
   }
-  42% {
-    transform: translateY(5%) rotateZ(calc(-19deg * var(--spin)))
-      rotateX(-99deg) rotateY(calc(-88deg * var(--spin)));
+  40% {
+    transform: translate(calc(4% * var(--spin)), 4%) rotateZ(calc(-12deg * var(--spin)))
+      rotateX(-98deg) rotateY(calc(-86deg * var(--spin)));
     animation-timing-function: ease-out;
   }
-  62% {
-    transform: translateY(-13%) rotateZ(4deg)
-      rotateX(-43deg) rotateY(calc(-31deg * var(--spin)));
+  59% {
+    transform: translate(calc(3% * var(--spin)), -14%) rotateZ(calc(5deg * var(--spin)))
+      rotateX(-48deg) rotateY(calc(-46deg * var(--spin)));
     animation-timing-function: ease-in;
   }
-  83% {
-    transform: translateY(2%) rotateZ(var(--rest))
-      rotateX(-7deg) rotateY(calc(-11deg * var(--spin)));
+  78% {
+    transform: translate(0, 3%) rotateZ(calc(-4deg * var(--spin)))
+      rotateX(-10deg) rotateY(calc(-21deg * var(--spin)));
+    animation-timing-function: ease-out;
+  }
+  89% {
+    transform: translate(0, -4%) rotateZ(calc(-10deg * var(--spin)))
+      rotateX(-13deg) rotateY(calc(-15deg * var(--spin)));
+    animation-timing-function: ease-in;
   }
   100% {
-    transform: translateY(0) rotateZ(var(--rest))
-      rotateX(-13deg) rotateY(calc(-13deg * var(--spin)));
+    transform: translate(0, 0) rotateZ(var(--rest))
+      rotateX(-16deg) rotateY(calc(-17deg * var(--spin)));
   }
 }
 .conversation .notice {
