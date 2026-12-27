@@ -106,6 +106,25 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   const replies = panel.locator('.choice')
   await expect(replies.first()).toContainText('Knock twice')
   expect(await width()).toBeGreaterThan(400)
+  // The number keys share one column even with proportional text.
+  // Keyboard selection must be legible without shifting the answers.
+  const keys = replies.locator(':scope > em')
+  await expect(keys).toHaveText(['1', '2', '3', '4'])
+  const indents = () => replies.evaluateAll((rows) => rows.map((button) => {
+    const text = button.querySelector('span').getBoundingClientRect()
+    return text.left - button.getBoundingClientRect().left
+  }))
+  const offsets = await indents()
+  expect(new Set(offsets).size).toBe(1)
+  await page.mouse.move(0, 0)
+  const label = keys.first()
+  const ink = await label.evaluate((el) => getComputedStyle(el).color)
+  await panel.locator('#close').focus()
+  await page.keyboard.press('Tab')
+  await expect(replies.first()).toBeFocused()
+  await expect(label).not.toHaveCSS('color', ink)
+  await expect(label).toHaveCSS('transform', 'none')
+  expect(await indents()).toEqual(offsets)
   // A shorter viewport still has room for a painting beside the heading.
   await page.setViewportSize({ width: 956, height: 678 })
   await expect.poll(width).toBeLessThan(300)
