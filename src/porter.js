@@ -308,7 +308,7 @@ export function porter(scene, room, scale, navigation) {
   const keys = joint(body, 'Porter keys', -9.72, 4.27, 5.46)
   const silk = joint(body, 'Scarf', 4.36, 42.39, -6.95)
   const weave = scarfEnd(silk)
-  const express = portrait(head, eyes)
+  const { express, ruffle } = portrait(head, eyes)
   overcoat(body)
   let fasten = lapel(body)
   let pin = 'badge'
@@ -760,6 +760,9 @@ export function porter(scene, room, scale, navigation) {
       calm ? 0 : 0.16 * greeting + 0.38 * scan - 0.67 * think - 0.33 * listen,
       calm ? 0 : 0.69 * smile + 0.22 * listen + 0.12 * nod - 0.13 * think,
     )
+    const slip = clamp(turned / Math.max(8 * dt, 0.001), -1, 1)
+    const wind = amount * (0.24 + 0.68 * sprint) * (1 - 0.27 * bounce)
+    ruffle(dt, slip + 0.17 * drive, wind, calm || ladder || veil?.visible)
     silk.rotation.set(
       0.012 +
         (0.085 + 0.18 * sprint) * amount +

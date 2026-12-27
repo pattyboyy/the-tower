@@ -54,6 +54,63 @@ export function animateEyes(eyes) {
   }
 }
 
+// Several simulation steps can run between draws. Keep any pending
+// changes to the other parts of this mesh until the renderer consumes them.
+function dirty(position, start, count) {
+  if (!position.updateRanges.some((range) => range.start === start)) position.addUpdateRange(start, count)
+}
+
+// A damped spring sampled at the actual frame interval. The ends continue
+// past their mark a little when the porter plants a foot to stop.
+function spring() {
+  const damping = 13, frequency = 18, stiffness = damping ** 2 + frequency ** 2
+  let x = 0, velocity = 0
+  return (target, dt, still) => {
+    if (still || dt >= 0.25) {
+      x = velocity = 0
+      return 0
+    }
+    const offset = x - target
+    const decay = Math.exp(-damping * dt)
+    const c = Math.cos(frequency * dt), s = Math.sin(frequency * dt) / frequency
+    x = target + decay * (offset * c + (velocity + damping * offset) * s)
+    velocity = decay * (velocity * c - (damping * velocity + stiffness * offset) * s)
+    return Math.abs(x) < 0.006 ? 0 : x
+  }
+}
+
+function sweptHair(head, start) {
+  // Weight by position so a painted streak bends with the lock under it.
+  // Pin the part and sideburns and leave the face entirely out of the slice.
+  const rest = new Float32Array(head.vertices.slice(start))
+  const weight = new Float32Array(rest.length)
+  const { smoothstep } = MathUtils
+  for (let i = 0; i < rest.length; i += 3) {
+    const y = rest[i + 1], z = rest[i + 2]
+    const crown = smoothstep(y, 12, 19)
+    const ends = smoothstep(-z, 2.5, 7) * (1 - smoothstep(y, 0, 12))
+    weight[i] = 2.35 * ends + 0.75 * crown
+    weight[i + 1] = 1.15 * ends + 1.12 * crown
+    weight[i + 2] = 2.52 * ends + 1.37 * crown
+  }
+  const sweep = spring(), lift = spring()
+  let lastSide = 0, lastRise = 0
+  return (dt, turn, wind, still) => {
+    const side = sweep(turn, dt, still), rise = lift(wind, dt, still)
+    if (side === lastSide && rise === lastRise) return
+    lastSide = side
+    lastRise = rise
+    const { position } = head.geometry.attributes
+    for (let i = 0; i < rest.length; i += 3) {
+      position.array[start + i] = rest[i] + side * weight[i]
+      position.array[start + i + 1] = rest[i + 1] + rise * weight[i + 1]
+      position.array[start + i + 2] = rest[i + 2] - rise * weight[i + 2]
+    }
+    dirty(position, start, rest.length)
+    position.needsUpdate = true
+  }
+}
+
 // The mouth, moustache and brows are part of the same mesh. Save only
 // these rows before finishing the head and pose them from rest each time.
 function expression(head, features) {
@@ -68,7 +125,6 @@ function expression(head, features) {
     lastTilt = tilt
     lastSmile = smile
     const { position } = head.geometry.attributes
-    position.clearUpdateRanges()
     for (const { start, rest, brow } of features) {
       for (let i = 0; i < rest.length; i += 3) {
         const x = rest[i], y = rest[i + 1], z = rest[i + 2]
@@ -83,7 +139,7 @@ function expression(head, features) {
           position.setXYZ((start + i) / 3, x + 0.34 * t * side * pull, y + rise, z - 0.086 * rise)
         }
       }
-      position.addUpdateRange(start, rest.length)
+      dirty(position, start, rest.length)
     }
     position.needsUpdate = true
   }
@@ -294,6 +350,7 @@ export function portrait(head, eyes) {
     ],
     32,
   )
+  const hairStart = head.vertices.length
   // Low overlapping locks break up the hairline at the nape.
   for (let i = -4; i <= 4; i++) {
     const x = i * 1.39,
@@ -312,6 +369,17 @@ export function portrait(head, eyes) {
       [0, 0, -1],
       0.56,
       10,
+    )
+    // Glints on the outward curve above each tapered point.
+    if (i % 2) head.stroke(
+      0x603947,
+      [
+        [x * 0.91 + 1, 10.8, -8.21 + k * 0.37, 0.04],
+        [x - 0.44, 7.13, -9.1 + k * 0.31],
+        [x + 0.2, 3.52 + sag, -7.76 + k * 0.34, 0.55],
+        [x + 1.33, 0.14 + 0.34 * k + sag, -6.72, 0.03],
+      ],
+      0.19,
     )
   }
   for (const s of [-1, 1]) {
@@ -465,5 +533,34 @@ export function portrait(head, eyes) {
     ],
     0.74,
   )
-  return expression(head, features)
+  // A few long hooked ends catch the rim light against his collar.
+  for (const s of [-1, 1]) {
+    head.stroke(
+      0x432737,
+      [
+        [5.9 * s, 10, -2.7, 0.3],
+        [6.62 * s, 7.2, -5.15],
+        [6.79 * s, 4.86, -7.21, 0.84],
+        [7.11 * s, 3.34, -8.02, 0.63],
+        [8.42 * s, 3.22 + s * 0.34, -8.86, 0.03],
+      ],
+      0.97,
+      [s, 0, -0.3],
+      0.59,
+    )
+  }
+  head.stroke(
+    0x392333,
+    [
+      [3.52, 14.19, 2.7, 0.23],
+      [0.5, 17.78, 2.39],
+      [-3.4, 18.98, 0.46, 0.74],
+      [-5.38, 18.02, -2.49, 0.46],
+      [-6.26, 17.96, -4.18, 0.03],
+    ],
+    0.91,
+    [0, 1, 0.68],
+    0.64,
+  )
+  return { express: expression(head, features), ruffle: sweptHair(head, hairStart) }
 }

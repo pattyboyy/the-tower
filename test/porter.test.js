@@ -179,6 +179,69 @@ test('Elias closes and reopens his lids without scaling the eyeballs or moving i
   assert.deepEqual(color.array, neutral)
 })
 
+test('The swept locks trail a turn, lift at speed and settle under the veil or reduced motion', (t) => {
+  const { scene, player } = model(t, 1, 'executive')
+  const { position } = scene.getObjectByName('Elias').geometry.attributes
+  const rest = position.array.slice()
+  const p = point(420, 414), ahead = point(420, 464)
+  let time = 0
+  const advance = (dt, goal = null) => {
+    time += dt
+    player.update(p, goal, goal ? 205 * dt : 0, !!goal, time, dt)
+  }
+  const movement = () => {
+    let left = 0, right = 0, high = 0, back = 0
+    for (let i = 0; i < rest.length; i += 3) {
+      const dx = position.array[i] - rest[i]
+      const dy = position.array[i + 1] - rest[i + 1]
+      const dz = position.array[i + 2] - rest[i + 2]
+      if (rest[i + 2] > 0 && rest[i + 1] < 9) assert.ok(!dx && !dy && !dz)
+      assert.ok(dx * dx + dy * dy + dz * dz < 25)
+      if (rest[i + 1] > 16) high = Math.max(high, dy)
+      if (rest[i + 2] < -5 && rest[i + 1] < 5) {
+        back = Math.max(back, -dz)
+        right = Math.max(right, dx)
+        left = Math.max(left, -dx)
+      }
+    }
+    return { left, right, high, back }
+  }
+  for (const fps of [30, 60, 120]) {
+    const dt = 1 / fps
+    for (const side of [-1, 1]) {
+      player.face(p, ahead)
+      advance(0.5)
+      assert.deepEqual(position.array, rest)
+      player.face(p, point(p.x + 60 * side, p.y))
+      for (let i = 0; i < fps / 10; i++) advance(dt)
+      const { left, right } = movement()
+      assert.ok(side > 0 ? right > 0.7 : left > 0.7)
+    }
+    player.face(p, ahead)
+    advance(0.5)
+    for (let i = 0; i < fps; i++) advance(dt, ahead)
+    const { high, back } = movement()
+    assert.ok(high > 0.25 && back > 1)
+    advance(dt)
+    assert.ok(movement().back > 0.5)
+    for (let i = 0; i < 2 * fps; i++) advance(dt)
+    assert.deepEqual(position.array, rest)
+  }
+  for (const quiet of [true, false]) {
+    for (let i = 0; i < 30; i++) advance(1 / 60, ahead)
+    assert.ok(movement().back > 1)
+    if (quiet) player.reduceMotion(true)
+    else player.headwear('veil')
+    advance(1 / 60, ahead)
+    assert.deepEqual(position.array, rest)
+    const { version } = position
+    advance(1 / 60, ahead)
+    assert.equal(position.version, version)
+    player.reduceMotion(false)
+    player.headwear(null)
+  }
+})
+
 test('Elias raises his brows before smiling, studies with one brow and relaxes without drift', (t) => {
   const { scene, player } = model(t, 1)
   const p = point(512, 700)
