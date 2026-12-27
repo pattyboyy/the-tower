@@ -467,6 +467,7 @@ export function oona(scene, person, scale) {
   span.normalize()
   const reach = new Vector3(),
     swing = new Quaternion()
+  const timer = studioTimer(limbs[0].lower, part)
   monitorDetails(phones, limbs)
   const headset = monitorMotion(body, head, phones, limbs[0].hand)
   const channel = studioChannel(root, part, limbs[1].hand, seatShadow)
@@ -482,6 +483,7 @@ export function oona(scene, person, scale) {
     before = null
   // The painted swivel chair faces the right bank of the mixing board.
   const update = finish((t, g, r) => {
+    timer(t)
     // Her own round of the desk stops for as long as somebody is on the air.
     const down = ease(position, 0.25, 0.78)
     const talking = ease(position, 0, 0.32)
@@ -605,6 +607,54 @@ export function oona(scene, person, scale) {
     person.facing = want ? spare : null
     return update(time, dt, player, active, facts, reduced)
   }
+}
+
+// A sweep hand for timing a cue. Build the leather strap and bezel in
+// the forearm mesh, leaving only the needle free to turn.
+function studioTimer(arm, part) {
+  const y = -15.49, angle = 1.82
+  const sn = sin(angle), cs = cos(angle)
+  const strap = 0x723020
+  arm.loft(strap, [
+    [y - 1.34, 3.45, 3.88, 0, 0.62], [y - 1.21, 3.63, 4.02],
+    [y + 1.21, 3.77, 4.11], [y + 1.34, 3.57, 3.93, 0, 0.72],
+  ], 28)
+  for (const s of sides) {
+    const edge = Array.from({ length: 25 }, (_, i) => {
+      const a = i * PI / 12
+      return [(3.72 + s * 0.07) * sin(a), y + s * 0.96, (4.09 + s * 0.04) * cos(a)]
+    })
+    arm.stroke(0xc48a54, edge, 0.095, undefined, 1, 5, 24)
+  }
+  const dial = (x, h, depth) => [cs * x + sn * depth, y + h, cs * depth - sn * x]
+  const caseRing = (color, rows) => arm.loft(color, rows, 24, (v) => {
+    const [x, h, z] = dial(v[0], -v[2], v[1])
+    v[0] = x
+    v[1] = h
+    v[2] = z
+  })
+  caseRing(0x482823, [[3.04, 2.03, 2.03], [3.94, 2.24, 2.24]])
+  caseRing(gold, [[3.83, 2.31, 2.31], [4.22, 2.29, 2.29], [4.47, 2.15, 2.15]])
+  caseRing(0x1b3743, [[4.41, 1.93, 1.93], [4.57, 1.91, 1.91]])
+  for (let i = 0; i < 12; i++) {
+    const a = i * PI / 6
+    const tick = (r) => dial(sin(a) * r, cos(a) * r, 4.62)
+    arm.stroke(ivory, [tick(i % 3 ? 1.54 : 1.23), tick(1.79)], i % 3 ? 0.085 : 0.14, undefined, 1, 5, 1)
+  }
+  arm.oval(gold, ...dial(0, 2.39, 3.96), 0.36, 0.36, 0.39, 0, 7)
+  // The brass tongue and keeper show when she turns her palm to the visitor.
+  for (const x of [-0.91, 0.91]) {
+    arm.stroke(gold, [dial(x, -1.35, -3.61), dial(x, 1.35, -3.73)], 0.18, undefined, 1, 6, 1)
+  }
+  for (const s of sides) {
+    arm.stroke(gold, [dial(-0.91, s * 1.31, -3.62), dial(0.91, s * 1.31, -3.69)], 0.17, undefined, 1, 6, 1)
+  }
+  arm.stroke(gold, [dial(-0.94, 0, -3.71), dial(1.06, 0, -3.83)], 0.13, undefined, 1, 6, 1)
+  const hand = part(arm, 'Cue timer', ...dial(0, 0, 4.78))
+  hand.rotation.set(0, angle, 0, 'YXZ')
+  hand.stroke(0xff5328, [[0, -0.68, 0], [0, 1.61, 0, 0.6]], 0.18, undefined, 1, 6, 1)
+  hand.oval(gold, 0, 0, 0.08, 0.29, 0.29, 0.16, 0, 7)
+  return (t) => { hand.rotation.z = -t * PI / 30 }
 }
 
 export function ivo(scene, person, scale) {

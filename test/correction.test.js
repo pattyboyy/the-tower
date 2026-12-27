@@ -57,6 +57,26 @@ function studio(start = 3) {
   }
 }
 
+test('Oona’s timer follows her cue arm, sweeps once a minute and holds in reduced motion', () => {
+  const desk = studio(1)
+  const timer = desk.root.getObjectByName('Cue timer')
+  const arm = desk.root.getObjectsByProperty('name', 'Forearm')[0]
+  assert.equal(timer.parent, arm)
+  const pivot = timer.position.clone()
+  desk.run(1)
+  const angle = timer.rotation.z
+  const start = timer.getWorldPosition(new Vector3())
+  desk.run(1, { air: 'mark' })
+  assert.ok(Math.abs(timer.rotation.z - angle + Math.PI / 30) < 1e-6)
+  assert.ok(timer.position.equals(pivot))
+  assert.ok(start.distanceTo(timer.getWorldPosition(new Vector3())) > 1)
+  desk.resetTravel()
+  desk.run(1 / 60, { air: 'live' }, { reduced: true })
+  const held = timer.matrixWorld.clone()
+  desk.run(0.5, { air: 'live' }, { reduced: true })
+  assert.ok(timer.matrixWorld.equals(held))
+})
+
 test('Oona marks four beats on one heel without sliding the toe or tapping through a cue', () => {
   const desk = studio(1)
   const [left, right] = desk.root.getObjectsByProperty('name', 'Shoe')
