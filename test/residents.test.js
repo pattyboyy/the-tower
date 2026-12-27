@@ -1397,6 +1397,31 @@ test('The popcorn lifts on the cinema cut and settles before Vera offers the car
   assert.deepEqual(frame(6.55), rest)
 })
 
+test('The loose popcorn turns through the top of the arc and falls inside the rolled lip', () => {
+  const { scene, pose } = model(residentsIn('cinema')[0])
+  const tub = scene.getObjectByName('Striped carton')
+  const loose = tub.children.filter(m => m.name === 'Loose popcorn')
+  const point = new Vector3()
+  // At equal heights either side of the apex, the first piece should
+  // show two different sides, without reversing its path through the air.
+  pose(6.48)
+  const up = loose[0].quaternion.clone()
+  const height = loose[0].position.y
+  pose(6.66)
+  assert.ok(Math.abs(loose[0].position.y - height) < 1e-6)
+  assert.ok(loose[0].quaternion.angleTo(up) > 0.5)
+  for (let i = 0; i <= 64; i++) {
+    pose(6.38 + i / 120)
+    for (const piece of loose) {
+      const p = piece.geometry.attributes.position
+      for (let j = 0; j < p.count; j++) {
+        point.fromBufferAttribute(p, j).applyMatrix4(piece.matrix)
+        if (point.y <= 14.75) assert.ok(Math.hypot(point.x, point.z) < 7.58)
+      }
+    }
+  }
+})
+
 test('Vera catches the cinema beacon low in both lenses and rests in reduced motion', () => {
   const { scene, pose } = model(residents.find((p) => p.profile === 'Vera'))
   const glint = scene.getObjectByName('Lighthouse reflection')

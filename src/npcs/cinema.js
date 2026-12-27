@@ -191,24 +191,36 @@ export function ponytail(head, part, hair) {
 }
 
 function kernel(m, x, y, z, size, seed) {
-  // Scalloped lobes and a little toasted split on the underside.
-  m.grid(6, 9, (j, i, a) => {
-    const b = (j / 5 - 0.5) * PI
-    const lobe = sin(3 * a + seed + b * 1.2)
-    const r = size * cos(b) * (1 + 0.27 * lobe + 0.13 * sin(5 * a + 2 * b))
-    const hull = (j === 2 && i === seed % 9) || (j === 4 && lobe < -0.85)
+  // The hull splits at the top, with three or four uneven petals.
+  // Bake the toasted seams and reflected red from the paper into the folds.
+  const turns = 3 + (seed % 2)
+  const butter = [0xffcf6c, 0xfff4dc, 0xffedbd, 0xfff7e0, 0xffeeb9][seed % 5]
+  m.grid(8, 14, (j, i, a) => {
+    const b = (j / 7 - 0.5) * PI
+    const twist = turns * a + 1.69 * seed + 0.85 * b
+    const bloom = (0.5 + 0.5 * cos(twist)) ** 0.68
+    const top = sin(b)
+    const cut = (1 - bloom) * cos(b) ** 2
+    const r = size * cos(b) * (0.63 + 0.64 * bloom + 0.095 * sin(5 * a - seed + b))
+    const core = j === 7 || (j === 6 && bloom < 0.16)
+    const hue = core ? 0xa94716 : cut > 0.74 ? 0xc77331 : j < 3 ? 0xe09a5d : butter
+    const lift = (0.47 * bloom + 0.14 * cos(a + seed)) * cos(b)
     return m.vertex(
-      hull ? 0xaa5420 : seed % 5 === 0 ? 0xffcf7e : ivory,
+      hue,
       x + r * sin(a),
-      y + size * (sin(b) * 0.89 + lobe * 0.22 * cos(b)),
+      y + size * (0.94 * top + lift - (j === 7 ? 0.32 : 0)),
       z + r * cos(a),
-      0.82 + 0.35 * sin(b) + 0.14 * lobe,
+      0.73 + 0.54 * top + 0.25 * bloom - 0.28 * cut,
     )
   })
 }
 
 // The same reel as Vera's pin. Several narrow rings keep the foil
 // against the tapered wall, following the paper between the stripes.
+function paperRadius(y, a) {
+  return 5.16 + (y - 0.72) * 2.98 / 12.92 + 0.089 * cos(8 * a)
+}
+
 function cartonPrint(tub) {
   const burgundy = 0x731d20
   const foil = 0xffc65d
@@ -217,9 +229,22 @@ function cartonPrint(tub) {
       const [size, c, offset] = rings[j]
       const y = 8.84 + dy + size * cos(angle)
       const a = -2.17 + (dx + size * sin(angle)) / 7
-      const r = 5.16 + (y - 0.72) * 2.98 / 12.92 + 0.089 * cos(8 * a) + offset
+      const r = paperRadius(y, a) + offset
       return tub.vertex(c, r * sin(a), y + 0.12 * sin(3 * a), r * cos(a))
     })
+  }
+  // Foil wings, each set along the cylinder rather than a flat badge.
+  for (const side of sides) {
+    for (let row = -1; row <= 1; row++) {
+      tub.grid(4, 8, (j, i) => {
+        const h = 8.84 + 1.08 * row + [-0.45, -0.26, 0.26, 0.45][j]
+        const dx = 2.97 + i * (row === 0 ? 0.71 : 0.54)
+        const a = -2.17 + side * dx / 7
+        const r = paperRadius(h, a) + 0.096
+        const dye = j === 0 || j === 3 || i === 7 ? burgundy : j === 1 ? 0xdc8131 : foil
+        return tub.vertex(dye, r * sin(a), h + 0.12 * sin(3 * a), r * cos(a))
+      }, false)
+    }
   }
   print(0, 0, [
     [0, burgundy, 0.13], [0.46, burgundy, 0.13], [0.54, foil, 0.13],
@@ -268,6 +293,15 @@ export function popcorn(tub, corn, part) {
     ],
     24,
   )
+  // A pinstripe printed just below the rolled lip. Sample the paper
+  // in the same angular steps so it holds against the eight creases.
+  const border = [0x6d1e22, 0xe8a247, 0xffdb87, 0xaa2620, 0x791826, 0xffdd8b]
+  const heights = [12.21, 12.37, 12.54, 12.65, 13.29, 13.52]
+  tub.grid(heights.length, 48, (j, i, a) => {
+    const h = heights[j]
+    const r = paperRadius(h, a) + 0.056
+    return tub.vertex(border[j], r * sin(a), h + 0.12 * sin(3 * a), r * cos(a))
+  })
   cartonPrint(tub)
   tub.fabric = [0.94, 0, 0.43]
   const loose = []
@@ -281,8 +315,8 @@ export function popcorn(tub, corn, part) {
     const a = i * 2.39996
     const r = 6.53 * Math.sqrt(i / 30)
     const x = r * sin(a), z = r * cos(a)
-    const y = 15.53 - 0.051 * r * r + 0.46 * sin(i * 3.78)
-    const size = 1.56 + 0.26 * cos(7 * i)
+    const y = 15.77 - 0.053 * r * r + 0.75 * sin(i * 3.78)
+    const size = 1.54 + 0.32 * cos(7 * i)
     if (toss.has(i)) {
       const piece = part(tub, 'Loose popcorn', x, y, z)
       piece.fabric = tub.fabric
@@ -305,9 +339,17 @@ export function popcorn(tub, corn, part) {
       // Half the acceleration of gravity in the figure's local units.
       const rise = 271 * t * (duration - t) * strength
       piece.position.copy(rest)
+      if (!rise) {
+        piece.rotation.set(0, 0, 0)
+        continue
+      }
       piece.position.y += rise
       piece.position.z += drift * rise
-      piece.rotation.set(0.24 * rise, 0, drift * rise)
+      // Tilt over a different edge on the way down. The two arcs
+      // meet at the resting orientation even if an offer cuts the jump short.
+      const turn = 2 * PI * (t / duration)
+      const roll = (bounce ? -0.26 : 1) * strength * sin(turn)
+      piece.rotation.set(0.22 * rise, (0.94 + drift) * roll, drift * rise + 0.51 * roll)
     }
   }
 }
