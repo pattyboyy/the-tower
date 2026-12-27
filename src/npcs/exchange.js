@@ -339,7 +339,8 @@ export function kat(scene, p, scale) {
     rest: 8.58,
   })
   jacket(body, shirt, -11)
-  postalCoat(body)
+  const flexMail = postalCoat(body)
+  let bend = 0
   const plait = postalBraid(body, head, part, hair)
   const band = head.vertices.length / 3
   feltBeret(head)
@@ -557,6 +558,7 @@ export function kat(scene, p, scale) {
     free.copy(palm.quaternion)
     palm.rotation.set(-1.69, 0, 0.115)
     palm.quaternion.slerp(free, 1 - steady)
+    bend = 0.38 * inspect + 0.83 * hit - 0.31 * lift - 0.22 * release
     plait(time, away, verify ? 0 : 1, fold)
     const receipt = windowed(away, 3.42, 3.93, 4.14, 4.89) * (1 - done)
     r.face = {
@@ -586,7 +588,9 @@ export function kat(scene, p, scale) {
     over = !!facts?.parcel
     out = facts?.karin === 'out'
     plain = reduced
-    return update(time, dt, player, active, facts, reduced)
+    const hail = update(time, dt, player, active, facts, reduced)
+    if (!reduced) flexMail(bend)
+    return hail
   }
 }
 // Her left hand has the wave and the pointing already. It leaves them to take

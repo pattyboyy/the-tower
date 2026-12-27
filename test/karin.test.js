@@ -193,3 +193,24 @@ test('The drawer slides into an open bay above the two file drawers', () => {
     assert.ok(frame.worldToLocal(back.point).x < -35)
   }
 })
+
+test('The back letter flexes on impact while the two envelopes stay together under the flap', () => {
+  const { head, step } = counter()
+  const coat = head.parent
+  const gap = (y) => {
+    const [front, back] = hits(coat, 8, y)
+    return coat.worldToLocal(front.point).z - coat.worldToLocal(back.point).z
+  }
+  function tip(time, still = false) {
+    step(time, {}, still)
+    const layers = gap(21.9)
+    assert.ok(layers > 0.3 && layers < 0.6)
+    return gap(24.54)
+  }
+  const raised = tip(8.3)
+  const struck = tip(8.55)
+  assert.ok(struck > raised + 0.5 && struck < raised + 1.1)
+  assert.ok(tip(8.55) <= struck + 0.01)
+  assert.ok(tip(9) < struck - 0.5)
+  assert.ok(Math.abs(tip(10, true) - tip(21, true)) < 1e-5)
+})

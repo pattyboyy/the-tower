@@ -311,32 +311,45 @@ export function postalCoat(m) {
     ],
     0.36,
   )
-  // Airmail peeking out of the breast pocket.
+  // The back letter leans across the air-mail flap. Both are caught
+  // under the same curved welt, with the upper corners free to bend.
   const across = [0, 0.25, 0.5, 0.75, 1]
-  const letter = (a, b, d) => at(5.77 + 4.57 * a - 0.48 * b, 19.23 + 1.13 * a + 3.59 * b, d)
-  m.panel(
-    0xe9d2a7,
-    [0, 0.48, 1].map((b) => across.map((a) => letter(a, b, 0.77))),
-  )
-  m.stroke(
-    0xffefcd,
-    across.map((a) => letter(a, 1, 0.84)),
-    0.14,
-  )
-  for (let i = 0; i < 5; i++)
-    m.stroke(
-      i % 2 === 0 ? 0xa43128 : 0x253f54,
-      [letter(0.06 + 0.19 * i, 0.82, 0.91), letter(0.14 + 0.19 * i, 1, 0.91)],
-      0.22,
-    )
-  m.stroke(
-    0x421918,
-    across.map((a) => letter(a, 0, 0.89)),
-    0.62,
-  )
-  m.stroke(
-    0x973022,
-    across.map((a) => letter(a, -0.11, 1.13)),
-    0.48,
-  )
+  const back = (a, b, d) => at(5.85 + 4.68 * a + 0.27 * b, 19.17 + 1.17 * a + (5.91 - 0.55 * a) * b, d + 0.29 * b)
+  const letter = (a, b, d) => at(5.06 + 5.88 * a - 0.29 * b, 19.12 + 1.24 * a + (3.1 + 1.73 * a) * b, d)
+  const start = m.vertices.length / 3
+  m.panel(0xd3a064, [0, 0.55, 1].map((b) => across.map((a) => back(a, b, 0.63))))
+  m.stroke(0xffdaa2, across.map((a) => back(a, 1, 0.72)), 0.15)
+  m.stroke(0x80512f, across.map((a) => back(a, 0.74, 0.68)), 0.114)
+  m.panel(0xe9ce99, [0, 0.52, 0.73, 1].map((b) => across.map((a) => letter(a, b, 1.19))))
+  for (let i = 0; i < 5; i++) {
+    const a = i * 0.19 + 0.01
+    m.panel(i % 2 ? 0x213754 : 0xab2f24, [
+      [letter(a, 0.72, 1.27), letter(a + 0.105, 0.72, 1.27)],
+      [letter(a + 0.093, 1, 1.27), letter(a + 0.198, 1, 1.27)],
+    ])
+  }
+  m.stroke(0xffebc5, across.map((a) => letter(a, 1, 1.3)), 0.095)
+  m.stroke(0x986948, [letter(0, 0.7, 1.3), letter(0.49, 0.23, 1.32), letter(1, 0.71, 1.3)], 0.105)
+  const end = m.vertices.length / 3
+  const welt = (a, b, d) => at(4.49 + 6.89 * a, 19.23 + 1.27 * a - 0.36 * Math.sin(Math.PI * a) + b, d)
+  m.stroke(0x421918, across.map((a) => welt(a, 0, 1.32)), 0.71)
+  m.stroke(0xaa3825, across.map((a) => welt(a, -0.31, 1.53)), 0.53)
+  for (const a of [0.04, 0.96]) m.oval(0xd49149, ...welt(a, -0.27, 1.99), 0.21, 0.25, 0.14)
+
+  const curl = new Float32Array(end - start)
+  for (let i = start; i < end; i++) {
+    const height = m.vertices[i * 3 + 1] - 19.23 - 0.19 * (m.vertices[i * 3] - 4.49)
+    curl[i - start] = Math.max(0, height) ** 2 * 0.031
+  }
+  // Shoulder motion restores every paper vertex with the rest of the
+  // coat each frame. Add the crease to those fresh coordinates.
+  return function flexMail(bend) {
+    if (!bend) return
+    const p = m.geometry.attributes.position
+    for (let i = start; i < end; i++) {
+      const flex = bend * curl[i - start]
+      p.setY(i, p.getY(i) - flex * 0.21)
+      p.setZ(i, p.getZ(i) + flex)
+    }
+  }
 }
