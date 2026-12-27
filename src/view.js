@@ -66,20 +66,32 @@ function destinationMark(renderer, camera) {
       void main(){
         vec2 q=abs(offset);
         float r=length(q*vec2(1.,2.3));
-        float aa=max(.55,fwidth(r)*.67);
+        float aa=max(.55,fwidth(r)*.68);
         float d=abs(r-radius);
-        float ink=1.-smoothstep(.15,1.+aa,d);
-        float shadow=1.-smoothstep(1.,3.+aa,d);
-        float dotSize=q.x+.95*q.y;
-        float point=1.-smoothstep(1.5,2.7,dotSize);
-        float end=abs(q.x-radius-2.5)+1.82*q.y;
-        float serif=1.-smoothstep(2.1,3.4,end);
-        float crest=abs(r-radius*(1.08+.72*pulse));
-        float echo=(1.-smoothstep(.1,.76+aa,crest))*(1.-pulse)*.58;
-        float gold=max(ink,max(serif,point));
-        vec3 brass=mix(vec3(.96,.68,.31),vec3(1.,.94,.73),.40+.60*gold);
-        float dark=max(.64*shadow,.57*(1.-smoothstep(2.,4.,dotSize)));
-        gl_FragColor=vec4(mix(vec3(.17,.092,.035),brass,max(gold,sqrt(echo))),max(dark,max(gold,echo)));
+        // Leave four small breaks in the brass ring at the compass points.
+        float arc=smoothstep(.65,2.15,min(q.x,q.y*2.3));
+        float rim=1.-smoothstep(.32,1.08+aa,d);
+        float backing=1.-smoothstep(1.26,3.2+aa,d);
+        float east=abs(q.x-radius-2.6)+1.76*q.y;
+        float north=q.x+1.26*abs(q.y-radius/2.3-1.1);
+        float spur=min(east*.73,north);
+        float tips=1.-smoothstep(1.58,2.92,spur);
+        float bed=1.-smoothstep(2.23,4.09,spur);
+        float centre=q.x+1.22*q.y;
+        float stone=1.-smoothstep(3.34,4.52,centre);
+        float foil=1.-smoothstep(4.44,5.69,centre);
+        float bezel=1.-smoothstep(5.65,7.25,centre);
+        // An easing ripple starts under the rim and dissipates before the next beat.
+        float wave=abs(r-radius*(1.+.78*pulse*(2.-pulse)));
+        float echo=(1.-smoothstep(.21,.96+aa,wave))*(1.-pulse)*smoothstep(0.,.11,pulse)*.83;
+        vec3 gold=mix(vec3(.99,.68,.30),vec3(1.,.94,.70),smoothstep(-4.,3.,-offset.y));
+        vec3 enamel=mix(vec3(.02,.51,.5),vec3(.72,1.,.93),smoothstep(-1.8,1.5,-offset.y));
+        float line=max(tips,max(foil,rim*arc));
+        float shade=max(bezel,max(.74*backing,.89*bed));
+        vec3 color=mix(vec3(.105,.062,.043),gold,max(line,sqrt(echo)));
+        color=mix(color,enamel,stone);
+        color+=vec3(.39,.25,.12)*(1.-smoothstep(.3,1.75,centre));
+        gl_FragColor=vec4(color,max(shade,max(line,echo)));
       }
     `,
   })

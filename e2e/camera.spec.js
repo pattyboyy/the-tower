@@ -41,3 +41,33 @@ test('Frame the player during movement, off-center zoom, drag and resize', async
   await page.setViewportSize({ width: 390, height: 844 })
   await checkFrame(14, 97, (390 * 1.35) / 620)
 })
+
+test('The enamel centre follows the selected floor point in reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('#passage')).toBeVisible()
+  await page.mouse.click(640 + 11 * 800 / 620, 400 + 151 * 800 / 620)
+  const mark = page.locator('#destination')
+  await expect(mark).toHaveCSS('display', 'block')
+  // Sample after the scene draws, before the browser clears the WebGL buffer.
+  const samples = await mark.evaluate(async (anchor) => {
+    const gl = document.querySelector('#scene').getContext('webgl2')
+    const pixels = new Uint8Array(5 * 5 * 4)
+    const counts = []
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise(requestAnimationFrame)
+      const { x, y } = anchor.getBoundingClientRect()
+      const cx = Math.floor(x * gl.drawingBufferWidth / innerWidth)
+      const cy = Math.floor((1 - y / innerHeight) * gl.drawingBufferHeight)
+      gl.readPixels(cx - 2, cy - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      let teal = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 1] > pixels[i] + 35 && pixels[i + 2] > pixels[i] + 20) teal++
+      }
+      counts.push(teal)
+    }
+    return counts
+  })
+  for (const count of samples) expect(count).toBeGreaterThan(3)
+  await expect(mark).toHaveCSS('display', 'none', { timeout: 22000 })
+})
