@@ -558,6 +558,34 @@ test('Both pours use all seven openings and spread inside the pot rim', () => {
   }
 })
 
+test('The two rivets on Frida’s seed pocket stay below the moving sleeve as she tips the can', () => {
+  const room = studio('greenhouse', 'frida')
+  const body = room.find('Torso')
+  const { position, finishKind } = body.geometry.attributes
+  const rivets = []
+  for (let i = 0; i < position.count; i++) {
+    if (finishKind.getY(i) < 0.5 || position.getY(i) < 10 || position.getY(i) > 21) continue
+    rivets.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  for (const side of [-1, 1]) assert.ok(rivets.some((p) => side * p.x > 4 && p.z > 8))
+
+  const sleeve = room.root.getObjectsByProperty('name', 'Forearm')[0]
+  const arm = sleeve.geometry.attributes.position
+  const local = body.matrixWorld.clone()
+  const p = new Vector3()
+  let gap = Infinity
+  room.run(5.6)
+  room.run(1.2, {}, () => {
+    local.copy(body.matrixWorld).invert().multiply(sleeve.matrixWorld)
+    for (let i = 0; i < arm.count; i++) {
+      p.fromBufferAttribute(arm, i).applyMatrix4(local)
+      if (p.y > 24 || p.z > 16 || Math.abs(p.x) > 10) continue
+      for (const stud of rivets) gap = Math.min(gap, p.distanceTo(stud))
+    }
+  })
+  assert.ok(gap > 0.4 && gap < 8, 'rivet clearance ' + gap)
+})
+
 test('Frida keeps the end of her plait above the sleeve as she waters the far pot', () => {
   const room = studio('greenhouse', 'frida')
   const body = room.find('Torso')

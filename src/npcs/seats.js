@@ -1259,11 +1259,61 @@ export function ostman(scene, p, scale, o) {
       [1 - i, 1.4 + i, -8.5], [-3, -0.2 + i, -8.1], [-5, -1, -5.9, 0.4],
     ], 0.84, [0, 0, 1], 0.72, 6, 12)
   }
+  seedPocket(body)
   shoulderPlait(body, hair)
   const hat = o.loose ? part(root, 'Straw hat') : head
   hat.userData.profile = p.profile
   brimmedHat(hat, 0xe6b464, 0x824134, 0xd59254, 14.21, 8.64, 10.78, 7.06)
   return { ...made, hat, moth: silkMoth(part, hat) }
+}
+
+// Cut the linen to the finished blouse and the pocket to the apron beneath it.
+function seedPocket(body) {
+  const flax = 0xf6dfac
+  const edge = 0xdba56c
+  const along = (n, at) => Array.from({ length: n + 1 }, (_, i) => at(i / n))
+  for (const s of [-1, 1]) {
+    const collar = (u, v) => {
+      const angle = 1.44 * u + 0.035
+      const spread = 2.56 * v * (1 - u ** 3)
+      const x = s * ((4.92 + spread) * sin(angle) + 0.62 * v)
+      const y = 34.34 - v * (3.82 + 1.51 * sin(PI * u) - 2.87 * u * u)
+      const z = body.chest(x, y) + 0.61 + 0.28 * sin(PI * v)
+      return [x, y, z]
+    }
+    body.panel(flax, along(4, (v) => along(10, (u) => collar(u, v))))
+    body.stroke(0xc18a56, along(10, (u) => collar(u, 1)), 0.21, undefined, 1, 5, 12)
+  }
+  body.oval(0x934732, 0, 29.56, body.chest(0, 29.56) + 0.23, 0.91, 0.92, 0.35)
+  body.oval(gold, 0, 29.56, body.chest(0, 29.56) + 0.54, 0.66, 0.66, 0.24)
+  const hem = (u) => {
+    const x = 19.84 * u - 9.92
+    return [x, -8, body.chest(x, -8) + 3.08]
+  }
+  body.stroke(edge, along(14, hem), 0.2, undefined, 1, 5, 18)
+  const pouch = (u, v) => {
+    const x = (2 * u - 1) * (5.28 - 0.31 * v)
+    const y = 16.72 - 6.07 * v - (0.48 + 0.44 * v) * sin(PI * u)
+    return [x, y, body.chest(x, y) + 1.37 + 0.24 * sin(PI * u) * (1 - v)]
+  }
+  body.panel(0x9c5133, along(8, (v) => along(12, (u) => pouch(u, v))))
+  body.stroke(0x592c21, along(12, (u) => pouch(u, 0)), 0.28, undefined, 1, 5, 12)
+  body.stroke(edge, along(12, (u) => pouch(u, 0.1)), 0.18, undefined, 1, 5, 12)
+  body.stroke(edge, along(12, (u) => pouch(u, 1)), 0.14, undefined, 1, 5, 12)
+  for (const u of [0, 1]) {
+    body.stroke(edge, along(8, (v) => pouch(u, v)), 0.14, undefined, 1, 5, 8)
+    body.oval(gold, ...pouch(u, 0.09), 0.38, 0.39, 0.22, 0, 7)
+  }
+  // A little sprig in chain stitch.
+  const seam = (u, v) => {
+    const p = pouch(u, v)
+    p[2] += 0.24
+    return p
+  }
+  body.stroke(flax, [seam(0.29, 0.89), seam(0.54, 0.56), seam(0.69, 0.22)], 0.16)
+  for (const [u, v, angle] of [[0.37, 0.58, 0.4], [0.49, 0.43, 0.5], [0.57, 0.68, -1.45], [0.68, 0.51, -1.28]]) {
+    body.oval(flax, ...seam(u, v), 0.41, 1.06, 0.17, angle, 6)
+  }
 }
 
 // Gather the hair at the nape and carry it over the right strap. It rests on
