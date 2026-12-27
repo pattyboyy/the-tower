@@ -913,6 +913,29 @@ const fragments = {
   vaultWax,
   evidence,
   newsprint,
+  boilerGrille: `
+    // Back-project the raking light to the ironwork at the sill.
+    float depth=q.y-132.8-.505*(q.x-642.);
+    float spread=1.+.006*depth;
+    float along=(q.x-667.+(.84+.023*sin(2.8*time))*depth)/spread;
+    float reach=smoothstep(0.,2.,depth)*(1.-smoothstep(13.,69.,depth));
+    float span=1.-smoothstep(22.,26.,abs(along));
+    float stone=smoothstep(618.,620.,q.x)*(1.-smoothstep(691.,693.,q.x));
+    float pitch=along < -6. ? 2.77 : 2.13;
+    float x=along+6.1;
+    float bars=abs(mod(x+.5*pitch,pitch)-.5*pitch);
+    float blur=.24+.031*max(0.,depth);
+    float gap=smoothstep(.39-blur,.39+blur,bars);
+    gap*=smoothstep(.35-blur,.35+blur,abs(depth-21.));
+    // At room scale a subpixel grille reads as one penumbra.
+    float detail=1.-smoothstep(.31,.89,fwidth(along)/pitch);
+    float spill=mix(.55,gap,detail*(1.-smoothstep(3.,45.,depth)));
+    vec3 b=paint(q);
+    float grain=clamp(1.+3.2*(lum(b)-lum(blurPaint(q,2.))),.41,1.42);
+    vec3 warm=expose(b,tint,1.92*grain,.08);
+    rgb=mix(b*vec3(.39,.47,.59),warm,spill);
+    a=fade*reach*span*stone*2.58;
+  `,
   junctionRelay: `
     // The red repeater above the tunnel door shares the lamp's exposure.
     vec2 d=q-vec2(114.32,346.8);

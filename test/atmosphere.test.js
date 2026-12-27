@@ -1634,6 +1634,29 @@ test('The dispatch register, lamps and exhaust follow all three carriers and pau
   assert.deepEqual(carriers.map((mesh) => mesh.material.uniforms.phase.value).sort((a, b) => a - b), [0, 5, 10])
 })
 
+test('Furnace shadows on the junction floor share the boiler light and stop on reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
+  const grate = scene.getObjectByName('Atmosphere • boilerGrille')
+  assert.ok(grate)
+  const { time, amount } = grate.material.uniforms
+  const lamp = scene.children.find(m => m.name.endsWith('• lamp') && m.material.uniforms.amount === amount)
+  assert.ok(lamp)
+  assert.equal(lamp.material.uniforms.time, time)
+  assert.notEqual(scene.getObjectByName('Atmosphere • junctionRelay').material.uniforms.amount, amount)
+  assert.equal(grate.material.stencilFuncMask, 1)
+  assert.equal(grate.material.stencilRef, 0)
+  const step = (t, quiet) => {
+    draw(t, { x: 632, y: 209, h: 0 }, { illuminate() {} }, 2, quiet)
+    return [time.value, amount.value]
+  }
+  const start = step(0, false)
+  const lit = step(.4, false)
+  assert.ok(Math.abs(lit[1] - start[1]) > .05)
+  assert.deepEqual(step(2, true), lit)
+  assert.notDeepEqual(step(2, false), lit)
+})
+
 test('The warning light above the tunnel door and its wet reflection share one pulse', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)

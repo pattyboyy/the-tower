@@ -867,11 +867,13 @@ export const environments = {
       ripple(x, y, 48, 0.61)
     plume(401, 296, 121, 106, blue, 0.33, 0.95, -0.37)
     const signal = lamp(113, 349, 142, red, 0.48, 'alarm')
-    lamp(642, 144, 164, 0xff731e, 0.24, 'fire')
+    const furnace = lamp(642, 144, 164, 0xff731e, 0.24, 'fire')
     shaft(543, 294, 539, 427, 17, 104, ice, 0.24)
     glint(225, 381, 178, 73, red, 0.21, 1.34, -44)
     const door = patch('junctionRelay', rect(119, 398, 96, 148), red, 1)
     door.material.uniforms.amount = signal
+    const bars = patch('boilerGrille', rect(648, 172, 115, 113), 0xffb459, 1)
+    bars.material.uniforms.amount = furnace
   },
   boiler(fx) {
     const { fire, lamp, plume, glint, shaft } = fx
