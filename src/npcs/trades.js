@@ -74,6 +74,39 @@ function fingerWaves(head, hair) {
   }
 }
 
+// The portrait's burgundy lapels turn out under the bow. The narrow
+// copper welt follows the cloth right round the cut of each notch.
+function receptionWelt(body) {
+  const edge = [
+    [5.08, 33.56], [7.53, 31.64], [9.92, 29.02],
+    [9.73, 28.69], [7.06, 27.78], [6.71, 27.41],
+    [10.02, 26.94], [9.92, 26.55], [8.07, 24.08],
+    [6.18, 21.28], [4.51, 18.63], [2.96, 16.03], [0.73, 12.61],
+  ]
+  body.fabric = [0.49, 0.025, 0.59]
+  const rows = [
+    [0.54, 0.06, 0x30141f],
+    [0.43, 0.57, 0x491924],
+    [0.16, 0.94, 0xb55c40],
+    [0.04, 1.03, 0xd98454],
+    [-0.19, 0.98, 0x92343a],
+    [-0.76, 0.88, 0x702033],
+    [-1.44, 0.51, 0x431826],
+  ]
+  for (const s of sides) {
+    body.grid(edge.length, rows.length, (i, j) => {
+      const [u, seam] = edge[i]
+      const [offset, height, dye] = rows[s < 0 ? rows.length - j - 1 : j]
+      const x = s * (u + offset * Math.min(1, u / 3))
+      // Stand the trim across the notch where the edge runs almost horizontally.
+      const turn = i === 3 || i === 4 ? -0.38 : i === 5 || i === 6 ? 0.29 : 0
+      const y = seam + turn * Math.max(-0.67, offset)
+      return body.vertex(dye, x, y, body.chest(x, y) + height)
+    }, false)
+  }
+  body.fabric = null
+}
+
 // The ivory collar folds back under both wings of the bow.
 function receptionCollar(body) {
   body.loft(0xe9d6ba, [[31.6, 5.89, 6.35], [34, 5.38, 5.74, 0.24], [35.18, 4.88, 5.22, 0.51]], 28)
@@ -171,6 +204,7 @@ export function nadia(scene, p, scale) {
   })
   jacket(body, shirt)
   lapels(body, 0x7b3b41, ivory)
+  receptionWelt(body)
   receptionCollar(body)
   snaps(body, gold)
   hairline(head, hair, 5.2)

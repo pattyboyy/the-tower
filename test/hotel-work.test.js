@@ -527,3 +527,24 @@ test('The laundry collar and button stay above the linen when the porter interru
   }
   assert.ok(gap > .35, 'linen clearance ' + gap)
 })
+
+test('Nadia’s lapel trim turns in at each notch and tapers below the badge and flower', () => {
+  const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
+  frame(2.3)
+  const torso = scene.getObjectByName('Torso')
+  const { finishKind } = torso.geometry.attributes
+  const ray = new Raycaster()
+  const welt = (x, y) => {
+    ray.set(torso.localToWorld(new Vector3(x, y, 20)), new Vector3(0, 0, -1).transformDirection(torso.matrixWorld))
+    const [hit] = ray.intersectObject(torso, false)
+    assert.ok(hit)
+    return Math.abs(finishKind.getX(hit.face.a) - 0.49) < 0.001
+  }
+  for (const s of [-1, 1]) {
+    assert.ok(welt(s * 8.8, 28.8))
+    assert.ok(welt(s * 6.6, 27.8))
+    assert.ok(!welt(s * 8.8, 27.8))
+    assert.ok(welt(s * 9.1, 26.8))
+    assert.ok(welt(s * 3.6, 18))
+  }
+})
