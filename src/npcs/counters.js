@@ -406,6 +406,29 @@ export function marcel(scene, person, scale) {
   }
   hairline(head, hair, 2)
   livery(head, body, hair)
+  // Warm the knuckles and put shadow in the webs before the hands curl.
+  for (const { hand, s } of limbs) {
+    const { vertices, pigment, userData: { digits } } = hand
+    for (let i = 0; i < vertices.length; i += 3) {
+      const x = vertices[i] * s, y = vertices[i + 1], z = vertices[i + 2]
+      const finger = i >= digits[0] * 3 && i < digits[4] * 3
+      const web = finger ? cos(PI * z / 1.19) ** 4 : 0
+      const joint = Math.exp(-1.41 * (y + 1.68) ** 2)
+      const palm = ease(1.7 - x, 0, 3.2)
+      const shade = (s > 0 ? 0.88 : 0.93) * (1 - 0.31 * palm - 0.67 * web)
+      const heat = 0.53 * joint + 0.32 * ease(-y, 0, 4)
+      const back = ease(x, 0.42, 1.35)
+      const tendon = sin(PI * z / 1.19) ** 2
+      const relief = 1 + back * (0.37 * tendon - 0.25) * ease(3.35 - y, 0, 2)
+      // Raise the ridges only on the back. Keep the contact pads and
+      // fingertips on the grip solver's original surface.
+      const lift = back * ease(y, -2.25, -1) * ease(3.74 - y, 0, 2.4)
+      vertices[i] += s * lift * (0.26 * tendon - 0.09)
+      pigment[i] *= shade * relief
+      pigment[i + 1] *= shade * relief * (1 - 0.36 * heat)
+      pigment[i + 2] *= shade * relief * (1 - 0.45 * heat)
+    }
+  }
   const receiver = part(root, 'Bakelite handset')
   // A bowed grip, slightly flattened, between two turned cups that face
   // the head: a shallow earpiece above and a flared mouthpiece below.
@@ -598,37 +621,36 @@ export function marcel(scene, person, scale) {
   }
   // A dark barrel with a gold nib, cap band and end jewel.
   const pen = part(root, 'Fountain pen')
-  pen.stroke(
-    gold,
-    [
-      [0, -5, 1, 0.1],
-      [0, -3.8, 0.84, 0.8],
-    ],
-    0.4,
-  )
-  pen.stroke(
-    0x1c2540,
-    [
-      [0, -3.9, 0.86, 0.8],
-      [0, -3, 0.71],
-      [0, 2, -0.3, 1.08],
-      [0, 8.8, -1.66, 1.05],
-    ],
-    0.5,
-    undefined,
-    1,
-    8,
-  )
-  pen.oval(gold, 0, 1.6, -0.22, 0.62, 0.3, 0.62)
-  pen.oval(gold, 0, 8.9, -1.68, 0.52, 0.33, 0.52)
-  pen.stroke(
-    gold,
-    [
-      [0, 8.4, -2.11],
-      [0, 5.3, -1.61],
-    ],
-    0.14,
-  )
+  // Hammered nib on the original paper contact. The barrel leans
+  // into the palm and the clip faces the lobby.
+  pen.loft(gold, [
+    [-5, 0.04, 0.04, 1],
+    [-4.47, 0.36, 0.19, 0.93],
+    [-4.02, 0.43, 0.23, 0.87],
+    [-3.73, 0.3, 0.32, 0.82],
+  ], 9)
+  pen.loft(ink, [
+    [-3.87, 0.45, 0.44, 0.85],
+    [-3.55, 0.5, 0.5, 0.79],
+    [1.89, 0.52, 0.52, -0.28],
+    [2.36, 0.68, 0.68, -0.37],
+  ], 10)
+  const barrel = [
+    [2.18, 0.72], [2.61, 0.77], [3.31, 0.74], [4.65, 0.74],
+    [6.24, 0.73], [7.08, 0.72], [8.53, 0.7], [8.94, 0.6],
+  ]
+  pen.grid(barrel.length, 12, (i, j, a) => {
+    const [y, r] = barrel[i]
+    const glint = sin(4 * a + 1.7 * i)
+    const colour = glint < -0.31 ? 0x10323f : glint > 0.88 ? 0x488b82 : 0x23585a
+    return pen.vertex(colour, r * sin(a), y, 0.09 - 0.2 * y + r * cos(a), 1 + 0.26 * cos(a))
+  }, true, true)
+  for (const [y, h, r] of [[2.33, 0.61, 0.83], [3.15, 0.24, 0.79], [8.51, 0.41, 0.77]]) {
+    pen.loft(gold, [-1, 1].map(k => [y + k * h / 2, r, r, 0.09 - y * 0.2]), 12)
+  }
+  pen.oval(ink, 0, 8.86, -1.68, 0.65, 0.46, 0.65, 0, 8)
+  pen.stroke(gold, [[0.35, 8.55, -1.15], [0.6, 8.21, -0.87], [0.58, 4.66, -0.19]], 0.19, [1, 0, 0], 0.8, 6)
+  pen.oval(gold, 0.58, 4.66, -0.19, 0.27, 0.33, 0.26, 0, 7)
   const page = callSlip(root, part)
   const pencil = deskPencil(root, part, body, head)
   const shadeDesk = deskLight(root, pen, root.getObjectByName('Yellow pencil'), root.getObjectByName('Telephone slip'))
@@ -753,19 +775,19 @@ export function marcel(scene, person, scale) {
     let wrist = pen.position.toArray()
     if (active) {
       const [x, y, z] = writing ? paper.tip : [-16, 47.61, 24]
-      pen.rotation.set(lerp(-0.17, 0, drop), -0.11, -0.26 - 1.31 * drop)
+      pen.rotation.set(lerp(-0.17, 0, drop), -0.11, -0.26 - 1.255 * drop)
       pen.position.set(0, 0, 0)
       const contact = grip(pen, 0, -5, 1)
       pen.position.set(
         lerp(x - contact[0], -13, drop),
-        lerp(y - contact[1], 43.46, drop) + 3 * sin(PI * drop),
-        lerp(z - contact[2], 33.72, drop),
+        lerp(y - contact[1], 42.72, drop) + 3 * sin(PI * drop),
+        lerp(z - contact[2], 34.68, drop),
       )
       wrist = pen.position
         .toArray()
         .map((v, i) =>
           lerp(
-            v + [0, 3.32 * drop, 0][i],
+            v + [0, 4.06 * drop, -0.96 * drop][i],
             !paper ? v : lerp(paper.pinch[i] + [-0.46, 4.12, -1.56][i], paper.hold[i], turn),
             pickup,
           ),

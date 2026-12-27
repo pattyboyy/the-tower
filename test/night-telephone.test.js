@@ -320,3 +320,25 @@ test('The bell housing stays within the desk footprint and the dial holds throug
     assert.ok(dial.matrixWorld.equals(start))
   }
 })
+
+test('Both ends of the fountain pen settle on the desk beyond the pad during the handoff', () => {
+  const { tick, pen } = desk()
+  const { position } = pen.geometry.attributes
+  const p = new Vector3()
+  let time = 0
+  for (const beat of ['wait', 'slip', 'square', 'recording']) {
+    for (let i = 0; i < 75; i++) {
+      time += 1 / 60
+      tick(time, beat)
+    }
+    if (beat === 'wait') continue
+    let front = Infinity, rear = Infinity
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i).applyMatrix4(pen.matrix)
+      assert.ok(p.z > 32.5 && p.z < 43, 'clear of the pad and desk edge')
+      if (position.getY(i) < 0) front = Math.min(front, p.y)
+      else rear = Math.min(rear, p.y)
+    }
+    assert.ok(Math.abs(front - 42) < 0.06 && Math.abs(rear - 42) < 0.06)
+  }
+})
