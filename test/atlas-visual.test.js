@@ -227,3 +227,28 @@ test('The temple curls follow her turn, stay pinned at the band and settle in re
   assert.equal(w[sway], 0)
   assert.equal(w[trail], 0)
 })
+
+test('Mira’s ribbon clears the high curl opposite the knot and holds its shape as she looks up', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const head = scene.getObjectByName('Torso').getObjectByName('Mira Wallin')
+  const [start, end] = head.userData.ribbon
+  const p = head.geometry.attributes.position
+  const zero = new Vector3()
+  let sweep = 0
+  for (let i = start; i < end; i++) {
+    for (const shape of head.geometry.morphAttributes.position)
+      assert.equal(zero.fromBufferAttribute(shape, i).lengthSq(), 0)
+    const x = p.getX(i)
+    const y = p.getY(i) - 8.46
+    if (x > 6.5 && y > 5 && y < 8.3) {
+      const radius = Math.hypot(x, y)
+      assert.ok(radius > 10.15 && radius < 11.2)
+      sweep++
+    }
+  }
+  assert.ok(sweep > 0)
+  for (const t of [6.8, 8.1, 8.8, 10]) {
+    frame(t, false, true)
+    assert.ok(head.matrixWorld.elements.every(Number.isFinite))
+  }
+})

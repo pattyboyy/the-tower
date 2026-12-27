@@ -88,23 +88,44 @@ export function mira(scene, person, scale) {
   )
   atlasTie(body)
   pinnedCurls(head, hair)
-  // Pleats taper towards the knot above her left ear.
-  const band = (v) =>
-    Array.from({ length: 41 }, (_, i) => {
-      const a = (i / 40 - 0.5) * PI
-      const height = cos(a)
-      const r = 9.87 + 0.31 * cos(v * 5.9 + a * 0.7) + 0.12 * sin(5 * a) - 2.68 * (1 - ease(height, -0.18, 0.45))
-      return [
-        r * sin(a),
-        8.46 + (r + 0.62) * height,
-        2.68 - 4.26 * height + v * (1.22 + 1.46 * height) + 0.32 * sin(3 * a),
-        0.87 + 0.24 * cos(v * 6.2 + 0.7 * a),
-      ]
-    })
-  head.panel(0xe3942d, [-1, -0.84, -0.55, 0, 0.47, 0.81, 1].map(band))
+  // Cut the braid and its embroidery on the same pleats. Give the silk
+  // extra room over the high sweep opposite the knot.
+  const bandPoint = (a, v, lift = 0) => {
+    const height = cos(a)
+    const roll = 0.49 * Math.exp(-(((a - 0.83) / 0.47) ** 2))
+    const r = 9.94 + 0.19 * cos(v * 5.9 + a * 0.7) + 0.12 * sin(5 * a)
+      - 2.68 * (1 - ease(height, -0.18, 0.45)) + roll + lift
+    return [
+      r * sin(a),
+      8.46 + (r + 0.62) * height,
+      2.68 - 4.26 * height + v * (1.22 + 1.46 * height) + 0.32 * sin(3 * a),
+      0.9 + 0.21 * cos(v * 6.2 + 0.7 * a),
+    ]
+  }
+  const band = (v, inset) =>
+    Array.from({ length: 49 }, (_, i) => bandPoint((i / 48 - 0.5) * PI, v, inset))
+  const ribbon = head.vertices.length / 3
+  const pleats = [-1, -0.84, -0.55, -0.24, 0, 0.24, 0.55, 0.84, 1].map((v) => band(v, 0))
+  head.panel(0xe3942d, pleats)
+  head.userData.ribbon = [ribbon, head.vertices.length / 3]
   for (const s of sides) {
+    head.panel(0x95401e, [band(s, -0.42), band(s, 0)])
     head.stroke(0x9e461c, band(s * 0.74), 0.21)
     head.stroke(0xffde86, band(s * 0.89), 0.18)
+  }
+  // Repeat the diamond in her sweater with a tiny turquoise centre.
+  for (let j = -4; j <= 4; j++) {
+    const a = j * 0.282
+    const diamond = (tone, width, span, lift) => {
+      head.grid(5, 3, (i, k) => {
+        const t = (i - 2) / 2
+        const x = (k - 1) * width * (1 - 0.96 * Math.abs(t))
+        return head.vertex(tone, ...bandPoint(a + x, span * t, lift))
+      }, false)
+    }
+    diamond(0x92401c, 0.123, 0.66, 0.078)
+    diamond(0xffdf91, 0.087, 0.46, 0.117)
+    diamond(0x22645d, 0.044, 0.25, 0.16)
   }
   for (const s of sides)
     head.stroke(
