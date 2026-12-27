@@ -21,7 +21,6 @@ function sculptHead(head, eyes) {
   portrait(head, eyes, { skin, hair, brow: 0x5d3724, mouth: 0xa75748 })
   for (const s of [-1, 1]) head.oval(gold, s * 6.48, 2.61, 0.8, 0.5, 0.55, 0.5)
   head.oval(0xa77f46, 0, 6.85, -2.15, 7.29, 7.44, 6.62)
-  head.oval(hair, 0, 2.5, -8.8, 5.78, 4.67, 4.4)
   // Hair combed back from under the cap and gathered into the bun.
   const shades = [hair, 0xb18a50, 0xe9c684, hair, 0xc3995a]
   for (let k = -5; k <= 5; k++) {
@@ -39,21 +38,24 @@ function sculptHead(head, eyes) {
       0.3,
     )
   }
-  // The bun is wound from the same strands, tucked in at both sides.
-  for (let i = -3; i <= 3; i++) {
-    head.stroke(
-      shades[(i + 4) % 5],
-      [-4.5, -2.5, 0, 2.5, 4.5].map((x, n) => {
-        const y = 2.5 + 1.2 * i * (1 - 0.4 * (x / 4.5) ** 2) + 0.16 * Math.sin(1.9 * i + x)
-        // Both ends sink below the surface so no strand stands off the side.
-        const z =
-          -8.8 - (n % 4 ? 4.55 : 3.7) * Math.sqrt(Math.max(0.02, 1 - (x / 5.78) ** 2 - ((y - 2.5) / 4.67) ** 2))
-        return [x, y, z, n % 4 ? 1 : 0.3]
-      }),
-      0.64,
-      [0, 0, 1],
-      0.42,
-    )
+  // Turn the plait around a darker coil. The three locks trade places
+  // six times, catching the hall light on the ridges of the twist.
+  const { sin, cos, PI } = Math
+  const plait = [0xa27751, 0xe3c28d, 0xb6845b]
+  head.fabric = [.57, 0, .53]
+  head.oval(0x805238, 0, 2.65, -9.11, 5.19, 4.28, 3.57)
+  for (let k = 0; k < 3; k++) {
+    head.grid(73, 7, (i, j, b) => {
+      const a = 2 * PI * (i % 72) / 72
+      const twist = 6 * a + k * 2 * PI / 3 + .29 * sin(3 * a)
+      const radius = 1.3 + .18 * cos(4 * a + k)
+      const w = cos(twist) * .91 + radius * sin(b)
+      const lift = sin(twist) * 1.1 + radius * cos(b)
+      const x = (4.36 + w) * sin(a) - .32
+      const y = 2.94 + (3.08 + w) * cos(a) - .17 * x
+      const z = -10.32 - lift - .24 * x + .92 * cos(a)
+      return head.vertex(plait[k], x, y, z, .93 + .19 * cos(b) + .09 * sin(4 * b + twist))
+    })
   }
   // Unequal waves from the part to the nape, gathered behind the ear.
   for (const s of [-1, 1]) {
@@ -73,13 +75,29 @@ function sculptHead(head, eyes) {
       if (j === 1 || j === 3)
         head.stroke(flax, wave.map(([x, y, z, r]) => [x + s * 0.48, y + 0.14, z + 0.49, r]), 0.115)
     }
-    head.stroke(0xdab078, [
-      [s * 4.23, 9.42, 5.71, 0.76], [s * 5.78, 7.44, 4.47],
-      [s * 6.48, 5.27, 3.47, 0.92], [s * 6.12, 3.42, 3.5, 0.64],
-      [s * 6.46, near ? 1.45 : 2.54, 4.29, 0.38],
-      [s * 6.05, near ? 0.03 : 1.82, 4.67, 0.04],
-    ], 0.39)
+    // Sea air has pulled a few pale strands out from beneath the cap.
+    const loose = [
+      [s * 3.51, 10.18, 5.79, .25], [s * 5.84, 8.77, 5.06, .84],
+      [s * 7.07, 7.15, 3.48, 1], [s * 8.1, 6.78, .07, .96],
+      [s * 7.73, 6.34, -2.92, .82], [s * 7.28, 4.42, -5.54, 1],
+      [s * 5.73, 3.18, -8.37, .23],
+    ]
+    head.stroke(0xb17d51, loose, .95, [s, .42, .3], .58)
+    head.stroke(0xefd4a0, loose.map(([x, y, z, r]) => [x + s * .55 * r, y + .18, z + .17, r]), .18)
   }
+  const curl = [
+    [-4.18, 9.52, 5.79, .16], [-5.73, 7.88, 5.13, .81],
+    [-7.05, 6.02, 3.81], [-7.21, 4.68, 3.52, .73],
+    [-6.53, 3.17, 4.31, .76], [-6.51, 2.24, 4.92, .55],
+    [-7.22, 1.29, 5.19, .38], [-7.54, .02, 4.78, .05],
+  ]
+  head.stroke(0xc28e5b, curl, .49, [-1, 0, .42], .78)
+  head.stroke(flax, curl.map(([x, y, z, r = 1]) => [x - .32 * r, y, z + .19, r]), .107)
+  head.stroke(0xe5c496, [
+    [-5.82, 8.95, 4.33, .1], [-7.9, 6.16, 3.55],
+    [-7.17, 3.91, 4.08, .71], [-6.63, 3.15, 4.26, .1],
+  ], .13)
+  head.fabric = null
   // A soft navy side cap. The crown folds in on itself lengthwise,
   // above the turned edge, with the near side falling lower over her ear.
   function pitch(v, a) {

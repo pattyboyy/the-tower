@@ -218,3 +218,32 @@ test('The scarf trails a turn, clears the lapels and comes to rest under the kno
   assert.deepEqual(sample(), still)
   check()
 })
+
+test('Signe’s wound hair stays clear of the back of the coat when she reads and turns', () => {
+  const { step, coat } = fixture()
+  const head = coat.getObjectByName('Signe')
+  const { position, finishKind } = head.geometry.attributes
+  const nape = []
+  const point = new Vector3()
+  for (let i = 0; i < position.count; i++) {
+    if (finishKind.getY(i) < -.99 && position.getZ(i) < -9.7) nape.push(i)
+  }
+  assert.ok(nape.some((i) => position.getX(i) < -5))
+  assert.ok(nape.some((i) => position.getX(i) > 5))
+  const atCoat = head.matrixWorld.clone()
+  // The coat's turned collar rises to just under 36 at the neck.
+  const cloth = coat.geometry.attributes.position
+  let back = Infinity
+  for (let i = 0; i < cloth.count; i++)
+    if (cloth.getY(i) > 32) back = Math.min(back, cloth.getZ(i))
+  assert.ok(Number.isFinite(back))
+  for (let i = 0; i < 180; i++) {
+    step(i / 6, i >= 95 ? close : far, i > 103 && i < 161)
+    atCoat.copy(coat.matrixWorld).invert().multiply(head.matrixWorld)
+    for (const j of nape) {
+      point.fromBufferAttribute(position, j).applyMatrix4(atCoat)
+      if (point.y < 36) assert.ok(point.z < back - .5, 'hair crossing collar')
+      assert.ok(point.y > 32)
+    }
+  }
+})
