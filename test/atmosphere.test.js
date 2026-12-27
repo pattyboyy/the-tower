@@ -493,6 +493,29 @@ function testFigure(scene, finish) {
   }
 }
 
+test('The harbour tug crosses behind the piano, pauses with the water and resets out of view', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'penthouse', locations.penthouse)
+  const layer = (name) => scene.getObjectByName('Atmosphere • ' + name)
+  const tug = layer('harbourTug')
+  const { phase, param, time } = tug.material.uniforms
+  const at = (t, reduced = false) => {
+    draw(t, { x: 305, y: 369, h: 118 }, { illuminate() {} }, 1.5, reduced)
+    return phase.value
+  }
+  assert.equal(param, layer('harbourSky').material.uniforms.param)
+  const first = at(0)
+  assert.ok(tug.visible && first > 200 && first < 226)
+  const channel = at(8)
+  assert.ok(channel < 180 && channel > 140)
+  assert.equal(at(19, true), channel)
+  assert.equal(time.value, 8)
+  assert.ok(at(29) < 63 && !tug.visible)
+  assert.ok(at(30) > 238 && !tug.visible)
+  assert.equal(at(36), first)
+  assert.ok(tug.visible)
+})
+
 test('Penthouse windows share both lightning pulses and the hearth lights only the upper walkway', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

@@ -22,11 +22,12 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   const grate = patch('marbleHearth', rect(591, 319, 57, 44, 11), warm, 0.96)
   const pool = patch('fireReturn', rect(575, 361, 97, 75, 19), warm, 0.96)
   const dining = patch('diningHearth', rect(317, 491, 42, 41, 0), warm, 0.96)
+  const tug = patch('harbourTug', rect(165, 316, 125, 30), 0xffb95e, 0.91, 1, 0, 0)
   const foot = new Vector2()
   Object.assign(boards.material, { stencilFuncMask: 5, stencilRef: 4 })
   for (const mesh of [glass, pool, boards]) mesh.material.uniforms.contactPoint = { value: foot }
   const storm = panes.material.uniforms.param
-  for (const mesh of [piano, boards, glass]) mesh.material.uniforms.param = storm
+  for (const mesh of [piano, boards, glass, tug]) mesh.material.uniforms.param = storm
   pool.material.uniforms.param = grate.material.uniforms.param
   const sky = windowLight(327, 218, 417, 391, 193, 225, cool, 0)
   const hearth = windowLight(591, 302, 552, 387, 43, 107, warm, 0)
@@ -34,6 +35,10 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   return (time, reduced, player) => {
     flash = reduced ? 0 : lightning(time)
     storm.value = flash
+    // Clear the wake behind the roof before another boat enters from the pier.
+    const tugX = 255 - 6.8 * ((time + 6) % 36)
+    tug.material.uniforms.phase.value = tugX
+    tug.visible = tugX > 63 && tugX < 238
     panes.visible = piano.visible = flash > 0.0001
     dining.material.uniforms.param.value = diningFire(time)
     const heat = firelight(time)
@@ -59,6 +64,46 @@ export const penthouseFragments = {
     float high=bell((q.y-209.)/77.)*bell((x-334.)/108.);
     rgb=expose(b,tint,param*(.76+1.34*high),.12);
     a=bare*fade*.84;
+  `,
+  harbourTug: `
+    // The marble pier, roof, two mullions and the dock cranes are
+    // in front of the water. Keep their painted edges in silhouette.
+    vec3 b=paint(q);
+    float gap=min(226.-q.x,q.x-103.4-.47*(331.6-q.y));
+    gap=min(gap,min(abs(q.x-134.6),abs(q.x-183.8))-2.87);
+    float dock=smoothstep(316.,317.,q.y)*(1.-smoothstep(174.,181.,q.x));
+    float water=smoothstep(0.,.62,gap)*mix(1.,smoothstep(.32,.46,lum(b)),dock);
+    vec2 d=q-vec2(phase,317.4-.085*(phase-180.));
+    float aa=max(.22,.56*fwidth(d.x));
+    float r=noiseAt(q*vec2(.42,2.38)-vec2(.42*time,0.));
+    float y=d.y+.085*d.x;
+    float trail=smoothstep(6.,11.,d.x)*(1.-smoothstep(11.,34.,d.x));
+    float froth=bell((abs(y)-.13*d.x+.47*r)/(.45+aa));
+    float shine=bell((d.x+2.+1.7*(r-.5))/1.6)*bell(y/4.);
+    float wash=smoothstep(-.6,.6,y)*bell(d.x/7.)*bell(y/3.);
+    rgb=mix(b,vec3(.28,.22,.21),wash*(.52+.35*r));
+    rgb+=tint*shine*r*.86+vec3(.33,.25,.18)*froth*trail*r;
+    // Sheer rises towards the bow. Break the waterline with reflected sky.
+    float deck=2.08+.65*smoothstep(3.,8.,-d.x);
+    float hull=max(abs(d.x-.21*d.y)-6.97+.56*d.y,max(d.y+.42*r,-deck-d.y));
+    float bowWave=bell((d.x+6.3)/2.13)*bell((y-.23)/.55);
+    rgb+=vec3(.57,.48,.31)*r*bowWave;
+    float cabin=max(abs(d.x+1.8)-3.2,abs(d.y+3.2)-1.25);
+    float stack=max(abs(d.x-2.6)-.81,abs(d.y+3.8)-1.85);
+    float roof=max(abs(d.x+1.8)-3.68,abs(d.y+4.53)-.22);
+    float mast=max(abs(d.x+2.)-.24,abs(d.y+5.43)-1.76);
+    float ship=1.-smoothstep(-aa,aa,min(min(hull,stack),min(min(cabin,roof),mast)));
+    vec3 iron=mix(vec3(.21,.18,.2),vec3(.52,.27,.14),.74*bell((d.y+.83)/.39));
+    float ports=bell((d.y+3.51)/.54)*bell((d.x+2.)/3.45);
+    iron+=vec3(.23,.09,.04)*bell((d.y+4.7)/.39)*bell((d.x-2.6)/.95);
+    iron+=tint*ports*(.58+.3*cos(3.8*d.x));
+    rgb=mix(rgb,iron,ship*.83);
+    rgb+=tint*bell(length(d-vec2(-2.,-7.1))/(.43+aa));
+    float soot=bell((d.y+5.51+.2*(d.x-3.))/(.48+max(0.,d.x-3.)*.14));
+    float plume=soot*smoothstep(2.4,4.,d.x)*(1.-smoothstep(5.,17.,d.x));
+    rgb*=1.-plume*(.06+.28*noiseAt(d*.54-vec2(time,0.)));
+    rgb=expose(rgb,vec3(.62,.85,1.),.8*param*smoothstep(186.,189.,q.x),.12);
+    a=water*fade*(1.-smoothstep(8.,11.,abs(y)))*smoothstep(-11.,-9.,d.x)*(1.-smoothstep(32.,35.,d.x));
   `,
   pianoLid: `
     vec3 b=paint(q);
