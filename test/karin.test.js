@@ -214,3 +214,20 @@ test('The back letter flexes on impact while the two envelopes stay together und
   assert.ok(tip(9) < struck - 0.5)
   assert.ok(Math.abs(tip(10, true) - tip(21, true)) < 1e-5)
 })
+
+test('The loose felt hangs to one side while the brass horn clears the front of the beret', () => {
+  const { head, step } = counter()
+  const [first, end] = head.userData.headband
+  const cloth = new Box3()
+  const v = new Vector3()
+  for (let i = first; i < end; i++) cloth.expandByPoint(v.fromBufferAttribute(head.geometry.attributes.position, i))
+  assert.ok(cloth.min.x < -13.4 && cloth.min.x > -14.6)
+  assert.ok(cloth.max.x > 8 && cloth.max.x < 9)
+  for (const t of [5.1, 8.54, 13.99]) {
+    step(t)
+    for (const [x, y] of [[1, 13.49], [2.61, 14.52], [4.49, 14.2]]) {
+      const [horn] = hits(head, x, y)
+      assert.ok(horn.face.a >= end)
+    }
+  }
+})

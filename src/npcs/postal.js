@@ -107,12 +107,22 @@ export function feltBeret(head) {
     [16.81, 3.3, 3.44, 0, 0.93, -1.52],
     [17, 0.76, 0.86, 0, 1, -1.4],
   ]
+  // Press two long hollows into the crown. Roll the fuller side over
+  // the band, leaving the forehead flat for the brass post horn.
+  const hollow = (x) => Math.exp(-x * x)
+  const gathered = [0, 0, 0.28, 0.74, 1, 0.87, 0.45, 0]
   const seam = (v, a, j) => {
     const fold = sin(5 * a + 0.4 * j)
     v[1] += v[0] * (j < 2 ? 0.04 : 0.16) + 0.18 * fold
-    v[3] *= 1 + 0.06 * fold
+    const left = (1 - sin(a)) * 0.5
+    const pull = gathered[j] * Math.min(1, Math.max(0, (9.2 - v[2]) / 3.4))
+    const d = v[0] + 0.57 * v[2] + 1.46
+    const crease = hollow((d - 4.1) / 2.06) + hollow((d + 4.7) / 1.88)
+    v[0] -= pull * 2.23 * left
+    v[1] += pull * (0.94 - 1.41 * crease - 1.89 * left)
+    v[3] *= (1 + 0.06 * fold) * (1 + pull * (0.26 - 0.77 * crease))
   }
-  head.loft(0x233e39, rows, 36, seam)
+  head.loft(0x1e362f, rows, 54, seam)
   head.loft(
     0x32232a,
     [
@@ -129,7 +139,7 @@ export function feltBeret(head) {
       seam(v, a, j)
       return v
     })
-    head.stroke(0x41574a, path.slice(3), 0.115)
+    head.stroke(0x344939, path.slice(3), 0.095)
   }
   head.oval(0x2a3b3b, -1.42, 16.97, 0, 0.86, 0.76, 0.94)
   head.stroke(
