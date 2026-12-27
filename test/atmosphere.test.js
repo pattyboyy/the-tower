@@ -3203,3 +3203,38 @@ test('Radio Hall holds the light in the vending machine when motion is reduced',
   assert.equal(level(4, true), low)
   assert.ok(level(4) > .95 * on)
 })
+
+test('The shower tray and falling bead hold together, clear of the step and the separate pool door leak', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'locker', locations.locker)
+  const tray = scene.getObjectByName('Atmosphere • showerTray')
+  const glass = scene.getObjectByName('Atmosphere • lockerGlass')
+  assert.ok(tray && glass)
+  assert.equal(tray.material.stencilFuncMask, 1)
+  assert.equal(tray.material.stencilRef, 0)
+  const { attributes, index } = tray.geometry
+  const vertices = Array.from({ length: attributes.position.count }, (_, i) => {
+    const p = new T.Vector3().fromBufferAttribute(attributes.position, i)
+    return new T.Vector3(p.x + 512, p.z * sin + 700, 0)
+  })
+  const covers = (x, y) => {
+    for (let i = 0; i < index.count; i += 3) {
+      const face = [0, 1, 2].map(k => vertices[index.getX(i + k)])
+      if (new T.Triangle(...face).containsPoint(new T.Vector3(x, y, 0))) return true
+    }
+    return false
+  }
+  assert.ok(covers(162.5, 557) && covers(162.5, 619) && covers(162.5, 687))
+  assert.ok(covers(113, 689) && covers(148, 709))
+  for (const [x, y] of [[153, 600], [171, 590], [148, 722], [233, 689], [770, 604]]) {
+    assert.equal(covers(x, y), false)
+  }
+  const { time, phase } = tray.material.uniforms
+  assert.equal(time, glass.material.uniforms.time)
+  assert.equal(phase.value, 0)
+  draw(1.2, point(149, 711), { illuminate() {} }, 1, false)
+  draw(1.9, point(149, 711), { illuminate() {} }, 1, true)
+  assert.equal(time.value, 1.2)
+  draw(2.6, point(149, 711), { illuminate() {} }, 1, false)
+  assert.equal(time.value, 2.6)
+})

@@ -1607,6 +1607,53 @@ const fragments = {
     #endif
     a=.98;
   `,
+  showerTray: `
+    // A last bead swells on the lip and falls into the thin film below.
+    float sec=mod(t,3.16);
+    float grow=smoothstep(.13,1.07,sec);
+    float fall=clamp((sec-1.07)/.46,0.,1.);
+    float age=sec-1.53;
+    vec2 end=vec2(162.5,555.88+1.12*grow+130.*fall*fall);
+    vec2 tip=q-end;
+    float rad=length(tip/vec2(.85,1.1+2.68*fall));
+    float bead=(1.-smoothstep(.62,1.52,rad))*grow*(1.-step(0.,age));
+    float waterline=bell((rad-.7)*3.2);
+    rgb=tint*(.26+.41*waterline+.54*bell(3.6*(tip.x+.29)));
+    a=bead;
+    if(q.y>654.){
+      // Follow the pitched tray, stopping short of the raised tile border.
+      vec2 d=q-vec2(144.,685.5);
+      float lip=max(abs(d.y+.645*d.x)-30.2,abs(d.y-.54*d.x)-28.);
+      float grit=softNoise(q*.53);
+      float puddle=lip+3.8*softNoise(q*.15)+.98*grit;
+      float wet=1.-smoothstep(-2.,.1,puddle);
+      vec2 drain=(q-vec2(159.8,678.85))*vec2(1.,2.08);
+      float hole=smoothstep(4.18,5.18,length(drain));
+      // Two wave fronts travel through the reflected lights and break at the wall.
+      vec2 v=(q-vec2(162.5,687.))*vec2(1.,1./.425);
+      float r=length(v);
+      float front=r-42.*max(age,0.)+.48*grit+.56*sin(.29*v.x+.14*v.y);
+      float power=smoothstep(0.,.07,age)*(1.-smoothstep(.18,1.29,age));
+      float wave=power*(bell(front*.83)-.72*bell((front+1.86)*.92)+.48*bell((front+4.2)*.74));
+      float recoil=bell((age-.135)*14.)*bell(r*.78);
+      float ripple=sin(q.y*2.2+grit+.52*sin(t*2.1+q.x*.2));
+      vec2 bend=vec2(.68*grit,.27*ripple)+3.1*wave*v/max(r,1.);
+      vec2 mirror=d+bend;
+      float wall=mirror.y-.53*mirror.x;
+      float strip=bell((wall+13.)*.099);
+      float pools=bell((mirror.x+27.)*.105)+.86*bell((mirror.x-5.)*.098);
+      float bulbs=bell((mirror.x+27.)*.31)+.91*bell((mirror.x-5.)*.29);
+      vec3 base=paint(q+bend*.48);
+      vec3 pool=base*vec3(.58,.69,.76)+tint*(.042+.084*strip+.013*ripple);
+      pool+=vec3(1.,.74,.45)*(.19*pools+.23*bulbs)*bell((mirror.y+.49*mirror.x-1.)*.107);
+      pool+=tint*((.118+.13*grit)*wave+.45*recoil+.16*bell((puddle+1.04)*1.7));
+      // Leave the strainer dark, with a narrow bevel on the lamp side.
+      float rim=bell(3.4*(length(drain)-4.7));
+      pool+=vec3(.55,.41,.29)*rim*bell((drain.x+2.8)*.51);
+      rgb=mix(pool,rgb,bead);
+      a=max(a,wet*hole);
+    }
+  `,
   lockerGlass: `
     // Match the ceiling drip, then carry its front into the reflected doorway.
     float seconds=fract(t/3.6)*3.6;

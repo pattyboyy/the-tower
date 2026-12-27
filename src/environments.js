@@ -524,6 +524,10 @@ export const environments = {
       714,585, 731,567, 750,562, 766,533, 783,540, 787,593, 802,607, 776,607, 748,600, 725,601,
     ], 0x9cfaff, 0.89, 1, 0, 0)
     ripple(233, 689, 39)
+    // Narrow above the tray so the falling drop clears the brass taps.
+    patch('showerTray', [
+      90, 689, 140, 655, 159, 665, 159, 554, 166, 554, 166, 669, 195, 686, 146, 716,
+    ], 0xb6ebfa, 1, 1, 0, 0)
   },
   library({ shaft, lamp, glint, scatter, windowLight, patch }) {
     shaft(875, 427, 350, 815, 69, 262, gold, 0.26, 0.55)
