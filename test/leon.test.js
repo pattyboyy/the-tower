@@ -603,6 +603,26 @@ test('Ada’s two hoops and curls settle with reduced motion and keep the same h
   })
 })
 
+test("Ada's loose copper curls frame both sides of the band and stay pinned to the crown", () => {
+  const foley = room()
+  const head = foley.part(0, 'Torso').getObjectByName('Ada Wik')
+  const { position, color } = head.geometry.attributes
+  const shapes = head.geometry.morphAttributes.position
+  const delta = new Vector3()
+  let left = 0, right = 0, peak = 0, glints = 0
+  for (let i = head.userData.faceCount; i < head.userData.headband[0]; i++) {
+    const y = position.getY(i)
+    if (y < 12) continue
+    left = Math.min(left, position.getX(i))
+    right = Math.max(right, position.getX(i))
+    peak = Math.max(peak, y)
+    if (y > 18 && color.getX(i) > 0.4 && color.getY(i) > 0.08) glints++
+    for (const shape of shapes) assert.equal(delta.fromBufferAttribute(shape, i).lengthSq(), 0)
+  }
+  assert.ok(left < -11 && right > 11 && left > -12 && right < 12)
+  assert.ok(peak > 21 && peak < 23 && glints > 20)
+})
+
 test('Both teal shoulder panels stay on the upper arm as Ada bends over the gravel', () => {
   const foley = room()
   const sleeves = foley.part(0, 'Gravel tray').parent.getObjectsByProperty('name', 'Shoulder')

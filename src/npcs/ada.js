@@ -9,18 +9,23 @@ export function copperCrop(head, hair) {
 
   // Taper the outer edge of each wave. A broken copper thread catches
   // the same side of the light all the way around the bend.
-  const chestnut = [0x542218, 0x6c2917, 0x411918, 0x76301c]
-  const copper = [0x9e4221, 0xad4f27, 0x90361b, 0xb45a28]
+  const chestnut = [0x481e17, 0x652715, 0x3b1513, 0x6e2e18]
+  const copper = [0xa84c22, 0xd47330, 0x96341d, 0xd45f26]
   function wave(path, radius, normal, tone) {
-    head.stroke(chestnut[tone], path, radius, normal, 0.84, 7)
-    const shine = path
-      .filter((_, j) => j % 3 !== 1 || j === path.length - 1)
-      .map(([x, y, z, w = 1], j, points) => {
-        const offset = 0.81 * radius * w
-        const taper = !j || j === points.length - 1 ? 0.04 : w * (0.71 + 0.29 * sin(j * 2.07 + tone))
-        return [x + normal[0] * offset, y + normal[1] * offset, z + normal[2] * offset, taper]
-      })
-    head.stroke(copper[tone], shine, 0.126 * radius, normal, 0.57, 4)
+    const start = head.vertices.length
+    const sides = 7
+    const steps = 2 * (path.length - 1)
+    head.stroke(chestnut[tone], path, radius, normal, 0.84, sides, steps)
+    // Lay a broken glint along the outward seam of each roll. Drift
+    // between the two outer vertices as the lock rounds the bend.
+    const glint = Array.from({ length: steps + 1 }, (_, j) => {
+      const k = start + 3 * (sides * j + 3)
+      const u = 0.48 + 0.44 * sin(0.43 * j + tone)
+      const at = (n) => (1 - u) * head.vertices[n] + u * head.vertices[n + 3]
+      const width = sin(PI * j / steps) * (0.64 + 0.36 * cos(0.86 * j + tone))
+      return [at(k), at(k + 1), at(k + 2), 0.02 + width]
+    })
+    head.stroke(copper[tone], glint, 0.21 * radius, null, 1, 4, steps)
   }
 
   // The ends spring up in little spirals, with an irregular outer row
@@ -30,18 +35,30 @@ export function copperCrop(head, hair) {
     const a = i * PI / (outer ? 6 : 3) + 0.22 + 0.12 * sin(4 * i)
     const x = sin(a), z = cos(a)
     const h = outer ? 14.08 + 2.53 * z + 0.75 * sin(8 * a) : 17.16 + 0.59 * cos(3 * a)
-    const radius = outer ? 6.89 - 1.79 * Math.max(z, 0) : 2.54
+    const radius = outer ? 7.38 - 1.87 * Math.max(z, 0) : 2.54
+    const lift = (outer ? 0.47 : 0.98) * (1 + cos(5 * i))
     const turn = i % 3 ? 1 : -1
     const path = Array.from({ length: 11 }, (_, j) => {
       const t = j / 10
       const phase = t * 7.24 - 1.84 + sin(7 * i)
-      const u = turn * (1.85 * cos(phase) + 1.12 * (t - 0.5))
-      const dy = (1.68 + 0.32 * sin(i)) * sin(phase)
+      const u = turn * (2.1 * cos(phase) + 1.12 * (t - 0.5))
+      const dy = (2.03 + 0.58 * sin(i)) * sin(phase)
       const r = radius + 1.24 * (t - 0.5) + 0.46 * cos(phase + i * 4) + (outer ? 0.52 : 0.08) * dy
-      return [x * r + z * u, h + dy - 0.48 + t, z * r - x * u - 0.95,
+      return [x * r + z * u, h + dy - 0.39 + t + lift, z * r - x * u - 0.95,
         [0.17, 0.79, 1, 1.04, 1.09, 1, 0.96, 0.88, 0.71, 0.44, 0.035][j]]
     })
     wave(path, 1.04 + 0.13 * sin(i * 7), [x * 0.77, 0.63, z * 0.77], i % 4)
+  }
+  // Looser ends escape over the sides of the pressed silk.
+  for (const s of [-1, 1]) {
+    const tip = (path, size, tone) => wave(path.map(([x, y, z, w]) =>
+      [x * s, y + s * 0.78, z, w]), size, [0.72 * s, 0.49, 0.49], tone)
+    tip([[5, 14.3, 2.2, 0.6], [7.2, 15.6, 2.5], [8.95, 14.35, 2.4],
+      [9.82, 13.18, 1.98, 0.84], [11.17, 13.36, 1.22, 0.38],
+      [11.52, 14.25, 0.48, 0.04]], 0.62, s > 0 ? 1 : 3)
+    tip([[5.8, 14.18, -1.77, 0.55], [7.68, 14.46, -2.04], [9.35, 15.72, -2.45],
+      [9.02, 17.06, -2.12, 0.75], [7.7, 17.18, -1.37, 0.49],
+      [7.64, 16.43, -1.12, 0.03]], 0.43, s > 0 ? 2 : 1)
   }
   // The parting continues in two S-shaped waves over the back.
   for (const s of [-1, 1]) {
