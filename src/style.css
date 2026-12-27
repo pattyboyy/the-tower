@@ -262,6 +262,7 @@ kbd {
   left: var(--inset);
   gap: 17px;
 }
+/* Stepped brass corners on the black enamel portrait mount. */
 .portrait {
   display: block;
   width: var(--portrait);
@@ -269,16 +270,21 @@ kbd {
   position: relative;
   padding: 4px;
   border: 1px solid #d6b77abf;
-  background: #171411;
-  box-shadow: 0 0 0 2px #150f0a;
+  background: linear-gradient(132deg, #f0d291, #805333 35%, #d6a966 62%, #624125);
+  box-shadow: 0 0 0 2px #160f0b, inset 0 0 0 2px #301f17;
 }
 .portrait:before,
 .portrait:after {
   position: absolute;
   content: '';
   inset: -3px;
-  border: 3px solid var(--gold);
-  clip-path: polygon(0 0, 17% 0, 17% 17%, 0 17%, 0 83%, 17% 83%, 17% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 4% 4%, #603819 1%, #ffdd94 1.3%, transparent 1.7%),
+    radial-gradient(circle at 4% 96%, #603819 1%, #efbd75 1.3%, transparent 1.7%),
+    linear-gradient(125deg, #f4d695, #a2683c 47%, #ffdf95);
+  clip-path: polygon(0 0, 19% 0, 19% 4%, 12% 4%, 12% 7%, 7% 7%, 7% 12%, 3% 12%, 3% 19%, 0 19%, 0 81%, 3% 81%, 3% 88%, 7% 88%, 7% 93%, 12% 93%, 12% 96%, 19% 96%, 19% 100%, 0 100%);
 }
 .portrait:after {
   transform: scaleX(-1);
@@ -308,6 +314,13 @@ kbd {
     linear-gradient(90deg, #ae885e9c, #b7945e4d) 0 100% / 100% 1px no-repeat,
     linear-gradient(125deg, #102126f2, #111619e6 48%, #211711d9);
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+}
+.vitals::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0 -8px 0 -7px;
+  background: linear-gradient(90deg, transparent, #e7bd796b 33%, #deb6784f 87%, transparent) center / 100% 1px no-repeat;
 }
 .stat,
 .bar {
