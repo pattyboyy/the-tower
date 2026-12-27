@@ -39,6 +39,7 @@ function alley() {
       screens: get('Atmosphere • laneScore'),
       deck: get('Atmosphere • pinDeck'),
       bar: get('Atmosphere • sweepBar'),
+      forearms: scene.getObjectsByProperty('name', 'Forearm'),
       hands: scene.getObjectsByProperty('name', 'Fingers'),
     }
   } finally {
@@ -146,6 +147,34 @@ test('The drilled resin has a smooth shell through the roll and into the pit', (
     assert.ok(Math.abs(radius - 7.59) < 0.001)
   }
   assert.deepEqual(ball.material.uniforms.bores.value, [-4.72, 0.85, 0.25, 2.6])
+})
+
+test('Both buckles on the throwing wrist clear the ball through pickup, swing and release', () => {
+  const { step, ball, forearms } = alley()
+  const arm = forearms[0]
+  const { position, color } = arm.geometry.attributes
+  const brass = new Color(0xffc361)
+  const bands = new Set()
+  const guard = []
+  for (let i = 0; i < position.count; i++) {
+    const v = new Vector3().fromBufferAttribute(position, i)
+    if (v.y < -17 || v.y > -7 || Math.hypot(v.x, v.z) < 2.8) continue
+    guard.push(v)
+    const shade = color.getX(i) / brass.r
+    if (shade > 0 && Math.abs(color.getY(i) - brass.g * shade) < 1e-5 &&
+        Math.abs(color.getZ(i) - brass.b * shade) < 1e-5) bands.add(v.y < -11.7 ? 'near' : 'far')
+  }
+  assert.equal(bands.size, 2)
+  const local = new Matrix4()
+  const p = new Vector3()
+  for (let frame = 296; frame <= 731; frame++) {
+    step(frame / 60)
+    if (!ball.visible) continue
+    local.copy(ball.matrixWorld).invert().multiply(arm.matrixWorld)
+    let nearest = Infinity
+    for (const v of guard) nearest = Math.min(nearest, p.copy(v).applyMatrix4(local).length())
+    assert.ok(nearest > 7.59, 'wrist meets the ball at frame ' + frame)
+  }
 })
 
 test('Two fingers stay in the holes, the other hand supports the ball and the roll continues through release', () => {

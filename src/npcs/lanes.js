@@ -199,7 +199,22 @@ export function len(scene, person, scale) {
   }
   for (const { upper, lower, s } of limbs) {
     stripe(upper, 0xf6b142, -10, 5.75, 5.3, 0.67)
-    if (s < 0) stripe(lower, ink, -16, 3.7, 3.66, 5)
+    if (s < 0) {
+      // Two leather straps fasten over the moulded wrist stay.
+      lower.loft(ink, [
+        [-15.65, 2.91, 3.02], [-15.22, 3.55, 3.66], [-13, 3.84, 3.93],
+        [-8.18, 4.22, 4.32], [-7.75, 3.74, 3.84],
+      ], 24)
+      for (const [y, r] of [[-14.67, 3.99], [-10.71, 4.38]]) {
+        stripe(lower, 0x8c4829, y, r, r + .08, 1.93)
+        stripe(lower, 0xd8873e, y + 1.53, r + .05, r + .13, .24)
+        const edge = (a, h) => [(r + .21) * sin(a), y + h, (r + .29) * cos(a)]
+        lower.stroke(0xffc361, [
+          edge(2.21, .1), edge(2.68, .1), edge(2.68, 2.06), edge(2.21, 2.06), edge(2.21, .1),
+        ], .21, undefined, 1, 5, 12)
+        lower.oval(0xffcd78, ...edge(2.45, 1.03), .39, .38, .39, 0, 8)
+      }
+    }
   }
   const score = scoreCard(part, root, body)
   const ball = part(root, 'Sea glass • drilled resin')
