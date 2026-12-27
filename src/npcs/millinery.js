@@ -71,14 +71,38 @@ function gardenBow(m, base, width, radius) {
 // edge and a separate grosgrain ribbon. +Z is the front of the hat.
 export function brimmedHat(m, felt, band, edge, radius, width, base, height) {
   const straw = m.userData.profile === 'Fern'
+  const traveller = m.userData.profile === 'Milo'
+  // The side Malte pulls down rides low. Let the opposite side roll up,
+  // keeping the lifted front clear of his glasses as he reads.
+  function shapeFelt(v, a, i) {
+    const side = sin(a), front = cos(a)
+    if (i < 6) {
+      const lip = i === 0 || i === 5 ? 0 : 1
+      v[0] += lip * 1.37 * side
+      v[2] += lip * 0.82 * front
+      v[1] += lip * (0.92 * side + 0.37 * sin(3 * a) - 0.57 * side ** 2 + 0.75 * front + 1.45 * Math.max(0, front) ** 2)
+      if (i === 3) v[3] *= 1.92
+      return
+    }
+    // Twin finger dents at the front taper into a centre crease.
+    if (i < 8) return
+    const dent = Math.exp(-29 * (front - 0.73) ** 2)
+    const valley = Math.exp(-0.16 * v[0] ** 2)
+    v[0] *= 1 - 0.16 * dent
+    v[2] *= 1 - 0.18 * dent
+    v[1] += 1.12 - 0.31 * side - 0.55 * dent
+    if (i >= 9) v[1] -= valley * (i < 11 ? 0.78 : 0.64)
+    v[3] *= 1.14 - 0.43 * dent - (i >= 10 ? 0.27 * valley : 0)
+  }
   const shape = (v, a, i) => {
     const brim = i < 6
     const curl = straw ? 0.79 * sin(2 * a - 0.42) : 1.29 * sin(a) ** 2 - 0.61 * cos(a)
     // Turn up the leading edge where Malte looks down at the ticket.
-    const lift = m.userData.profile === 'Milo' ? 1.69 * Math.max(0, cos(a)) ** 2 : 0
+    const lift = traveller ? 1.69 * Math.max(0, cos(a)) ** 2 : 0
     const bend = brim ? (curl + lift) * (i === 0 || i === 5 ? 0.28 : 1) : 0
     v[1] += bend + base
     if (i >= 10 && !straw) v[1] -= 0.97 * cos(a) ** 2
+    if (traveller) shapeFelt(v, a, i)
     if (straw) v[3] *= 0.95 + 0.105 * cos(18 * a + i * 0.51)
   }
   m.loft(

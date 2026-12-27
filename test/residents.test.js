@@ -314,6 +314,23 @@ test('Malte’s three silk peaks clear the lapel and tuck behind the pocket as h
   }
 })
 
+test('Malte holds the broader brim up in front and rolls it unevenly at the sides', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[0])
+  pose(8.5, false, { x: 347, y: 281, h: 0 })
+  const head = scene.getObjectByName('Eyelids').parent
+  const [start, end] = head.userData.hat
+  const felt = []
+  for (let i = start; i < end; i++) felt.push(head.getVertexPosition(i, new Vector3()))
+  const lip = (s) => Math.max(...felt.filter((v) => v.x * s > 13).map((v) => v.y))
+  assert.ok(Number.isFinite(lip(-1)) && Number.isFinite(lip(1)))
+  assert.ok(lip(1) - lip(-1) > 0.85)
+  const front = felt.filter((v) => v.z > 12)
+  assert.ok(front.length > 0 && front.every((v) => v.y > 12.3))
+  const crown = felt.filter((v) => v.y > 16)
+  const top = (points) => Math.max(...points.map((v) => v.y))
+  assert.ok(top(crown) - top(crown.filter((v) => Math.abs(v.x) < 0.5)) > 0.8)
+})
+
 test('Malte watches the ticket through both lenses and only the loose curls trail his turn', () => {
   const { scene, pose } = model(residentsIn('rotunda')[0])
   const eyes = scene.getObjectByName('Eyelids')
