@@ -63,7 +63,7 @@ export function motorLights({ patch, rect, lamp }) {
   patch('exhaust', rect(554, 205, 132, 130), 0xaedbe0, 0.79)
   patch('ropeLight', [385, 190, 481, 187, 424, 324, 379, 317], 0x92dbe4, 0.92)
   const panel = patch('relay', rect(314, 348, 43, 39, 8), 0xff642c, 1, 0)
-  patch('stove', rect(551, 368, 78, 72, 8), 0xff9d40, 0.82)
+  patch('stove', rect(556, 331, 94, 152), 0xff9d40, 0.82)
   patch('ironLight', rect(477, 310, 172, 178), 0xff9953, 0.84)
   lamp(511, 355, 138, 0xff924c, 0.51, (t) => 0.17 + 0.65 * Math.exp(-((((t % 12.8) - 4.44) / 0.32) ** 2)))
 
@@ -255,11 +255,35 @@ export const crosswind = {
   stove: `
     vec3 b=paint(q);
     float coal=bell(length((q-vec2(556.,359.))/vec2(8.,6.)));
-    vec2 d=q-vec2(542.,383.);
-    float spill=bell(length(vec2((d.x+.41*d.y)/18.,d.y/8.)));
+    vec2 s=q-vec2(542.,383.);
+    float spill=bell(length(vec2((s.x+.41*s.y)/18.,s.y/8.)));
     float heat=.71+.17*sin(time*7.)+.12*sin(time*12.44);
-    rgb=expose(b,tint,heat*(3.4*coal+2.7*spill),.14);
-    a=fade*smoothstep(.043,.26,lum(b));
+    vec3 enamel=expose(b,tint,heat*(3.4*coal+2.7*spill),.14);
+    b=mix(b,enamel,smoothstep(.043,.26,lum(b)));
+    // The steam rises from the rear pan and leans into the draught.
+    // Let the low edge catch the fire and the upper curls catch the skylight.
+    vec2 d=q-vec2(562.,322.);
+    float h=-d.y;
+    float height=smoothstep(0.,52.,h);
+    float rim=length(vec2(d.x*.93,d.y*1.94));
+    float glow=bell((rim-7.3)*.82)*smoothstep(-2.,3.,d.y);
+    float pool=bell(length((d-vec2(0.,.8))/vec2(6.4,2.6)));
+    b+=vec3(.31,.14,.054)*(.4*pool+.78*glow)*(.61+.39*heat);
+    float breath=sin(h*.261-time*4.28);
+    float x=d.x+(3.5+height*5.)*sin(h*.15-time*1.8)*smoothstep(0.,24.,h)+height*(11.+4.*cos(.93*time));
+    float plume=0.;
+    for(int i=0;i<2;i++){
+      float k=float(i);
+      float twist=sin(h*.34-time*3.24+k*2.8);
+      float width=1.12+.54*k+height*5.6;
+      float u=x+3.*k-1.5+twist*(1.2+height*4.);
+      float fine=noiseAt(vec2(.68*u+10.*k,h*.25-time*5.));
+      plume+=bell((u+2.*fine-1.)/width)*(.19+.5*fine+.19*twist);
+    }
+    float veil=smoothstep(-1.2,3.,h)*(1.-height)*(.75+.25*breath);
+    vec3 col=mix(vec3(.89,.73,.49),vec3(.63,.83,.92),smoothstep(0.,14.,h));
+    rgb=b+col*plume*veil*.56;
+    a=fade;
   `,
   ironLight: `
     vec3 b=paint(q);

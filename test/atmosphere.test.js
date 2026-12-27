@@ -2124,6 +2124,31 @@ test('The two amber doors and the end tube cast the coat and both boots onto the
   assert.ok(param.value > dim)
 })
 
+test('Stove steam and reflected coals fit in one masked pass and pause together', () => {
+  const scene = new T.Scene()
+  const plate = new T.Texture()
+  const room = locations.winding
+  const draw = atmosphere(scene, plate, 'winding', room)
+  const [stove, duplicate] = scene.getObjectsByProperty('name', 'Atmosphere • stove')
+  assert.equal(duplicate, undefined)
+  const { material, geometry } = stove
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.uniforms.plate.value, plate)
+  const box = new T.Box3().setFromBufferAttribute(geometry.attributes.position).expandByScalar(0.001)
+  for (const [x, y] of [[550, 270], [562, 322], [556, 359], [542, 383]]) {
+    assert.ok(box.containsPoint(new T.Vector3(...world(point(x, y)))))
+  }
+  const sample = (t, quiet) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 1, quiet)
+    return material.uniforms.time.value
+  }
+  const start = sample(2, false)
+  assert.equal(sample(3, true), start)
+  assert.ok(sample(4, false) > start)
+})
+
 test('Winding House gauges, oil, brass, grate and hatch lamp follow one pausable roller stroke', () => {
   const scene = new T.Scene()
   const room = locations.winding
