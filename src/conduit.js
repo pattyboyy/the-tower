@@ -143,28 +143,49 @@ export const pipeSplash = `
   float radius=length(plane);
   float concrete=smoothstep(58.,66.,q.x)*(1.-smoothstep(86.,91.,q.x));
   concrete*=smoothstep(354.,360.,q.y)*(1.-smoothstep(366.4,368.,q.y-.19*d.x));
-  float ripple=sin(1.88*radius-21.*age+.52*noiseAt(q*.82));
-  float wake=bell((radius-6.)*.135)*(.51+.45*sin(2.7*age-.29*radius));
+  // Break the reflected light at the aggregate in the concrete.
+  float stone=noiseAt(q*.68);
+  float grit=softNoise(plane*.35+vec2(17.,9.));
+  float r=radius+.69*(grit-.5)+.26*(stone-.5);
+  vec2 normal=plane/max(.1,radius);
+  float ripple=sin(1.88*r-21.*age);
+  float wake=bell((r-6.)*.135)*(.51+.45*sin(2.7*age-.29*r));
+  float band=1.88*max(fwidth(radius),.1);
+  float ridge=bell((ripple-.95)*2.87/(1.+.56*band))*wake/(1.+.69*band);
   vec3 base=paint(q);
-  vec3 reflected=blurPaint(vec2(74.+d.x*.68,295.-3.*d.y+ripple*1.47),1.3);
-  vec3 pool=mix(base,reflected*vec3(.67,.91,1.03),.57);
-  pool+=vec3(.34,.57,.54)*wake*(.18+.29*ripple);
+  vec2 ray=vec2(74.+d.x*.68,295.-3.*d.y)+normal*ripple*(2.4+4.6*wake);
+  vec3 reflected=blurPaint(ray,1.18);
+  vec3 pool=mix(base*.63,reflected*vec3(.69,.91,1.04),.61);
+  float facing=dot(normal,vec2(.86,-.51));
+  float glancing=.29+.71*facing*facing;
+  float light=glancing*smoothstep(.18,.85,stone+.19*grit);
+  pool+=vec3(.45,.63,.64)*light*(ridge+.33*wake*ripple);
   float foam=bell(radius*.37)*(.14+feed*.7)*(.49+.75*noiseAt(q+age*21.));
   float spray=0.;
+  float echoes=0.;
+  // The last flight ends at the start of the next one. Keep its
+  // endpoint for the little wave spreading beneath the new spray.
+  float delayed=age-1./3.26;
+  float carry=.5+.5*sin(2.7*delayed+.57*sin(5.4*delayed));
   for(int i=0;i<7;i++){
     float j=float(i);
     float cycle=age*3.26+j*.396;
     float k=fract(cycle);
-    float seed=hash(floor(cycle)+j*21.);
-    vec2 endPt=vec2((mod(j,2.)-.5)*(7.+13.*seed),1.6*sin(19.*seed));
-    vec2 bead=d-k*endPt;
-    bead.y+=4.*k*(1.-k)*(1.7+seed*3.4);
+    float index=floor(cycle)+j*21.;
+    vec2 seed=vec2(hash(index),hash(index-1.));
+    vec2 reach=(mod(j,2.)-.5)*(7.+13.*seed);
+    vec2 depth=1.6*sin(19.*seed);
+    vec2 bead=d-k*vec2(reach.x,depth.x);
+    bead.y+=4.*k*(1.-k)*(1.7+seed.x*3.4);
     spray+=bell(length(bead*vec2(2.58,1.89)))*(.95-.34*k);
+    float gap=length((d-vec2(reach.y,depth.y))*vec2(1.,2.35));
+    echoes+=bell((gap-4.9*k)*1.94)*(1.-k)*(.11+.84*carry);
   }
-  float wet=concrete*(1.-smoothstep(6.,17.,radius));
-  float white=foam+spray*(.09+.89*feed);
+  float wet=concrete*(1.-smoothstep(6.,17.,r+2.8*(grit-.5)));
+  pool+=vec3(.33,.52,.49)*echoes*(.29+.52*light);
+  float white=foam+spray*(.06+.84*mix(feed,carry,.46));
   rgb=mix(pool,vec3(.87,1.,.95),clamp(white*1.34,0.,1.));
-  a=fade*max(.78*wet,white);
+  a=fade*max(.87*wet,white);
 `
 
 // Each jet starts on a pipe collar. Transport the pressure pulse up the

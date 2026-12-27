@@ -1974,6 +1974,34 @@ test('The Jazz Bar mirror and its pools turn together and obey the actor and flo
   assert.equal(mirror.time.value, 17)
 })
 
+test('Runoff lands inside the pool with room for the spray and its secondary rings', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
+  const stream = scene.getObjectByName('Atmosphere • pipeFall')
+  const pool = scene.getObjectByName('Atmosphere • pipeSplash')
+  assert.ok(stream.renderOrder < pool.renderOrder)
+  function extent(mesh) {
+    const p = mesh.geometry.attributes.position
+    const box = new T.Box2()
+    for (let i = 0; i < p.count; i++) {
+      const { x, y } = ground(new T.Vector3().fromBufferAttribute(p, i))
+      box.expandByPoint(new T.Vector2(x, y))
+    }
+    return box
+  }
+  const landing = new T.Vector2(74.42, 363.4)
+  assert.ok(extent(stream).containsPoint(landing))
+  // The furthest bead travels ten units sideways. Its wave then
+  // expands by another 4.9 along the floor, foreshortened in depth.
+  const surface = extent(pool)
+  for (const side of [-1, 1]) {
+    const edge = landing.clone().add(new T.Vector2(side * 10, side * 1.6))
+    assert.ok(surface.containsPoint(edge.clone().add(new T.Vector2(side * 4.9, 0))))
+    assert.ok(surface.containsPoint(edge.clone().add(new T.Vector2(0, side * 4.9 * sin))))
+    assert.ok(surface.containsPoint(edge.clone().add(new T.Vector2(0, -5.1))))
+  }
+})
+
 test('Steam, runoff and splashes in the Service Tunnel share a clock and stop with reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
