@@ -1350,6 +1350,33 @@ const fragments = {
     rgb=mix(base*vec3(.39,.32,.48),vec3(1.,.79,.35),smoothstep(.01,.22,glow-shadow));
     a=light*fade*(shadow+glow);
   `,
+  mothGlass: `
+    // The round light in the open door leans against the opposite wall.
+    vec2 v=q-vec2(606.55,211.45);
+    v.y+=v.x*.54;
+    v*=vec2(.962,.82);
+    float x=abs(v.x), y=v.y;
+    float r=length(v);
+    float rim=bell((r-12.22)*2.9)+.44*bell((r-11.07)*4.1);
+    float sweep=bell((v.x+.41*v.y-18.*sin(.68*time))*.39);
+    float crown=length(vec2((x-5.12)/4.43,(y+2.14+.45*(x-5.12))/3.32));
+    float tail=length(vec2((x-3.48)/2.83,(y-2.81-.46*(x-3.48))/3.92));
+    float wing=min(crown,tail);
+    float body=length(vec2(x*.85,(y-.17)*.18));
+    float antenna=length(vec2(x-3.75,y+4.28));
+    float tips=bell((antenna-3.84)*3.83)*smoothstep(4.,5.,-y)*(1.-smoothstep(3.5,4.1,x));
+    float mark=length(vec2(x-6.1,y+2.87));
+    float eye=1.-smoothstep(.72,1.4,mark);
+    float outline=bell((wing-.89)*6.23)+.61*bell((mark-1.98)*3.47);
+    float gold=max(tips,1.-smoothstep(.76,1.1,body));
+    float frost=(1.-smoothstep(.88,1.04,wing))*(1.-eye);
+    float fan=abs(fract(atan(y+.1,x)*4.4+.44)-.5);
+    float veins=(1.-smoothstep(.0,.19,fan))*smoothstep(1.,4.,x);
+    float trim=max(gold,max(.85*rim,frost*(.59+.31*outline+.12*veins)));
+    vec3 foil=mix(vec3(.64,.86,.79),tint,clamp(max(max(gold,rim),bell((mark-1.65)*3.08)),0.,1.));
+    rgb=foil*(.82+.16*softNoise(v*1.24)+.36*sweep);
+    a=(.052+.24*bell((v.x+v.y*.55-6.)*.42)+trim*.89)*fade*(1.-smoothstep(12.91,13.52,r));
+  `,
   cinemaPlate: `
     // Local coordinates follow the lintel, including the lean of the plaque.
     vec2 v=vec2(q.x-588.5,q.y-141.35-.5*(q.x-588.5));

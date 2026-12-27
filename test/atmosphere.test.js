@@ -264,6 +264,28 @@ test('The hive window shadow follows the rug, leaves the porter clear and holds 
   }
 })
 
+test('The cloakroom moth stays on the door glass and pauses with the coat rack', () => {
+  const scene = new T.Scene()
+  const room = locations.cloakroom
+  const draw = atmosphere(scene, new T.Texture(), 'cloakroom', room)
+  const pane = scene.getObjectByName('Atmosphere • mothGlass')
+  const { time } = pane.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • coatCheck').material.uniforms.time)
+  assert.equal(pane.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(pane.material.stencilRef, 0)
+  const pos = pane.geometry.attributes.position
+  const corners = [[589, 191], [622, 191], [622, 233], [589, 233]]
+  assert.equal(pos.count, corners.length)
+  corners.forEach(([x, y], i) => {
+    assert.ok(Math.abs(pos.getX(i) + 512 - x) < 0.001)
+    assert.ok(Math.abs(pos.getZ(i) * sin + 700 - y) < 0.001)
+  })
+  for (const [t, reduced, expected] of [[2, false, 2], [6, true, 2], [9, false, 9]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced, { scarf: t > 2 })
+    assert.equal(time.value, expected)
+  }
+})
+
 test('Cinema lettering follows the lintel and holds its reflection in reduced motion', () => {
   const scene = new T.Scene()
   const room = locations.neon
