@@ -203,3 +203,32 @@ test('Both pearl sprays touch the sleeve through the spin, landing and held pose
     }
   }
 })
+
+test('The leather heel and sole meet both blade plates and clear the arch on either side', () => {
+  const { boots } = skater()
+  const ray = new Ray(new Vector3(), new Vector3(0, 1, 0))
+  const tri = new Triangle(), hit = new Vector3()
+  assert.equal(boots.length, 2)
+  for (const { geometry } of boots) {
+    const { position } = geometry.attributes
+    const index = geometry.index.array
+    // Look just outside the steel posts, from the ice up to the underside.
+    function underside(x, z) {
+      ray.origin.set(x, -10, z)
+      let y = Infinity
+      for (let i = 0; i < index.length; i += 3) {
+        tri.setFromAttributeAndIndices(position, index[i], index[i + 1], index[i + 2])
+        if (ray.intersectTriangle(tri.a, tri.b, tri.c, false, hit)) y = Math.min(y, hit.y)
+      }
+      assert.ok(Number.isFinite(y))
+      return y
+    }
+    for (const x of [-1.3, 1.3]) {
+      const heel = underside(x, -2.8), ball = underside(x, 8.3)
+      assert.ok(heel >= -5.92 && heel < -5.48)
+      assert.ok(ball >= -5.92 && ball < -5.48)
+      assert.ok(underside(x, 2.2) > ball + 0.55)
+      assert.ok(underside(x, 12.8) > ball + 0.12)
+    }
+  }
+})

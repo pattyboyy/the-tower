@@ -253,53 +253,122 @@ export function iceYoke(body) {
   body.oval(0xfffcdf, ...at(-0.3, 18.76, 0.83), 0.32, 0.34, 0.11, 0, 6)
 }
 
-// The opening is padded and turned in around the ankle. Blue piping
-// follows the backstay down to the welt, clear of the blade mounts.
+// Liv's blades have two fixed mounting plates. Raise the sole over
+// the arch and build a stacked heel down to the rear plate.
 export function skateBoot(foot, side, leather) {
-  const dark = 0x443449
-  const trim = 0x427292
-  const brass = 0xe1b579
-  foot.loft(leather, [
-    [0.84, 4.09, 5.86, 0.86],
-    [2.3, 4.18, 5.67, 0.49],
-    [3.8, 4.02, 5.31, 0.27],
-    [6.3, 3.98, 5.12, 0.14],
-    [7.3, 4.18, 5.1, 0.19],
-    [7.76, 4.02, 5.04, 0.16],
-  ], 24, (v, a, i) => {
-    if (i > 2) v[1] += 0.56 * Math.cos(a)
+  const trim = 0x335e88
+  const brass = 0xe6b673
+  const lift = z => 1.85 * (1 - MathUtils.smoothstep(z, -2, 6)) + 0.42 * MathUtils.smoothstep(z, 11, 14)
+  foot.loft(0x432835, [
+    [-5.65, 2.94, 3.12, -2.79, 0.55],
+    [-5.19, 3.09, 3.19, -2.79],
+    [-4.96, 3.1, 3.22, -2.79, 1.6],
+    [-4.77, 3.08, 3.23, -2.79],
+    [-3.4, 3.56, 3.84, -2.49],
+  ], 24)
+  const sole = [
+    [-5.67, 4.41, 9.81, 3.63, 0.56],
+    [-5.39, 4.67, 9.98, 3.63],
+    [-4.91, 4.69, 10, 3.63, 1.32],
+  ]
+  foot.grid(sole.length, 32, (i, _, a) => {
+    const [y, w, d, z, shade = 1] = sole[i]
+    const depth = z + d * cos(a)
+    return foot.vertex(0x442936, w * sin(a), y + lift(depth), depth, shade)
   })
+  // Close each side to its opposite across the width. A triangle fan
+  // from the raised toe would bridge the curve above the front post.
+  foot.grid(17, 2, (i, j) => {
+    const a = PI * (1 - i / 16)
+    const [y, w, d, z, shade] = sole[0]
+    const depth = z + d * cos(a)
+    return foot.vertex(0x442936, (2 * j - 1) * w * sin(a), y + lift(depth), depth, shade)
+  }, false)
+  foot.loft(0xbd8050, [
+    [-4.94, 4.72, 10.04, 3.63, 0.58],
+    [-4.69, 4.75, 10.08, 3.63],
+    [-4.51, 4.62, 9.99, 3.63],
+  ], 32, v => { v[1] += lift(v[2]) })
+
+  // One leather shell from the toe box to the padded opening. Index
+  // the lace crossings and the feather inlay from the same sections.
+  const shell = [
+    [-4.58, 4.59, 9.98, 3.63, 0.65],
+    [-3.94, 4.64, 9.96, 3.63, 0.88],
+    [-2.98, 4.51, 9.81, 3.57, 1],
+    [-2.05, 4.36, 9.47, 3.42, 1.04],
+    [-1.32, 4.24, 9.01, 3.07, 1],
+    [-0.57, 4.19, 8.3, 2.51, 0.95],
+    [0.48, 4.11, 7.28, 1.82, 0.9],
+    [1.53, 4.07, 6.37, 1.1, 0.95],
+    [2.82, 4.03, 5.63, 0.57, 0.91],
+    [4.19, 4.03, 5.31, 0.29, 0.95],
+    [5.76, 4.07, 5.18, 0.18, 1],
+    [7.33, 4.18, 5.1, 0.19, 0.94],
+    [7.76, 4.02, 5.04, 0.16, 0.73],
+  ]
+  function surface(i, a, offset = 0) {
+    const [y, w, d, z, shade] = shell[i]
+    const depth = z + d * cos(a)
+    const rise = i < 5 ? [1, 1, 0.8, 0.48, 0.18][i] * lift(depth) : i > 9 ? 0.56 * cos(a) : 0
+    return [(w + offset) * sin(a), y + rise, depth + offset * cos(a), shade]
+  }
+  foot.grid(shell.length, 32, (i, _, a) => foot.vertex(leather, ...surface(i, a)), true, true)
   foot.loft(0xc28f66, [
     [6.73, 4.09, 5.17, 0.15],
     [7.49, 4.37, 5.29, 0.15],
     [7.91, 4.23, 5.16, 0.15],
     [7.95, 3.68, 4.81, 0.15],
-  ], 24, (v, a) => { v[1] += 0.56 * Math.cos(a) })
-  foot.loft(dark, [[7.98, 3.72, 4.81, 0.15], [8.04, 3.58, 4.63, 0.15]], 24,
-    (v, a) => { v[1] += 0.56 * Math.cos(a) })
-  // Trace the tongue over the curved vamp, with a cross between
-  // each pair of eyelets and a double turn at the top hooks.
-  const rows = [[-0.5, 10.87], [0.53, 9.17], [1.66, 7.48], [2.86, 6.12], [4.3, 5.63], [5.86, 5.39], [7.27, 5.37]]
-  const at = (i, s, rise = 0) => [s * (i < 3 ? 1.72 : 1.57), rows[i][0], rows[i][1] - 0.48 * s * s + rise]
+  ], 24, (v, a) => { v[1] += 0.56 * cos(a) })
+  foot.loft(0x443449, [[7.98, 3.72, 4.81, 0.15], [8.04, 3.58, 4.63, 0.15]], 24,
+    (v, a) => { v[1] += 0.56 * cos(a) })
+
+  // Dyed tongue, brass hooks and ivory braid. Alternate the height
+  // of the two strands at each crossing.
+  const tongue = 0x815b4d
+  const cord = 0xffe7b5
+  const row = (i, s, h) => surface(i + 5, s * 0.405, h).slice(0, 3)
+  foot.grid(7, 9, (i, j) => foot.vertex(tongue, ...row(i, (j - 4) / 4, 0.06)), false)
+  foot.stroke(cord, [row(0, -1, 0.3), row(0, 0, 0.26), row(0, 1, 0.3)], 0.19)
+  const seam = [1.34, 1.43, 1.57, 1.69, 1.81, 1.91, 1.98, 2.02, 2.04, 2.04, 2.03, 2]
   for (const s of [-1, 1]) {
-    foot.stroke(0xb99576, rows.map((_, i) => at(i, s)), 0.27)
-    for (let i = 0; i < rows.length; i++) {
-      foot.oval(i < 4 ? dark : brass, ...at(i, s, 0.06), 0.36, 0.35, 0.31, 0, 6)
+    const edge = []
+    for (let i = 0; i < 7; i++) {
+      edge.push(row(i, s, 0.07))
+      foot.oval(i < 4 ? 0x58382e : brass, ...row(i, s, 0.16), 0.38, 0.36, 0.29, 0, 6)
       if (!i) continue
-      foot.stroke(0x846045, [
-        at(i - 1, s, 0.14),
-        [0, (rows[i][0] + rows[i - 1][0]) / 2, (rows[i][1] + rows[i - 1][1]) / 2 + 0.17 + s * 0.12],
-        at(i, -s, 0.14),
-      ], 0.158, undefined, 1, 5)
+      const top = row(i, 0, 0.42 + s * 0.16)
+      const bottom = row(i - 1, 0, 0.42 + s * 0.16)
+      foot.stroke(s > 0 ? cord : 0xd9b68c, [
+        row(i - 1, s, 0.35), [0, (top[1] + bottom[1]) / 2, (top[2] + bottom[2]) / 2], row(i, -s, 0.35),
+      ], 0.194, undefined, 1, 5, 4)
     }
-    foot.stroke(trim, [
-      [s * 3.45, 6.75, -2.39], [s * 3.85, 3.4, -1.26], [s * 4.14, 0.87, 0.25],
-      [s * 4.42, -1.67, 2.83], [s * 4.55, -3.72, 5.64, 0.37],
-    ], 0.32)
+    foot.stroke(0xbd8860, edge, 0.26)
+    // Tie a short double loop clear of the lower hooks.
+    foot.stroke(cord, [
+      row(6, s, 0.29), [0, 7.61, 5.92], [s * 1.87, 8.31, 6.16], [s * 3, 7.46, 5.65],
+      [s * 1.68, 7.04, 5.96], [0, 7.51, 6.06], [s * 1.95, 6.1, 6.15], [s * 2.64, 4.71 + s * 0.51, 5.22, 0.66],
+    ], 0.24, [0, 0, 1], 0.77, 5, 21)
+
+    const feather = (color, width, start, end, sweep) => {
+      const path = []
+      for (let i = start; i <= end; i++) {
+        const t = (i - start) / (end - start)
+        const angle = seam[i] + sweep * t * t
+        path.push([...surface(i, s * angle, 0.06).slice(0, 3), 0.08 + sin(PI * t) ** 0.68])
+      }
+      foot.stroke(color, path, width, [s, 0, -0.5], 0.39, 5, path.length * 2)
+    }
+    feather(trim, 0.44, 0, 11, 0)
+    feather(0x548eb4, 0.42, 1, 9, 0.77)
+    feather(0x7bacbf, 0.39, 1, 7, 0.97)
+    feather(0x96bdc6, 0.32, 1, 5, 1.17)
   }
-  foot.stroke(0xa07656, [[0, 6.88, -4.97], [0, 2.85, -5.22], [0, 0, -5.78], [0, -3.86, -6.24]], 0.46)
+  foot.oval(cord, 0, 7.56, 6, 0.59, 0.51, 0.41, 0, 7)
+  foot.stroke(0xa07656, shell.slice(0, 12).map((_, i) => surface(i, PI).slice(0, 3)), 0.4)
   foot.oval(trim, side * 4.08, 4.66, 0.19, 0.23, 1.15, 1.14, 0, 8)
-  foot.oval(brass, side * 4.29, 4.66, 0.19, 0.22, 0.58, 0.59, 0, 7)
+  foot.oval(brass, side * 4.29, 4.66, 0.19, 0.22, 0.65, 0.66, 0, 7)
+  foot.oval(0xfff9e1, side * 4.45, 4.9, 0.38, 0.14, 0.25, 0.24, 0, 6)
 }
 
 // Flex the quarters with the shin, leaving the sole, rocker and toe pick

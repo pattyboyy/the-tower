@@ -724,6 +724,7 @@ function danceShoe(foot, gold) {
 export function oxford(foot, shoe, lace) {
   const name = foot.parent.userData.profile,
     style = cuts[name][4]
+  if (style === 'skate') return // Liv's boot and blade share a single fitted shell in lune.
   if (name === 'Alba') return danceShoe(foot, shoe)
   if (style === 'bowling') return bowlingShoe(foot, shoe, lace)
   if (name === 'Oona') return studioTrainer(foot, shoe)
@@ -864,7 +865,6 @@ export function oxford(foot, shoe, lace) {
       )
     }
   }
-  if (style === 'skate') return // The lacing continues onto the high boot.
   if (name === 'Kat') return postalBoot(foot)
   for (let i = 0; i < (boot ? 6 : 4); i++) {
     const y = 0.04 + 0.77 * i,
