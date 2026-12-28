@@ -216,7 +216,7 @@ test('The headset lead follows the right earcup and stays clipped to the shoulde
   }
   const clip = new Vector3(7.7, 27.2, -9.12)
   const mid = new Vector3()
-  let bend = 0
+  let bend = 0, shortest = Infinity, longest = 0
   for (let i = 0; i <= 2484; i += 9) {
     tick(i / 60)
     const socket = headset.localToWorld(new Vector3(10.2, 1.41, -1.85))
@@ -225,11 +225,24 @@ test('The headset lead follows the right earcup and stays clipped to the shoulde
     for (let vertex = 0; vertex < pos.count; vertex++) {
       assert.ok(lead.geometry.boundingSphere.containsPoint(new Vector3().fromBufferAttribute(pos, vertex)))
     }
-    const p = centre(6 * 7)
+    const rings = pos.count / 6
+    const path = Array.from({ length: rings }, (_, j) => centre(j * 6))
+    let length = 0
+    for (let j = 1; j < rings; j++) {
+      length += path[j].distanceTo(path[j - 1])
+      // Measure the wire radius independently of the spring pitch.
+      const rim = new Vector3().fromBufferAttribute(pos, j * 6)
+      if (j >= 8 && j < rings - 8) assert.ok(Math.abs(path[j].distanceTo(rim) - 0.385) < 0.001)
+      if (j >= 10) assert.ok(path[j].distanceTo(path[j - 10]) > 0.77)
+    }
+    shortest = Math.min(shortest, length)
+    longest = Math.max(longest, length)
+    const p = path[Math.floor(rings / 2)]
     if (!i) mid.copy(p)
     bend = Math.max(bend, mid.distanceTo(p))
   }
   assert.ok(bend > 1)
+  assert.ok(longest < shortest * 1.02, 'the turns should open without stretching the wire')
   tick(6, true)
   const quiet = pos.array.slice()
   tick(18, true)

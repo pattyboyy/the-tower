@@ -154,30 +154,63 @@ export function radioLead(part, body, head, receiver) {
   body.oval(ink, 7.7, 27.2, -8.35, 1.64, 2.26, 1.32, 0, 8)
   body.oval(0xd49956, 7.7, 27.2, -9.54, 1.24, 0.63, 0.39, 0, 6)
   const cord = part(body, 'Headset lead')
-  const n = 14
-  cord.grid(n + 1, 6, () => cord.vertex(0x141925, 0, 0, 0))
-  // Enclose the full head turn, including the bowed middle of the cord.
+  const n = 76
+  const profile = Array.from({ length: n + 1 }, (_, i) => {
+    const edge = Math.min(i, n - i)
+    // Spread the middle turns so the wire clears itself on the inside bend.
+    const f = i / n - 0.055 * sin(2 * PI * i / n)
+    const q = Math.max(0, Math.min(1, (edge - 8) / 8))
+    const r = q * q * (3 - 2 * q)
+    const a = 2 * PI * (i - 8) / 10
+    return { f, u: r * cos(a), v: r * sin(a), gauge: edge < 4 ? 0.57 : 0.385 }
+  })
+  const ring = Array.from({ length: 6 }, (_, i) => [cos(PI * i / 3), sin(PI * i / 3)])
+  cord.fabric = [0.32, 0.06, 0.18]
+  cord.grid(n + 1, 6, (i) => {
+    const ferrule = i === 2 || i === 3 || i === n - 2 || i === n - 3
+    return cord.vertex(ferrule ? 0xc98b46 : 0x354652, 0, 0, 0)
+  })
+  cord.fabric = null
   cord.geometry.boundingSphere = new Sphere(new Vector3(7, 34, 0), 24)
-  const start = new Vector3()
-  const last = new Vector3()
+  const start = new Vector3(), last = new Vector3()
   const end = new Vector3(7.7, 27.2, -9.12)
+  const bend = new Vector3(4.93, -0.93, -4.19)
+  const centres = profile.map(() => new Vector3())
+  const axis = new Vector3(), normal = new Vector3(), side = new Vector3()
+  const tangent = new Vector3(), radial = new Vector3()
   return () => {
     start.set(10.2, 1.41, -1.85).multiply(head.scale).applyQuaternion(head.quaternion).add(head.position)
     if (last.equals(start)) return
     last.copy(start)
-    const pos = cord.geometry.attributes.position
+    // Wind around the bowed run. Narrow the coil as the distance to the
+    // clip grows, leaving a short straight tail at either ferrule.
+    axis.subVectors(end, start)
+    normal.crossVectors(axis, bend).normalize()
+    const radius = 1.11 - 0.013 * (axis.length() - 11)
     for (let i = 0; i <= n; i++) {
-      const f = i / n, t = 1 - f
-      const x = start.x * t + end.x * f + 4 * t * f * (3.62 + t)
-      const y = start.y * t + end.y * f - 3.72 * t * f
-      const z = start.z * t + end.z * f - 12 * t * f
+      const { f, u, v } = profile[i]
+      tangent.copy(axis).addScaledVector(bend, 4 - 8 * f)
+      side.crossVectors(tangent, normal).normalize()
+      centres[i].lerpVectors(start, end, f).addScaledVector(bend, 4 * f * (1 - f))
+        .addScaledVector(normal, u * radius).addScaledVector(side, v * radius)
+    }
+    // Carry the tube frame along the helix to keep its gauge on turns.
+    const { position, normal: normals } = cord.geometry.attributes
+    for (let i = 0; i <= n; i++) {
+      const p = centres[i]
+      tangent.subVectors(centres[Math.min(n, i + 1)], centres[Math.max(0, i - 1)]).normalize()
+      side.crossVectors(tangent, normal).normalize()
+      normal.crossVectors(side, tangent)
       for (let j = 0; j < 6; j++) {
-        const a = PI * j / 3
-        pos.setXYZ(i * 6 + j, x + 0.41 * sin(a), y, z + 0.41 * cos(a))
+        const [x, y] = ring[j]
+        radial.copy(normal).multiplyScalar(x).addScaledVector(side, y)
+        const k = i * 6 + j
+        normals.setXYZ(k, radial.x, radial.y, radial.z)
+        radial.multiplyScalar(profile[i].gauge).add(p)
+        position.setXYZ(k, radial.x, radial.y, radial.z)
       }
     }
-    pos.needsUpdate = true
-    cord.geometry.computeVertexNormals()
+    position.needsUpdate = normals.needsUpdate = true
   }
 }
 
