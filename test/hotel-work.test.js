@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Color, Raycaster, Scene, Vector3 } from 'three'
+import { Color, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { foreground } from '../src/foreground.js'
 import { ground, world } from '../src/navigation.js'
@@ -420,6 +420,42 @@ test('Märta’s laundry clogs share a level contact ring and keep the heel stra
     assert.ok(Math.min(...sole) < -5.8 && Math.max(...sole) > 13)
     assert.ok(band.length > 8 && Math.min(...band) > -1.3 && Math.max(...band) < 1.7)
   }
+})
+
+test('The turned hems clear both straps and the striped socks stay inside the clogs as the feet roll', () => {
+  const { scene, frame } = shift('linen', { x: 442, y: 370, h: 0 })
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  const legs = scene.getObjectsByProperty('name', 'Thigh')
+  assert.equal(legs.length, 2)
+  const v = new Vector3(), toShoe = new Matrix4()
+  const pairs = legs.map(({ geometry, matrixWorld }, i) => {
+    const { color, position } = geometry.attributes
+    function thread(dye) {
+      const c = new Color(dye), ids = []
+      for (let j = 0; j < color.count; j++) {
+        const k = color.getX(j) / c.r
+        if (k > 0 && Math.abs(color.getY(j) - k * c.g) < 1e-5 && Math.abs(color.getZ(j) - k * c.b) < 1e-5) ids.push(j)
+      }
+      assert.ok(ids.length > 24)
+      return ids
+    }
+    const hem = thread(0x737785), sock = thread(0xcdb58e)
+    const height = j => v.fromBufferAttribute(position, j).applyMatrix4(toShoe).y
+    return () => {
+      toShoe.copy(shoes[i].matrixWorld).invert().multiply(matrixWorld)
+      assert.ok(Math.min(...hem.map(height)) > 2)
+      const bottom = Math.min(...sock.map(height))
+      assert.ok(bottom > -3.57 && bottom < 0)
+    }
+  })
+  for (const start of [3.02, 7.8, 27.36]) {
+    for (let i = 0; i < 66; i++) {
+      frame(start + i / 60)
+      for (const check of pairs) check()
+    }
+  }
+  frame(30, true, true)
+  for (const check of pairs) check()
 })
 
 test('Märta turns on planted feet with both hands under the linen, then returns to the same station', () => {

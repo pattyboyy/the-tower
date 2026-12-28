@@ -168,6 +168,30 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       [25.4, 2.94, 3.21, 0, 0.84, 0x703719],
     )
   }
+  if (leg && name === 'Pearl') {
+    // Keep the turned hems clear of the clog straps. The reverse of
+    // the work cloth is lighter, with the red selvedge on the outside.
+    const reverse = 0x737785, stocking = 0xcdb58e
+    rows.splice(
+      rows.findIndex(([d]) => d === 14), 7,
+      [11.9, 4.68, 5.1, -.29],
+      [12.9, 4.26, 4.85, -.26, .68],
+      [13.14, 4.74, 5.06, -.24, .83, reverse],
+      [13.5, 4.81, 5.16, -.21, 1.21, reverse],
+      [14.11, 4.8, 5.1, -.19, .88, reverse],
+      [16.64, 4.71, 4.91, -.13, 1, reverse],
+      [17.18, 4.66, 4.82, -.12, 1.13, reverse],
+      [17.6, 4.47, 4.7, -.1, .66, reverse],
+      [17.81, 3.18, 3.56, 0, .42, stocking],
+      [18.44, 3.04, 3.42, 0, .78, stocking],
+      [19.02, 2.9, 3.33, 0, .93, stocking],
+      [19.27, 2.91, 3.34, 0, .97, 0xb3392d],
+      [20, 2.94, 3.31, 0, .92, 0xb3392d],
+      [20.22, 2.9, 3.28, 0, .94, stocking],
+      [22.38, 2.86, 3.19, .17, .79, stocking],
+      [24.98, 2.75, 3.02, .32, .66, stocking],
+    )
+  }
   if (leg && name === 'Kit') {
     // Show the lighter reverse of the denim on the turned-up hems.
     const cuff = 0x69858d
@@ -265,6 +289,14 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         else cloth = 0x411f32
       }
       let yarn = 1
+      if (leg && name === 'Pearl') {
+        if (distance >= 13.14 && distance <= 17.6) {
+          const offset = Math.abs(j - (side < 0 ? 21 : 7))
+          if (offset === 0) cloth = 0xaf3424
+          if (offset === 1) cloth = 0xffdda6
+        }
+        if (distance > 17.6) yarn *= j % 2 ? .81 : 1.09
+      }
       if (petraKnit) {
         const row = distance + 0.64 * cos(2 * a) + side * 0.35 * sin(a)
         const band = cos((row + 16.83) * 0.91)
@@ -1230,8 +1262,9 @@ function laundryClog(foot, leather) {
     [0.44, 4.14, 7.32, 2.18, 0xf0d7b5],
     [1.62, 3.91, 5.77, 1.53, leather],
     [2.7, 3.69, 4.9, 1.19, rubber],
-    [4.83, 3.07, 3.21, 1.1, rubber],
-    [6.11, 2.6, 2.7, 1.2, rubber],
+    [2.87, 3.53, 4.69, 1.15, edge],
+    [2.91, 3.24, 4.34, 1.08, 0x382725],
+    [2.37, 2.83, 3.14, .36, rubber],
   ]
   function last(j, a, lift = 0) {
     const [y, w, d, z] = rows[j]
