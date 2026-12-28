@@ -68,6 +68,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'claims' && ['Atmosphere • twelveSeam', 'Atmosphere • claimsLift'].includes(m.name)) polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
+        if (name === 'pears' && m.name === 'Atmosphere • orchardBulbs') polygons = 5
         if (name === 'landing' && m.name === 'Atmosphere • liftGlobes') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9

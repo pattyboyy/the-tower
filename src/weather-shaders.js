@@ -1592,6 +1592,29 @@ const fragments = {
   poolLoungers,
   poolGlass,
   liftBell,
+  orchardBulbs: `
+
+    vec3 base=paint(q);
+    // Exclude branches and fruit crossing the painted enamel.
+    vec2 dish=mat2(.8,-.6,.6,.8)*(c*vec2(21.,18.));
+    vec2 rim=dish/vec2(17.,6.8);
+    float r=length(rim);
+    float aa=clamp(fwidth(r),.024,.2);
+    float enamel=smoothstep(.67,.92,base.g)*smoothstep(.79,.97,base.r);
+    float lip=bell((r-.91)/(.024+.4*aa));
+    float roll=bell((r-.81)/(.021+.4*aa));
+    float flutes=cos(18.*atan(rim.y,rim.x+.0001))*smoothstep(.39,.84,r)*(1.-smoothstep(.86,1.,r));
+    float globe=length((dish-vec2(0.,-.35))/vec2(3.1,3.5));
+    float bulb=1.-smoothstep(.67,1.08,globe);
+    float glare=bell(globe*.64);
+    vec3 metal=base-vec3(.35,.49,.58)*lip+vec3(.05,.1,.19)*roll;
+    metal+=vec3(.037,.056,.094)*flutes*(1.-smoothstep(.07,.18,aa));
+    metal=mix(metal,tint,.65*bell((globe-1.05)*4.4));
+    float socket=length((dish+vec2(0.,3.68))/vec2(2.12,1.22));
+    metal-=vec3(.29,.39,.42)*bell((socket-.89)*3.3)*smoothstep(-.5,1.,-dish.y);
+    rgb=mix(metal,vec3(1.),max(bulb,.52*glare));
+    a=enamel*(1.-smoothstep(.97,1.06,r));
+  `,
   pearGlass,
   pearSun,
   wickGlass,

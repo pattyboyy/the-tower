@@ -12,7 +12,7 @@ const lamps = [
 const [[period, impact, mark]] = score.pears
 const { smoothstep, clamp } = MathUtils
 
-export function pearGallery({ patch, rect, scatter, shaft }) {
+export function pearGallery({ patch, rect, scatter, shaft, quadBatch }) {
   // Draw beneath the lamp shafts and the drifting petals.
   for (const [x, y] of lamps) {
     const pool = patch('orchardPool', rect(x - 53, y + 185, 124, 82, 26), 0xffe0a3, 1, 1, 0, 0)
@@ -22,6 +22,14 @@ export function pearGallery({ patch, rect, scatter, shaft }) {
     shaft(x, y, x - 53, y + 185, 15, 103, 0xffe8b0, 0.14, 0.4)
     scatter(x - 32, y + 110, 94, 186, x < 500 ? 13 : 4, x < 500 ? 0xffede2 : 0xffc572, 'petal')
   }
+  // The painted mouths sit slightly off the five shaft anchors.
+  quadBatch('orchardBulbs', [
+    rect(255.9, 74.1, 42, 36),
+    rect(351.9, 114.8, 42, 36),
+    rect(447.8, 156, 42, 36),
+    rect(543.1, 196.1, 42, 36),
+    rect(641.6, 237.2, 42, 36),
+  ], 0xffca79, 1)
   // Composite on top of the orchard pools, which repaint the floor.
   patch('hiveGlass', rect(298, 223, 27, 29, 5), 0xffd47e, 1, 1, 0, 0)
   const spill = patch('hiveTiles', rect(259, 285.6, 89, 54), 0xffda87, 1, 1, 0, 0)

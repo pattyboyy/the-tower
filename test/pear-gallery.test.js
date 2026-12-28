@@ -60,6 +60,28 @@ function gallery(name = 'pears') {
   material.onBeforeCompile(shader)
   return { tick, shader, scene }
 }
+test('The five reflectors share one layer behind the porter and stay over their own shafts', () => {
+  const { scene, shader } = gallery()
+  const lights = scene.getObjectsByProperty('name', 'Atmosphere • orchardBulbs')
+  assert.equal(lights.length, 1)
+  const [{ geometry, material }] = lights
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.uniforms.time, shader.uniforms.orchardTime)
+  const positions = geometry.attributes.position
+  const shafts = [[255, 73], [349, 112], [442, 153], [538, 193], [639, 238]]
+  assert.equal(positions.count, shafts.length * 4)
+  assert.equal(geometry.index.count, shafts.length * 6)
+  shafts.forEach(([x, y], i) => {
+    const centre = new Vector3()
+    for (let j = 0; j < 4; j++) centre.add(new Vector3().fromBufferAttribute(positions, 4 * i + j))
+    const aim = ground(centre.multiplyScalar(0.25))
+    assert.ok(Math.hypot(aim.x - x, aim.y - y) < 7)
+  })
+  assert.equal(gallery('cider').scene.getObjectByName(lights[0].name), undefined)
+})
+
 test('All five pools use the tile stencil and the same clock as the porter, including reduced motion', () => {
   const { scene, shader, tick } = gallery()
   const pools = scene.getObjectsByProperty('name', 'Atmosphere • orchardPool')
