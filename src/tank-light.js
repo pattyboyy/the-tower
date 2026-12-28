@@ -85,6 +85,40 @@ export const tankReflection = `
       rgb*=mix(vec3(1.),vec3(.22,.57,.91),tankSky.y*openWater);
       rgb+=vec3(1.,.61,.22)*tankSky.x*clearWater*(.14+.86*sheen)*(.18+.69*crest+.21*edgeLight);
       rgb=expose(rgb,vec3(1.,.82,.56),openWater*gain*trail*1.57,.32);
+      // The little brass marker stands above the waves. Keep its painted
+      // edge still while a narrow highlight travels over the curved face.
+      vec2 marker=q-vec2(214.35,154.65);
+      if(abs(marker.x)<22. && marker.y<30.){
+        float stem=1.-smoothstep(.63,1.14,abs(marker.x-.38));
+        float face=length(vec2((marker.x+.16)/3.43,marker.y/3.94));
+        float brass=1.-smoothstep(.91,1.08,face);
+        float shaft=stem*smoothstep(2.6,4.,marker.y)*(1.-smoothstep(14.6,16.1,marker.y));
+        float mask=max(brass,shaft);
+        vec2 line=(vec2(214.35,154.65)-vec2(359.7,126.95))/vec2(1.,.425);
+        float offset=dot(line,vec2(-axis.y,axis.x))/16.;
+        float flash=islandLight.z*step(0.,dot(line,axis))*bell(offset);
+        float facet=bell((marker.x+.31*marker.y-2.9*offset-1.)*1.08);
+        float crescent=bell((face-.82)*9.)*smoothstep(-1.4,2.4,marker.x-marker.y);
+        float collar=bell((marker.y-8.6)*2.4)+.54*bell((marker.y-7.7)*2.8);
+        float rod=shaft*(.11+.51*collar+.23*(1.-smoothstep(6.,10.,marker.y)));
+        float gleam=brass*(.11+.71*facet+.45*crescent)+rod;
+        vec3 fire=vec3(1.,.66,.24);
+        rgb=mix(rgb,still,mask);
+        float rimLight=(.28+.45*tankSky.x)*(brass*crescent+.32*rod);
+        rgb=expose(rgb,fire,rimLight+1.49*flash*gleam,.27);
+        rgb+=fire*flash*(.18*bell(face*.51)+.51*brass*facet);
+        // The foot interrupts each wave. Carry a broken image of the brass
+        // across the crests, fading before the tiled lip of the tank.
+        vec2 foot=(marker-vec2(.38,15.67))/vec2(1.,.425);
+        float radius=length(foot)+.79*n.x+.43*grainWave;
+        float arc=bell((radius-2.35)*1.45)+.54*bell((radius-4.86-.35*n.y)*1.33);
+        float swellRing=pow(max(0.,cos(1.42*radius-t*3.)),4.)*bell(radius*.108);
+        float reachWater=smoothstep(.6,2.5,radius)*smoothstep(0.,3.,rail);
+        float shard=bell((foot.x+3.6*n.x+1.2*grainWave)/2.55)*bell((foot.y-7.)*.086)*smoothstep(0.,3.,foot.y);
+        vec3 sheenTint=mix(vec3(.42,.79,.91),fire,clamp(.37*tankSky.x+flash,0.,1.));
+        rgb+=reachWater*(sheenTint*(.21*arc+.19*swellRing)*(.16+1.28*chop)
+          +fire*shard*(.11+.16*tankSky.x+.94*flash)*(.13+.94*crest));
+      }
       // The wave front folds into the two coves at the foot of the model.
       float shelf=173.+.315*(q.x-226.)+6.*smoothstep(318.,337.,q.x)
         -27.*smoothstep(386.,422.,q.x)+16.*smoothstep(429.,462.,q.x)

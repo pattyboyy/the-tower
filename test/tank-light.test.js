@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Scene, Texture, Vector3, Mesh, MeshBasicMaterial } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
-import { ground, point, sin } from '../src/navigation.js'
+import { ground, inside, point, sin } from '../src/navigation.js'
 
 function tank() {
   const scene = new Scene()
@@ -188,4 +188,31 @@ test('The surf shares the water clock and stays inside the model when the lanter
   assert.equal(coast[0].material.uniforms.time.value, 1.7)
   tick(4.2, true)
   assert.equal(coast[0].material.uniforms.time.value, 4.2)
+})
+
+test('The west marker and its reflection share one stretch of water under the passing beam', () => {
+  const { tick, wave, beam } = tank()
+  const outline = mesh => {
+    const pos = mesh.geometry.attributes.position
+    return Array.from({ length: pos.count }, (_, i) => {
+      const { x, y } = ground(new Vector3().fromBufferAttribute(pos, i))
+      return [x, y]
+    }).flat()
+  }
+  const x = 214.35, y = 154.65
+  const receiving = wave.filter(mesh => inside(outline(mesh), x, y))
+  assert.equal(receiving.length, 1)
+  const [water] = receiving
+  assert.ok(inside(outline(water), x, 174))
+  assert.match(water.material.fragmentShader, /#ifdef ISLAND_LIGHT[^#]*vec2 marker=/)
+  const axis = water.material.uniforms.islandLight.value
+  const pass = Math.atan2((y - 126.95) / sin, x - 359.7) * 6 / Math.PI
+  tick(pass, true)
+  assert.ok(inside(outline(beam), x, y))
+  assert.equal(axis.z, 1)
+  assert.ok(Math.abs((x - 359.7) * axis.y - (y - 126.95) * axis.x / sin) < 1e-5)
+  tick(pass + 6, true)
+  assert.ok(!inside(outline(beam), x, y))
+  tick(pass + 12, false)
+  assert.equal(axis.z, 0)
 })
