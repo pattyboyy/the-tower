@@ -2,7 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bell } from '../src/locks.js'
 import { carry, drop, onHisMind, thoughts } from '../src/thoughts.js'
-import { pigeonholes, thoughtHeading, thoughtSeal } from '../src/mind.js'
+import { emptyRack, pigeonholes, thoughtHeading, thoughtSeal } from '../src/mind.js'
+
+test('The empty rack shows only the night illustration and each engraving resolves locally', () => {
+  const scene = emptyRack(false)
+  assert.match(scene, /class="night-files"[^>]+aria-hidden="true"/)
+  assert.equal(scene.replace(/<[^>]*>/g, '').trim(), '')
+  const names = [...scene.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id)
+  assert.equal(new Set(names).size, names.length)
+  const references = [...scene.matchAll(/(?:url\(|href=")#([\w-]+)/g)]
+  assert.ok(references.length > 0)
+  for (const [, id] of references) assert.ok(names.includes(id), id)
+  assert.equal(emptyRack(true), scene.replace('night-files', 'night-files still'))
+})
 
 test('every thought has a distinct engraving without giving away its later effect', () => {
   const marks = new Set()

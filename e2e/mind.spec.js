@@ -9,16 +9,43 @@ test('Empty thought rack leaves Resume in view and respects reduced motion', asy
   await page.keyboard.press('m')
   const panel = page.locator('#panel')
   await expect(panel.locator('.night-files')).toHaveAttribute('aria-hidden', 'true')
-  await expect(panel.locator('.file-wind')).toHaveCSS('animation-name', 'none')
+  expect(await panel.locator('.night-files').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
   await expect(panel.locator('.mind-jump')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [[320, 568], [568, 320], [980, 720]]) {
+  for (const [width, height] of [[280, 525], [320, 568], [568, 320], [980, 720]]) {
     await page.setViewportSize({ width, height })
+    const rack = await panel.locator('.pigeonholes').boundingBox()
+    const close = await panel.locator('#close').boundingBox()
+    expect(rack.x + rack.width).toBeLessThanOrEqual(close.x)
     await expect(panel.locator('.choice')).toBeInViewport({ ratio: 0.99 })
     await expect.poll(() => panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
   }
   await page.keyboard.press('1')
   await expect(panel).toBeHidden()
+})
+
+test('The three letters settle in order, and the system motion setting holds the same view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/?open')
+  await page.waitForFunction(() => !!document.querySelector('#pockets').onclick)
+  await page.keyboard.press('m')
+  const letters = page.locator('.file-wind use')
+  await expect(letters).toHaveCount(3)
+  const times = await letters.evaluateAll(nodes => nodes.map(node => {
+    const [flight] = node.getAnimations()
+    const { endTime } = flight.effect.getComputedTiming()
+    flight.finish()
+    return endTime
+  }))
+  expect(times[0]).toBeGreaterThan(0)
+  expect(times[1]).toBeGreaterThan(times[0])
+  expect(times[2]).toBeGreaterThan(times[1])
+  const poses = () => letters.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()))
+  const landed = await poses()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(letters.first()).toHaveCSS('animation-name', 'none')
+  expect(await poses()).toEqual(landed)
+  await page.keyboard.press('Escape')
 })
 
 test('The rack shortcut keeps the thought order, expanded passages and number keys', async ({ page }) => {

@@ -2004,11 +2004,24 @@ p i {
   stroke-width: 1;
   margin: 12px 0;
 }
+@media (max-width: 340px) {
+  #paper .label:has(.pigeonholes) { gap: 7px; padding-right: 48px; }
+  #paper .pigeonholes { min-width: 0; max-width: 58%; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  #paper .night-files:not(.still) .file-wind { animation: night-mail .88s ease-out both; }
+  #paper .night-files:not(.still) .file-wind use {
+    animation: night-mail .69s cubic-bezier(.2,.58,.35,1) both;
+  }
+  #paper .night-files:not(.still) .file-wind g:nth-child(2) use {
+    animation-delay: .09s;
+  }
+  #paper .night-files:not(.still) .file-wind g:last-child use {
+    animation-delay: .24s;
+  }
   @keyframes night-mail {
-    from { opacity: 0; transform: translate(-24px, -7px); }
-    65% { opacity: 1; transform: translate(-6px, 2px); }
+    from { opacity: 0; transform: translate(-48px, 21px) rotate(-31deg) scale(.64); }
+    44% { opacity: 1; transform: translate(-21px, -6px) rotate(10deg) scale(.9); }
+    77% { transform: translate(-4px, -3px) rotate(-6deg); }
     to { opacity: 1; transform: none; }
   }
 }
