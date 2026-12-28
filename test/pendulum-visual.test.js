@@ -252,3 +252,27 @@ test('Six coloured panes and their spill on the gallery share the same cuts and 
   update(8, undefined, true)
   assert.equal(dial.uniforms.time.value, 5.76)
 })
+
+test('The engraved dial stays inside the moving brass and off the hook and restored wall', () => {
+  const { patch } = fixture()
+  const bob = patch('brassBob')
+  const { position } = bob.geometry.attributes
+  const metal = bob.material.fragmentShader
+  assert.match(metal, /float leaf=cos\(12\.\*turn/)
+  assert.ok(!patch('well').material.fragmentShader.includes('float leaf='))
+  // Project the outer ring into the same strip as the painted face.
+  // Each pair of successive rows forms a trapezoid on the moving mesh.
+  const yAt = i => position.getZ(i) * .425 + 700
+  for (let i = 0; i < 120; i++) {
+    const angle = Math.PI * i / 60
+    const dy = .778 * 26.4 * Math.sin(angle)
+    const y = 309.7 + dy
+    const x = 447.8 + .19 * dy + .778 * 21.2 * Math.cos(angle)
+    let row = 0
+    while (row + 2 < position.count && yAt(row + 2) < y) row += 2
+    assert.ok(row + 3 < position.count)
+    const blend = (y - yAt(row)) / (yAt(row + 2) - yAt(row))
+    const edge = k => 512 + (1 - blend) * position.getX(k) + blend * position.getX(k + 2)
+    assert.ok(x > edge(row) && x < edge(row + 1))
+  }
+})

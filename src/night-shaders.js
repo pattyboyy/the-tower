@@ -691,6 +691,21 @@ export const night = {
     rgb=base*(1.-.34*muted);
     rgb+=mix(skylight,returnLight,smoothstep(-.64,.65,d.y))*(beam*.28+.34*rim+.26*lip+.45*hub);
     rgb+=returnLight*.15*face*smoothstep(.31,.97,d.y)*bell((d.x+.42*s)*2.);
+    // Twelve swept leaves cut into the face. Work in the bob's original
+    // coordinates so the cuts rotate with the metal and catch the beam.
+    float turn=atan(d.y,d.x+.0001);
+    float leaf=cos(12.*turn+4.*r);
+    float cut=r-.565-.13*leaf;
+    float aa=clamp(fwidth(r),.006,.07);
+    float bevel=bell((cut-.019)/(.014+aa));
+    float groove=bell((cut+.016)/(.012+aa));
+    float lines=bell((r-.778)/(.007+aa))+bell((r-.386)/(.007+aa));
+    float detail=(1.-smoothstep(.025,.077,aa))*(.76+.23*noiseAt(q));
+    float stud=bell((r-.736)/(.018+aa))*bell((1.+leaf)*2.7);
+    float lustre=.41+.63*ribbon+.18*sin(3.*turn);
+    vec3 foil=mix(skylight,returnLight,smoothstep(-.73,.63,d.y));
+    rgb*=1.-detail*(groove*.54+.25*stud);
+    rgb+=foil*lustre*(.54*bevel*detail+.26*lines+.7*stud*detail);
     float rod=(1.-smoothstep(243.,260.,q.y))*smoothstep(.38,.88,p.x);
     rgb+=tint*.28*rod*bell((q.y-197.-87.*s)*.027);
     a=smoothstep(0.,.63,edge(p.x)*p.y);
