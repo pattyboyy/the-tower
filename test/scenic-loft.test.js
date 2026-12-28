@@ -76,3 +76,19 @@ test('Reduced motion holds the canvas at partial tension and keeps all three poo
   assert.notDeepEqual(state(), held)
   assert.equal(drive[0].material.uniforms.param.value, 0)
 })
+
+test('Each clerestory lights its fold of canvas and its floorboards together as the roller turns', () => {
+  const { drive: [cloth], sun, tick } = loft()
+  const gain = cloth.material.uniforms.windowGain.value
+  const seen = new Set()
+  for (const t of [0, 2.7, 5, 5.77, 6.53, 6.64, 8, 10, 14, 20]) {
+    tick(t)
+    const panes = sun.map((pool) => pool.material.uniforms.param.value)
+    assert.deepEqual(Array.from(gain), panes.map(Math.fround))
+    seen.add(panes.indexOf(Math.max(...panes)))
+    const held = Array.from(gain)
+    tick(t + 1.2, true)
+    assert.deepEqual(Array.from(gain), held)
+  }
+  assert.equal(seen.size, 3)
+})

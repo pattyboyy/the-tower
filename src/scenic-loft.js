@@ -30,7 +30,7 @@ function hang(drop) {
   drop.material.vertexShader = `
   uniform float time,param;
   varying vec2 p,q;
-  varying vec3 clothLight;
+  varying vec4 clothLight;
   void main(){
     p=vec2(uv.x,1.-uv.y);
     q=vec2(position.x+512.,position.z*.425+700.-${cos}*position.y);
@@ -48,7 +48,11 @@ function hang(drop) {
     float bow=pin*(gust*(3.*edge+fold)+3.6*wave+param*(1.62+.51*fold));
     vec3 v=position+vec3(.785,0.,.619)*bow;
     v.y+=pin*(param*4.18*down+wave*1.14);
-    clothLight=vec3(bow,pin*(gust+param*.44)*(cos(seam)+.82*cos(seam*1.76+.4)),wave*pin);
+    // Follow the shafts (62 across for 238 down), including the lift
+    // at the hem. Keep q in the unstrained painting for colour lookup.
+    vec2 site=vec2(v.x+512.,v.z*.425+700.-${cos}*v.y)-vec2(296.,198.);
+    float beam=(site.x*238.-site.y*62.)/(238.+.539*62.);
+    clothLight=vec4(bow,pin*(gust+param*.44)*(cos(seam)+.82*cos(seam*1.76+.4)),wave*pin,beam);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
   }`
 }
@@ -58,6 +62,8 @@ export function scenicLoft(fx) {
   const soft = 0xffe3b6
   const drop = patch('paintedDrop', rect(367, 268, 285, 198, -76.5), soft, 1, 1, 0, 0)
   hang(drop)
+  const gain = new Float32Array(3)
+  drop.material.uniforms.windowGain = { value: gain }
   // Sit beneath the window beams, grain and the painted gulls.
   drop.renderOrder = -116
   const roller = patch('calico', rect(369, 374.6, 293, 22, -79), soft, 1, 1, 0, 0)
@@ -79,7 +85,11 @@ export function scenicLoft(fx) {
     const angle = rollerAngle(time)
     spot.material.uniforms.param.value = angle
     for (const mesh of driven) mesh.material.uniforms.param.value = angle
-    for (let i = 0; i < pools.length; i++) pools[i].material.uniforms.param.value = windowSun(time, i)
+    for (let i = 0; i < pools.length; i++) {
+      const strength = windowSun(time, i)
+      gain[i] = strength
+      pools[i].material.uniforms.param.value = strength
+    }
   }
 }
 function windowSun(time, i) {
@@ -245,6 +255,18 @@ export const scenicFragments = {
    float sky=through*(.57+.36*sin(time*.44+p.x*5.))+max(0.,toward*.11);
    vec3 sun=mix(vec3(.31,.66,.78),vec3(1.,.67,.36),cloudBank);
    rgb=expose(cloth,sun,max(0.,sky*(.51+grain)*(.53+lit)),.019);
+   // Project the window stiles onto the moving sheet. The feather at
+   // the lower edge widens with the distance from the clerestory.
+   float column=clamp(floor((clothLight.w+41.)/81.),0.,2.);
+   float across=abs(clothLight.w-column*81.-step(.5,column)*2.);
+   float feather=1.4+9.6*p.y;
+   float frame=1.-smoothstep(16.-feather,16.+feather,across);
+   float bars=smoothstep(.12,1.2+feather,abs(across-5.4));
+   float light=column<.5?windowGain.x:column<1.5?windowGain.y:windowGain.z;
+   float facing=clamp(.81+.52*toward+2.4*grain,.05,1.42);
+   float reach=.81+.085*cos(column*3.1)+.052*toward;
+   float veil=frame*(.17+.83*bars)*light*(1.-smoothstep(.03,reach,p.y));
+   rgb=expose(rgb,vec3(1.,.88,.65),veil*facing*.56,.11);
    a=smoothstep(0.,.02,min(edge(p.x),edge(p.y)));
  `,
   calico: `
