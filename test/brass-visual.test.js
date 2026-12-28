@@ -298,3 +298,36 @@ test('Selma’s heels meet the carpet and the arch stays clear as she taps the t
   }
   assert.ok(low < 0.01 && high > 2)
 })
+
+test('Both gold edges of Selma’s satin cuffs stay above the shoes as the heel holds', () => {
+  const { step, fan } = club()
+  const legs = fan.parent.getObjectsByProperty('name', 'Thigh')
+  assert.equal(legs.length, 2)
+  const p = new Vector3()
+  for (const leg of legs) {
+    const { position, color } = leg.geometry.attributes
+    const bands = []
+    let edge
+    for (let i = 0; i < color.count; i++) {
+      if (color.getX(i) > 1.5 * color.getY(i) && color.getY(i) > 3 * color.getZ(i)) {
+        if (!edge) bands.push(edge = [])
+        edge.push(i)
+      } else edge = null
+    }
+    const hems = bands.filter((indices) => indices.length > 4)
+    assert.equal(hems.length, 2)
+    assert.equal(hems[0].length, hems[1].length)
+    for (const t of [4.2, 4.4, 4.6, 14.7, 18.2, 21]) {
+      step(t)
+      const heights = hems.map((indices) => indices.map((i) =>
+        p.fromBufferAttribute(position, i).applyMatrix4(leg.matrix).y))
+      assert.ok(Math.min(...heights[0]) > 5)
+      assert.ok(Math.max(...heights[1]) < 15)
+      assert.ok(heights[1].every((y, i) => y - heights[0][i] > 1.7))
+    }
+    step(19, true)
+    const held = position.array.slice()
+    step(25, true)
+    assert.deepEqual(position.array, held)
+  }
+})

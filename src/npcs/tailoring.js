@@ -192,6 +192,26 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       [24.98, 2.75, 3.02, .32, .66, stocking],
     )
   }
+  if (leg && name === 'Selma') {
+    // Ease the flare into a turned satin cuff above the toe of the court shoe.
+    const satin = 0x103939, thread = 0xd69e4d
+    rows.splice(
+      rows.findIndex(([d]) => d === 17), rows.length,
+      [16.7, 4.36, 4.59],
+      [17.9, 4.57, 4.82],
+      [18.85, 4.26, 4.47, 0, 0.65],
+      [19.1, 4.78, 4.87, 0, 0.83, satin],
+      [19.28, 4.84, 4.91, 0, 1.1, thread],
+      [19.48, 4.83, 4.91, 0, 1, thread],
+      [19.72, 4.83, 4.91, 0, 1, satin],
+      [20.68, 4.85, 4.94, 0, 1, satin],
+      [21.55, 4.9, 5, 0, 1, satin],
+      [21.8, 4.91, 5, 0, 1, thread],
+      [22, 4.91, 5, 0, 1, thread],
+      [22.24, 4.79, 4.85, 0, 0.78, satin],
+      [22.34, 3.72, 3.75, 0, 0.45, satin],
+    )
+  }
   if (leg && name === 'Kit') {
     // Show the lighter reverse of the denim on the turned-up hems.
     const cuff = 0x69858d
@@ -289,6 +309,16 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         else cloth = 0x411f32
       }
       let yarn = 1
+      if (leg && name === 'Selma') {
+        // Carry the darker side braid continuously over the bent knee.
+        const offset = Math.abs(j - (side < 0 ? 21 : 7))
+        if (distance < 19) {
+          if (offset === 0) cloth = 0x408575
+          if (offset === 1) cloth = 0x113e3d
+          yarn *= 1 + 0.27 * cos(6 * a) + 0.35 * compression * sin(crease + 0.66)
+          if (fold) yarn *= 1.54
+        } else if (distance === 20.68 && offset % 4 === 0) cloth = 0xddae68
+      }
       // The satin braid follows the outside seam. The pressed line in
       // the wool breaks over the knee and into the folds above the shoe.
       if (leg && name === 'Torsten') {
