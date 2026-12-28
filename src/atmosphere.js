@@ -171,8 +171,9 @@ export function atmosphere(scene, map, name, room) {
     })
     if (kind === 'water' && name === 'storage') {
       material.fragmentShader = '#define FLOOD_EDGE\nuniform vec3 ankles[2];\n' + material.fragmentShader
-      flood = storageWater(scene, coords, material.uniforms, clock)
+      flood = storageWater(scene, coords, material.uniforms, clock, room.playerScale)
     }
+    if (kind === 'drainTube') material.uniforms.sillBoots = flood.sillBoots
     if (kind === 'wash') {
       surf = material.uniforms
       updateShore = bindShore(scene, surf)
@@ -370,7 +371,12 @@ export function atmosphere(scene, map, name, room) {
   }
   if (name === 'storage') {
     // Register the lower tube last to preserve the other fixtures’ flicker phases.
-    lamp(730, 434, 154, 0xc0edff, .32, storageBallast, 'drainTube', rect(704, 474, 135, 121))
+    // Trace the tube, the narrow wash down the door and its return on the concrete.
+    lamp(730, 434, 154, 0xc0edff, .32, storageBallast, 'drainTube', [
+      680, 413, 724, 413, 772, 438, 772, 460, 760, 468,
+      756, 504, 686, 534, 650, 534, 664, 506, 698, 483,
+      698, 446,
+    ])
   }
   const scenic = name === 'backdrop' ? gallerySun(scene, fx, room.playerScale) : null
   if (name === 'harvest') espalier(patch)
@@ -883,12 +889,13 @@ function washTracks(fx, scale) {
 
 // Sample the same boundary as water refraction, sound and the footstep
 // stencil. Feather across the last few units of floor before the dry ledge.
-function storageWater(scene, outline, uniforms, clock) {
+function storageWater(scene, outline, uniforms, clock, scale) {
   const boots = scene.getObjectsByProperty('name', 'Boot')
   const ankles = [new T.Vector3(), new T.Vector3()]
   const knee = new T.Vector3()
   const level = { value: 0 }
   uniforms.ankles = { value: ankles }
+  const sillBoots = { value: [new T.Vector3(), new T.Vector3()] }
   function depth(p) {
     if (!wetFloor('storage', p)) return 0
     let d2 = 64
@@ -907,9 +914,17 @@ function storageWater(scene, outline, uniforms, clock) {
     const h = depth(p)
     level.value = h
     scene.userData.floodLevel = h
+    const landing = Math.abs(p.h - 56) < 1 && Math.abs(p.x - 705) < 76
     for (let i = 0; i < ankles.length; i++) {
       const boot = boots[i],
         at = ankles[i]
+      const sill = sillBoots.value[i]
+      if (landing && boot) {
+        boot.getWorldPosition(knee)
+        // As in the sole shadows, soften the contact as each ankle lifts.
+        const pressure = clamp(1 - ((knee.y - p.h) / scale - 6) / 11, 0, 1)
+        sill.set(knee.x + 512, 700 + knee.z * sin - p.h * cos, pressure)
+      } else sill.set(0, 0, 0)
       if (!boot || h < 0.1) {
         at.set(0, 0, 0)
         continue
@@ -922,7 +937,7 @@ function storageWater(scene, outline, uniforms, clock) {
       at.set(at.x + 512, 700 + at.z * 0.425 - h * 0.905, wet)
     }
   }
-  return { depth, level, clock, update }
+  return { depth, level, clock, update, sillBoots }
 }
 
 // Track the lowest fingertip of each hand. The keyboard is painted,

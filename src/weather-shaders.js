@@ -3112,6 +3112,7 @@ export function fragmentShader(kind) {
   const west = kind === 'sortingLight' ? shadowProjection
     : kind === 'westLift' ? westLight + 'uniform sampler2D reflection; uniform vec2 feet; uniform float scale;\n'
     : kind === 'westMarble' ? marbleProjection : kind === 'westGlass' ? westLight : ''
+  if (kind === 'drainTube') steel += 'uniform vec3 sillBoots[2];\n'
   const alarm = kind === 'alarmGlass' ? alarmUniforms : kind === 'water' ? '#ifdef FLOOD_EDGE\n' + alarmUniforms + '#endif\n' : ''
   const booth = kind === 'boothCarpet' ? boothLight + 'uniform vec2 contactPoint;\n' : ''
   const corner = kind === 'bayCarpet' ? bayProjection : kind === 'cornerLight' ? cornerProjection : ''

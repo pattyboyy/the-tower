@@ -1616,6 +1616,33 @@ test('The lower storage landing and coat follow the upper tube through the dip a
   assert.ok(frame(4.1) > .99 * bright)
 })
 
+test('The wet reflection breaks under each boot on the lower landing and clears on the stairs', () => {
+  const scene = new T.Scene()
+  const room = locations.storage
+  const shoes = [new T.Group(), new T.Group()]
+  const at = point(705, 502, 56)
+  for (const [i, boot] of shoes.entries()) {
+    boot.name = 'Boot'
+    boot.position.set(...world(point(at.x + 7 * i, at.y, at.h)))
+    boot.position.y += (6 + 5.5 * i) * room.playerScale
+    scene.add(boot)
+  }
+  const draw = atmosphere(scene, new T.Texture(), 'storage', room)
+  const light = scene.getObjectByName('Atmosphere • drainTube')
+  const { sillBoots, time } = light.material.uniforms
+  const frame = (p, quiet) => draw(quiet ? 7 : 1, p, { illuminate() {} }, 1.42, quiet)
+  frame(at, false)
+  const [left, right] = sillBoots.value
+  assert.ok(left.distanceTo(new T.Vector3(705, 502, 1)) < 1e-5)
+  assert.ok(right.distanceTo(new T.Vector3(712, 502, 0.5)) < 1e-5)
+  shoes[0].position.x -= 3
+  frame(at, true)
+  assert.equal(time.value, 1)
+  assert.equal(left.x, 702)
+  frame(point(600, 302, 128), true)
+  assert.ok(left.length() === 0 && right.length() === 0)
+})
+
 test('The storage beacon drives the glass, coat and flooded aisle from one held lamp', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

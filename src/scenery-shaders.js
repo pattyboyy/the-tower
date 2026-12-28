@@ -337,7 +337,9 @@ export const scenery = {
     a=max(max(face,rear),max(max(max(line,hanger),knot),step(.002,shade)));
   `,
   drainTube: `
-
+    // The polygon follows the light. Keep the feather in painting coordinates.
+    vec2 uv=(q-vec2(704.,474.))/vec2(67.5,60.5);
+    fade=1.-smoothstep(.88,1.,max(abs(uv.x),abs(uv.y)));
     vec3 base=paint(q);
     vec2 d=q-vec2(729.5,433.2);
     float h=d.y-.48*d.x;
@@ -358,9 +360,20 @@ export const scenery = {
     vec2 p=q-vec2(705.,502.);
     float depth=p.y+.45*p.x;
     float wet=bell(depth*.115)*bell(p.x*.041)*smoothstep(57.,63.,h)*(1.-smoothstep(12.,18.,depth));
-    float grit=noiseAt(vec2(.41*q.x,1.7*q.y));
-    float streak=bell((p.y-.45*p.x+grit*5.7-2.9)*.55);
-    float bounce=wet*(.37+1.9*streak)*smoothstep(.15,.49,lum(base)+.14*grit);
+    float bounce=0.;
+    if(wet>.004){
+      float grit=noiseAt(vec2(.41*q.x,1.7*q.y));
+      float streak=bell((p.y-.45*p.x+grit*5.7-2.9)*.55);
+      bounce=wet*(.37+1.9*streak)*smoothstep(.15,.49,lum(base)+.14*grit);
+      // The reflected strip breaks into two soft shadows behind the boots.
+      for(int i=0;i<2;i++){
+        vec2 v=q-sillBoots[i].xy;
+        float along=v.y-.42*v.x;
+        float across=v.y+.48*v.x;
+        float shade=bell((along-3.3)*.091)*bell(across*.161);
+        bounce*=1.-.96*shade*sillBoots[i].z;
+      }
+    }
     float trim=bell((h-4.5)*.61)*bell(d.x*.074)*smoothstep(.45,.87,lum(base));
     float shade=.57*trim*(1.-power);
     float strength=power*(.27*bloom+.32*wall+.36*bounce);
