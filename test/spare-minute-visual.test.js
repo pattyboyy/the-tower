@@ -469,3 +469,29 @@ test('The four brace buttons sit proud of the trouser band and follow the shirt 
     }
   }
 })
+
+test('The satin braid follows the outside of both trouser legs from hip to shoe', () => {
+  for (const landing of [false, true]) {
+    const { actor, tick, frame } = fixture(landing)
+    const legs = actor.getObjectsByProperty('name', 'Thigh')
+    assert.equal(legs.length, 2)
+    for (const reduced of [false, true]) {
+      if (landing) frame(8.4, { minute: 'caught', nightKeys: 'signe' }, reduced)
+      else tick(0.4, undefined, true, reduced)
+      for (const thigh of legs) {
+        const { finishKind, position } = thigh.geometry.attributes
+        const side = Math.sign(thigh.position.x)
+        const braid = []
+        for (let i = 0; i < position.count; i++) {
+          if (finishKind.getX(i) >= 0.4) continue
+          const p = new Vector3().fromBufferAttribute(position, i)
+          assert.ok(p.x * side > 0, 'satin belongs on the outer seam')
+          if (!braid.some(q => q.equals(p))) braid.push(p)
+        }
+        assert.ok(braid.length > 16)
+        assert.ok(braid[0].distanceTo(braid.at(-1)) > 30)
+        for (let i = 1; i < braid.length; i++) assert.ok(braid[i].distanceTo(braid[i - 1]) < 7)
+      }
+    }
+  }
+})

@@ -289,6 +289,22 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         else cloth = 0x411f32
       }
       let yarn = 1
+      // The satin braid follows the outside seam. The pressed line in
+      // the wool breaks over the knee and into the folds above the shoe.
+      if (leg && name === 'Torsten') {
+        const outside = Math.abs(j - (side < 0 ? 21 : 7))
+        upper.fabric = outside === 0 ? [0.31, 0, 0.41] : null
+        const press = (1 - knee) * (1 - MathUtils.smoothstep(distance, 14, 20))
+        if (outside === 0) cloth = 0x5e5262
+        else if (outside === 1) cloth = 0x15141f
+        else {
+          cloth = 0x272837
+          if (fold) yarn *= 1 + 1.9 * press
+          if (j === (side < 0 ? 27 : 1)) yarn *= 1 - 0.48 * press
+          yarn *= 1 + 0.44 * compression * sin(crease + 0.52)
+          if (distance === 22.8) yarn *= 1.42
+        }
+      }
       if (leg && name === 'Pearl') {
         if (distance >= 13.14 && distance <= 17.6) {
           const offset = Math.abs(j - (side < 0 ? 21 : 7))
