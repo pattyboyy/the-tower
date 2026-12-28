@@ -214,14 +214,20 @@ test("Otto's swept crown stays rounded above his ears and clear of the reading l
   for (const t of [1.8, 7.5, 10.2, 12, 19.8]) {
     pose(t)
     const nape = [false, false]
+    let crown = 0, back = 0, tips = 0
     for (const i of strands) {
       head.getVertexPosition(i, p)
       // Keep both lens planes open, including the lower temple locks.
       assert.ok(p.z < 5 || p.y > 8)
       assert.ok(p.y < 17.5)
+      crown = Math.max(crown, p.y)
+      if (p.z < -6 && p.z > -8) back = Math.max(back, p.y)
+      if (p.z < -10) tips = Math.max(tips, p.y)
       if (p.z < -9.8 && p.y < 9) nape[Number(p.x > 0)] = true
     }
     assert.deepEqual(nape, [true, true])
+    // Support the swept hair behind the part, then turn the tips down.
+    assert.ok(back > crown - 1.75 && tips < back - 1)
   }
 })
 

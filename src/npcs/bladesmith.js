@@ -129,19 +129,24 @@ export function silverLocks(head) {
       const u = i / 8, bend = sin(2.3 * i + s)
       const x = 7.12 - 6.55 * u ** 2
       const y = 8.22 + 6.85 * u - 0.36 * u ** 4 + 0.29 * bend
-      const curl = 0.69 * sin(i * 2.24 + s)
+      const curl = 0.63 * sin(i * 1.74 + s)
+      // The crown rolls over the occiput while the lower waves turn
+      // towards the nape. Comb the part across the centre instead of up.
+      const crown = ease(u, 0.42, 0.97)
+      const comb = s * crown
+      const root = 0.46 * cos(2.65 * i - s)
       const wave = [
-        [0.7 * x, y - 1.31 + 0.67 * curl, 4.13 - 1.41 * u, 0.21],
-        [0.88 * x, y - 0.47 + 0.45 * curl, 3.56 - 1.69 * u, 0.72],
-        [x, y + 0.31, 2.11 - 1.64 * u, 0.92],
-        [x + 0.51, y + 0.63 + 0.38 * bend, -0.74, 1.09],
-        [x + 0.62, y - 0.5 - 0.25 * bend, -3.62, 1],
-        [0.9 * x + 0.42, y - 1.53 + 0.49 * curl, -6.31, 0.86],
-        [0.79 * x + 0.84, y - 1.95 + 0.76 * curl, -7.82 - 0.6 * bend, 0.76],
-        [0.69 * x + 0.89, y - 2.28 + 1.75 * curl, -8.92 - bend, 0.48],
-        [0.57 * x + 1.21, y - 2.61 + 2.64 * curl - 0.95 * u, -9.31 - 1.35 * bend, 0.32],
-        [0.46 * x + 1.26, y - 2.29 + 3.15 * curl - 1.53 * u, -9.97 - 1.11 * bend, 0.12],
-        [0.44 * x + 1.13, y - 2.1 + 3.41 * curl - 1.9 * u, -10.03 - 1.08 * bend, 0.015],
+        [0.7 * x + 1.32 * comb, y - 1.63 + 1.25 * curl, 4.16 - 1.12 * u + root, 0.13],
+        [0.88 * x + 1.15 * comb, y - 0.58 + 0.7 * curl, 3.56 - 1.42 * u + 0.61 * root, 0.59],
+        [x + 0.36 * comb, y + 0.14 + 0.16 * root, 2.11 - 1.49 * u, 0.94],
+        [x + 0.51 - 0.58 * comb, y + 0.37 + 0.43 * bend, -1.1, 1.12],
+        [x + 0.62 - 1.1 * comb, y - 0.16 - 0.24 * bend, -3.62, 1.06],
+        [0.91 * x + 0.42 - 1.1 * comb, y - 0.86 + 0.46 * curl, -6.31, 0.95],
+        [0.79 * x + 0.84 - 0.84 * comb, y - 1.25 + 0.84 * curl, -7.82 - 0.41 * bend, 0.88],
+        [0.69 * x + 0.89 - 0.72 * comb, y - 1.81 + 1.22 * curl, -9.12 - 0.59 * bend, 0.65],
+        [0.57 * x + 1.21 - 0.45 * comb, y - 2.73 + 1.54 * curl, -9.86 - 0.72 * bend, 0.44],
+        [0.46 * x + 1.26, y - 3.93 + 1.84 * curl, -10.21 - 0.99 * bend, 0.17],
+        [0.38 * x + 1.13, y - 4.92 + 2.01 * curl, -9.83 - 1.11 * bend, 0.015],
       ]
       const angle = u * 1.46
       const nx = cos(angle), ny = sin(angle)
