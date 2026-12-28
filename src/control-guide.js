@@ -64,3 +64,22 @@ export const harbour = `<svg class="harbour" viewBox="0 0 320 96" aria-hidden="t
     <path d="M82 64h16m-12 4h9m-14 2h8m1 4h5m-10 4h7m-4 4h2m148-12h28m-44 1h12m-4 4h22m-14 4h7m-13 3h6M144 80h29m-25 4h13m2 0h9m-16 4h6" stroke="#e1b268" stroke-width="1.5"/>
   </g>
 </svg>`
+
+export const cameraMark = `<svg class="pause-mark" viewBox="0 0 40 24" aria-hidden="true" focusable="false">
+  <g fill="none" stroke="#f0c68c" stroke-width="1.45" stroke-linejoin="round">
+    <path d="M5 9V3h7m16 0h7v6m0 6v6h-7m-16 0H5v-6"/>
+    <circle cx="20" cy="12" r="9" fill="#132425"/>
+    <circle cx="20" cy="12" r="6" fill="#226565" stroke="#98d6c5"/>
+  </g>
+  <path d="m20 8 4 4-4 4-4-4Z" fill="#ffdf96" stroke="#7d5031"/>
+</svg>`
+
+export const restartMark = `<svg class="pause-mark" viewBox="0 0 40 24" aria-hidden="true" focusable="false">
+  <g stroke-linejoin="round" stroke-width="1.35">
+    <path fill="#8e4234" stroke="#eac493" d="M17 4h15v17H17a2 2 0 0 1-2-2V6q0-2 2-2Z"/>
+    <path fill="#e3c498" d="M31 17H17a1.5 1.5 0 0 0 0 3h14Z"/>
+    <path fill="none" stroke="#f0c896" d="M19 4v13m3-8h7m-7 3h5"/>
+    <path fill="none" stroke="#ffa481" stroke-width="2" d="M11 20Q3 12 11 5"/>
+  </g>
+  <path fill="#ffa481" d="M4 4l9-2-1 9Z"/>
+</svg>`

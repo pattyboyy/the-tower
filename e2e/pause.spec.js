@@ -26,6 +26,11 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
     const style = getComputedStyle(btn, '::after')
     return [style.getPropertyValue('--pin').trim(), style.backgroundImage !== 'none']
   })
+  const mark = (index) => options.nth(index).locator('svg.pause-mark[aria-hidden="true"][focusable="false"]')
+  await expect(mark(3)).toBeVisible()
+  await expect(mark(5)).toBeVisible()
+  const restart = await mark(5).innerHTML()
+  expect(await mark(3).innerHTML()).not.toBe(restart)
   const initial = await thumb(2)
   await page.keyboard.press('3')
   expect(await thumb(2)).toEqual([initial[0] === '30px' ? '10px' : '30px', true])
@@ -72,6 +77,8 @@ test('Pause keeps the actions in reach and the entire control guide readable', a
   await page.keyboard.press('Enter')
   await expect(panel).toHaveAttribute('data-mode', 'confirm')
   await expect(panel).toHaveAccessibleName('Restart story?')
+  await expect(mark(0)).toHaveCount(0)
+  expect(await mark(1).innerHTML()).toBe(restart)
   await expect(close).toBeFocused()
   await expect(options.locator('em')).toHaveText(['1', '2'])
   for (const [width, height] of [[960, 640], [280, 520], [568, 320]]) {

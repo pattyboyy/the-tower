@@ -1,5 +1,5 @@
 import { engraving } from './voice-pins.js'
-import { controlGuide, harbour } from './control-guide.js'
+import { cameraMark, controlGuide, harbour, restartMark } from './control-guide.js'
 import { callDirection, callLamps, floorSign, liftSignal } from './floor-signs.js'
 import { objectMark, taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
@@ -1759,7 +1759,7 @@ export function gameUI(view, walk, callCat) {
           reduced() ? 'switch' : 'switch on',
         ],
         [
-          'Reset camera',
+          'Reset camera' + cameraMark,
           () => {
             view.reset()
             close()
@@ -1775,7 +1775,7 @@ export function gameUI(view, walk, callCat) {
           progress.open ? 'switch on' : 'switch',
         ],
         [
-          'Restart story',
+          'Restart story' + restartMark,
           () =>
             open(
               'confirm',
@@ -1785,7 +1785,7 @@ export function gameUI(view, walk, callCat) {
               [
                 ['Keep playing', close],
                 [
-                  'Restart',
+                  'Restart' + restartMark,
                   () => {
                     localStorage.removeItem(key)
                     location.reload()

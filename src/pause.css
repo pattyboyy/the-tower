@@ -94,6 +94,13 @@
   background: linear-gradient(135deg, #3e4940, #132222);
   box-shadow: inset 0 0 0 2px #1b2223, 0 1px 2px #0007;
 }
+.pause-mark {
+  flex: 0 0 40px;
+  height: 24px;
+  margin-left: auto;
+  filter: drop-shadow(0 1px 1px #0008);
+  pointer-events: none;
+}
 .pause-actions .resume {
   margin-bottom: 12px;
   font-size: 1.4rem;
