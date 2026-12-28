@@ -3823,6 +3823,29 @@ test('The bath sheet stays on the front bench and shares the water clock through
   assert.notEqual(pass(9, false), next)
 })
 
+test('The changing room reflection follows the west tube and keeps moving boots clear during a pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'bathhouse', locations.bathhouse)
+  const light = scene.getObjectByName('Atmosphere \u2022 changingTube')
+  const { time, param, contactPoint } = light.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere \u2022 water').material.uniforms.time)
+  assert.ok(scene.children.some(m => m.name.endsWith('lamp') && m.material.uniforms.amount === param))
+  assert.notEqual(param, scene.getObjectByName('Atmosphere \u2022 basinMist').material.uniforms.param)
+  assert.equal(light.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(light.material.stencilFuncMask, 1)
+  assert.equal(light.material.stencilRef, 0)
+  const frame = (t, x, held = false) => {
+    draw(t, point(x, 231), { illuminate() {} }, 1.92, held)
+    assert.deepEqual(contactPoint.value.toArray(), [x, 231])
+    return [time.value, param.value]
+  }
+  const lit = frame(0.5, 305)
+  const dim = frame(1.73, 315)
+  assert.ok(lit[1] > 0.24 && dim[1] < 0)
+  assert.deepEqual(frame(4, 329, true), dim)
+  assert.ok(frame(4, 335)[1] > 0.24)
+})
+
 test('Three misted basin mirrors follow the tubes, freeze with the water and clear the porter', () => {
   const scene = new T.Scene()
   const map = new T.Texture()

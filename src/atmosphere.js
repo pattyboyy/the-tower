@@ -181,7 +181,7 @@ export function atmosphere(scene, map, name, room) {
     }
     if (kind === 'consoleGlow') keys = keyContacts(scene, material.uniforms)
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (['hiveTiles', 'liftGlobes', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'lockerTiles', 'boilerTile', 'tankParquet'].includes(kind)) {
+    if (['hiveTiles', 'liftGlobes', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'lockerTiles', 'changingTube', 'boilerTile', 'tankParquet'].includes(kind)) {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }
@@ -566,6 +566,8 @@ export function atmosphere(scene, map, name, room) {
       [159.4, 162.5, 173, 156.3, 173, 214.3, 159.4, 220.5],
     ], 0xffdc94, 1, 0.88)
     tiles.renderOrder = -101
+    const light = patch('changingTube', rect(315, 186, 93, 170), 0xbaf8ff, 1, 1, 0, 0)
+    light.material.uniforms.param = lights.find((l) => l.style === 'tube').intensity
     patch('bathSheet', rect(398, 292, 56, 50), 0xffffff, 1, 1, 0, 0)
   }
   // The stationary tripod lamp is already painted into the tabletop.

@@ -1194,6 +1194,51 @@ const fragments = {
     rgb=1.-(1.-base)*exp(-light);
     a=fade*min(1.,13.*lum(light));
   `,
+  changingTube: `
+    vec3 base=paint(q);
+    float power=clamp(param*4.,0.,1.);
+    float x=q.x-315.;
+    float h=q.y-136.3-.36*x;
+    float floorY=h-74.2;
+    float strength=0.;
+    if(floorY<0.){
+      // Keep the porcelain caps and lintel clear of the luminous glass.
+      float glass=(1.-smoothstep(12.,15.,abs(x)))*(1.-smoothstep(1.58,2.74,abs(h)));
+      glass*=smoothstep(.55,.92,lum(base));
+      float halo=bell(x*.046)*bell(h*.123);
+      float down=bell((x-.051*h)*.046)*smoothstep(-9.,3.,h)*(1.-smoothstep(50.,74.,h));
+      float steel=bell((abs(x)-12.8)*1.57);
+      float ribs=.79+.21*cos(3.44*h);
+      vec3 core=mix(vec3(.19,.28,.28),vec3(.95,1.09,1.04),power)*ribs;
+      core+=vec3(.88,.36,.12)*(1.-power)*steel;
+      rgb=mix(base*vec3(.38,.57,.64),expose(base,tint,.67,.24),power);
+      rgb=mix(rgb,core,glass);
+      strength=glass+.81*halo+.38*down;
+    }else{
+      // Stretch the glints along the flooded tile joints. Break the
+      // reflection into short ribbons as the ripples cross it.
+      float y=floorY;
+      float wet=smoothstep(3.8,9.5,y)*(1.-smoothstep(27.,39.,y));
+      // Keep the bench pump in silhouette at the front of the pool.
+      wet*=1.-(1.-smoothstep(310.,315.,q.x))*smoothstep(229.,235.,q.y);
+      float shaft=x+4.2-.22*y;
+      float pool=wet*bell(shaft*.051);
+      if(pool<.005){gl_FragColor=vec4(0.);return;}
+      float noise=softNoise(vec2(.26*x,.91*y-.59*time));
+      float wave=sin(.67*y+.084*x+.99*time+1.42*noise);
+      float crossWave=sin(.53*x+.63*time+noise*2.);
+      float fleck=softNoise(vec2(x*.28+wave*.59,y*1.46+.48*crossWave-.57*time));
+      float stripe=bell((y-21.4+1.41*wave+.77*crossWave+4.2*(noise-.5))*.78);
+      float trail=smoothstep(.42,.8,fleck+.24*wave)*bell((shaft-3.7*wave)*.078);
+      vec2 d=q-contactPoint;
+      float stepShadow=bell((d.x-.32*d.y)*.108)*bell((d.y-3.1)*.139);
+      float sparkle=(.33+fleck)*stripe+.82*trail;
+      vec3 sheen=expose(base,tint,(.23+sparkle*1.27)*power,.43);
+      rgb=mix(base*vec3(.47,.66,.7),sheen,power);
+      strength=pool*(.50+.32*sparkle)*(1.-.94*stepShadow);
+    }
+    a=fade*min(1.,strength);
+  `,
   bathSheet: `
     // Unroll the towel across the seat and down its front edge.
     vec2 d=q-vec2(391.,290.4);
@@ -3214,7 +3259,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boilerTile', 'lockerTiles', 'tankParquet', 'hiveTiles', 'liftGlobes', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'lockerTiles', 'changingTube', 'tankParquet', 'hiveTiles', 'liftGlobes', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
