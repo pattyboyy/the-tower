@@ -501,6 +501,52 @@ const fragments = {
     rgb=mix(rgb,metal,rim);
     a=fade;
   `,
+  landingTube: `
+    // The conduit banks above the eighth-floor exit meet in a steel
+    // lintel. The hood follows the slope of the door, under the wires.
+    vec2 p=q-vec2(209.,349.5);
+    p.y+=.575*p.x;
+    float aa=clamp(.51*fwidth(p.y),.14,.88);
+    float wear=noiseAt(1.76*q);
+    vec2 v=abs(p)-vec2(24.3,9.6);
+    float edge=max(max(v.x,v.y),v.x+v.y+1.5);
+    float lip=1.-smoothstep(-aa,aa,edge);
+    float power=.93+.04*sin(t*2.8)+.018*cos(t*6.1);
+    float halo=bell(length(p*vec2(.044,.049)));
+    float wash=bell(length((p-vec2(0.,14.))*vec2(.041,.038)));
+    vec3 base=paint(q);
+    rgb=expose(base,tint,power*(1.2*halo+.88*wash),.067);
+    float shade=1.-smoothstep(0.,3.4,max(abs(p.x+2.)-24.,abs(p.y+2.6)-11.));
+    rgb*=1.-.54*shade;
+    vec3 iron=mix(vec3(.07,.115,.14),vec3(.24,.18,.124),smoothstep(.61,.89,wear));
+    iron+=vec3(.25,.29,.27)*bell(1.85*(edge+1.1))*(.79+.2*wear);
+    iron*=.62+.43*wear+.2*smoothstep(-9.,6.,p.y);
+    // A deeper back box masks the severed ends on the uphill side.
+    float depth=13.+7.6*smoothstep(5.,21.,p.x);
+    float shell=max(abs(p.x)-27.55,max(p.y-depth,-p.y-13.));
+    float bead=bell(1.34*(depth-p.y-1.));
+    float caseMask=1.-smoothstep(-aa,aa,shell);
+    vec3 steel=vec3(.048,.073,.084)*(.75+.4*wear);
+    steel+=vec3(.073,.13,.14)*bell(1.4*(shell+1.));
+    steel+=vec3(.077,.046,.024)*smoothstep(.69,.95,wear)+.08*bead*tint;
+    rgb=mix(rgb,steel,caseMask);
+    vec2 d=abs(p)-vec2(21.5,6.65);
+    float rivet=length(d);
+    iron+=vec3(.54,.37,.19)*bell(1.48*rivet);
+    // Porcelain end cups, wire guards and a frosted tube.
+    float tube=length(vec2(max(0.,abs(p.x)-13.8),p.y));
+    float metal=1.-smoothstep(5.98-aa,5.98+aa,tube);
+    float cover=1.-smoothstep(4.48-aa,4.48+aa,tube);
+    vec3 bezel=vec3(.064,.09,.093)+.22*tint*bell((tube-5.44)*2.8);
+    vec3 glass=mix(vec3(.19,.47,.49),vec3(.93,1.,.95),bell(.24*p.y));
+    glass*=power*(.85+.22*wear);
+    float ribs=min(abs(abs(p.x)-9.4),abs(abs(p.x)-15.2));
+    float cage=1.-smoothstep(.53-aa,.53+aa,ribs);
+    glass=mix(glass,iron*1.34,cage);
+    rgb=mix(rgb,mix(iron,mix(bezel,glass,cover),metal),lip);
+    rgb+=vec3(.11,.22,.19)*power*bell(tube*.135);
+    a=fade*max(caseMask,min(1.,4.*(halo+wash)));
+  `,
   turnCage: `
     // At the end of the wire over the warm lower turn. A weatherproof
     // oval lamp with ribbed glass and a guard that follows the dome.

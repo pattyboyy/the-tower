@@ -4760,3 +4760,28 @@ test('The Neon Passage sign stays on the frosted pane and pauses with the galler
   update(6, false)
   assert.equal(time.value, 6)
 })
+
+test('The eighth-floor tube covers both conduit banks and holds its light when the stairs pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'stairs', locations.stairs)
+  const tube = scene.getObjectByName('Atmosphere • landingTube')
+  const { time } = tube.material.uniforms
+  assert.equal(tube.material.stencilFuncMask, 1)
+  assert.equal(tube.material.stencilRef, 0)
+  const corners = tube.geometry.attributes.position
+  const at = (i) => ground(new T.Vector3().fromBufferAttribute(corners, i))
+  const a = at(0), c = at(2)
+  const door = locations.stairs.doors.find((d) => d.to === 'landing').area
+  assert.ok(a.x < door.x && c.x > door.x + door.width)
+  for (const x of [192, 230]) {
+    const y = 349.5 - 0.575 * (x - 209)
+    assert.ok(y - 14 > a.y && y + 21 < c.y)
+    assert.ok(y + 21 > 354 && y - 14 < 354)
+  }
+  const update = (t, reduced) => draw(t, { x: 264, y: 477, h: 234 }, { illuminate() {} }, 1.6, reduced)
+  update(1, false)
+  update(4, true)
+  assert.equal(time.value, 1)
+  update(5, false)
+  assert.equal(time.value, 5)
+})
