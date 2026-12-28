@@ -1,3 +1,4 @@
+import { BackSide, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { box, gold, hoop, ivory, PI, sides, sin, ease } from './workshop.js'
 
 const width = 11.9
@@ -92,7 +93,7 @@ function binding(book, side) {
   book.fabric = null
 }
 
-export function municipalAtlas(part, root) {
+export function municipalAtlas(part, root, hand) {
   const book = part(root, 'The municipal atlas', 0, 48, 16)
   const page = part(book, 'Unbound plate', 0, 0, -1.74)
   for (const s of sides) {
@@ -140,5 +141,70 @@ export function municipalAtlas(part, root) {
     positions.needsUpdate = true
     page.geometry.computeVertexNormals()
   }
-  return { book, page, leaf }
+  return { book, page, leaf, shade: atlasShadow(book, page, hand) }
+}
+
+// Receive the moving shadows on the bound spread, just above the route
+// ink and below the loose plate. The cover hides the plane from behind.
+function atlasShadow(book, page, hand) {
+  const tip = new Vector3(), wrist = new Vector3(), edge = new Vector3()
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: BackSide,
+    uniforms: { tip: { value: tip }, wrist: { value: wrist }, edge: { value: edge } },
+    vertexShader: `
+      varying vec2 paper;
+      void main(){
+        paper=position.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      uniform vec3 tip,wrist,edge;
+      varying vec2 paper;
+      float falloff(vec2 d){return exp(-dot(d,d));}
+      vec2 castPoint(vec3 v){return v.xy+vec2(.42,-.18)*max(0.,-1.5-v.z);}
+      void main(){
+        float h=max(0.,-1.5-tip.z);
+        vec2 start=castPoint(tip);
+        vec2 ray=castPoint(wrist)-start;
+        vec2 d=paper-start;
+        float along=clamp(dot(d,ray)/max(.01,dot(ray,ray)),0.,1.);
+        float width=.63+.32*h+1.87*along;
+        float finger=falloff((d-ray*along)/width);
+        float hand=(.61-.33*along)*finger/(1.+.21*h);
+        hand*=smoothstep(1.5,2.1,-tip.z)*(1.-smoothstep(5.,9.,h));
+        // A narrow penumbra runs away from the fold as the sheet rises.
+        float end=castPoint(edge).x;
+        float spread=.19+.17*abs(edge.z+1.74);
+        float span=abs(paper.x-.5*end)-.5*abs(end);
+        float shade=(1.-smoothstep(-spread,spread,span))*.46;
+        shade*=smoothstep(.05,1.9,-edge.z-1.74);
+        gl_FragColor=vec4(.043,.022,.015,hand+shade*(1.-hand));
+        #include <colorspace_fragment>
+      }`,
+  })
+  const shadow = new Mesh(new PlaneGeometry(width * 2, 15.6), material)
+  shadow.name = 'Atlas shadows'
+  shadow.position.z = -1.64
+  book.add(shadow)
+  const local = new Matrix4(), sample = new Vector3()
+  return () => {
+    // Both parts are children of Mira. Sample the pad after articulation.
+    hand.updateMatrix()
+    book.updateMatrix()
+    local.copy(book.matrix).invert().multiply(hand.matrix)
+    const positions = hand.geometry.attributes.position
+    tip.set(0, 0, 0)
+    for (let i = 0; i < 9; i++)
+      tip.addScaledVector(sample.fromBufferAttribute(positions, hand.userData.tips[3] + i), 1 / 9)
+    tip.applyMatrix4(local)
+    wrist.setFromMatrixPosition(local)
+    edge.copy(page.position)
+    if (page.visible) {
+      sample.fromBufferAttribute(page.geometry.attributes.position, 12).applyQuaternion(page.quaternion)
+      edge.add(sample)
+    }
+    shadow.visible = page.visible || (tip.z < -1.5 && tip.z > -10.5 && Math.abs(tip.x) < 19)
+  }
 }

@@ -150,7 +150,30 @@ export function mira(scene, person, scale) {
       hoop(head, gold, s * 7.16, 0.3, 1.1, 1.69, 0.26, 2.36)
       head.oval(0x3e9690, s * 7.16, -1.36, 1.1, 0.8, 1.08, 0.62)
     })
-  const { book, page, leaf } = municipalAtlas(part, root)
+  // The reading lamp falls across the back of the pointing hand. Keep the
+  // palm in the shadow of the book, with warm light along each knuckle.
+  for (const { hand, s } of limbs) {
+    const { vertices, pigment, userData: { digits } } = hand
+    for (let i = 0; i < vertices.length; i += 3) {
+      const x = s * vertices[i], y = vertices[i + 1], z = vertices[i + 2]
+      const finger = i >= 3 * digits[0] && i < 3 * digits[4]
+      const joint = Math.exp(-1.7 * (y + 1.46) ** 2)
+      const web = finger ? cos(PI * z / 1.19) ** 4 : 0
+      const cuff = ease(y, 1, 3.1)
+      const back = ease(x, 0.28, 1.42)
+      const ridge = sin(PI * z / (1.19 - 0.12 * ease(y, -1.2, 2.8))) ** 2
+      const palm = (1 - back) * (s < 0 ? 0.23 : 0.16)
+      const bone = back * (0.33 * ridge - 0.17)
+      const shadow = (1 - palm) * (1 - 0.45 * cuff) * (1 - 0.46 * web)
+      const warm = 0.39 * joint + 0.21 * ease(-y, 1, 4.9) + 0.16 * cuff
+      const pad = ease(-y, 3.32, 4.86) * (s < 0 ? 0.07 : 0.13)
+      const value = (0.96 + bone) * shadow + pad
+      pigment[i] *= value
+      pigment[i + 1] *= value * (1 - 0.48 * warm)
+      pigment[i + 2] *= value * (1 - 0.77 * warm)
+    }
+  }
+  const { book, page, leaf, shade } = municipalAtlas(part, root, limbs[1].hand)
   const support = sides.map((s) =>
     new Quaternion()
       .setFromEuler(new Euler(-0.1, 0, -s * 0.43, 'ZYX'))
@@ -277,7 +300,9 @@ export function mira(scene, person, scale) {
     answering = active && !reduced
     elapsed = Math.min(dt, 0.15)
     if (reduced) approach = target = 0
-    return animate(time, dt, p, active, facts, reduced)
+    const result = animate(time, dt, p, active, facts, reduced)
+    shade()
+    return result
   }
 }
 

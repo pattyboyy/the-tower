@@ -280,3 +280,63 @@ test('Mira’s four turquoise repeats stay above each elbow and the knit stays i
     }
   }
 })
+
+test('Mira’s fingertips catch more light than the wrists tucked into her cuffs', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  frame(2.7)
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  assert.equal(hands.length, 2)
+  for (const hand of hands) {
+    const { position, color } = hand.geometry.attributes
+    const { digits, tips } = hand.userData
+    let cuff = 0, count = 0
+    for (let i = 0; i < digits[0]; i++) {
+      if (position.getY(i) < 2.5) continue
+      cuff += color.getX(i)
+      count++
+    }
+    assert.ok(count > 0)
+    for (const start of tips) {
+      for (let i = start; i < start + 9; i++) {
+        assert.ok(color.getX(i) > cuff / count)
+        assert.ok(color.getX(i) > color.getY(i) && color.getY(i) > color.getZ(i))
+      }
+    }
+  }
+})
+
+test('The atlas receives the shadow of the tracing fingertip and the rising sheet', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const page = scene.getObjectByName('Unbound plate')
+  const book = page.parent
+  const shadow = book.getObjectByName('Atlas shadows')
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const { tip, edge } = shadow.material.uniforms
+  const p = new Vector3(), q = new Vector3()
+  assert.equal(shadow.material.depthWrite, false)
+  assert.ok(shadow.position.z < -1.62 && shadow.position.z > page.position.z)
+  frame(0)
+  assert.equal(shadow.visible, false)
+  for (const t of [2.5, 3.25, 3.8, 6.58, 6.91, 7.28]) {
+    frame(t)
+    assert.ok(shadow.visible)
+    const start = hand.userData.tips[3]
+    p.set(0, 0, 0)
+    for (let i = 0; i < 9; i++) {
+      q.fromBufferAttribute(hand.geometry.attributes.position, start + i)
+      p.addScaledVector(q, 1 / 9)
+    }
+    book.worldToLocal(hand.localToWorld(p))
+    assert.ok(tip.value.distanceTo(p) < 0.001)
+    if (page.visible) {
+      p.fromBufferAttribute(page.geometry.attributes.position, 12)
+      book.worldToLocal(page.localToWorld(p))
+      assert.ok(edge.value.distanceTo(p) < 0.001)
+    } else assert.ok(edge.value.equals(page.position))
+  }
+  frame(10, true)
+  const still = tip.value.clone()
+  frame(24, true)
+  assert.ok(still.distanceTo(tip.value) < 0.001)
+  assert.ok(edge.value.equals(page.position))
+})
