@@ -76,6 +76,72 @@ export const chairThrow = `
       }
 `
 
+export const windowFlowers = `
+      // Three anthuriums grow out of the foliage under the sill.
+      if (q.x>453. && q.x<492. && q.y>124. && q.y<194.) {
+        vec3 plant=mix(base,rgb,a);
+        float aa=clamp(.52*fwidth(q.x),.12,.84);
+        float grain=noiseAt(q*2.61)-.5;
+        float air=.88*sin(t*1.58)+.37*sin(t*3.19);
+        for(int i=0;i<5;i++){
+          // Throat, inclination of the pointed end and length of the bract.
+          bool leaf=i>=3;
+          vec4 flower=i==0?vec4(476.,138.,.68,9.6):
+            i==1?vec4(467.9,153.,-.68,11.4):
+            i==2?vec4(483.,164.,-.07,9.7):
+            i==3?vec4(475.,169.,-1.6,12.4):vec4(478.,178.,1.23,10.9);
+          float n=float(i);
+          float sway=(air+.44*sin(t*2.03+n))*(1.-.17*n);
+          vec2 throat=flower.xy+vec2(sway,.24*sway*flower.z);
+          float u=clamp((q.y-throat.y)/(192.-throat.y),0.,1.);
+          float bend=(i==1?-17.:11.)*u*(1.-u);
+          float dx=q.x-mix(throat.x,478.,u)+.18*grain-bend;
+          float stem=(1.-smoothstep(.39-aa,.54+aa,abs(dx)))
+            *smoothstep(-.2,.32,q.y-throat.y)*(1.-smoothstep(.41,1.,u));
+          vec3 jade=mix(vec3(.035,.082,.06),vec3(.32,.49,.35),smoothstep(-.13,.39,dx));
+          plant=mix(plant,jade*(.86+.34*grain),stem*(1.-.71*smoothstep(.1,.26,grainLight)));
+          vec2 p=q-throat;
+          if(abs(p.x)>14. || p.y>14. || p.y< -10.)continue;
+          vec2 axis=normalize(vec2(flower.z+.059*sway,1.));
+          float y=dot(p,axis)/flower.w;
+          float x=dot(p,vec2(axis.y,-axis.x))+.77*sin(y*4.1+n)*smoothstep(.01,.6,y);
+          float span=flower.w*(leaf?.36:i==2?.42:.56);
+          x+=.16*grain+.13*sin(19.*y+n);
+          y+=.034*sin(x*.87+n)+.065*x/span*sin(n-1.);
+          float r=x/span;
+          r*=1.-.12*sin(y*5.+n)*sign(r);
+          float lobe=length(vec2(abs(r)-.45,(y-.035)*1.7))-.55;
+          float tip=abs(r)+pow(max(0.,y),1.4)-1.;
+          float edge=(y<.035?lobe:tip)*span+.2*grain;
+          float petal=1.-smoothstep(-aa,aa,edge);
+          float rib=bell(x*2.86);
+          float curl=.79+.34*sin(5.*r-.8)+.15*cos(11.*r+2.*y)-.28*bell(x*1.19);
+          float groove=sin(29.*(y-.42*abs(r)-.19*r*r)+n);
+          float vein=.065*groove+.071*pow(.5+.5*groove,6.);
+          vec3 pigment=leaf?mix(vec3(.018,.077,.068),vec3(.11,.31,.19),.48+.46*r):
+            mix(vec3(.41,.037,.082),vec3(.77,.165,.121),.62+.38*r);
+          vec3 wax=pigment*(curl+.31*grain+vein+.46*rib);
+          float glint=bell((r-.32+.25*y)*8.)*bell((y-.23)*4.);
+          float rim=bell((edge+.32)*2.6)*smoothstep(-.8,.83,r-y+.7);
+          float sheen=.91+grain+.29*groove;
+          wax+=blue*(.32*glint+.39*rim+.12*rib)*(.57+pass)*sheen*(leaf?.56:1.);
+          plant*=1.-.61*(1.-smoothstep(-.05,1.,edge))*(1.-.77*smoothstep(.09,.4,grainLight));
+          plant=mix(plant,wax,petal);
+          if(leaf)continue;
+          // Gently tilted pollen spike, warm at the base.
+          vec2 rod=vec2(i==1?-3.85:2.72,i==0?-6.8:-5.5);
+          float h=clamp(dot(p,rod)/dot(rod,rod),0.,1.);
+          vec2 offset=p-h*rod;
+          offset.x+=h*(1.-h)*(i==1?-2.3:1.62);
+          float d=length(offset)-mix(.79,.38,h)+.17*grain;
+          vec3 ivory=mix(vec3(.86,.46,.08),vec3(1.,.95,.73),h);
+          plant=mix(plant,ivory*(.82+.26*offset.x+.48*grain)+.1*blue,1.-smoothstep(-aa,aa,d));
+        }
+        rgb=plant;
+        a=1.;
+      }
+`
+
 export const cornerLight = `
     float pass = sashPhase.y;
     float drift = sashPhase.x;
@@ -136,6 +202,7 @@ export const cornerLight = `
       rgb=expose(base,blue,level,.126);
       a=smoothstep(376.,395.,q.x)*(1.-smoothstep(517.,534.,q.x))*smoothstep(.012,.09,grainLight);
       a*=smoothstep(0.,.055,level);
+      ${windowFlowers}
       ${chairThrow}
     }
 `

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, Texture, Triangle, Vector2, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
-import { chairThrow, cornerProjection } from '../src/corner-light.js'
+import { chairThrow, cornerProjection, windowFlowers } from '../src/corner-light.js'
 import { locations } from '../src/locations.js'
 import { point, world } from '../src/navigation.js'
 
@@ -77,10 +77,11 @@ test('The two brass lamps share a masked layer and keep the shadow live with tim
   assert.equal(time.value, 6)
 })
 
-test('The folded blanket fits the window layer and holds its fringe when the sweep pauses', () => {
+test('The blanket and anthuriums share the window light and pause together', () => {
   const { layer, draw } = setup()
   const { material, geometry } = layer('cornerLight')
   assert.ok(material.fragmentShader.includes(chairThrow))
+  assert.ok(material.fragmentShader.includes(windowFlowers))
   assert.equal(material.uniforms.time, layer('rain').material.uniforms.time)
   const positions = geometry.attributes.position
   const triangles = []
@@ -89,7 +90,10 @@ test('The folded blanket fits the window layer and holds its fringe when the swe
     triangles.push(new Triangle(...vertices))
   }
   // Seat fold, ends of the armrest and both ends of the hanging edge.
-  for (const [x, y] of [[489, 226], [494, 237], [517, 233], [498, 261], [521, 256]]) {
+  const blanket = [[489, 226], [494, 237], [517, 233], [498, 261], [521, 256]]
+  // Outermost points of the flower heads, leaf tips and pot rim.
+  const flowers = [[459, 161], [481, 130], [488, 160], [464, 176], [489, 185], [478, 193]]
+  for (const [x, y] of [...blanket, ...flowers]) {
     const site = new Vector3(...world(point(x, y)))
     assert.ok(triangles.some((triangle) => triangle.containsPoint(site)))
   }
@@ -97,6 +101,9 @@ test('The folded blanket fits the window layer and holds its fringe when the swe
   const { time, sashPhase } = material.uniforms
   const phase = sashPhase.value.clone()
   draw(4, 470, 290, true)
+  assert.equal(time.value, 1.2)
+  assert.deepEqual(sashPhase.value, phase)
+  draw(15, 439, 278, true)
   assert.equal(time.value, 1.2)
   assert.deepEqual(sashPhase.value, phase)
   draw(5, 470, 290)
