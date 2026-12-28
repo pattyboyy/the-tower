@@ -988,9 +988,10 @@ export const environments = {
     const leaks = [
       plume(564, 159, 135, 148, blue, 0.48, 1.4, 0.4),
       plume(690, 238, 121, 182, ice, 0.48, 1.49, -0.35),
-      plume(579, 517, 88, 141, ice, 0.55, 1.8, 0.3),
+      plume(603, 535, 104, 138, ice, 0.55, 1.8),
       plume(244, 466, 137, 124, blue, 0.35, 0.83, -0.23),
     ]
+    leaks[2].material.defines.RISER_JET = 1
     fire(646, 579, 32, 26)
     fire(542, 579, 15, 24)
     lamp(474, 538, 240, 0xff6817, 0.34, 'fire')

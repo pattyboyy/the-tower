@@ -2505,6 +2505,40 @@ const fragments = {
     a=fade*smoothstep(.025,.21,lum(blurPaint(q,2.)));
   `,
   vapor: `
+    #ifdef RISER_JET
+    // Start at the joint behind the upright. The jet spreads out and
+    // slows as it crosses the painted cloud towards the tank.
+    vec2 offset=q-vec2(571.,525.);
+    float travel=dot(offset,vec2(.5,-.866));
+    float s=max(travel,0.);
+    float across=dot(offset,vec2(.866,.5));
+    float pressure=clamp(amount/.55,0.,1.);
+    float reach=mix(68.,114.,pressure);
+    float spread=smoothstep(2.,48.,s);
+    float front=s*(.021+.00029*s)-.94*t;
+    float fold=sin(front*4.7+1.7*softNoise(vec2(.067*s,t*.44)));
+    float arc=across+spread*(3.2*fold+4.-.15*max(0.,s-43.));
+    vec2 flow=vec2(arc*.055,front);
+    vec2 eddy=vec2(cloud(flow+vec2(0.,2.)),cloud(flow*.83+vec2(3.,-.19*t)))-.5;
+    vec2 curl=flow+eddy*.93;
+    float roll=cloud(1.68*curl);
+    float lace=cloud(4.3*curl+eddy*1.26+vec2(.23*t,0.));
+    float width=1.14+.39*min(s,39.)+.12*max(0.,s-39.);
+    float v=arc/width+eddy.x*(.65+1.85*spread);
+    // Curl a cooler fringe around each rising pocket. Break up the
+    // underside before the steam thins into the dark curve of the tank.
+    float pocket=front*4.86+1.56*eddy.y+1.07*v*v;
+    float body=.52*roll+.31*lace+.17*(.5+.5*sin(pocket));
+    float density=smoothstep(.22,.77,body);
+    float rim=bell((abs(v)-.63+.19*cos(pocket)+.47*eddy.y)*3.1);
+    float spray=bell(v*1.92)*(1.-smoothstep(4.,21.,s));
+    float mist=(.79*bell(v)+.33*rim)*density;
+    float end=1.-smoothstep(.47*reach,reach,s+13.*eddy.y);
+    float openPipe=smoothstep(0.,2.5,travel)*smoothstep(569.,572.,q.x);
+    vec3 ash=mix(vec3(.39,.41,.47),tint,.05+.75*density);
+    rgb=mix(ash,vec3(.98,.81,.67),.41*bell(s*.049));
+    a=fade*openPipe*end*(.44*spray+.9*mist);
+    #else
     float h=1.-p.y;
     float drift=h*(param+.28*sin(.83*t+4.1*h+phase));
     vec2 z=vec2(c.x*2.16-drift,p.y*3.6+.81*t);
@@ -2517,6 +2551,7 @@ const fragments = {
     float body=smoothstep(.29,.86,.73*billow+.27*vapor);
     a=(.59*bell(v)+.41*wisp)*fall*body*(.49+.28*softNoise(vec2(t,phase)))*fade;
     rgb=mix(tint,blurPaint(q,3.5),.19);
+    #endif
   `,
   boilerTile: `
     vec3 base=paint(q);

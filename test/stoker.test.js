@@ -29,6 +29,36 @@ function boiler() {
   }
 }
 
+test('Only the riser jet crosses the tank, following pressure and the paused room clock', () => {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'boiler', locations.boiler)
+  const plumes = scene.getObjectsByProperty('name', 'Atmosphere \u2022 vapor')
+  const jets = plumes.filter((m) => m.material.defines.RISER_JET)
+  assert.equal(jets.length, 1)
+  const [{ material, geometry }] = jets
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const { position } = geometry.attributes
+  assert.equal(position.count, 4)
+  // Both the collar and the upper edge of the painted cloud must be
+  // clear of the patch fade, even when viewed from the gallery.
+  for (const [x, y] of [[571, 525], [621, 455]]) {
+    assert.ok(position.getX(0) + 512 + 7 < x && position.getX(1) + 512 - 7 > x)
+    assert.ok(position.getZ(0) * sin + 700 + 9 < y && position.getZ(2) * sin + 700 - 9 > y)
+  }
+  const u = material.uniforms
+  assert.equal(u.time, plumes[0].material.uniforms.time)
+  const read = (t, steam, quiet) => {
+    draw(t, { x: 441, y: 521, h: 82 }, { illuminate() {} }, 1, quiet, { steam })
+    return u.amount.value
+  }
+  const full = read(1, 'kept', false)
+  assert.equal(full, 0.55)
+  assert.ok(Math.abs(read(2, 'tenants', true) - full * 0.45) < 1e-6)
+  assert.equal(u.time.value, 1)
+  assert.equal(read(3, 'struck', true), 0)
+})
+
 test('The four gallery dials share the floor gauge reading and stay behind steam and passers-by', () => {
   const scene = new Scene()
   const plate = new Texture()
