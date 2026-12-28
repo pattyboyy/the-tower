@@ -462,6 +462,23 @@ export function overcoat(body) {
     ],
     40,
   )
+  // Two lines of saddle stitching on the leather, following its taper.
+  for (const y of [2.79, 5.38]) {
+    const u = (y - 2.66) / 2.87
+    for (let j = 0; j < 48; j++) {
+      const angle = j * Math.PI / 24
+      if (Math.abs(Math.sin(angle)) < 0.31) continue
+      body.grid(2, 3, (i, k) => {
+        const a = angle + (k - 1) * 0.046
+        const raise = k === 1 ? 0.11 : 0.04
+        return body.vertex(0xd99860,
+          (12.17 - 0.39 * u + raise) * Math.sin(a),
+          y + (2 * i - 1) * 0.14 + 0.062 * (k - 1),
+          (8.95 - 0.27 * u + raise) * Math.cos(a) - 0.27 + 0.05 * u,
+          k === 1 ? 1.12 : 0.52)
+      }, false)
+    }
+  }
   // A brass slider on the back of the belt. Curve the two uprights
   // with the strap so the leather stays visible through the frame.
   for (const s of [-1, 1]) {
@@ -501,6 +518,17 @@ export function overcoat(body) {
     for (const a of [0.78, 2.49]) {
       const x = s * 8.64,
         z = 9.18 * Math.cos(a) - 0.27
+      // Rivets on the folded ends of the four keepers.
+      const front = Math.sign(z)
+      const rim = [[0.72, 0.63, 0.46], [0.96, 0.66, 0.9], [1.15, 0.52, 1.21], [1.21, 0.15, 0.87]]
+      body.grid(rim.length, 8, (i, j, angle) => {
+        const [h, radius, shade] = rim[i]
+        const lateral = radius * Math.cos(angle)
+        return body.vertex(i < 2 ? 0x96653b : gold,
+          x + 0.56 * s * h + 0.83 * front * lateral,
+          4.2 + radius * Math.sin(angle),
+          z + 0.83 * front * h - 0.56 * s * lateral, shade)
+      }, true, true)
       body.stroke(
         fold,
         [

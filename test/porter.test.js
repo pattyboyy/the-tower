@@ -77,6 +77,29 @@ test('The shoulder buttons sit above the tabs and the belt shows through the bra
   }
 })
 
+test('The four belt rivets sit on the leather loops and stay with the greatcoat', (t) => {
+  const { scene, player } = model(t, 1)
+  const coat = scene.getObjectByName('Overcoat')
+  for (const outfit of ['greatcoat', 'dinner-jacket', 'shirtsleeves', 'greatcoat']) {
+    player.coat(outfit)
+    if (outfit !== 'greatcoat') continue
+    const finish = coat.geometry.attributes.finishKind
+    for (const side of [-1, 1]) {
+      for (const front of [-1, 1]) {
+        const axis = new T.Vector3(0.56 * side, 0, 0.83 * front).normalize()
+        const start = new T.Vector3(8.64 * side, 4.2, front > 0 ? 6.25 : -7.57).addScaledVector(axis, 3)
+        const raycaster = new T.Raycaster(start, axis.negate())
+        const [stud] = raycaster.intersectObject(coat, false)
+        assert.ok(finish.getY(stud.face.a) > 0.5)
+        raycaster.ray.origin.y += 1.15
+        const [loop] = raycaster.intersectObject(coat, false)
+        assert.equal(finish.getY(loop.face.a), 0)
+        assert.ok(stud.distance + 0.1 < loop.distance && stud.distance + 0.65 > loop.distance)
+      }
+    }
+  }
+})
+
 test('Both cuff tabs hold their brass studs above the leather after changing coats', (t) => {
   const { scene, player } = model(t, 1)
   const cuffs = scene.getObjectsByProperty('name', 'Cuff')
