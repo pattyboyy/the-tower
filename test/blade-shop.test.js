@@ -180,6 +180,16 @@ test('Reduced motion clears the grinder light and arrests the hands even during 
     const center = mesh.geometry.boundingBox.getCenter(new Vector3())
     return Math.abs(512 + center.x - 496.5) < 0.001 && Math.abs(700 + center.z * sin - 207.4) < 0.001
   })
+  const runner = scene.getObjectByName('Atmosphere • honedSteel')
+  assert.equal(runner.material.uniforms.param, lamp.material.uniforms.amount)
+  assert.equal(runner.material.stencilFunc, wheel.material.stencilFunc)
+  assert.equal(runner.material.stencilRef, 0)
+  assert.equal(runner.material.stencilWriteMask, 0)
+  runner.geometry.computeBoundingBox()
+  const bounds = runner.geometry.boundingBox
+  for (const [x, y] of [[441, 199], [448, 197], [477, 206]]) {
+    assert.ok(bounds.containsPoint(new Vector3(x - 512, 0, (y - 700) / sin)))
+  }
   const update = (t, quiet = false) => {
     draw(t, point(538, 345), { illuminate() {} }, 1, quiet)
     pose(t, quiet)

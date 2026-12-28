@@ -109,13 +109,16 @@ export function nightShift(name, room, fx) {
       figure(687, 142, 84, 71, 15)
       sweep(399, 294, 324, 76, 61, lilac)
       break
-    case 'blade':
+    case 'blade': {
       // Centre the spill at the exposed front rim, clear of the motor.
       grinder = patch('grinding', rect(477.5, 213.4, 96, 64), gold, 1, 1, 11, -3.4)
-      lamp(496.5, 207.4, 119, gold, 0.52, (t) =>
+      const flash = lamp(496.5, 207.4, 119, gold, 0.52, (t) =>
         grinder.visible ? pulse((t + 7.6) % 11, 0, 0.67) * (0.78 + 0.21 * Math.cos(27 * t)) : 0,
       )
+      const runner = patch('honedSteel', rect(459, 201, 42, 15), ice, 1)
+      runner.material.uniforms.param = flash
       break
+    }
     case 'rink':
       // Follow the existing spotlight on the scratched ice with its key light.
       for (let i = -1; i <= 1; i++) {

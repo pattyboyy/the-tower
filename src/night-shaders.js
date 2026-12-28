@@ -1224,6 +1224,31 @@ export const night = {
   `,
   // A hot contact on the wheel rim. The chips travel down the slope of
   // the worktop, rebound once and lose their white core as they cool.
+  honedSteel: `
+    // Follow the rocker of the hanging skate. The painted blue steel
+    // cuts out the leather, both arches and the space behind the toe.
+    vec3 base=paint(q);
+    float x=q.x-441.;
+    float toe=max(0.,x-33.);
+    float h=199.9+.237*x-.00194*x*x-.22*toe*toe-q.y;
+    float face=x+.66*h;
+    float edgeLight=bell((h-.36)*3.4);
+    float lip=bell((h-1.94)*4.);
+    float heel=bell((face-8.6)*.46);
+    float window=bell((face-19.)*.24)+.6*bell((face-24.)*1.6);
+    float wheel=bell((face-31.)*.53);
+    vec3 steel=vec3(.19,.229,.25)+vec3(.42,.47,.51)*window;
+    steel+=vec3(.68,.48,.26)*heel+vec3(.15,.2,.24)*bell((face-34.)*2.);
+    steel*=1.-.48*bell((h-.92)*4.);
+    steel+=vec3(.68,.73,.74)*edgeLight+vec3(.31,.32,.28)*lip;
+    // Shallow heel and toe fasteners interrupt the long reflected bands.
+    float stud=min(length(q-vec2(448.25,198.45)),length(q-vec2(475.35,202.64)));
+    steel*=1.-.43*smoothstep(2.6,4.6,h)-.51*bell((stud-.43)*6.);
+    steel+=vec3(.69,.61,.5)*bell(stud*3.6);
+    steel+=vec3(1.,.47,.13)*param*(.32+wheel*2.9+edgeLight*.78);
+    rgb=steel;
+    a=smoothstep(.38,.73,base.b)*smoothstep(.015,.081,base.b-base.r);
+  `,
   grinding: `
     float age=mod(t,param);
     vec2 d=(p-.5)*vec2(96.,64.)+vec2(-19.,6.);
