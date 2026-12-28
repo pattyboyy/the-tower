@@ -3166,3 +3166,25 @@ test('The trumpet clears the dress shirt and collar when Ivar lowers the slide',
   }
   assert.ok(gap > 0, 'clearance ' + gap)
 })
+
+test("Nina's cap strap stays behind the ears and clear of the ball through a catch", () => {
+  const { scene, pose } = model(residentsIn('beach')[0])
+  const clock = beachVolley(scene)
+  const head = scene.getObjectByName('Eyelids').parent
+  const ball = scene.getObjectByName('Beach ball')
+  const [start, end] = head.userData.capStrap
+  const v = new Vector3()
+  const toBall = ball.matrixWorld.clone()
+  assert.ok(start < end && end <= head.geometry.attributes.position.count)
+  for (let i = 0; i <= 100; i++) {
+    const t = 5.9 + i / 60
+    clock(t, null, i === 100)
+    pose(t, i === 100)
+    toBall.copy(ball.matrixWorld).invert().multiply(head.matrixWorld)
+    for (let j = start; j < end; j++) {
+      head.getVertexPosition(j, v)
+      assert.ok(v.z < -4 && v.y > 9 && v.y < 14.5)
+      assert.ok(v.applyMatrix4(toBall).length() > 11.51)
+    }
+  }
+})

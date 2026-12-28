@@ -955,6 +955,36 @@ function beachCap(head, hair) {
   head.oval(red, 0, 17.6, 0.22, 1.34, 0.54, 1.36)
   stripe(head, 0xc47b1e, 9.22, 8.23, 8.94, 1.16)
   stripe(head, 0xffce53, 10.17, 8.29, 9.04, 0.23)
+  // Shape the rear opening and its sliding strap on the curved crown.
+  const closure = head.vertices.length / 3
+  const back = (angle, y, lift) => {
+    const i = crown.findIndex(row => row[0] >= y)
+    const lo = crown[i - 1], hi = crown[i]
+    const f = (y - lo[0]) / (hi[0] - lo[0])
+    return at(PI - angle, lo.slice(0, 4).map((x, j) => x + (hi[j] - x) * f), lift)
+  }
+  const arc = Array.from({ length: 19 }, (_, i) => {
+    const a = PI * i / 18
+    return [-0.67 * cos(a), 10.88 + 3.14 * sin(a)]
+  })
+  head.panel(hair, [0, 0.4, 0.7, 1].map(t => arc.map(([a, y]) =>
+    back(a, 10.77 + t * (y - 10.77), 0.36))))
+  head.stroke(0xfab132, arc.map(([a, y]) => back(a, y, 0.46)), 0.24)
+  for (let i = -3; i <= 3; i++) {
+    const a = i * 0.15
+    head.stroke(0x75402b, [back(a, 11, 0.46), back(a + 0.08, 12, 0.46),
+      back(a + 0.03, 13.74 - 5 * a * a, 0.43)], 0.09)
+  }
+  head.panel(red, [9.64, 10.22, 10.97].map(y =>
+    Array.from({ length: 23 }, (_, i) => back(i * 0.08 - 0.88, y, 0.51))))
+  for (const side of sides) {
+    const buckle = [[0.56, 9.51], [0.79, 9.51], [0.79, 11.21], [0.56, 11.21], [0.56, 9.51]]
+    const edging = lift => buckle.map(([a, y]) => back(side * a, y, lift))
+    head.stroke(0x672613, edging(0.54), 0.29)
+    head.stroke(0xffcf78, edging(0.74), 0.19)
+    head.stroke(0xffdd94, [0.53, 0.68, 0.77].map(a => back(side * a, 10.36, 0.8)), 0.135)
+  }
+  head.userData.capStrap = [closure, head.vertices.length / 3]
   const rim = (f) => Array.from({ length: 25 }, (_, i) => {
     const a = PI * (i / 24 - 0.5)
     const side = sin(a)
