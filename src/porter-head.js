@@ -12,7 +12,7 @@ function aperture(eyes, side) {
     const x = side * (2.56 + 1.65 * u)
     const y = 0.10 * u + arc * (v > 0 ? 0.52 : 0.39) * v
     const z = 6.52 - 0.70 * u + arc * (0.43 - 0.18 * v * v)
-    const ink = j === 15 ? 0x26161b : j === 16 ? 0x874838 : j < 2 ? 0x99513e : 0xd9b597
+    const ink = j === 15 ? 0x26161b : j === 16 ? 0x874838 : j < 2 ? 0x99513e : 0xcfa584
     return eyes.vertex(ink, x, y, z, 1 - 0.29 * u * u - 0.2 * Math.max(0, v))
   }, false)
   return { start, rows, cols }
@@ -180,17 +180,41 @@ export function portrait(head, eyes) {
         x = Math.abs(v[0])
       v[1] += (1 - f) * Math.max(0, 3 - r * 0.64)
       v[2] += f * (1 - f) * 3.4
-      if (r === 7) v[2] += 0.24 * Math.sin(2 * a) ** 2 * f
-      if (r === 8 || r === 9) v[2] -= 0.65 * Math.sin(2 * a) ** 2 * f
-      if (r === 8 || r === 9) v[3] *= 0.44
-      if (r === 7) v[3] *= 0.71
-      if (r === 5 || r === 6) v[3] *= 1 - 0.38 * Math.sin(2 * a) ** 2
-      if (r < 6) {
-        const beard = 1 - Math.min(1, Math.max(0, r - 1.2 - 0.45 * x))
-        v[3] *= (1 - 0.74 * beard) * (0.89 + 0.13 * Math.cos(53 * a + r * 14))
+      // Cut a plane below the cheekbone and turn the jaw under the ear.
+      // Keep the muzzle clear of the moving mouth and the eye sockets.
+      const cheek = Math.sin(2 * a) ** 2 * f
+      const side = MathUtils.smoothstep(x, 2.2, 5.1)
+      if (r === 7) v[2] += 0.48 * cheek
+      if (r === 8 || r === 9) {
+        v[2] -= 0.65 * cheek
+        v[3] *= 0.42 - 0.28 * cheek
+      }
+      if (r === 7) v[3] *= 0.75 - 0.44 * cheek
+      if (r === 6) v[3] *= 1 - 0.18 * cheek
+      if (r === 4 || r === 5) {
+        v[2] -= 0.69 * side * f
+        v[3] *= 1 - (r === 4 ? 0.5 : 0.64) * cheek
+      }
+      if (r < 5) {
+        v[1] -= 0.63 * f * (1 - MathUtils.smoothstep(r, 1, 4))
+        v[0] *= 1 + 0.09 * (1 - f) * (1 - MathUtils.smoothstep(r, 2, 4))
       }
     },
   )
+  // Cool violet through the stubble. Take the colour up to the
+  // sideburn but leave a warm plane below the lip.
+  const pigment = new Color()
+  const whiskers = new Color(0x382733)
+  for (let r = 0; r < 8; r++) {
+    for (let i = 0; i < 48; i++) {
+      const k = jawStart + (r * 48 + i) * 3
+      const x = Math.abs(head.vertices[k])
+      const hairline = 2.04 + 0.105 * x * x + 0.38 * Math.cos(x * 1.62)
+      const density = 0.9 - 0.09 * Math.cos(i * 7.26 + r * 8.1)
+      const shade = density * (1 - MathUtils.smoothstep(r - hairline, -1.8, 1.91))
+      pigment.fromArray(head.pigment, k).lerp(whiskers, shade).toArray(head.pigment, k)
+    }
+  }
   // Short, irregular stipples follow the sculpted jaw, even in profile.
   const surface = (row, i, t) => {
     const a = jawStart + (row * 48 + i) * 3,
@@ -205,19 +229,19 @@ export function portrait(head, eyes) {
       const [x, y, z] = surface(Math.floor(r * 0.7), i, 0.39 + 0.32 * Math.sin(i * 18 + r * 3.2))
       const dx = 0.075 * Math.sin(a),
         dz = 0.075 * Math.cos(a)
-      const base = head.vertex(0x5d3832, x + dx, y, z + dz)
-      head.vertex(0x452934, x + dx * 2 + dz * 1.43, y, z + dz * 2 - dx * 1.43)
-      head.vertex(0x623936, x + dx * 3, y + 0.27 + 0.14 * Math.cos(i + r * 9), z + dz * 3)
+      const base = head.vertex(0x412936, x + dx, y, z + dz)
+      head.vertex(0x34232b, x + dx * 2 + dz * 1.43, y, z + dz * 2 - dx * 1.43)
+      head.vertex(0x623936, x + dx * 3, y + 0.34 + 0.16 * Math.cos(i + r * 9), z + dz * 3)
       head.triangles.push(base, base + 1, base + 2)
     }
   }
   head.loft(
     0xe4966b,
     [
-      [3.29, 0.59, 0.48, 7.55, 0.53],
-      [3.72, 1.23, 1.04, 7.57, 0.82],
-      [4.23, 1, 1.53, 7.65, 1.12],
-      [5.23, 0.77, 1.16, 7.12, 1.14],
+      [3.16, 0.64, 0.64, 7.76, 0.53],
+      [3.68, 1.23, 1.22, 7.75, 0.82],
+      [4.23, 1, 1.72, 7.76, 1.12],
+      [5.23, 0.77, 1.34, 7.23, 1.14],
       [7.1, 0.7, 0.94, 6.71, 1],
       [8.48, 1.23, 0.76, 6.36, 0.82],
     ],
@@ -274,7 +298,7 @@ export function portrait(head, eyes) {
     head.oval(shadow, s * 0.9, 3.73, 8.02, 0.43, 0.2, 0.24, s * 0.21)
     // Recessed eyes share a pivot at lid height for blinking.
     trace(
-      0x9a5240,
+      0x824637,
       [
         [3.55, 5.86, 5.94, 0.23],
         [4.47, 6.13, 5.28],
@@ -283,10 +307,10 @@ export function portrait(head, eyes) {
       0.11,
     )
     trace(
-      0x965545,
+      0x744139,
       [
         [0.89, 6.18, 6.32, 0.1],
-        [2.55, 5.47, 6.34],
+        [2.55, 5.49, 6.48],
         [4.72, 6.14, 4.97, 0.1],
       ],
       0.26,
@@ -305,13 +329,13 @@ export function portrait(head, eyes) {
     trace(
       hair,
       [
-        [0.68, 8.02, 7.2, 0.16],
+        [0.55, 8.02, 7.19, 0.35],
         [1.56, 8.08, 7.15],
         [3.64, 8.53 - 0.16 * s, 6.43, 0.82],
         [4.74, 8.28 - 0.12 * s, 5.61, 0.55],
         [5.42, 7.8, 4.45, 0.08],
       ],
-      0.39,
+      0.47,
     )
     remember(brow, true)
     trace(
@@ -325,13 +349,13 @@ export function portrait(head, eyes) {
     )
     const moustache = head.vertices.length
     trace(
-      0x78524b,
+      0x563333,
       [
-        [0.2, 2.94, 7.2, 0.15],
-        [1.53, 2.82, 7.22],
-        [2.37, 2.21, 6.82, 0.12],
+        [0.09, 2.88, 7.25, 0.48],
+        [1.32, 2.79, 7.29],
+        [2.45, 2.16, 6.73, 0.11],
       ],
-      0.36,
+      0.41,
     )
     remember(moustache)
   }

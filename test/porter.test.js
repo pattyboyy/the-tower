@@ -157,6 +157,27 @@ test('Lapel fittings change on the same coat, clear its surface and come off cle
   }
 })
 
+test('Both cheeks catch light above the recessed, cooler stubble on Elias’s jaw', (t) => {
+  const { scene } = model(t, 1)
+  const head = scene.getObjectByName('Elias')
+  head.matrixWorld.identity()
+  const { color } = head.geometry.attributes
+  const sample = (x, y) => {
+    const ray = new T.Raycaster(new T.Vector3(x, y, 20), new T.Vector3(0, 0, -1))
+    const [{ point, face, barycoord }] = ray.intersectObject(head, false)
+    const rgb = T.Triangle.getInterpolatedAttribute(color, face.a, face.b, face.c, barycoord, new T.Vector3())
+    return { depth: point.z, warmth: rgb.x / rgb.z, light: rgb.x }
+  }
+  for (const side of [-1, 1]) {
+    const bone = sample(side * 4.6, 5.34)
+    const hollow = sample(side * 4.6, 3.3)
+    const jaw = sample(side * 4.6, 2.5)
+    assert.ok(bone.depth > hollow.depth + 0.85)
+    assert.ok(jaw.warmth < 0.85 * bone.warmth)
+    assert.ok(jaw.light < 0.7 * bone.light)
+  }
+})
+
 test('Elias closes and reopens his lids without scaling the eyeballs or moving in reduced motion', (t) => {
   const { scene, player } = model(t, 1)
   const eyes = scene.getObjectByName('Eyes')
