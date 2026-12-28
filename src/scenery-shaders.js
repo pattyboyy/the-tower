@@ -1736,6 +1736,38 @@ export const scenery = {
     // The pier next to the impact stays dry.
     float bank=smoothstep(507.1,508.,q.x);
     a=fade*bank*min(1.,drop+spark+.91*(crest+trough));`,
+  basinMist: `
+    // The first mirror is pitted. Two broad hand sweeps clear the others.
+    float bay=floor((q.x-504.)/33.4);
+    vec2 pane=(p-.5)*vec2(16.1,22.9);
+    float salt=noiseAt(q*1.36);
+    float fleck=softNoise(q*.64);
+    vec2 palm=bay<1.5?vec2(-9.,14.):vec2(12.,12.);
+    float wipe=length((pane-palm)*vec2(.85,1.))+.36*fleck;
+    float width=(bay<1.5?4.3:3.2)+1.16*fleck;
+    float clear=smoothstep(width,width+1.,abs(wipe-16.));
+    float marks=.15*bell(4.*sin(wipe*1.68))*(1.-clear);
+    float fog=bay<.5?.15:.45*clear+.04+marks;
+    fog*=.8+.38*salt;
+    vec3 base=paint(q);
+    float notice=1.-smoothstep(-.02,.028,base.r-base.g);
+    // Condensate beads coalesce, slipping down through their own tracks.
+    float col=floor((pane.x+9.)/4.6);
+    float seed=hash(col+bay*7.);
+    float phaseDrop=fract(t*(.089+.073*seed)+seed*5.);
+    float tip=mix(-11.9,12.8,phaseDrop*phaseDrop);
+    float path=pane.x+8.4-4.6*col-2.9*seed-.12*sin(q.y*1.6+seed*18.);
+    float run=bell(path*3.1)*smoothstep(0.,.55,tip-pane.y)*bell((tip-pane.y)/8.);
+    run*=1.-smoothstep(9.,12.8,tip);
+    vec2 drop=vec2(path,(pane.y-tip)*.64);
+    float bead=bell(2.22*length(drop));
+    float pin=bell(3.95*length(drop+vec2(.12,.23)));
+    float glint=smoothstep(.73,.97,salt);
+    float light=clamp(.86+.71*param,.58,1.);
+    float rim=length(max(abs(pane)-vec2(6.4,9.6),vec2(0.)));
+    rgb=(vec3(.71,.93,.91)+.22*glint-.52*bead+.82*pin)*light;
+    a=notice*(1.-smoothstep(.78,1.6,rim))*(fog*(1.-.83*run)+light*(.61*bead+.39*pin));
+  `,
   basinLeak: `
     // A 56-unit square around the leak. The low point of the trap
     // is param units above the impact. Phase zero is the sound cue.

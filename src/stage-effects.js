@@ -240,6 +240,14 @@ export function stageEffects(name, fx) {
       lamp(559, 294, 132, mint, 0.19, (t) => 1 - 2 * stutter(t))
       patch('caustics', rect(403, 216, 216, 79, 37), mint, 0.19, 1.2)
       patch('haze', rect(320, 233, 273, 80, 39), blue, 0.2, 0.73)
+      // Condensation goes over the three exposed panes and their
+      // reflections (-6). Let the tube illuminate each bead.
+      const panes = [0, 1, 2].map((i) =>
+        rect(520.69 + 33.36 * i, 204.91 + 12.04 * i, 16.1, 22.9, 2.898),
+      )
+      const mist = fx.quadBatch('basinMist', panes, mint, 1)
+      mist.renderOrder = -5
+      mist.material.uniforms.param = fx.bathTube
       break
     }
     case 'restaurant': {

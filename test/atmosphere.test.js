@@ -89,6 +89,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
         if (name === 'bathhouse' && m.name === 'Atmosphere • bathReturn') polygons = 4
+        if (name === 'bathhouse' && m.name === 'Atmosphere • basinMist') polygons = 3
         if (name === 'collector' && m.name === 'Atmosphere • cabinetGlass') polygons = 4
         // Fifteen leaves with two folded panels and two matching shadow panels apiece.
         if (name === 'foley' && m.name === 'Atmosphere • dryLeaf') {
@@ -3482,6 +3483,32 @@ test('The bath sheet stays on the front bench and shares the water clock through
   assert.equal(pass(4, true), next)
   assert.equal(pass(8, true), next)
   assert.notEqual(pass(9, false), next)
+})
+
+test('Three misted basin mirrors follow the tubes, freeze with the water and clear the porter', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const draw = atmosphere(scene, map, 'bathhouse', locations.bathhouse)
+  const mist = scene.getObjectByName('Atmosphere • basinMist')
+  const { material } = mist
+  const { time, param, plate } = material.uniforms
+  assert.equal(mist.geometry.index.count, 18)
+  assert.equal(mist.geometry.attributes.position.count, 12)
+  assert.equal(plate.value, map)
+  assert.equal(time, scene.getObjectByName('Atmosphere • basinLeak').material.uniforms.time)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  const at = (t, reduced = false) => {
+    draw(t, { x: 550, y: 295, h: 0 }, { illuminate() {} }, 2, reduced)
+    return [time.value, param.value]
+  }
+  const steady = at(3.5)
+  const dim = at(4.185)
+  assert.ok(steady[1] > 0 && dim[1] < 0)
+  assert.deepEqual(at(6, true), dim)
+  assert.deepEqual(at(6), [6, steady[1]])
 })
 
 test('Bathhouse grate clears between releases and stays quiet in reduced motion', () => {
