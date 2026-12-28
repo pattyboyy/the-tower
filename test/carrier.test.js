@@ -97,3 +97,28 @@ test('Booth light follows the porter with the red sweep running or paused', () =
     assert.ok(Math.abs(sources.value[offset + 10] - 0.91 * (quiet ? t - 1 : t)) < 1e-5)
   }
 })
+
+test('The headset and glasses stay on the two studio panes, behind the porter', () => {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'radio', locations.radio)
+  const panes = scene.children.filter((m) => m.material?.fragmentShader?.includes('float headband='))
+  assert.equal(panes.length, 2)
+  const time = panes[0].material.uniforms.time
+  const pose = (t, quiet) => draw(t, { x: 354, y: 248, h: 0 }, { illuminate() {} }, 1, quiet)
+  for (const pane of panes) {
+    const material = pane.material
+    assert.ok(pane.name.endsWith(' silhouette'))
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.stencilWriteMask, 0)
+    assert.equal(material.uniforms.time, time)
+    assert.match(material.fragmentShader, /float cord=/)
+    assert.match(material.fragmentShader, /vec2 lens=/)
+  }
+  for (const t of [4.6, 7.9]) {
+    pose(t, false)
+    pose(t + 1.2, true)
+    assert.equal(time.value, t)
+    for (const pane of panes) assert.equal(pane.material.uniforms.param.value, signal(t))
+  }
+})

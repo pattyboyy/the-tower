@@ -110,7 +110,6 @@ export const booth = `
     float arm=length(vec2((dx+9.+roll+.43*sin(gait)*(y-19.))/5.81,(y-30.)/14.2));
     float body=min(min(arm,coat),collar);
     float shell=min(min(body,neck),min(face,hair));
-    float band=abs(length((skull+vec2(.2,1.24))/vec2(8.18,9.84))-1.);
     float ear=length((skull+vec2(2.65,.09))/vec2(3.28,4.15));
     vec3 base=paint(q);
     vec3 glow=vec3(.28,.65,.77);
@@ -122,9 +121,39 @@ export const booth = `
     figure*=1.-.65*bell((skull.x-4.21)*.94)*bell((skull.y+.62)*2.);
     figure+=vec3(.078,.119,.129)*bell((arm-.85)*8.)*smoothstep(15.,24.,y);
     figure+=vec3(.18,.11,.069)*bell((y-14.52-.19*dx)*1.66)*smoothstep(-7.,2.,dx);
-    figure=mix(figure,vec3(.03,.036,.047)+glow*.2*bell((ear-.85)*7.),1.-smoothstep(.86,1.18,ear));
-    figure+=vec3(.39,.197,.109)*bell((ear-.57)*7.)*smoothstep(-.9,3.4,skull.y)+.18*glow*bell(band*16.)*(1.-smoothstep(-2.,0.,skull.y));
-    float mask=max(1.-smoothstep(.94,1.09,shell),bell(band*13.)*(1.-smoothstep(-2.,0.,skull.y)));
+    // The pivot sits at the temple. A leather headband rolls back
+    // over the crown and a loose lead runs into the jacket.
+    float mask=1.-smoothstep(.94,1.09,shell);
+    if(abs(dx)<19. && y<29.){
+      vec2 cup=skull+vec2(2.65,.09);
+      float headband=cup.x+.18*cup.y-.029*cup.y*cup.y;
+      float strap=(1.-smoothstep(.61,1.11,abs(headband)))*smoothstep(1.,3.,-cup.y);
+      vec3 brass=vec3(.91,.56,.22);
+      float brush=softNoise(3.1*skull);
+      figure=mix(figure,vec3(.18,.093,.051)+glow*.27*bell((headband-.58)*2.9),strap);
+      float arc=bell((ear-1.04)*8.);
+      float leather=1.-smoothstep(.94,1.17,ear);
+      figure=mix(figure,vec3(.029,.025,.031)+glow*.18*arc,leather);
+      float cap=length(cup*vec2(1.12,.96));
+      float shine=.61-.32*cup.y+.15*cup.x;
+      figure+=brass*(.65+.35*brush)*clamp(shine,.21,1.)*bell((cap-2.46)*2.55);
+      figure+=vec3(.24,.096,.035)*(1.-smoothstep(1.69,2.23,cap));
+      figure+=glow*.51*bell(length(cup+vec2(.39,.61))*1.68);
+      float hang=cup.y-3.;
+      float cord=cup.x+.056*hang+1.03*sin(.28*hang)+.054*hang*roll;
+      float lead=smoothstep(2.51,3.67,cup.y)*(1.-smoothstep(20.,24.,cup.y));
+      mask=max(mask,lead*bell(cord*1.64));
+      figure*=1.-lead*.93*bell(cord*1.86);
+      figure+=glow*.32*lead*bell((cord-.38)*3.4);
+      // Wire spectacles catch the light from the rack as he passes it.
+      vec2 lens=skull-vec2(4.85,-.59);
+      float wire=length(lens*vec2(1.38,1.))-1.98;
+      float temple=bell((lens.y+.1*lens.x+.31)*2.72)*smoothstep(.1,1.21,skull.x)*(1.-smoothstep(3.41,4.27,skull.x));
+      figure+=vec3(.19,.073,.045)*bell(length(lens-vec2(-.7,3.1))*.52);
+      figure*=1.-.68*bell((lens.y+1.5+.24*lens.x)*1.95)*bell((lens.x+.83)*.66);
+      figure+=brass*(.32*bell(wire*3.33)+.24*temple);
+      figure+=glow*(.22+.45*param)*bell(length(lens-vec2(.55,-1.46))*1.46);
+    }
     // The rack and the speaker sit behind the crossing, the glancing
     // light of the corridor and the two vertical joins in front.
     vec2 driver=q-vec2(436.2,164.6);
