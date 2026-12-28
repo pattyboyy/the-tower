@@ -45,6 +45,28 @@ test('The window light on the quilt pauses with the draught and leaves the porte
   assert.equal(uniforms.time.value, 16)
 })
 
+test('The amber shade picks up the passing light and holds its reflection with motion reduced', () => {
+  const { scene, step } = table('collector')
+  const shade = scene.getObjectByName('Atmosphere \u2022 readingShade')
+  const { uniforms, stencilRef, stencilFuncMask, stencilWriteMask } = shade.material
+  assert.equal(stencilRef, 0)
+  assert.equal(stencilFuncMask, 1)
+  assert.equal(stencilWriteMask, 0)
+  assert.equal(shade.geometry.index.count, 6)
+  const light = scene.children.find(
+    (m) => m.name.endsWith(' lamp') && m.material.uniforms.amount === uniforms.param,
+  )
+  assert.ok(light)
+  const aisle = point(370, 552)
+  step(0.49, aisle)
+  const bright = uniforms.param.value
+  assert.ok(bright > 0.25)
+  step(6, aisle, true)
+  assert.equal(uniforms.param.value, bright)
+  step(6.1, aisle)
+  assert.ok(uniforms.param.value < 0.001)
+})
+
 test('All four dark screens share the window light clock and track the porter in reduced motion', () => {
   const { scene, step } = table('collector')
   const glass = scene.getObjectByName('Atmosphere • cabinetGlass')

@@ -300,6 +300,37 @@ const fragments = {
     }
     a=glass*.85;
   `,
+  readingShade: `
+    // The amber dome borrows a glint from the passing window light.
+    // Lay the solder over the painted glass, following its oval lip.
+    vec2 d=q-vec2(527.,498.6);
+    float aa=clamp(fwidth(q.x)*.57,.1,.83);
+    float dome=length(vec2(d.x,(d.y-7.)*1.32));
+    float cap=length(vec2(d.x-.32,d.y*1.7));
+    float hem=length(vec2(d.x,(d.y-9.)*1.84));
+    float mask=1.-smoothstep(11.68-aa,11.68+aa,max(dome,hem*step(9.,d.y)));
+    vec3 glass=paint(q);
+    float theta=atan(d.x,max(.05,d.y+1.3));
+    float petal=cos(14.*theta);
+    float line=1.-smoothstep(.13,.13+aa,abs(sin(7.*theta))*length(d)*.15);
+    float arc=d.y+.034*d.x*d.x-.58*petal;
+    float border=1.-smoothstep(.1,.27+aa,abs(arc-12.3));
+    float car=clamp(param/.288,0.,1.);
+    float shine=bell((d.x+4.2)*.42)*bell((d.y-6.)*.35);
+    float pool=bell((d.x+6.4)*.52)*bell((d.y-5.)*.7)*car;
+    glass=expose(glass,tint,.12+.19*(1.-petal)+shine*.69,.09);
+    float foot=smoothstep(12.25-aa,12.25+aa,arc);
+    glass=mix(glass,glass*vec3(.73,.51,.57),foot);
+    glass=mix(glass,vec3(1.,.95,.72),.76*bell((arc-12.95)*2.)*smoothstep(.03,.81,petal));
+    vec3 metal=vec3(.28,.125,.056)+vec3(.46,.28,.07)*shine;
+    rgb=mix(glass,metal,max(line*.58,border*.93));
+    rgb=mix(rgb,vec3(.92,.99,1.),.66*pool);
+    float top=1.-smoothstep(4.67-aa,4.67+aa,cap);
+    vec3 brass=mix(vec3(.23,.1,.04),vec3(.86,.51,.16),.43+.38*cos(4.77*cap)+.26*sin(d.x-.3));
+    vec3 glow=mix(tint,vec3(1.,.99,.86),bell(cap*.37));
+    rgb=mix(rgb,mix(brass,glow,1.-smoothstep(2.54-aa,2.54+aa,cap)),top);
+    a=max(top,mask);
+  `,
   windowQuilt: `
     // Light through the narrow gap in the curtain. The lower hem blows
     // inward on the same thirteen-second draught as the pasted clippings.

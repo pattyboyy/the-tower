@@ -628,10 +628,12 @@ export const environments = {
     shaft(637, 302, 368, 531, 51, 182, ice, 0.24)
     shaft(241, 343, 267, 460, 37, 96, gold, 0.36, 0.44)
     lamp(135, 339, 118, gold, 0.36, 'fire')
-    lamp(599, 366, 233, blue, 0.16, 'passing')
+    const passing = lamp(599, 366, 233, blue, 0.16, 'passing')
     scatter(277, 321, 24, 18, 3, sun, 'moth')
     plume(271, 373, 45, 94, sun, 0.29, 0.65, -0.47)
     patch('windowQuilt', rect(485, 434, 154, 116, -39), 0x92dcff, 1, 1, 0, 0)
+    const shade = patch('readingShade', rect(527, 505, 28, 24), 0xffbb66, 1, 1, 0, 0)
+    shade.material.uniforms.param = passing
   },
   landing({ rain, strip, glint, shaft, lamp, patch }) {
     rain([336, 144, 386, 102, 386, 229, 336, 250], 0.58)
