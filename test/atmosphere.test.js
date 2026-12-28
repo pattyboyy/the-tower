@@ -68,6 +68,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'claims' && ['Atmosphere • twelveSeam', 'Atmosphere • claimsLift'].includes(m.name)) polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
+        if (name === 'landing' && m.name === 'Atmosphere • liftGlobes') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'gondola' && m.name === 'Atmosphere • carPrints') polygons = 8
@@ -928,6 +929,31 @@ test('Skate Hire varnish follows the runner, collar and both hands in desk space
   near(right, 300, 214 - 6 * sin, 13)
   frame(12, true)
   near(toe, 300, 214 - 9.8 * sin, 42.1)
+})
+
+test('Both landing globes light their own runner and follow the porter while the lamp clock is held', () => {
+  const scene = new T.Scene()
+  const tick = atmosphere(scene, new T.Texture(), 'landing', locations.landing)
+  const [light, duplicate] = scene.getObjectsByProperty('name', 'Atmosphere • liftGlobes')
+  assert.ok(light)
+  assert.equal(duplicate, undefined)
+  const { time, contactPoint } = light.material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • directoryGlass').material.uniforms.time)
+  assert.equal(light.material.stencilFuncMask, 1)
+  assert.equal(light.material.stencilWriteMask, 0)
+  const vertices = light.geometry.attributes.position
+  assert.equal(vertices.count, 8)
+  for (const [offset, x, y, footX, footY] of [[0, 69, 250, 153, 356], [4, 728, 286, 659, 385]]) {
+    const bounds = new T.Box3()
+    for (let i = 0; i < 4; i++) bounds.expandByPoint(new T.Vector3().fromBufferAttribute(vertices, i + offset))
+    for (const pt of [point(x, y), point(footX, footY)]) {
+      assert.ok(bounds.containsPoint(new T.Vector3(...world(pt))))
+    }
+    tick(2, point(footX, footY), { illuminate() {} }, 1, false)
+    tick(6, point(footX - 5, footY + 3), { illuminate() {} }, 1, true)
+    assert.equal(time.value, 2)
+    assert.deepEqual(contactPoint.value, new T.Vector2(footX - 5, footY + 3))
+  }
 })
 
 test('The landing shadow shares the passer’s stride and pauses on the boards with the glass', () => {

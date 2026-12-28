@@ -179,7 +179,7 @@ export function atmosphere(scene, map, name, room) {
     }
     if (kind === 'consoleGlow') keys = keyContacts(scene, material.uniforms)
     if (kind === 'film') updateProjector = bindProjector(scene, material.uniforms, room.playerScale)
-    if (['hiveTiles', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'lockerTiles', 'boilerTile', 'tankParquet'].includes(kind)) {
+    if (['hiveTiles', 'liftGlobes', 'washSpill', 'dialShade', 'skateSpill', 'standLamp', 'lockerTiles', 'boilerTile', 'tankParquet'].includes(kind)) {
       floorContact = new T.Vector2()
       material.uniforms.contactPoint = { value: floorContact }
     }
@@ -483,6 +483,14 @@ export function atmosphere(scene, map, name, room) {
       [405, 733, 487, 662, 555, 697, 457, 756],
     ], 0xc2eaff, 1)
     turns.material.uniforms.stairFoot = { value: stairFoot }
+  }
+  if (name === 'landing') {
+    // Both walls and their runners share one draw behind the door reflections.
+    const globes = quadBatch('liftGlobes', [
+      rect(151, 317, 218, 269),
+      rect(650, 346, 216, 272),
+    ], 0xffa24a, 1)
+    globes.renderOrder = -101
   }
   const boothFoot = name === 'radio' ? new T.Vector2() : null
   if (boothFoot) {

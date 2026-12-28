@@ -1482,6 +1482,53 @@ const fragments = {
   `,
   alarmGlass,
   cornerLight,
+  liftGlobes: `
+    // Work inward from each opal globe. The two mirrored walls meet the
+    // runner at different heights, just below the brass doors.
+    bool west=q.x<400.;
+    vec2 lamp=west?vec2(69.35,249.9):vec2(728.2,286.3);
+    vec2 d=q-lamp;
+    d.x*=west?1.:-1.;
+    float level=d.y+.52*d.x-(west?110.:120.);
+    float floorMix=smoothstep(-5.,6.,level);
+    vec3 paintwork=paint(q);
+    float grain=lum(paintwork);
+    float glow=.92+.06*sin(2.12*t+lamp.x)+.033*sin(3.69*t);
+    // The lip of the shade splits the light on the wallpaper.
+    float radius=length(d*vec2(1.,.86));
+    float glass=smoothstep(4.2,9.1,radius);
+    float lip=d.y+.56+.043*d.x*d.x;
+    float ring=(1.-smoothstep(3.36,4.32,abs(d.x)))*bell(lip/.57);
+    float brass=bell((d.x+8.4)*1.67)*bell(d.y/6.94);
+    float socket=bell((d.x+7.39)*.22)*bell(d.y/8.);
+    float halo=bell(radius*.049);
+    float width=4.67+.18*abs(d.y);
+    float u=(d.x+3.4)/width;
+    float flutes=.26+.74*pow(.5+.5*cos(14.*u),3.);
+    float fan=(1.-smoothstep(.49,1.25,abs(u)))*flutes;
+    float plaster=smoothstep(-17.,-10.,d.x)*(1.-smoothstep(5.,10.,d.x));
+    float wall=(1.36*fan+.14*halo)*plaster*(1.-floorMix);
+    wall*=smoothstep(-52.,-14.,d.y);
+    // Carry the flutes across the weave. Mask the part of the beam
+    // behind the moving feet, independently of the lamp clock.
+    float across=d.x-82.;
+    float along=level-42.-.96*across;
+    float ray=along/(33.+.12*across);
+    float lobe=.65+.35*cos(11.8*ray+.0025*across);
+    float pool=bell(across/62.)*bell(ray)*lobe;
+    vec2 delta=q-contactPoint;
+    vec2 axis=contactPoint-lamp-vec2(0.,west?110.:120.);
+    axis/=max(length(axis),1.);
+    float distanceAlong=dot(delta,axis);
+    float shadow=bell(dot(delta,vec2(axis.y,-axis.x))/(8.+.21*abs(distanceAlong)))
+      *smoothstep(-8.,2.,distanceAlong)*(1.-smoothstep(22.,68.,distanceAlong));
+    float rug=.97*pool*floorMix*(1.-.96*shadow);
+    float light=(wall*glass*(1.-socket)+rug)*(.81+.38*noiseAt(q*.52))*glow;
+    rgb=expose(paintwork,tint,light,.14);
+    rgb+=(1.-rgb)*vec3(1.,.66,.27)*(.16*halo*(1.-socket)+.56*brass)*glow;
+    rgb=mix(rgb,vec3(.63,.31,.052)+vec3(.37,.52,.26)*bell(d.x-.48),.75*ring);
+    a=fade*smoothstep(.02,.11,grain)*smoothstep(0.,.05,light+halo);
+  `,
   sconceLight,
   boothCarpet,
   ...penthouseFragments,
@@ -2906,7 +2953,7 @@ export function fragmentShader(kind) {
   const cinema = kind === 'film' ? filmOptics : ''
   const candles = kind === 'votive' ? 'uniform vec3 wicks[3]; uniform float draft;\n' : ''
   const passage = (kind === 'dialShade' || kind === 'doorGlass' || kind === 'copperHatch') ? 'uniform vec3 silhouette[3];\n' : ''
-  let steel = ['boilerTile', 'lockerTiles', 'tankParquet', 'hiveTiles', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
+  let steel = ['boilerTile', 'lockerTiles', 'tankParquet', 'hiveTiles', 'liftGlobes', 'orchardDoor', 'washSpill', 'standLamp', 'skateSpill', 'cornerLight', 'sconceLight', 'boxes', 'postalStone', 'dialShade', 'steelFlight', 'galleryTiles', 'galleryTubes', 'fireReturn', 'loungeRail', 'harbourParquet', 'drinkCase', 'cabinetGlass'].includes(kind) ? 'uniform vec2 contactPoint;\n' : ''
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
