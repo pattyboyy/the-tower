@@ -23,7 +23,7 @@ import * as T from 'three'
 import { world, point, clamp, cos, sin } from './navigation.js'
 import { hallSize } from './hallway.js'
 import { vertexShader, fragmentShader } from './weather-shaders.js'
-import { environments, hasWetFloor, wetFloor } from './environments.js'
+import { environments, hasWetFloor, storageBallast, wetFloor } from './environments.js'
 import { coolingFan } from './transmission.js'
 import { stageEffects } from './stage-effects.js'
 import { beeLadder } from './bee-ladder.js'
@@ -367,6 +367,10 @@ export function atmosphere(scene, map, name, room) {
   for (const [x, y, size, color, power] of fixtures) {
     lamp(x, y, size * 1.32, color, power * 1.24, name === 'gondola' ? cabinFixture(x) : undefined)
     scatter(x, y + size * 0.13, size * 1.16, size, 27, color)
+  }
+  if (name === 'storage') {
+    // Register the lower tube last to preserve the other fixtures’ flicker phases.
+    lamp(730, 434, 154, 0xc0edff, .32, storageBallast, 'drainTube', rect(704, 474, 135, 121))
   }
   const scenic = name === 'backdrop' ? gallerySun(scene, fx, room.playerScale) : null
   if (name === 'harvest') espalier(patch)

@@ -57,6 +57,13 @@ const gold = 0xffc572,
   ice = 0xc9f7ff,
   red = 0xff4429,
   rose = 0xff4980
+
+// Both storage landings dim on the same circuit.
+export function storageBallast(t) {
+  const x = (t % 11.7) - 2.1
+  return 1 - .84 * Math.exp(-x * x * (x < 0 ? 8 : 3.7))
+}
+
 export const environments = {
   harvest({ lamp, glint, shaft, rect, quadBatch }) {
     lamp(148, 311, 42, gold, 0.36)
@@ -995,9 +1002,6 @@ export const environments = {
     basin.material.uniforms.alarmPower = alarm
     plume(450, 618, 221, 175, 0xaadbe0, 0.22, 0.61, 0.29)
     // One slow ballast dip, shared by the glass, wall, landing and porter.
-    lamp(617, 214, 196, 0x92ddff, .38, (t) => {
-      const x = (t % 11.7) - 2.1
-      return 1 - .84 * Math.exp(-x * x * (x < 0 ? 8 : 3.7))
-    }, 'storageTube', rect(604, 237, 112, 121))
+    lamp(617, 214, 196, 0x92ddff, .38, storageBallast, 'storageTube', rect(604, 237, 112, 121))
   },
 }

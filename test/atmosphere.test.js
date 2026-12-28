@@ -1582,6 +1582,40 @@ test('The storage tube dims over the plaster and the porter together, then holds
   assert.ok(Math.abs(frame(13.8) - dim) < 1e-6)
 })
 
+test('The lower storage landing and coat follow the upper tube through the dip and pause', () => {
+  const scene = new T.Scene()
+  const porter = testFigure(scene, 'porter')
+  const draw = atmosphere(scene, new T.Texture(), 'storage', locations.storage)
+  const { sourceCount, sources } = porter.compile()
+  const light = scene.getObjectByName('Atmosphere • drainTube')
+  const upper = scene.getObjectByName('Atmosphere • storageTube').material.uniforms
+  const { time, amount } = light.material.uniforms
+  assert.equal(time, upper.time)
+  assert.equal(light.material.stencilFuncMask, 1)
+  assert.equal(light.material.stencilRef, 0)
+  const box = new T.Box3().setFromBufferAttribute(light.geometry.attributes.position)
+  for (const [x, y] of [[730, 434], [705, 502]]) {
+    assert.ok(box.containsPoint(new T.Vector3(...world(point(x, y)))))
+  }
+  const landing = locations.storage.exits.find(e => e.to === 'pool').arrival
+  const frame = (t, quiet = false) => {
+    draw(t, landing, { illuminate() {} }, 1.42, quiet)
+    assert.ok(Math.abs(amount.value / .32 - upper.amount.value / .38) < 1e-6)
+    for (let i = 0; i < sourceCount.value * 12; i += 12) {
+      if (sources.value[i] === 730 && sources.value[i + 1] === 434) {
+        assert.ok(Math.abs(sources.value[i + 6] - amount.value) < 1e-6)
+        return amount.value
+      }
+    }
+    assert.fail('No tube above the lower landing')
+  }
+  const bright = frame(1.2)
+  const dim = frame(2.1)
+  assert.ok(dim > 0 && dim < .2 * bright)
+  assert.equal(frame(3.5, true), dim)
+  assert.ok(frame(4.1) > .99 * bright)
+})
+
 test('The storage beacon drives the glass, coat and flooded aisle from one held lamp', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

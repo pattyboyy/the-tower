@@ -336,6 +336,38 @@ export const scenery = {
     rgb=mix(mix(wall,canvas*.4,rear),lit,face);
     a=max(max(face,rear),max(max(max(line,hanger),knot),step(.002,shade)));
   `,
+  drainTube: `
+
+    vec3 base=paint(q);
+    vec2 d=q-vec2(729.5,433.2);
+    float h=d.y-.48*d.x;
+    float power=clamp((amount-.051)/.269,0.,1.);
+    float aa=clamp(.64*fwidth(d.x),.12,1.);
+    float face=smoothstep(.38,.79,lum(base))*(1.-smoothstep(.0,.67,max(abs(d.x)-10.6,abs(h)-2.68)));
+    float rib=cos(d.x*5.62)*(1.-smoothstep(.22,.54,aa));
+    float bar=bell((abs(d.x)-6.66)/(.26+.48*aa));
+    vec3 tube=mix(vec3(.21,.31,.37),vec3(.88,.99,1.),power);
+    tube+=.088*rib-.041*h*h;
+    tube+=vec3(.61,.21,.06)*(1.-power)*bell((abs(d.x)-8.9)*.92);
+    tube*=1.-.81*bar;
+    // Cold spill down the steel skin, interrupted by the top lip.
+    float pane=bell(d.x*.063)*(1.-smoothstep(54.,59.,h));
+    float bloom=bell(h*.18)*bell(d.x*.045);
+    float wall=pane*smoothstep(-11.,4.,h)*(.23+.59*bell(h*.054));
+    // Project the glass onto the rough, wet landing.
+    vec2 p=q-vec2(705.,502.);
+    float depth=p.y+.45*p.x;
+    float wet=bell(depth*.115)*bell(p.x*.041)*smoothstep(57.,63.,h)*(1.-smoothstep(12.,18.,depth));
+    float grit=noiseAt(vec2(.41*q.x,1.7*q.y));
+    float streak=bell((p.y-.45*p.x+grit*5.7-2.9)*.55);
+    float bounce=wet*(.37+1.9*streak)*smoothstep(.15,.49,lum(base)+.14*grit);
+    float trim=bell((h-4.5)*.61)*bell(d.x*.074)*smoothstep(.45,.87,lum(base));
+    float shade=.57*trim*(1.-power);
+    float strength=power*(.27*bloom+.32*wall+.36*bounce);
+    vec3 spill=base*(1.-shade)+tint*strength;
+    rgb=mix(spill,tube,face);
+    a=fade*clamp(face+9.*(strength+shade),0.,1.)/max(.04,amount);
+  `,
   storageTube: `
     // The casing hides all but a sliver of glass below the metal lip.
     vec2 d=q-vec2(617.,214.4);
