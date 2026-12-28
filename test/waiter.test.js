@@ -247,3 +247,19 @@ test('The clasp catches the light on the back of the sash and clears the hand du
   assert.ok(Number.isFinite(nearest))
   assert.ok(nearest > 10)
 })
+
+test("The points of Rolf's dress shirt stay clear of his chin when he bows", () => {
+  const { head, sample } = restaurant()
+  const coat = head.parent
+  const [first, end] = coat.userData.collarWings
+  assert.ok(first < end && end <= coat.geometry.attributes.position.count)
+  const local = new Matrix4(), v = new Vector3()
+  for (let i = 0; i <= 180; i++) {
+    sample(i / 5, i === 180)
+    local.copy(head.matrixWorld).invert().multiply(coat.matrixWorld)
+    for (let j = first; j < end; j++) {
+      coat.getVertexPosition(j, v).applyMatrix4(local)
+      assert.ok(v.y < -2.1 || Math.abs(v.x) > 6.4 || v.z > 7.8, 'chin contact at ' + i)
+    }
+  }
+})

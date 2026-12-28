@@ -90,6 +90,40 @@ function balanceTray(arm, tray) {
 
 // A folded silk bow. Cut each wing from the knot out to the rolled
 // hem so the two pleats fan apart over the starched shirt.
+// The stiff shirt opens at the knot. Its pointed wings turn outward
+// over the wine band, with fine tucks either side of the gold studs.
+function dressShirt(body) {
+  body.grid(5, 36, (i, j, a) => {
+    const r = [6.72, 6.21, 5.82, 5.72, 5.27][i]
+    const y = [31.9, 33.2, 35.32, 35.51, 35.08][i]
+    const front = Math.max(0, cos(a))
+    return body.vertex(ivory, r * sin(a), y - 3.55 * front ** 3,
+      0.42 + r * cos(a) + 1.22 * front ** 3, i === 3 ? 1.21 : 0.88)
+  })
+  const start = body.vertices.length / 3
+  for (const s of sides) {
+    const tip = [[0.04, 32.04, 8.65], [2.92, 33.48, 7.49], [5.56, 35.18, 3.31]]
+    const base = [[1.24, 31.05, 8.87], [3.68, 30.73, 9.06], [6.12, 32.77, 6.06]]
+    const side = row => row.map(([x, y, z]) => [s * x, y, z])
+    body.panel(0xfff1ce, [side(base), side(tip)])
+    body.stroke(0xab8b62, side(base), 0.15)
+    body.stroke(0xfff6e2, side(tip), 0.1)
+  }
+  body.userData.collarWings = [start, body.vertices.length / 3]
+  for (const s of sides) {
+    for (let i = 0; i < 4; i++) {
+      const x = s * (1.01 + i * 1.13)
+      const low = 15.96 + i * 1.86
+      body.grid(12, 4, (j, k) => {
+        const y = low + (29.52 - low) * j / 11
+        const u = x + s * k * 0.27
+        return body.vertex(ivory, u, y, body.chest(u, y) + [0.2, 0.44, 0.39, 0.16][k],
+          [0.75, 1.13, 1.02, 0.71][k])
+      }, false)
+    }
+  }
+}
+
 function dinnerBow(body) {
   const neck = body.chest(0, 30)
   body.fabric = [0.39, 0.09, 0.31]
@@ -249,12 +283,12 @@ export function raoul(scene, p, scale) {
     body.stroke(brass, facing.map(([y, x]) => [s * x, y, body.chest(s * x, y) + 0.85]), 0.19, [0, 0, 1], 1, 5)
   }
   for (const y of [1.12, 2.32, 3.53, 4.6]) stripe(body, y === 4.6 ? brass : 0xae3440, y, 12.2, 9.1, 0.24)
-  body.loft(ivory, [[31.9, 6.7, 6.46], [34.5, 5.97, 5.82, 0.43], [35.4, 5.78, 5.65, 0.5]], 22)
+  dressShirt(body)
   // Shape the band over the collar and drop its centre behind the knot.
   body.grid(3, 44, (i, j, a) => {
     const front = Math.max(0, cos(a))
-    return body.vertex(wine, (7.07 - i * 0.24) * sin(a), 32.8 + i * 0.68 - 1.18 * front ** 3,
-      0.5 + (6.46 - i * 0.16) * cos(a) + 1.78 * front ** 4, i === 0 ? 0.58 : 1)
+    return body.vertex(wine, (7.07 - i * 0.24) * sin(a), 32.8 + i * 0.68 - 2.32 * front ** 2,
+      0.5 + (6.46 - i * 0.16) * cos(a) + 1.52 * front ** 6, i === 0 ? 0.58 : 1)
   })
   const folds = [[6, 19], [6.8, 21.8], [7.97, 20], [9.25, 22.19], [10.1, 19.6]]
   body.panel(wine, [0, 1].map((top) => folds.map(([x, y]) => [x, top ? y : 18.8, body.chest(x, top ? y : 18.8) + 0.82])))
