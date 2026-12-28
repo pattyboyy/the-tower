@@ -4,6 +4,37 @@ import { gold, sides } from './workshop.js'
 const navy = 0x1a2a40
 const leather = 0x281d20
 
+// The cap presses the roots flat. Below the band the locks spring
+// back in loose hooks, leaving the ears clear on both sides.
+export function messengerWaves(head, hair) {
+  head.oval(hair, 0, 9.61, -0.67, 7.18, 6.42, 7.74, 0, 24)
+  for (const s of sides) {
+    for (let j = 0; j < 8; j++) {
+      const wave = Math.sin(3.71 * j + s * 1.6)
+      const a = 1.39 + 0.236 * j + 0.046 * wave
+      const back = Math.max(0, -Math.cos(a))
+      const low = 6.59 - 5.21 * back + 0.72 * wave
+      const roll = 0.12 + 0.14 * wave
+      const path = (lift) => [
+        [-0.19, 9.82, 6.42, 0.37],
+        [-0.14, 8.56, 6.7, 0.97],
+        [0.02 + 0.058 * wave, 7.65 - back, 6.82, 1.06],
+        [roll, 7.28 - back * 3.02, 6.94, 1],
+        [roll - 0.08, low + 0.75, 6.88, 0.82],
+        [roll - 0.12, low, 7.32 + 0.29 * wave, 0.56],
+        [roll - 0.05, low + 0.16, 7.87 + 0.21 * wave, 0.3],
+        [roll + 0.035, low + 0.91, 7.81, 0.04],
+      ].map(([offset, y, radius, w]) => {
+        const r = radius + lift * w
+        return [s * Math.sin(a + offset) * r, y, Math.cos(a + offset) * (r + 0.72) - 0.37, w]
+      })
+      const normal = [s * Math.sin(a), 0, Math.cos(a)]
+      head.stroke(wave > 0 ? 0x38221b : hair, path(0), 1.34, normal, 0.7, 8)
+      head.stroke(0x855032, path(0.93), 0.102, normal, 0.54, 5)
+    }
+  }
+}
+
 // A peaked post cap. Keep the visor up and close to the forehead so he
 // can look over the parcel at the clerk, even part way through a nod.
 export function messengerCap(head) {
@@ -141,34 +172,6 @@ export function messengerCap(head) {
         [6.34, 5.63, 3.18, 0.09],
       ],
       0x40231a,
-    )
-    curl(
-      [
-        [6.51, 8.8, -2.36, 0.82],
-        [7.28, 7.7, -2.69, 1.44],
-        [7.58, 6.35, -2.46, 0.81],
-        [8.02, 6.75, -2.42, 0.12],
-      ],
-      0x432719,
-    )
-    curl(
-      [
-        [5.41, 6.7, -4.86, 0.88],
-        [5.98, 5.61, -5.14, 1.45],
-        [6.69, 4.21, -4.25, 1.04],
-        [6.97, 3.58, -3.31, 0.16],
-      ],
-      0x48261d,
-    )
-    curl(
-      [
-        [2.8, 7.6, -7.55, 1.2],
-        [3.9, 6.18, -7.24, 1.52],
-        [4.2, 4.19, -6.74, 1.2],
-        [3.6, 3.8, -6.62, 0.7],
-        [3.2, 4.27, -6.7, 0.18],
-      ],
-      0x40221b,
     )
     if (s < 0)
       curl(

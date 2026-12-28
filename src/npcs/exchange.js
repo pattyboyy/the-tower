@@ -1,5 +1,5 @@
 import { clamp, depth } from '../navigation.js'
-import { dispatchSatchel, messengerCap, postalTunic } from './benjamin.js'
+import { dispatchSatchel, messengerCap, messengerWaves, postalTunic } from './benjamin.js'
 import { clerkDetails, postalCoat } from './karin.js'
 import { punchChain } from './punch-chain.js'
 import { punchTool, travelCard, punchBeat, caseTrim, timetable, conductorCap, travellerDetails } from './railway.js'
@@ -117,7 +117,7 @@ export function benji(scene, p, scale) {
   stripe(body, 0x243646, 1, 12.56, 9.12, 3)
   postalTunic(body)
   const swingBag = dispatchSatchel(body, part)
-  curls(head, hair, 14, 6.55, 9.1, 2.04)
+  messengerWaves(head, hair)
   messengerCap(head)
   const parcel = part(root, 'String-tied parcel')
   wrapping(parcel)

@@ -61,6 +61,27 @@ test('The leather binding stays around each shin as Benjamin walks and turns', (
   }
 })
 
+test('Benjamin’s curls make a continuous sweep below the cap as he turns at the counter', () => {
+  const { head, step } = counter()
+  const ray = new Raycaster()
+  for (const time of [2.1, 7.38, 8.48, 11, 17.4]) {
+    step(time)
+    // Check the silhouette along the nape from one ear to the other.
+    // The curls should stand clear of the skull without projecting
+    // beyond the soft crown.
+    for (let i = -4; i <= 4; i++) {
+      const a = i * 0.23
+      const outward = new Vector3(Math.sin(a), 0, -Math.cos(a))
+      const start = head.localToWorld(outward.clone().multiplyScalar(21).setY(5))
+      ray.set(start, outward.clone().negate().transformDirection(head.matrixWorld))
+      const [hit] = ray.intersectObject(head, false)
+      const { x, z } = head.worldToLocal(hit.point)
+      const radius = Math.hypot(x / 7.49, z / 8.28) // Relative to the oval cap band.
+      assert.ok(radius > 0.96 && radius < 1.12, 'nape at ' + time + ' / ' + i)
+    }
+  }
+})
+
 test('The cap leaves a sightline to both eyes and the satchel strap clears the turning shoulder', () => {
   const { head, step } = counter()
   const coat = head.parent
