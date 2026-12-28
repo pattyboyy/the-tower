@@ -23,6 +23,10 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
   const grate = patch('marbleHearth', rect(591, 319, 57, 44, 11), warm, 0.96)
   const pool = patch('fireReturn', rect(575, 361, 97, 75, 19), warm, 0.96)
   const dining = patch('diningHearth', rect(317, 491, 42, 41, 0), warm, 0.96)
+  const gold = 0xffb658
+  const tapers = patch('diningTapers', rect(262, 514, 102, 68, 21), gold, 1)
+  const supper = windowLight(262, 508, 246, 566, 44, 94, gold, 0)
+  supper.modulated = true
   const tug = patch('harbourTug', rect(165, 316, 125, 30), 0xffb95e, 0.91, 1, 0, 0)
   const foot = new Vector2()
   Object.assign(boards.material, { stencilFuncMask: 5, stencilRef: 4 })
@@ -46,6 +50,10 @@ export function highWindows({ patch, lamp, windowLight, rect }, lightning) {
     grate.material.uniforms.param.value = heat
     foot.set(player.x, player.y)
     const upstairs = Math.min(1, Math.max(0, (player.h - 83) / 35))
+    // The lower table is directly below the piano gallery.
+    const light = 0.82 + 0.15 * Math.sin(5.4 * time) + 0.08 * Math.sin(9.7 * time + Math.sin(2.2 * time))
+    tapers.material.uniforms.param.value = light
+    supper.power = (1 - upstairs) * (0.1 + 0.24 * light)
     sky.power = upstairs * (0.12 + 0.44 * flash)
     hearth.power = upstairs * (0.11 + 0.31 * heat)
   }
@@ -189,6 +197,36 @@ export const penthouseFragments = {
     float lane=max(seat,482.-q.y-.423*q.x);
     float soft=smoothstep(0.,12.,min(sill,lane))*smoothstep(10.,25.,span);
     a=fade*soft*bell((span-43.)/51.)*(1.-shade);
+  `,
+  diningTapers: `
+    // Keep each flame rooted on its own painted stem. All the wicks
+    // lean with the same draught but flutter at different phases.
+    vec2 wick=q.x<239.7?vec2(237.8,491.4):
+              q.x<242.6?vec2(241.3,490.6):
+              q.x<246.6?vec2(243.6,489.7):
+              q.x<260.?vec2(249.4,494.2):
+              q.x<274.?vec2(271.6,508.6):
+              q.x<277.7?vec2(276.1,512.):
+              q.x<279.65?vec2(279.,504.5):
+              q.x<282.5?vec2(280.4,511.3):vec2(284.7,512.4);
+    float draft=sin(3.1*time)+.31*sin(7.7*time);
+    float beat=sin(8.1*time+2.7*wick.x+draft);
+    float h=(wick.y-q.y)/(1.69+1.14*param+.43*beat);
+    float aa=max(.11,.55*fwidth(q.x));
+    float x=q.x-wick.x-.48*h*h*draft;
+    float width=.78*(1.-.85*clamp(h,0.,1.));
+    float flame=(1.-smoothstep(width-aa,width+aa,abs(x)))*
+      smoothstep(-.15,.19,h)*(1.-smoothstep(.81,1.07,h));
+    vec2 left=q-vec2(244.,493.), right=q-vec2(279.,509.);
+    float pool=bell(left.x/10.)*bell(left.y/7.)+bell(right.x/10.)*bell(right.y/7.);
+    float linen=(bell(left.x/14.)+bell(right.x/14.))*bell((left.y-21.-.44*left.x)/8.);
+    vec3 b=paint(q);
+    float glass=smoothstep(.44,.86,lum(b));
+    rgb=expose(b,tint,param*(1.04*pool+.48*linen*glass),.2);
+    rgb+=tint*(.035+.056*param)*pool;
+    vec3 fire=mix(vec3(1.,.45,.08),vec3(1.,1.,.81),bell(x/.48)*bell((h-.36)/.47));
+    rgb=mix(rgb,fire,flame);
+    a=fade*clamp(flame+pool*2.+linen*glass,0.,1.);
   `,
   diningHearth: `
     // Follow the lower edge of the marble opening. The two decanters

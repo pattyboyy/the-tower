@@ -749,6 +749,17 @@ test('Penthouse windows share both lightning pulses and the hearth lights only t
   assert.ok(Math.abs(storm.value - 0.69) < 1e-6)
   assert.equal(at(5.3, true)[327], rest)
   assert.equal(storm.value, 0)
+  const table = { x: 243, y: 564, h: 0 }
+  const candles = layer('diningTapers').material
+  assert.equal(candles.stencilFuncMask, 1)
+  const gleam = at(1.2, false, table)[262]
+  assert.ok(gleam > 0)
+  const pulse = candles.uniforms.param.value
+  assert.equal(at(2.7, true, table)[262], gleam)
+  assert.equal(candles.uniforms.param.value, pulse)
+  assert.notEqual(at(2.7, false, table)[262], gleam)
+  assert.notEqual(candles.uniforms.param.value, pulse)
+  assert.equal(at(2.7, false, { x: 305, y: 369, h: 118 })[262] ?? 0, 0)
   const hearth = { x: 580, y: 361, h: 118 }
   const level = at(2, false, hearth)[591]
   const frozen = heat.value
