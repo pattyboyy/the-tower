@@ -1601,6 +1601,26 @@ export const scenery = {
     rgb=mix(rgb,tile*vec3(.61,.68,.8),max(shade,.56*bar));
     a=light*smoothstep(.2,3.,depth)*(1.-smoothstep(28.,76.,depth));
   `,
+  dispatchBeacon: `
+    // The vent trips the beacon. Its reflector faces us as the carrier lands.
+    float age=mod(t,5.);
+    float current=smoothstep(.36,.69,age)*(1.-smoothstep(2.85,3.42,age));
+    float angle=(age-.79)*4.82;
+    float front=.5+.5*cos(angle);
+    vec2 d=q-vec2(556.6,350.5);
+    float r=length(d*vec2(.97,1.06));
+    float glass=1.-smoothstep(3.28,4.22,r);
+    float ribs=.75+.25*cos(d.x*6.1);
+    float streak=bell((d.x-2.6*sin(angle))*.95)*bell((d.y-.5)*.5);
+    float heat=streak*ribs*front*glass;
+    float spill=bell(r*.14)*(.14+.27*front);
+    // A little of the beam catches the steam to the left of the housing.
+    float haze=bell((d.x+8.)*.2)*bell((d.y-.24*d.x)*.49);
+    haze*=.22*bell((sin(angle)+.83)*2.1)*front;
+    vec3 base=paint(q);
+    rgb=base+vec3(1.,.11,.025)*(spill+haze+glass*.27*ribs)+vec3(1.,.94,.54)*heat;
+    a=current*(1.-smoothstep(13.,16.5,r));
+  `,
   dispatchFan: `
     // The extractor winds up with the pressure bank. Eleven blade tips
     // pass the rim in five seconds, so there is no jump on the next cycle.

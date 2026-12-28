@@ -4649,3 +4649,24 @@ test('The four enamel pears sit inside the sloped bin rails and yield to passing
     assert.ok(Math.abs(dy + dx * .37857 - 9.6 * (uv.getY(i) - .5)) < .001)
   }
 })
+
+test('The dispatch beacon is aligned to the pressure cycle and holds its sweep in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'dispatch', locations.dispatch)
+  const layer = (suffix) => scene.children.find((mesh) => mesh.name.endsWith(' ' + suffix))
+  const { geometry, material } = layer('dispatchBeacon')
+  const { time, phase, speed } = material.uniforms
+  assert.equal(time, layer('pressureBank').material.uniforms.time)
+  assert.equal(phase.value, 0)
+  assert.equal(speed.value, 1)
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask & 1, 1)
+  assert.equal(material.stencilRef & 1, 0)
+  geometry.computeBoundingBox()
+  const centre = geometry.boundingBox.getCenter(new T.Vector3())
+  assert.ok(Math.abs(centre.x + 512 - 556.6) < .001)
+  assert.ok(Math.abs(centre.z * sin + 700 - 350.5) < .001)
+  draw(.79, point(539, 448), { illuminate() {} }, 1, false)
+  draw(3.6, point(539, 448), { illuminate() {} }, 1, true)
+  assert.equal(time.value, .79)
+})
