@@ -20,7 +20,7 @@ import { apartment, corridor, poolRoom, amenities, towerRoom } from './room.js'
 import { locations } from './locations.js'
 import { porter } from './porter.js'
 import { hushed } from './cues.js'
-import { conversationScale, followScale, focusY, overviewScale, twoShotScale } from './framing.js'
+import { conversationFrame, conversationScale, followScale, focusY, overviewScale, twoShotScale } from './framing.js'
 import { conductor, windingGear } from './crosswind.js'
 
 const scenes = {
@@ -287,10 +287,31 @@ export async function createView(canvas) {
   const sidebarWidth = () => Math.min(486, innerWidth * 0.47)
   let logHeight = 0
   const panel = document.getElementById('panel')
-  const measure = new ResizeObserver(([entry]) => {
-    logHeight = panel.classList.contains('conversation') ? (entry.borderBoxSize?.[0]?.blockSize ?? panel.offsetHeight) : 0
+  const readout = document.querySelector('.readout')
+  const location = readout.querySelector('.location')
+  const tools = readout.querySelector('.tools')
+  let plateBottom = 0, cornerWidth = 0
+  const measure = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === panel) {
+        logHeight = panel.classList.contains('conversation') ? (entry.borderBoxSize?.[0]?.blockSize ?? panel.offsetHeight) : 0
+      }
+    }
+    // The phone plate extends 7px beyond its contents. On short screens
+    // it divides into two corners, leaving a gap between the controls.
+    const rect = readout.getBoundingClientRect()
+    plateBottom = rect.height ? rect.bottom + 7 : 0
+    cornerWidth = 0
+    if (!rect.height && innerWidth <= 530) {
+      const left = location.getBoundingClientRect()
+      const right = tools.getBoundingClientRect()
+      if (left.height && right.height) {
+        plateBottom = Math.max(left.bottom, right.bottom) + 7
+        cornerWidth = Math.max(left.right, innerWidth - right.left) + 7
+      }
+    }
   })
-  measure.observe(panel)
+  for (const element of [canvas, panel, readout, location, tools]) measure.observe(element)
   const ease = (a, b, t) => ({ x: T.MathUtils.lerp(a.x, b.x, t), y: T.MathUtils.lerp(a.y, b.y, t) })
   function positionCamera(dt, player) {
     // The projected foot position already accounts for stair and floor height.
@@ -315,11 +336,18 @@ export async function createView(canvas) {
       const rate = available < speaker.height ? (stationaryPair ? 24 : 15) : 8
       speaker.height = T.MathUtils.lerp(speaker.height, available, 1 - Math.exp(-dt * rate))
       speaker.stacked = mobile
-      const h = mobile ? speaker.height : innerHeight
+      const split = cornerWidth > 0
+      const top = mobile && speaker.listen && (!split || stationaryPair) ? plateBottom : 0
+      const opening = top && split ? w - 2 * cornerWidth : 0
+      const bottom = mobile ? speaker.height : innerHeight
+      const { height: h, center } = conversationFrame(bottom, top, opening, player, look, room.playerScale)
+      // Trim empty floor and ceiling when the plate shares the shot.
+      const tight = top && !split && stationaryPair
       // Leave space for the clerk’s cap when the log fills the lower screen.
       const desk = mobile && speaker.id === 'magnus'
-      const close = Math.min(w / (mobile ? 156 : 184), h / (desk ? 185 : mobile ? 160 : 188), 3.6) / room.playerScale
-      const wide = (at) => Math.min(close, conversationScale(player, at, room.playerScale, w, h))
+      const rise = desk ? 185 : tight ? 144 : mobile ? 160 : 188
+      const close = Math.min(w / (mobile ? 156 : 184), h / rise, 3.6) / room.playerScale
+      const wide = (at) => Math.min(close, conversationScale(player, at, room.playerScale, w, h, tight ? 15 : 23))
       // Somebody who goes back and forth the whole time is followed from as far
       // off as their round ever takes them, or the shot would pump in and out.
       const far = sweep && {
@@ -361,7 +389,7 @@ export async function createView(canvas) {
       }
       setScale(T.MathUtils.lerp(speaker.from, scale, f))
       cx += f * ((at.x - cx) / 2 + (innerWidth - w) / 2 / camera.zoom)
-      cy += f * ((at.y - player.y) / 2 + (innerHeight - h) / 2 / camera.zoom)
+      cy += f * ((at.y - player.y) / 2 + (innerHeight / 2 - center) / camera.zoom)
     }
     camera.position.set(cx - 512, (700 - cy) * cos + 2500 * sin, -(700 - cy) * sin + 2500 * cos)
   }

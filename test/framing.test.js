@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { locations } from '../src/locations.js'
 import { cast, rides } from '../src/npcs/index.js'
 import { visits } from '../src/npcs/residents.js'
-import { conversationScale, focusY, followScale } from '../src/framing.js'
+import { conversationFrame, conversationScale, focusY, followScale } from '../src/framing.js'
 
 test('Every map frames the porter at the same height, including elevated arrivals', () => {
   for (const [name, room] of Object.entries(locations)) {
@@ -49,6 +49,39 @@ test('The phone camera fits both figures above long transcripts at every convers
         assert.ok(crown >= 23 * scale - 1e-6, shot)
         assert.ok(height - feet >= 23 * scale - 1e-6, shot)
       }
+    }
+  }
+})
+
+test('The shared clock plate and the transcript leave a centred shot at every mark', () => {
+  for (const [width, plate, log] of [[320, 78, 173], [390, 68, 257], [390, 68, 538], [520, 0, 96]]) {
+    const { height, center } = conversationFrame(log, plate, 0)
+    assert.equal(height, log - plate)
+    for (const { id, room, spot, look } of [...cast, ...visits, ...rides]) {
+      const unit = locations[room].playerScale
+      const zoom = conversationScale(spot, look, unit, width, height, plate ? 15 : 23)
+      const mid = focusY((spot.y + look.y) / 2, unit)
+      const margin = (plate ? 15 : 23) * unit * zoom
+      assert.ok(104 * unit * zoom >= 33, id)
+      for (const point of [spot, look]) {
+        const feet = center + (point.y - mid) * zoom
+        assert.ok(feet - 104 * unit * zoom >= plate + margin - 1e-6, id)
+        assert.ok(feet <= log - margin + 1e-6, id)
+      }
+    }
+  }
+  assert.ok(conversationFrame(68, 78, 0).height > 0)
+})
+
+test('Distant speakers fit between the corner plates or below both plates on short screens', () => {
+  for (const { id, room, spot, look } of [...cast, ...visits, ...rides]) {
+    const unit = locations[room].playerScale
+    for (const log of [96, 173, 295]) {
+      const { height, center } = conversationFrame(log, 78, 100, spot, look, unit)
+      const zoom = conversationScale(spot, look, unit, 320, height)
+      const span = (Math.abs(spot.x - look.x) + 38 * unit) * zoom
+      assert.ok(center - height / 2 >= 78 || span <= 100 + 1e-6, id)
+      assert.ok(Math.abs(center + height / 2 - log) < 1e-6, id)
     }
   }
 })

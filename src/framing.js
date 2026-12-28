@@ -15,12 +15,25 @@ export function followScale(playerScale, width, height) {
   return Math.min(height, width * 1.35) / (620 * playerScale)
 }
 
+// On phones the clock and location can share a plate above the actors.
+// Stay between its lower edge and the moving top of the transcript.
+export function conversationFrame(bottom, top, opening, player, actor, unit) {
+  if (opening > 0) {
+    // Keep both heads inside the gap. Once the shot has room below
+    // the corner plates, use their full lower edge as the new ceiling.
+    const span = Math.abs(player.x - actor.x) + 38 * unit
+    const rise = Math.abs(player.y - actor.y) + (baseHeight + 46) * unit
+    top = Math.min(top, Math.max(0, bottom - opening * rise / span))
+  }
+  return { height: Math.max(1, bottom - top), center: (bottom + top) / 2 }
+}
+
 // The camera centres on the midpoint of the two standing figures. Add
-// room for gestures on both sides, and 23 units above and below them.
-export function conversationScale(player, actor, unit, width, height) {
+// room for gestures on both sides, and a margin above and below them.
+export function conversationScale(player, actor, unit, width, height, margin = 23) {
   return Math.min(
     width / (Math.abs(actor.x - player.x) + 100 * unit),
-    height / (Math.abs(actor.y - player.y) + (baseHeight + 46) * unit),
+    height / (Math.abs(actor.y - player.y) + (baseHeight + 2 * margin) * unit),
   )
 }
 

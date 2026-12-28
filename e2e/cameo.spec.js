@@ -199,6 +199,19 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
     await expect(last).toBeInViewport({ ratio: .95 })
     expect(await portrait.getAttribute('src')).toBe(painting)
   }
+  // On short screens the clock and location part to frame the speakers.
+  for (const [width, height] of [[520, 375], [320, 480]]) {
+    await page.setViewportSize({ width, height })
+    const left = await page.locator('.location').boundingBox()
+    const right = await page.locator('.tools').boundingBox()
+    expect(left.x + left.width).toBeLessThan(width / 2 - 44)
+    expect(right.x).toBeGreaterThan(width / 2 + 44)
+    expect(right.y + right.height).toBeLessThan((await panel.boundingBox()).y)
+    await expect(page.locator('#settings')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('#audio')).toBeInViewport({ ratio: 1 })
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.readout')).toHaveCSS('display', 'flex')
   // The sticky heading must not cover the exit on a narrow phone.
   await page.setViewportSize({ width: 280, height: 520 })
   await expect.poll(width).toBeLessThan(50)
