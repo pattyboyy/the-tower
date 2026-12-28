@@ -66,6 +66,7 @@ export function livery(head, body, hair) {
   }
   forelock(head, hair)
   collar(body, wine, midnight, braid)
+  waistClasp(body, wine, midnight, braid)
   for (const s of sides) {
     shoulderStrap(body, s, wine, midnight, braid)
     body.stroke(
@@ -78,6 +79,44 @@ export function livery(head, body, hair) {
       0.154,
     )
   }
+}
+
+function waistClasp(body, wine, midnight, braid) {
+  const at = (x, y, lift) => [x, y, body.chest(x, y) + lift]
+  // The double-breasted panel laps over the centre seam down to the piping.
+  const rows = Array.from({ length: 14 }, (_, j) => {
+    const y = 4.24 - 0.935 * j
+    const x = 0.11 + j * j * 0.0028
+    return [at(x - 0.58, y, 0.04), at(x - 0.23, y, 0.21), at(x, y, 0.22), at(x + 0.45, y, 0.03)]
+  })
+  body.panel(0x6a1b2a, rows.reverse())
+  body.stroke(0x401724, rows.map(row => row[2]), 0.16, undefined, 1, 5, 14)
+  for (const s of sides) {
+    // Angle the welt towards the side seam.
+    const pocket = Array.from({ length: 10 }, (_, i) => {
+      const x = s * (5.17 + i * 0.68), y = -1.8 + i * 0.24
+      return [at(x, y - 0.5, 0.15), at(x, y - 0.33, 0.28), at(x, y + 0.42, 0.32), at(x, y + 0.5, 0.09)]
+    })
+    body.panel(wine, s < 0 ? pocket : pocket.reverse())
+    body.stroke(midnight, pocket.map(row => row[3]), 0.28, undefined, 1, 5, 10)
+    body.stroke(braid, pocket.map(row => row[1]), 0.14, undefined, 1, 5, 10)
+    const keeper = [3.69, 4.15, 5.3, 6.1, 6.39].map(y => at(6.4 * s, y, 0.21))
+    body.stroke(wine, keeper, 0.68, [0, 0, 1], 0.44)
+    body.oval(braid, ...at(6.4 * s, 5.1, 0.49), 0.35, 0.35, 0.19, 0, 7)
+  }
+  // Curve the clasp over the actual folds. Its enamel carries the cap badge.
+  const layers = [
+    [1.12, -0.19, midnight], [1.12, 0.24, midnight],
+    [1, 0.41, braid], [0.92, 0.58, gold], [0.77, 0.58, gold],
+    [0.72, 0.44, midnight], [0.36, 0.49, midnight],
+  ]
+  const round = x => Math.sign(x) * Math.abs(x) ** 0.47
+  body.grid(layers.length, 24, (j, i, a) => {
+    const [r, lift, colour] = layers[j]
+    return body.vertex(colour, ...at(2.6 * r * round(-sin(a)), 5 + 1.65 * r * round(cos(a)), lift))
+  }, true, true)
+  body.stroke(gold, [at(-1.18, 5.03, 0.61), at(0, 5.86, 0.63), at(1.18, 5.03, 0.61)], 0.23)
+  body.oval(gold, ...at(0, 4.66, 0.61), 0.39, 0.55, 0.2, 0, 7)
 }
 
 function shoulderStrap(body, s, wine, midnight, braid) {

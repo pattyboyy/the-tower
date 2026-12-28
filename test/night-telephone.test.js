@@ -342,3 +342,38 @@ test('Both ends of the fountain pen settle on the desk beyond the pad during the
     assert.ok(Math.abs(front - 42) < 0.06 && Math.abs(rear - 42) < 0.06)
   }
 })
+
+test('The enamel clasp covers the belt and clears the phone cord as Magnus leans over the pad', () => {
+  const { part, tick } = desk()
+  const coat = part('Torso')
+  const { position, color } = coat.geometry.attributes
+  const p = new Vector3()
+  const rim = []
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i)
+    if (Math.abs(p.x) > 3 || Math.abs(p.y - 5) > 2 || p.z < 8.3) continue
+    if (color.getX(i) > 0.45 && color.getY(i) > 0.22) rim.push(p.clone())
+  }
+  for (const side of [-1, 1]) {
+    assert.ok(rim.some(v => v.x * side > 2))
+    assert.ok(rim.some(v => (v.y - 5) * side > 1.2))
+  }
+  const front = Math.max(...rim.map(v => v.z))
+  const cord = part('Phone cord')
+  const wire = cord.geometry.attributes.position
+  let t = 0
+  for (const beat of ['wait', 'slip', 'square', 'recording']) {
+    let gap = Infinity
+    for (let i = 0; i < 168; i++) {
+      t += 1 / 60
+      tick(t, beat)
+      if (i % 8) continue
+      const local = coat.matrixWorld.clone().invert().multiply(cord.matrixWorld)
+      for (let j = 0; j < wire.count; j++) {
+        p.fromBufferAttribute(wire, j).applyMatrix4(local)
+        if (Math.abs(p.y - 5) < 2) gap = Math.min(gap, p.z - front)
+      }
+    }
+    assert.ok(Number.isFinite(gap) && gap > 1, beat)
+  }
+})
