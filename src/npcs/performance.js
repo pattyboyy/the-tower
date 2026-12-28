@@ -18,7 +18,7 @@ export function handMotion(hand, side) {
     phase,
     {
       curl = 0.23, spread = 0, point = 0, pinch = 0, roll = 0, bend = 0,
-      notes, spacing, targets, targetWeight = 1,
+      notes, spacing, targets, targetWeight = 1, flatGrip = 0,
     } = {},
   ) => {
     hand.rotateY(side * roll)
@@ -30,7 +30,9 @@ export function handMotion(hand, side) {
       const ease = 0.066 * Math.sin(phase - 0.41 * digit) + 0.024 * Math.sin(phase * 0.61 + digit)
 
       const grip = unit(curl + (2 - digit) * 0.045 + ease * (1 - curl) + (notes?.[digit] ?? 0))
-      const close = unit(grip + (index ? -grip * point + 0.28 * pinch : 0.41 * point))
+      let close = unit(grip + (index ? -grip * point + 0.28 * pinch : 0.41 * point))
+      // The little finger falls behind the short edge and can still flex.
+      if (flatGrip && digit > 0) close += flatGrip * (0.24 - close)
       const a = -side * 0.82 * close,
         b = -side * (1.08 + 0.055 * (3 - digit)) * close * (0.86 + 0.14 * close)
       const c = Math.cos(a),
@@ -110,6 +112,12 @@ export function handMotion(hand, side) {
         rest[k + 1] + tip * (sf * dx + (cf - 1) * u) - w * (1.16 * pinch + 0.28 * spread),
         rest[k + 2] + w * (s * turn + (c - 1) * z + 0.76 * spread - 0.68 * opposition + 0.49 * pinch),
       )
+      // Arch the thumb over a thin edge while the fingers stay below it.
+      if (flatGrip) {
+        const arch = smooth(-rest[k + 1], -1.45, 0.61)
+        p.setX(i, p.getX(i) - side * flatGrip * arch * (1.56 - 0.87 * tip))
+        p.setY(i, p.getY(i) - 0.84 * flatGrip * tip)
+      }
       const nx = normals[k],
         ny = normals[k + 1],
         nz = normals[k + 2]

@@ -69,7 +69,13 @@ export function dispatchPocket(root, bag, ticket, part) {
   const catchPoint = new Vector3()
   const corner = new Vector3()
   const pinch = new Quaternion().setFromEuler(new Euler(1.31, 0, -1.18))
-  const hold = new Quaternion().setFromEuler(new Euler(0, 0, -1.255))
+  // Support the ticket from its long edge. The same grip guides
+  // the corner into the coat before the hand reaches for the case.
+  const hold = new Quaternion().setFromEuler(new Euler(0, 0, -1.56))
+  function holdTicket() {
+    palm.set(5.59, -1.96, -5.38).applyQuaternion(ticket.quaternion).add(ticket.position)
+    wrist.copy(ticket.quaternion).multiply(hold)
+  }
   let phase = 0
   let held = 0
   let returning = false
@@ -101,7 +107,10 @@ export function dispatchPocket(root, bag, ticket, part) {
     openCase(still ? 1 : windowed(phase, 0.89, 1.09, 2.4, 2.63), open)
     sheet.visible = still || phase > 1.19
     ticket.visible = phase < 0.66
-    if (!phase && !still) return 0
+    if (!phase && !still) {
+      holdTicket()
+      return 0
+    }
 
     // Keep the case down while he reads, even on the longer inspection
     // stops. In the still pose the paper rests in the open pocket.
@@ -125,20 +134,22 @@ export function dispatchPocket(root, bag, ticket, part) {
       turn.setFromEuler(tilt.set(0.33 + 0.06 * sin(t * 2.2), -0.64, -0.14 + 0.04 * sin(t * 3.5), 'YXZ'))
       sheet.quaternion.slerp(turn, take)
     }
-    if (still) return 0
+    if (still) {
+      holdTicket()
+      return 0
+    }
 
     // Slip the ticket inside the coat, flick the catch, pinch the top edge.
     const tuck = ease(phase, 0.07, 0.62)
     ticket.position.lerp(palm.set(7.6, 62.7, 6.4), tuck)
     ticket.rotation.set(lerp(ticket.rotation.x, 1.47, tuck), ticket.rotation.y * (1 - tuck), ticket.rotation.z * (1 - tuck))
-    palm.set(2.9, -1.58, -5.05).applyQuaternion(ticket.quaternion).add(ticket.position)
+    holdTicket()
     catchPoint.set(8.9, -7.3, -0.6).applyQuaternion(bag.quaternion).add(bag.position)
     if (sheet.visible) {
       corner.set(9.2, 4.91, 0.85).applyQuaternion(sheet.quaternion).add(sheet.position)
       catchPoint.lerp(corner, ease(phase, 1.19, 1.43))
     }
     palm.lerp(catchPoint, touch)
-    wrist.copy(ticket.quaternion).multiply(hold)
     wrist.slerp(turn.copy(sheet.quaternion).multiply(pinch), ease(phase, 0.69, 1.41))
     body.rotation.y = lerp(body.rotation.y, -0.29, lift)
     const focus = Math.max(lift, touch)

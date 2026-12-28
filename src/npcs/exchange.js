@@ -790,14 +790,8 @@ export function milo(scene, p, scale) {
     const reading = pocket.move(t, away, bob, body, head, r)
     swingTag(sweep, bag.rotation.x, travel, checkCase, t)
     pose(-1, foot(-1), grip(bag, -1.42, 2.83, 0), [-0.82, -0.84, -1.16], -0.16)
-    const palm = reading ? pocket.palm.toArray() : grip(ticket, 2.9, -1.58, -5.05)
-    pose(1, foot(1), palm, [1, -0.94, -0.63], -0.62 * show - 0.34 * read)
-    const support = limbs[1].hand
-    if (reading) support.quaternion.copy(pocket.wrist)
-    else {
-      support.quaternion.copy(ticket.quaternion)
-      support.rotateZ(-1.255)
-    }
+    pose(1, foot(1), pocket.palm.toArray(), [1, -0.94, -0.63], -0.62 * show - 0.34 * read)
+    limbs[1].hand.quaternion.copy(pocket.wrist)
     const carry = limbs[0].hand
     carry.quaternion.copy(bag.quaternion)
     carry.rotateZ(0.12)
@@ -811,10 +805,10 @@ export function milo(scene, p, scale) {
     r.hands = [
       { curl: 0.84, roll: 0.1 * checkCase },
       {
-        curl: 0.32,
-        pinch: 0.82 + 0.17 * show,
-        spread: 0.27 * read,
-        bend: 0.12 * tip,
+        curl: lerp(0.14, 0.32, reading),
+        pinch: 0.82 * reading,
+        spread: lerp(0.1, 0.27 * read, reading),
+        flatGrip: 1 - reading,
       },
     ]
   })

@@ -406,6 +406,28 @@ test('Malte watches the ticket through both lenses and only the loose curls trai
   assert.equal(weight[trail], 0)
 })
 
+test('Malte catches the ticket between his thumb and fingers while walking, reading and waiting for the punch', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[0])
+  const ticket = scene.getObjectByName('One-way ticket')
+  const hand = scene.getObjectsByProperty('name', 'Fingers')[1]
+  const { position } = hand.geometry.attributes
+  const point = new Vector3()
+  for (const t of [2.5, 8.5, 9.7, 10.13, 10.56, 11.92, 22.7, 51.8, 64, 65]) {
+    pose(t, t >= 64, undefined, t === 65, { beat: 'carbon' })
+    const local = ticket.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    let thumb = Infinity, pad = -Infinity
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(local)
+      if (Math.abs(point.x) > 4.7 || point.z < -6.7 || point.z > 8.74) continue
+      if (i >= hand.userData.digits[4]) thumb = Math.min(thumb, point.y)
+      else pad = Math.max(pad, point.y)
+    }
+    // The card is 0.42 thick, with a raised ink stripe on each face.
+    assert.ok(thumb >= 0.21 && thumb < 0.4, 'thumb above the ticket at ' + t)
+    assert.ok(pad <= -0.21 && pad > -0.4, 'fingers under the ticket at ' + t)
+  }
+})
+
 test('Malte can break off mid-draw and still meet the punch in motion and at rest', () => {
   const [traveller, inspector] = residentsIn('rotunda').map((p) => model({ ...p }))
   const sheet = traveller.scene.getObjectByName('Settlement carbon')
