@@ -817,7 +817,24 @@ export function ines(scene, person, scale) {
       [34, 5, 5.31],
     ],
     22,
-    fold,
+    (v, a, row) => {
+      fold(v, a, row)
+      // Keep the button stand flat. Release the cloth at the side seams
+      // so the weight of the wet hem opens out below the pocket.
+      const y = v[1], side = Math.abs(sin(a))
+      const flare = ease(-y, -6, 12) * ease(0.98 - cos(a), 0.05, 0.32)
+      const crease = 10 * a + 0.054 * y + 0.67 * sin(4 * a)
+      const valley = (0.5 + 0.5 * cos(crease)) ** 3
+      const fall = flare * (0.64 - 1.59 * valley + 0.29 * sin(16 * a - y * 0.09))
+      v[0] += sin(a) * fall
+      v[2] += cos(a) * fall
+      v[1] += 0.51 * fall
+      const pull = sin(y * 1.41 + 5 * side + sin(3 * a))
+      const tuck = ease(y, 0, 6) * (1 - ease(y, 8, 17)) * side
+      const lip = ease(-y, 17.6, 18.9) * (1 - ease(-y, 19.25, 19.7))
+      v[3] *= 1 + 1.25 * lip
+      v[3] *= (1 + flare * (0.61 - 1.34 * valley) + 0.47 * pull * tuck) * (1 - 0.44 * ease(-y, 16, 19))
+    },
   )
   stripe(body, ink, 6, 12, 9, 3)
   rainCollar(body)
@@ -842,6 +859,22 @@ export function ines(scene, person, scale) {
       const x = (4.55 - 0.047 * y) * s
       body.oval(gold, x, y, body.chest(x, y) + 0.18, 0.68, 0.73, 0.44, 0, 8)
     }
+    // Sloping storm flaps, sewn into the existing welts.
+    const flap = (u, h, lift) => {
+      const w = 8 + u * 4.2
+      const y = 0.83 * w - 11.2 - h * (2.37 + 1.32 * sin(PI * u))
+      const x = s * (w + 0.56 * h)
+      return [x, y, body.chest(x, y) + lift + 0.46 * h]
+    }
+    const lip = (h, lift) => Array.from({ length: 9 }, (_, i) => flap(i / 8, h, lift))
+    body.panel(0x0d1821, [lip(0, 0.12), lip(1.14, 0.08)])
+    body.panel(0x325e68, [lip(0, 0.28), lip(0.44, 0.41), lip(1, 0.33)])
+    body.stroke(0x132834, lip(1, 0.32), 0.19)
+    body.stroke(0x607d7c, lip(0.88, 0.4), 0.093)
+    for (const edge of [0, 1]) {
+      body.stroke(0x162a36, [flap(edge, 0, 0.26), flap(edge, 0.44, 0.39), flap(edge, 1, 0.33)], 0.16)
+    }
+    body.oval(gold, ...flap(0.5, 0.51, 0.47), 0.54, 0.54, 0.4, 0, 8)
     const welt = [8, 9.6, 11.3, 12.2].map((w) => {
       const y = 0.83 * w - 11.2
       return [s * w, y, body.chest(s * w, y) + 0.16]
@@ -1022,7 +1055,7 @@ export function ines(scene, person, scale) {
   const light = new T.PointLight(0xff962c, 170, 48, 1.6)
   lantern.add(light)
   light.position.set(0, -2, 8)
-  return finish((t, g, r) => {
+  const animate = finish((t, g, r) => {
     const flag = r.hello * (1 - windowed(t % 18, 2, 2.7, 7.5, 8.25))
     const u = t % 18,
       answer = windowed(u, 2.74, 4, 6, 7.23)
@@ -1063,4 +1096,31 @@ export function ines(scene, person, scale) {
       { handle: lantern, load: 0.18 + 0.32 * answer + 0.45 * signal + 0.54 * flag },
     ]
   })
+  // Press the hem against the moving case after the tailor has swung it
+  // with the legs. Only the lower panel on the carrying side can reach it.
+  const cloth = body.geometry.attributes.position
+  const panel = []
+  for (let i = 0; i < cloth.count; i++) {
+    if (cloth.getY(i) < -4 && cloth.getX(i) < -7) panel.push(i)
+  }
+  const intoCase = new T.Matrix4(), fromCase = new T.Matrix4(), p = new T.Vector3()
+  return (...args) => {
+    const result = animate(...args)
+    body.updateMatrix()
+    casework.updateMatrix()
+    intoCase.copy(casework.matrix).invert().multiply(body.matrix)
+    fromCase.copy(intoCase).invert()
+    for (const i of panel) {
+      p.fromBufferAttribute(cloth, i).applyMatrix4(intoCase)
+      // The straps stand proud of the leather. Round the fold as it
+      // releases above the lid, leaving a little room for the stitching.
+      if (p.x >= 6.35 || p.y >= 16) continue
+      const depth = Math.max(0, p.x - 3.55)
+      const press = 4.95 + depth * depth / 5.6
+      p.x += (press - p.x) * (1 - ease(p.y, 9.5, 16))
+      p.applyMatrix4(fromCase)
+      cloth.setXYZ(i, p.x, p.y, p.z)
+    }
+    return result
+  }
 }

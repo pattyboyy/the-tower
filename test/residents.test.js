@@ -2605,6 +2605,62 @@ test('The wet platform mirrors both soles, knees, coat, case and rolled flag thr
   assert.equal(trace.visible, false)
 })
 
+test('The brass snaps on Ines’s storm flaps stay seated above both folded panels', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const coat = scene.getObjectByName('Torso')
+  const { position, color } = coat.geometry.attributes
+  const point = new Vector3()
+  const buttons = [[], []]
+  pose(0)
+  for (let i = 0; i < position.count; i++) {
+    const { x, y, z } = point.fromBufferAttribute(position, i)
+    if (Math.abs(x) > 8 && y > -8 && y < 0 && z > 4 && color.getX(i) > 0.37)
+      buttons[Number(x > 0)].push(i)
+  }
+  for (const button of buttons) assert.ok(button.length > 0)
+  for (const t of [1, 4.3, 5.8, 8, 29, 35]) {
+    pose(t, t === 35, { x: 344, y: 233, h: 0 })
+    for (const button of buttons) {
+      const centre = new Vector3()
+      for (const i of button) centre.addScaledVector(point.fromBufferAttribute(position, i), 1 / button.length)
+      const start = coat.localToWorld(centre.clone().add(new Vector3(0, 0, 7)))
+      const direction = coat.localToWorld(centre.clone()).sub(start).normalize()
+      const hits = new Raycaster(start, direction).intersectObject(coat, false)
+      const depths = hits.map(hit => coat.worldToLocal(hit.point).z - centre.z)
+      // The snap protrudes through its flap. The darker lining lies just behind it.
+      assert.ok(depths[0] > 0.22 && depths[0] < 0.65)
+      assert.ok(depths.some(d => d > -0.29 && d < 0.03))
+      assert.ok(depths.some(d => d > -1.55 && d < -0.54))
+    }
+  }
+})
+
+test('The left hem folds against the inspection case without entering its straps', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const coat = scene.getObjectByName('Torso')
+  const bag = scene.getObjectByName('Leather inspection case')
+  const { position } = coat.geometry.attributes
+  const local = bag.matrixWorld.clone()
+  const point = new Vector3()
+  let closest = Infinity
+  for (let i = 0; i <= 144; i++) {
+    pose(i / 4, false, { x: 344, y: 233, h: 0 })
+    local.copy(bag.matrixWorld).invert().multiply(coat.matrixWorld)
+    for (let j = 0; j < position.count; j++) {
+      if (position.getY(j) > 0 || position.getX(j) > -6) continue
+      point.fromBufferAttribute(position, j).applyMatrix4(local)
+      if (Math.abs(point.y) <= 8.8 && Math.abs(point.z) <= 12.7)
+        closest = Math.min(closest, point.x)
+    }
+  }
+  // The leather ends at 4.5 and the straps at 4.75 in case coordinates.
+  assert.ok(closest >= 4.75 && closest < 5.25)
+  pose(2, true)
+  const still = position.array.slice()
+  pose(29, true)
+  assert.deepEqual(position.array, still)
+})
+
 test('Ines keeps the green flag under her case arm through the signal and lamp inspection', () => {
   const { scene, pose } = model(residentsIn('platform')[0])
   const flag = scene.getObjectByName('Rolled green flag')
