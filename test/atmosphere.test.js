@@ -67,6 +67,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         let polygons = 1
         if (name === 'claims' && ['Atmosphere • twelveSeam', 'Atmosphere • claimsLift'].includes(m.name)) polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
+        if (name === 'promenade' && m.name === 'Atmosphere • shopValance') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearEnamel') polygons = 4
         if (name === 'pears' && m.name === 'Atmosphere • orchardBulbs') polygons = 5
@@ -4669,4 +4670,28 @@ test('The dispatch beacon is aligned to the pressure cycle and holds its sweep i
   draw(.79, point(539, 448), { illuminate() {} }, 1, false)
   draw(3.6, point(539, 448), { illuminate() {} }, 1, true)
   assert.equal(time.value, .79)
+})
+
+test('The scalloped hems follow both sloping awnings and pause with the promenade', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'promenade', locations.promenade)
+  const hems = scene.children.filter((mesh) => mesh.name.endsWith(' shopValance'))
+  assert.equal(hems.length, 1)
+  const { geometry, material } = hems[0]
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask & 1, 1)
+  assert.equal(material.stencilRef & 1, 0)
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 8)
+  for (let i = 0; i < position.count; i++) {
+    const [x, y] = i < 4 ? [402, 264] : [474.5, 304.75]
+    assert.ok(Math.abs(position.getX(i) + 512 - x - 48 * uv.getX(i)) < .001)
+    const height = position.getZ(i) * sin + 700 - y
+    assert.ok(Math.abs(height - 25.5 * uv.getX(i) - 13 * uv.getY(i)) < .001)
+  }
+  const time = material.uniforms.time
+  for (const [t, reduced, expected] of [[1, false, 1], [4, true, 1], [5, false, 5]]) {
+    draw(t, point(435, 366), { illuminate() {} }, 1, reduced)
+    assert.equal(time.value, expected)
+  }
 })

@@ -351,7 +351,7 @@ export const environments = {
     patch('silverService', rect(441, 217, 66, 66), 0xa1dcff, 1, 1, 0, 0)
     patch('mothSilk', rect(601, 194, 76, 62), 0xffb856, 1, 1, 0, 0)
   },
-  promenade({ shaft, glint, lamp, scatter, patch }) {
+  promenade({ shaft, glint, lamp, scatter, patch, quadBatch }) {
     shaft(281, 141, 186, 294, 39, 118, gold, 0.21, 0.46)
     glint(224, 268, 219, 39, sun, 0.22, 0.45, 53)
     scatter(274, 157, 40, 46, 4, sun, 'moth')
@@ -359,6 +359,10 @@ export const environments = {
     glint(677, 452, 123, 45, ice, 0.19, 0.57, -30)
     patch('pearlRow', [397, 164, 611, 278, 611, 342, 397, 228], 0xa6e5db, 0.96, 1, 0, 0)
     patch('bathSign', [729, 364.3, 750.6, 355.1, 750.6, 361.9, 729, 371.1], 0xffcf78, 0.96, 1, 0, 0)
+    quadBatch('shopValance', [
+      [402, 264, 450, 289.5, 450, 302.5, 402, 277],
+      [474.5, 304.75, 522.5, 330.25, 522.5, 343.25, 474.5, 317.75],
+    ], gold, 1)
   },
   beach({ water, ripple, lamp, shaft, glint }) {
     water(

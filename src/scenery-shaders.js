@@ -1601,6 +1601,27 @@ export const scenery = {
     rgb=mix(rgb,tile*vec3(.61,.68,.8),max(shade,.56*bar));
     a=light*smoothstep(.2,3.,depth)*(1.-smoothstep(28.,76.,depth));
   `,
+  shopValance: `
+    // Pin the cloth at the string of bulbs. Carry each painted stripe
+    // over the edge in the same light as its own shopfront.
+    vec2 d=p*vec2(48.,13.)-vec2(2.,1.25);
+    float gust=sin(t*1.34-q.x*.12)+.28*sin(2.56*t-q.x*.31);
+    float freeEnd=smoothstep(0.,7.,d.y);
+    float u=d.x+.85*gust*freeEnd;
+    float roll=cos(u*1.2852);
+    float y=d.y+freeEnd*(.66*gust+.4*sin(.8*t+q.x*.4));
+    float hem=6.15-1.04*roll;
+    float dist=min(min(u,44.-u),min(y,hem-y));
+    float aa=clamp(fwidth(q.x)*.58,.14,.69);
+    vec2 anchor=q-vec2(d.x-u,d.y+.53125*(d.x-u));
+    vec3 cloth=paint(anchor+vec2(2.4,-1.5));
+    float seam=bell((hem-y-.57)/max(.32,aa));
+    float weave=.96+.08*softNoise(vec2(u*3.8,y*1.52));
+    rgb=cloth*weave*(.78+.12*freeEnd-.08*roll+.05*gust);
+    rgb+=vec3(.15,.075,.018)*bell(y*.7)*(.5-.5*roll);
+    rgb=mix(rgb,vec3(1.,.82,.58)*(.46+.62*lum(cloth)),seam*.84);
+    a=smoothstep(-aa,aa,dist);
+  `,
   dispatchBeacon: `
     // The vent trips the beacon. Its reflector faces us as the carrier lands.
     float age=mod(t,5.);
