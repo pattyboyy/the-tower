@@ -2902,6 +2902,30 @@ test('Airmail stock and its floor shadow pause together and stay out of Sorting 
   }
 })
 
+test('The brass flap is above the letter, follows its release and holds with the paper in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'postal', locations.postal)
+  const flap = scene.getObjectByName('Atmosphere • boxFlap')
+  const { time, speed, phase } = flap.material.uniforms
+  const letters = scene.children.filter((m) => m.material?.defines?.MAIL_SLOT)
+  assert.equal(letters.length, 2)
+  for (const sheet of letters) {
+    assert.ok(flap.renderOrder > sheet.renderOrder)
+    const u = sheet.material.uniforms
+    assert.equal(u.time, time)
+    assert.equal(u.speed.value, speed.value)
+    assert.equal(u.phase.value, phase.value)
+  }
+  assert.equal(flap.material.stencilFuncMask, 1)
+  assert.equal(flap.material.stencilRef, 0)
+  const frame = (t, quiet) => draw(t, point(238, 173), { illuminate() {} }, 2.45, quiet)
+  frame(8.8, false)
+  frame(9.8, true)
+  assert.equal(time.value, 8.8)
+  frame(10, false)
+  assert.equal(time.value, 10)
+})
+
 test('The postal slip and its shadow start in the open slot and keep their landing and ten-second cycle', () => {
   const scene = new T.Scene()
   atmosphere(scene, new T.Texture(), 'postal', locations.postal)

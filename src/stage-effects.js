@@ -156,7 +156,10 @@ export function stageEffects(name, fx) {
       lamp(286, 71, 115, 0xb3ffef, 0.27, tube)
       patch('haze', rect(184, 144, 180, 65, 21), mint, 0.086, 0.52)
       // The gap under box 21 is at (260.8, 92.7) on the painted wall.
-      flyingLetter(patch, [260.8, 132.52], [214, 181], 44, 16, 10, 0.13, 'slot')
+      const period = 10
+      const phase = 0.13
+      flyingLetter(patch, [260.8, 132.52], [214, 181], 44, 16, period, phase, 'slot')
+      patch('boxFlap', rect(260, 92, 14, 9, 2.975), amber, 1, 1 / period, 0, phase)
       return (t, contact, reduced, player) => {
         visitor.value.set(player.x, player.y)
         strength.value = tube(t)

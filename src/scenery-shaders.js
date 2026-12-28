@@ -34,6 +34,38 @@ const parasolEdge = `
 `
 
 export const scenery = {
+  boxFlap: `
+    // Flatten the bank of boxes, then project the door about its top hinge.
+    vec2 d=q-vec2(260.6,92.7);
+    float v=d.y-.425*d.x+1.47;
+    float aa=clamp(.51*fwidth(v),.08,.58);
+    float age=fract(t)/speed;
+    float clock=age>8.?age-1./speed:age;
+    float lift=smoothstep(-.21,.025,clock)*(1.-smoothstep(.31,.59,clock));
+    float rebound=bell((clock-.64)*29.);
+    float angle=1.98*lift+.24*rebound;
+    float push=sin(angle);
+    float drop=max(.1,cos(angle)+.66*push);
+    float h=2.89*drop;
+    float u=d.x+.77*push*clamp(v/drop,0.,2.89);
+    float edge=min(3.2-abs(u),min(v,h-v));
+    float panel=smoothstep(-aa,aa,edge);
+    float rim=bell((edge-.21)/(.094+.54*aa));
+    float pin=bell((abs(d.x)-2.51)*3.);
+    float hinge=(1.-smoothstep(.19,.21+aa,abs(v)))*(1.-smoothstep(3.2,3.41,abs(d.x)));
+    float reflection=bell((u-3.7*lift+1.42)*.96);
+    vec3 brass=vec3(.74,.52,.26);
+    vec3 face=brass*(.53+.46*rim+.28*reflection-.18*v);
+    face+=vec3(.52,.64,.56)*(.12+.54*push)*reflection;
+    vec3 bar=mix(brass,vec3(1.,.92,.61),pin)*(.6+.48*bell((v+.12)*6.));
+    float recess=(1.-smoothstep(1.18,1.4,abs(u)))*bell((v/drop-1.74)*3.4);
+    face*=1.-.82*recess;
+    face+=vec3(.46,.32,.17)*bell((v/drop-2.09)*6.7)*(1.-smoothstep(1.15,1.49,abs(u)));
+    float pinHead=bell((abs(u)-2.43)*3.6)*bell((v/drop-1.42)*3.1);
+    face+=vec3(.54,.42,.23)*pinHead;
+    rgb=mix(face,bar,hinge);
+    a=max(panel,hinge);
+  `,
   ...stokerFragments,
   lastCollection: `
     // A letter caught under the slot. Keep its top edge fixed and let
