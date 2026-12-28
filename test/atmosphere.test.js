@@ -70,6 +70,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
+        if (name === 'gondola' && m.name === 'Atmosphere • carPrints') polygons = 8
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
         if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 11
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenWicks') polygons = 28
@@ -3068,6 +3069,21 @@ test('The Glass Car bench and aisle share the rail clock behind passengers and b
   assert.equal(street.material.uniforms.time, rail.material.uniforms.time)
   const spill = patch('lineSpill')
   const { time } = rail.material.uniforms
+  const prints = patch('carPrints')
+  assert.equal(prints.material.uniforms.time, time)
+  assert.equal(prints.material.stencilFuncMask, 1)
+  assert.equal(prints.material.stencilRef, 0)
+  const corners = prints.geometry.attributes.position
+  const onCard = (i) => new T.Vector3().fromBufferAttribute(corners, i)
+  const centres = [[297, 139], [325, 124], [352, 111], [384, 95],
+    [423, 76], [453, 60], [481, 46], [505, 34]]
+  for (const [i, [x, y]] of centres.entries()) {
+    const k = 4 * i
+    const centre = new T.Vector3(...world(point(x, y)))
+    const covers = j => new T.Triangle(onCard(k), onCard(k + j), onCard(k + j + 1)).containsPoint(centre)
+    assert.ok(covers(1) || covers(2), 'misaligned glass over print ' + i)
+    if (k) assert.ok(onCard(k).x > onCard(k - 3).x, 'leave the frame between prints unlit')
+  }
   // The umbrella shares the leather pass. The crook, both sides of the
   // folded hem and the ferrule must all lie inside its projected outline.
   const bench = patch('upholstery').geometry

@@ -10,6 +10,17 @@ export function cabinLights({ patch, quadBatch, rect }, scene) {
 
   patch('railLight', rect(374, 152, 284, 54, -72), 0xffde96, 0.82, 1, 0, 0)
   patch('railLight', rect(548, 181, 32, 42), 0xffda88, 0.78, 1, 1, 0)
+  // The eight prints above the grab rail sit in separate pieces of glass.
+  quadBatch('carPrints', [
+    [287.2, 134.6, 306.9, 124.9, 306.9, 143.6, 287.2, 153.2],
+    [312.1, 121.9, 337.8, 109.3, 337.8, 127.2, 312.1, 139.8],
+    [341.2, 107.8, 362, 97.4, 362, 115.2, 341.2, 125.7],
+    [367.3, 94.8, 400, 78.4, 400, 95.5, 367.3, 111.9],
+    [410.1, 73.1, 435.8, 60.3, 435.8, 77.8, 410.1, 90.7],
+    [439.5, 58.2, 466.4, 44.8, 466.4, 62, 439.5, 75.4],
+    [470.1, 42.6, 492.4, 31.4, 492.4, 48.9, 470.1, 60.1],
+    [495.8, 29.9, 514.4, 20.6, 514.4, 37.7, 495.8, 47.1],
+  ], 0xffd18b, 0.92)
   quadBatch('behindStrap', strapWindows(rect), 0xffffff, 1)
   patch('upholstery', [217, 298, 391, 212, 423, 285, 232, 381], 0xff9354, 0.88, 1, 0, 0)
   patch('saloon', [207, 409, 404, 312, 415, 433, 221, 529], 0xff854a, 0.81, 1, 0, 0)
@@ -490,6 +501,25 @@ export const crosswind = {
       radius=max(radius,4.9*smoothstep(.05,.3,p.y));
     }
     a=fade*(1.-smoothstep(radius-1.,radius,abs(d)));
+  `,
+  carPrints: `
+    ${headlights}
+    vec3 b=paint(q);
+    float margin=min(min(p.x,1.-p.x),min(p.y,1.-p.y));
+    float rim=smoothstep(.005,.055,margin);
+    // Three curved rail brackets sit in front of the prints.
+    float post=min(abs(q.x-315.-.34*(q.y-116.)),abs(q.x-359.-.31*(q.y-94.)));
+    post=min(post,abs(q.x-433.-.31*(q.y-55.)));
+    rim*=smoothstep(2.15,2.9,post);
+    float r=q.x-travel-5.*(p.y-.5);
+    float warmth=entering*bell(r/35.);
+    float pane=bell((r-9.)/2.2)+.48*bell((r+7.)/1.3);
+    float ink=smoothstep(.02,.2,lum(b));
+    rgb=expose(b,tint,(.76+1.24*warmth)*(.54+.9*ink),.023);
+    rgb+=vec3(.53,.76,.91)*entering*pane*(.14+.14*ink);
+    float lip=bell((p.y-.09)*26.)*ink;
+    rgb+=tint*(.05+.16*warmth)*lip;
+    a=fade*rim;
   `,
   railLight: `
     vec3 b=paint(q);
