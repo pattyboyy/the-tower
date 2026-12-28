@@ -97,6 +97,11 @@ export function gallerySun(scene, { patch, paintingFloor }, scale) {
   const boards = patch('loftGallery', [595, 145, 733, 221, 733, 280, 595, 204], 0xffe6ae, 1, 1, 0, 0)
   const project = windowShadow(scene, boards, scale, dx, dy, level)
   const lower = windowShadow(scene, paintingFloor[0], scale, paintX, paintY, 0)
+  // Reproject each step into the lower window's shadow plane. The
+  // gallery uses a different direction and keeps its own silhouette.
+  const stair = patch('loftStair', [488, 422, 637, 215, 678, 237, 529, 444], 0xffdfa0, 1, 1, 0, 0)
+  stair.material.uniforms.sunShadow = paintingFloor[0].material.uniforms.sunShadow
+  stair.material.uniforms.param = paintingFloor[2].material.uniforms.param
   const weight = { value: 0 }
   for (const pool of paintingFloor) {
     pool.material.uniforms.sunShadow = paintingFloor[0].material.uniforms.sunShadow
@@ -108,7 +113,7 @@ export function gallerySun(scene, { patch, paintingFloor }, scale) {
       boards.material.uniforms.param.value = smoothstep(p.h ?? 0, level - 12, level)
       if (boards.material.uniforms.param.value > 0) project()
       weight.value = 1 - smoothstep(p.h ?? 0, 0, 12)
-      if (weight.value > 0) lower()
+      lower()
     },
   }
 }
@@ -184,6 +189,31 @@ export const galleryCoat = `
 `
 
 export const scenicFragments = {
+  loftStair: `
+    // Distance up the flight is constant across each painted nosing.
+    float climb=(439.-q.y+.54*(q.x-505.))/287.46;
+    float side=q.x-505.+.72*(q.y-439.);
+    float mask=smoothstep(-24.,-20.,side)*(1.-smoothstep(15.+4.*climb,19.+4.*climb,side));
+    mask*=smoothstep(.045,.13,climb)*(1.-smoothstep(.91,1.,climb));
+    vec2 site=q+clamp(climb,0.,1.)*136.*vec2(${paintX},${paintY+cos});
+    // Window bars break across the risers. Keep the shadow of a
+    // moving foot continuous on the incline, even between two steps.
+    float tread=fract(climb*(26.58+.58*climb)+.01);
+    float offset=2.6*(smoothstep(.0,.39,tread)-tread);
+    float along=site.x+.73*site.y-896.+offset;
+    float pane=1.-smoothstep(30.,51.,abs(along));
+    float steel=smoothstep(.52,3.34,abs(abs(along)-14.));
+    float rail=smoothstep(.6,3.5,abs(site.y-.27*site.x-232.));
+    vec3 stock=paint(q);
+    float wear=lum(stock)-lum(blurPaint(q,2.3));
+    float wood=smoothstep(.012,.23,lum(stock)+.57*wear);
+    float sun=param*pane*(.19+.81*steel)*(.24+.76*rail);
+    float shine=sun*(.22+1.12*wood)*(.84+.32*softNoise(q*1.04));
+    vec3 lit=expose(stock,tint,shine,.078)+tint*.055*shine;
+    float shade=porterShadow(site)*(.48+.52*pane);
+    rgb=mix(lit,stock*vec3(.55,.58,.68),shade);
+    a=mask*fade;
+  `,
   loftGallery: `
     float depth=q.y-.55*q.x;
     float clear=smoothstep(-176.,-171.,depth)*(1.-smoothstep(-135.,-125.,depth));

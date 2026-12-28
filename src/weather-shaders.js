@@ -2958,7 +2958,7 @@ export function fragmentShader(kind) {
   if (kind === 'galleryTubes') steel += 'uniform float lightning;\n'
   const deck = kind === 'mapleLane' ? 'uniform float age; uniform vec3 delivery;\n'
     : kind === 'pinDeck' || kind === 'sweepBar' ? deckUniforms : ''
-  const cloth = kind === 'galleryShade' ? galleryIron : kind === 'loftSun' ? 'uniform float floorWeight;\n' + galleryProjection : kind === 'loftGallery' ? galleryProjection : kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
+  const cloth = kind === 'galleryShade' ? galleryIron : kind === 'loftSun' ? 'uniform float floorWeight;\n' + galleryProjection : kind === 'loftGallery' || kind === 'loftStair' ? galleryProjection : kind === 'paintedDrop' ? 'varying vec3 clothLight;\n' : ''
   const blossom = kind === 'pearGlass' || kind === 'pearSun' ? pearWindow : ''
   const orchard = kind === 'hiveGlass' || kind === 'hiveTiles' || kind === 'orchardDoor' ? hiveWindow
     : kind === 'orchardPool' ? orchardMask : kind === 'windfall' ? 'uniform vec4 pear,landing;\n' : ''

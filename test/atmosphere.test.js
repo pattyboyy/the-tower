@@ -2960,6 +2960,12 @@ test('The scenic gallery window follows each boot at landing height and clears t
   }
   const draw = atmosphere(scene, new T.Texture(), 'backdrop', locations.backdrop)
   const boards = scene.getObjectByName('Atmosphere • loftGallery').material
+  const stair = scene.getObjectByName('Atmosphere • loftStair').material
+  const floor = scene.getObjectsByProperty('name', 'Atmosphere • loftSun')
+  assert.equal(stair.uniforms.sunShadow, floor[0].material.uniforms.sunShadow)
+  assert.equal(stair.uniforms.param, floor[2].material.uniforms.param)
+  assert.equal(stair.stencilFuncMask, 1)
+  assert.equal(stair.stencilRef, 0)
   const { gallerySunTime } = porter.compile()
   const { time, param, sunShadow } = boards.uniforms
   assert.equal(gallerySunTime, time)
@@ -2981,6 +2987,10 @@ test('The scenic gallery window follows each boot at landing height and clears t
   assert.equal(time.value, 2)
   assert.ok(walking[3].x > 625 && walking[3].y > 202)
   for (const i of [0, 1, 2, 4]) assert.deepEqual(walking[i], still[i])
+  step(6.4, 579.5, 335.5, 68, true)
+  const foot = stair.uniforms.sunShadow.value[4]
+  assert.ok(Math.abs(foot.x - (579.5 + 68 * .31)) < 1e-6)
+  assert.equal(stair.uniforms.time.value, 2)
   step(7, 647, 242, 130)
   assert.equal(param.value, 0.5)
   step(8, 485, 425, 0)
