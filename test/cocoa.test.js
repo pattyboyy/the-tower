@@ -193,3 +193,26 @@ test('Sara\'s gathered sleeves clear the mug and jug through the pour and refill
     }
   }
 })
+
+test('The rolled foot stays open around the stamped flower during the pour', () => {
+  const { jug, pose } = service()
+  pose(3)
+  assert.ok(jug.rotation.z > 1.4)
+  const { index, attributes: { position } } = jug.geometry
+  let edge = 0, relief = 0
+  for (let i = 0; i < position.count; i++) {
+    const r = Math.hypot(position.getX(i), position.getZ(i))
+    if (position.getY(i) < -6.5 && r > 3.5) edge++
+    if (position.getY(i) < -6.24 && r > 1 && r < 2.6) relief++
+  }
+  assert.ok(edge >= 28 && relief >= 8)
+  // A capped band can hide the entire stamp despite a correct outer profile.
+  const a = new Vector3(), b = new Vector3()
+  for (let i = 0; i < index.count; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      a.fromBufferAttribute(position, index.getX(i + j))
+      b.fromBufferAttribute(position, index.getX(i + (j + 1) % 3))
+      if (a.y < -6.4 && b.y < -6.4) assert.ok(a.distanceTo(b) < 1.5)
+    }
+  }
+})

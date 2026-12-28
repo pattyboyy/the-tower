@@ -628,6 +628,36 @@ export function sora(scene, p, scale) {
   transfer(jug, ivory, 0.39, -0.14, 1.35, y =>
     y < 1.6 ? 5.3 + (1.6 - y) * 0.3 / 3.8 : 5.3 - (y - 1.6) / 3)
   stripe(jug, gold, -5.12, 5.07, 5.07, 0.37)
+  // The foot faces the room when Sara tips the jug. A rolled brass
+  // edge frames a flower stamped into the recessed underside.
+  const brass = 0xd59852
+  jug.fabric = [0.34, 0.32, 0.12]
+  jug.loft(0x60222a, [
+    [-6.12, 3.25, 3.25], [-6.56, 3.68, 3.68], [-6.54, 4.15, 4.15],
+    [-6.02, 4.5, 4.5], [-5.44, 4.75, 4.75],
+  ], 28)
+  // A narrow bead on the foot and a scalloped shoulder above the swan.
+  const bead = [[-6.54, 4.16], [-6.37, 4.41], [-6.18, 4.43]]
+  jug.grid(bead.length, 28, (row, i, a) => {
+    const [y, r] = bead[row]
+    return jug.vertex(brass, r * sin(a), y, r * cos(a))
+  })
+  jug.grid(3, 64, (row, i, a) => {
+    const y = 3.98 + 0.37 * cos(8 * a) + (row - 1) * 0.19
+    const r = 5.3 - (y - 1.6) / 3 + (row === 1 ? 0.17 : 0.04)
+    return jug.vertex(brass, r * sin(a), y, r * cos(a), 0.68 + row * 0.27)
+  })
+  jug.grid(2, 28, (row, i, a) => {
+    const r = 2.87 + row * 0.24
+    return jug.vertex(gold, r * sin(a), -6.16, r * cos(a))
+  })
+  for (let i = 0; i < 8; i++) {
+    const a = i * PI / 4
+    jug.stroke(brass, [0.56, 1.73, 2.56].map((r, j) =>
+      [r * sin(a), -6.18, r * cos(a), j === 1 ? 1 : 0.14]), 0.47, [0, 1, 0], 0.45, 5, 3)
+  }
+  jug.oval(gold, 0, -6.21, 0, 0.49, 0.18, 0.49, 0, 8)
+  jug.oval(brass, 4.7, 5.1, 0, 1.1, 1.03, 1.15, 0, 8)
   // A stoneware mug with a turned foot, a banded waist and a rolled rim,
   // filled to just under the brim with a swirl of foam.
   const mug = part(root, 'Cocoa mug', -6, 47, 23)
