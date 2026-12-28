@@ -2940,8 +2940,16 @@ const fragments = {
     float row=q.y+.38*q.x;
     if(q.x>292.&&q.x<340.&&row>494.&&row<514.){
       float field=smoothstep(494.,499.,row)*(1.-smoothstep(507.,514.,row))*smoothstep(292.,301.,q.x)*(1.-smoothstep(334.,340.,q.x));
-      float activeKey=0.,shade=0.;
+      float activeKey=0.,shade=0.,palm=0.;
       for(int i=0;i<2;i++){
+        vec2 hand=q-palms[i].xy;
+        hand.y+=.38*hand.x;
+        hand.x-=.64*hand.y;
+        float density=palms[i].z;
+        float blur=1.28-.28*density;
+        float broad=bell(length(hand*vec2(.089,.181))/blur);
+        float rake=bell(length((hand+vec2(4.4,1.91))*vec2(.112,.275))/blur);
+        palm=max(palm,density*min(.85,.69*broad+.48*rake));
         vec2 d=q-strikes[i].xy;
         d.y+=.38*d.x;
         d.x-=.64*d.y;
@@ -2950,9 +2958,11 @@ const fragments = {
         activeKey=max(activeKey,k*(1.-smoothstep(.78,1.29,max(abs(d.x*.55),abs(d.y*.82)))));
       }
       float seam=lum(base)-lum(blurPaint(q,1.42));
-      vec3 caps=base*(.92+.12*right)+vec3(.43,.83,.78)*clamp(seam*1.24,-.148,.12);
+      float band=bell(.119*(q.x-296.-42.*right+.43*(row-502.)));
+      vec3 caps=base*(.71+.21*right)+vec3(.46,.91,.86)*clamp(seam*1.92,-.17,.17);
+      caps=expose(caps,tint,(.14+1.28*band)*smoothstep(-.066,.074,seam),.022);
       caps=mix(caps,paint(q-vec2(.36,.82))*.71,activeKey);
-      rgb=mix(rgb,caps*(1.-.65*shade),field);
+      rgb=mix(rgb,caps*(1.-.65*shade)*(1.-.74*palm),field);
       a=max(a,field*.89);
     }
   `,
@@ -3196,7 +3206,7 @@ export function fragmentShader(kind) {
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
   const utility = kind === 'washSpill' ? '#define UTILITY_LIGHTS\n' : ''
   const playroom = kind === 'playroom' ? paperCranes : ''
-  const watcher = kind === 'consoleGlow' ? 'uniform vec3 strikes[2];\n'
+  const watcher = kind === 'consoleGlow' ? 'uniform vec3 strikes[2], palms[2];\n'
     : kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''
   const trails = kind === 'windowClue' ? 'uniform sampler2D trails;\n' : ''

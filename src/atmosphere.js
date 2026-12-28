@@ -959,6 +959,8 @@ function keyContacts(scene, uniforms) {
   const hands = scene.getObjectByName('Dag Nordin')?.getObjectsByProperty('name', 'Fingers') ?? []
   const strikes = [new T.Vector3(), new T.Vector3()]
   uniforms.strikes = { value: strikes }
+  const palms = [new T.Vector3(), new T.Vector3()]
+  uniforms.palms = { value: palms }
   if (hands.length !== 2) return
   const tip = new T.Vector3()
   const sample = new T.Vector3()
@@ -969,6 +971,12 @@ function keyContacts(scene, uniforms) {
       const point = strikes[i]
       point.z = 0
       hand.updateWorldMatrix(true, false)
+      // Project the heel of the hand onto the keyboard. The monitor
+      // throws the shadow away from the raised bank of function keys.
+      sample.set(0, -2, 0).applyMatrix4(hand.matrixWorld)
+      const height = Math.max(0, sample.y - 92.5)
+      palms[i].set(512 + sample.x - 0.54 * height, 700 + sample.z * sin - 92.5 * cos + 0.16 * height,
+        1 - T.MathUtils.smoothstep(height, 3, 14))
       for (const digit of [2, 3]) {
         const start = hand.userData.tips[digit]
         tip.set(0, 0, 0)

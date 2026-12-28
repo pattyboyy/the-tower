@@ -312,3 +312,34 @@ test('Dag\'s nape follows his head turn and stays inside the headset cups', () =
   tick(17, true)
   assert.ok(head.localToWorld(nape.clone()).distanceTo(held) < .001)
 })
+
+test('The monitor casts both wrist shadows onto the keys and lets go of the raised hand', () => {
+  const visitor = { x: 523, y: 627, h: 0 }
+  const { tick, scene, hands } = setup(visitor)
+  const draw = atmosphere(scene, new Texture(), 'security', locations.security)
+  const surface = scene.getObjectByName('Atmosphere • consoleGlow')
+  const { palms } = surface.material.uniforms
+  assert.equal(surface.material.stencilFuncMask, 1)
+  const at = (t, reduced = false) => {
+    tick(t, reduced)
+    draw(t, visitor, { illuminate() {} }, 1, reduced)
+    return palms.value.map(p => p.clone())
+  }
+  for (const t of [0.25, 0.41, 1.51, 3.29]) {
+    const points = at(t)
+    for (const [i, point] of points.entries()) {
+      const hand = ground(hands[i].localToWorld(new Vector3(0, -2, 0)))
+      assert.ok(point.x < hand.x && hand.x - point.x < 4.5)
+      assert.ok(point.y > hand.y && point.y - hand.y < 9)
+      assert.ok(point.z > 0.55 && point.z <= 1)
+    }
+  }
+  // The right wrist lifts over the next row as his left index lands.
+  assert.ok(at(1.51)[1].z < at(0.41)[1].z - 0.3)
+  const listening = at(6.4)
+  assert.equal(listening[1].z, 0)
+  assert.equal(listening[0].z, 1)
+  assert.equal(at(30)[0].z, 0)
+  const still = at(31, true)
+  assert.deepEqual(at(35, true), still)
+})
