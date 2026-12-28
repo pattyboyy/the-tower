@@ -86,9 +86,18 @@ test('Lennart’s side part clears his eyes and the folded collar leaves room fo
   const head = torso.getObjectByName('Lennart Fors')
   const hair = head.geometry.attributes.position
   let fringe = Infinity
+  const crown = [-Infinity, -Infinity, -Infinity]
   for (let i = head.userData.faceCount; i < hair.count; i++) {
+    // The waves fill the back of the crown behind the high forelock.
+    // Sample left, middle and right so a raised rim cannot hide a hollow centre.
+    const x = hair.getX(i)
+    if (Math.abs(x) < 4.5 && hair.getZ(i) < -1 && hair.getZ(i) > -3.5) {
+      const band = Math.floor((x + 4.5) / 3)
+      crown[band] = Math.max(crown[band], hair.getY(i))
+    }
     if (Math.abs(hair.getX(i)) < 4.9 && hair.getZ(i) > 5.69) fringe = Math.min(fringe, hair.getY(i))
   }
+  assert.ok(crown.every(y => y > 16 && y < 18), crown.join(', '))
   assert.ok(fringe > 7.7 && fringe < 11)
 
   // Track the cream point over his pocket as the shoulder lifts, including

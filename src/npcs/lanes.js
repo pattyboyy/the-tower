@@ -58,6 +58,34 @@ function sidePart(head, hair) {
       ], 1.07, [s, 0, -1], .5)
     }
   }
+  // The long side is brushed diagonally from the part, through the crown
+  // and down into the short back. Turn each tip toward the next wave.
+  for (let i = 0; i < 11; i++) {
+    const u = (i - 5) / 5
+    const root = 4.43 * u + .21 * sin(1.81 * i)
+    const radius = Math.sqrt(1 - .63 * u * u)
+    const wave = sin(2.23 * i)
+    const path = [
+      [root + 1.8, 13.23 - 1.49 * u, 3.72, .21],
+      [root + .36, 16.32 - 3.48 * u * u + .26 * wave, 1.78, .88],
+      [root * 1.36 - 1.68, 10.24 + 6.21 * radius + .34 * wave - 1.52 * Math.max(0, -u), -1.31, 1],
+      [root * 1.57 - 1.61 + .33 * wave, 9.26 + 6.0 * radius + .46 * wave, -4.71 * radius, 1],
+      [root * 1.67 - .14, 8.55 + 4.37 * radius + .21 * wave, -7.11 * radius, .84],
+      [root * 1.63 + 1.02, 7.79 + 2.32 * radius, -8.26 * radius, .55],
+      [root * 1.32 + 1.11, 7.17 + .63 * wave, -7.71 * radius, .04],
+    ]
+    const start = head.vertices.length
+    head.stroke([0x4c2e1f, hair, 0x301a17][i % 3], path, 1.07 + .18 * wave, [u, 1, -.5], .72, 6, 14)
+    // Break up the sheen as each section turns away from the lane lights.
+    const light = Array.from({ length: 15 }, (_, j) => {
+      const k = start + 3 * (6 * j + 3)
+      const blend = .33 + .29 * sin(i * 1.41 + j * .52)
+      const at = n => lerp(head.vertices[k + n], head.vertices[k + n + 3], blend)
+      const width = sin(PI * j / 14) * (.62 + .37 * cos(.88 * j + i))
+      return [at(0), at(1), at(2), .025 + width]
+    })
+    head.stroke(i % 3 ? 0x885433 : 0x6e412c, light, .151, undefined, 1, 4, 14)
+  }
   // A darker roll at the nape breaks up the straight comb marks.
   for (const s of sides) {
     for (let i = 0; i < 3; i++) {
