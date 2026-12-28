@@ -18,9 +18,51 @@ export function ciderPress({ patch, rect, plume, shaft }) {
   Object.assign(floor.material, { stencilFuncMask: 5, stencilRef: 4 })
   shaft(202, 203, 333, 294, 66, 110, 0xffefcc, 0.32, 0.52)
   press('demijohns', rect(500, 240, 82, 52, 23))
+  press('cooperMark', rect(328.5, 164, 38, 58))
 }
 
 export const ciderFragments = {
+  cooperMark: `
+    // The cooper's stamp is cut across the grain above the crosspiece.
+    vec2 wood=q-vec2(328.6,152.6);
+    vec2 d=vec2(wood.x/.78,wood.y-.54*wood.x);
+    float r=length(d);
+    float grain=noiseAt(vec2(wood.x-.63*wood.y,wood.y)*vec2(2.31,.46));
+    float fleck=noiseAt(q*3.8);
+    float wear=grain*.65+.35*fleck;
+    float hoop=abs(r-10.97)-.55;
+    float foot=length(d-vec2(0.,3.4))-4.41;
+    float neck=length((d-vec2(.3,-.36))*vec2(1.48,.83))-3.34;
+    float k=max(0.,1.-abs(foot-neck)*.48);
+    float fruit=min(foot,neck)-.52*k*k;
+    float stem=max(abs(d.x+.2*d.y+.1)-.48,abs(d.y+5.37)-2.77);
+    vec2 leaf=d-vec2(-1.85,-6.06);
+    float blade=length(vec2(.83*leaf.x+.54*leaf.y,-.54*leaf.x+.83*leaf.y)*vec2(.51,1.16))-1.48;
+    float core=min(hoop,min(fruit,min(stem,blade)));
+    float bite=abs(length((d-vec2(.22,3.1))*vec2(1.,.92))-3.03)-.57;
+    core=max(core,-max(bite,d.x+1.03));
+    vec2 wing=vec2(abs(d.x),d.y)-vec2(15.7,.15);
+    float sprig=abs(wing.y+.46*wing.x)-.37;
+    vec2 sprout=vec2(wing.x+.62*wing.y,wing.y-.44*wing.x);
+    float bud=abs(sprout.x)*.55+abs(abs(sprout.y)-2.26)-1.81;
+    float twig=max(abs(wing.x)-3.3,sprig);
+    float mark=min(core,min(bud,twig))+.5*(.5-wear);
+    float aa=clamp(.55*fwidth(d.y),.17,.87);
+    vec3 oak=paint(q);
+    float ink=.33+.67*smoothstep(.058,.188,lum(oak)+.12*wear);
+    rgb=mix(oak,vec3(.90,.67,.33),ink*(.52+.44*wear));
+    a=1.-smoothstep(-aa,aa,mark);
+    // Two peened brass studs on the copper plate under the latch.
+    vec2 plate=q-vec2(327.8,185.02);
+    vec2 stud=vec2(abs(plate.x)-7.13,plate.y-.49*plate.x);
+    float rivet=length(stud*vec2(1.14,1.));
+    if(rivet<1.52){
+      float light=bell(length(stud+vec2(.27,.23)) * 2.6);
+      float glint=.36+.64*bell(3.3*cos(3.14159*t-.08*plate.x));
+      rgb=vec3(.16,.063,.02)+vec3(.56,.32,.13)*(1.-smoothstep(.47,.98,rivet))+tint*light*glint;
+      a=1.-smoothstep(.76,1.29,rivet);
+    }
+  `,
   bootPool: `
     // The press sends a ripple through the shallow water beside the boots.
     vec2 d=q-vec2(190.,348.);
