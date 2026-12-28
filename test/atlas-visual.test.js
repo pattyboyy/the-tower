@@ -228,6 +228,28 @@ test('The temple curls follow her turn, stay pinned at the band and settle in re
   assert.equal(w[trail], 0)
 })
 
+test('Mira’s loose curls stay behind the hoops and above the rolled collar through her reply', () => {
+  const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
+  const head = scene.getObjectByName('Torso').getObjectByName('Mira Wallin')
+  const p = head.geometry.attributes.position
+  const ends = head.userData.tendrils.map(([start, end]) =>
+    Array.from({ length: end - start }, (_, i) => start + i).filter(i => p.getY(i) < 4))
+  const v = new Vector3()
+  for (const tip of ends) assert.ok(tip.some(i => p.getY(i) < 0))
+  for (let i = 0; i <= 150; i++) {
+    frame(7.72 + i / 60, false, i >= 16 && i < 114)
+    for (const tip of ends) {
+      for (const j of tip) {
+        head.getVertexPosition(j, v)
+        assert.ok(v.z < -0.8)
+        // Test the rolled top in sweater space, including the motion of the loose ends.
+        v.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position)
+        assert.ok(v.y > 36.5 || Math.hypot(v.x - 0.46, v.z - 0.9) > 8)
+      }
+    }
+  }
+})
+
 test('Mira’s ribbon clears the high curl opposite the knot and holds its shape as she looks up', () => {
   const { scene, frame } = shift('library', { x: 569, y: 851, h: 0 })
   const head = scene.getObjectByName('Torso').getObjectByName('Mira Wallin')

@@ -197,6 +197,24 @@ export function pinnedCurls(head, hair) {
       ],
       0.2,
     )
+    // Broken ringlets escaping the pinned hair behind the hoops. Keep the
+    // ends back from the gold as the two swing through a turn.
+    const turn = s < 0 ? 0.57 : -0.16
+    const curl = [
+      [s * 5.37, 10.37, -2.1, 0.32],
+      [s * 7.23, 8.32, -2.24],
+      [s * 7.61, 6.12, -3.06],
+      [s * 7.24, 4.21, -4.13],
+      [s * 8.79, 3.56, -4.28, 0.86],
+      [s * (9.44 + turn), 2.34, -3.57, 0.79],
+      [s * 9.15, 1.14 + turn, -2.33, 0.66],
+      [s * 8.49, 0.27 + turn, -2.19, 0.47],
+      [s * 8.56, -0.61 + turn, -2.9, 0.32],
+      [s * 9.15, -0.9 + turn, -3.4, 0.04],
+    ]
+    lock(curl, 0.84, [s * 0.79, 0.21, 0.48], 2)
+    head.stroke(0x975432, curl.map(([x, y, z, w = 1], i) =>
+      [x + s * (0.59 + 0.48 * sin(i)), y + 0.39, z - 0.31, i === 9 ? 0.03 : w]), 0.13, undefined, 1, 5)
     head.userData.tendrils.push([start, head.vertices.length / 3])
   }
   head.fabric = null

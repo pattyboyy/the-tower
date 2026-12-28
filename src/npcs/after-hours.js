@@ -7,7 +7,6 @@ import {
   blend,
   fold,
   stripe,
-  hoop,
   earring,
   hairline,
   lapels,
@@ -147,8 +146,21 @@ export function mira(scene, person, scale) {
   readingGlasses(head)
   for (const s of sides)
     earring(head, s * 7.16, 2.66, 1.1, () => {
-      hoop(head, gold, s * 7.16, 0.3, 1.1, 1.69, 0.26, 2.36)
-      head.oval(0x3e9690, s * 7.16, -1.36, 1.1, 0.8, 1.08, 0.62)
+      // A turned wire catches the reading lamp on its outer edge. Set the
+      // turquoise into the bottom of the hoop, clear of the ear.
+      const x = s * 7.16
+      const arc = (a, b, r, steps = 22) => Array.from({ length: steps + 1 }, (_, i) => {
+        const u = a + (b - a) * i / steps
+        return [x + 1.57 * cos(u), 0.3 + 2.36 * sin(u), 1.1 + s * 0.52 * cos(u) + r]
+      })
+      head.stroke(0x8e4620, arc(0, 2 * PI, 0), 0.265)
+      head.stroke(gold, arc(0, 2 * PI, 0.14), 0.18)
+      head.stroke(ivory, arc(0.21, 1.2, 0.29, 5), 0.073)
+      head.stroke(0xffcf78, arc(2.68, 4.19, 0.29, 7), 0.088)
+      head.oval(0xb36924, x, -1.49, 1.14, 0.96, 1.19, 0.58, 0, 9)
+      head.oval(0x124744, x, -1.41, 1.38, 0.86, 1.06, 0.59, 0, 9)
+      head.oval(0x44b7ac, x, -1.31, 1.55, 0.69, 0.89, 0.53, 0, 9)
+      head.oval(0xffedc6, x - 0.17, -0.93, 2, 0.2, 0.19, 0.13, 0, 6)
     })
   // The reading lamp falls across the back of the pointing hand. Keep the
   // palm in the shadow of the book, with warm light along each knuckle.
