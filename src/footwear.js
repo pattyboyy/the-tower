@@ -203,11 +203,38 @@ export function rinkSkate(foot, s) {
 
 // Pull the trouser break inside a tall upper. Use the unmodified cut
 // on each change so switching back to low shoes restores it exactly.
-export function tuck(knee) {
+export function trouserFit(knee, foot) {
   const { geometry } = knee
   const p = geometry.attributes.position
   const cloth = p.array.slice()
-  return (inside) => {
+  // Low shoes lift the front edge of the cloth on a planted heel and
+  // carry its back edge on toe-off. Fade the bend out under the calf.
+  const weights = new Float32Array(p.count)
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.min(1, Math.max(0, (-p.getY(i) - 12) / 10))
+    weights[i] = t * t * (3 - 2 * t)
+  }
+  let last = 0
+  let tucked = false
+  function bend() {
+    if (tucked) return
+    const { x, y, z, w } = foot.quaternion
+    const pitch = Math.max(-0.45, Math.min(0.45, 2 * (w * x - y * z)))
+    if (Math.abs(pitch - last) < 0.002) return
+    last = pitch
+    for (let i = 0; i < p.count; i++) {
+      if (!weights[i]) continue
+      const k = weights[i] * pitch * 0.58
+      const y = cloth[i * 3 + 1]
+      const z = cloth[i * 3 + 2]
+      p.setY(i, y - k * z)
+      p.setZ(i, z + k * (y - foot.position.y))
+    }
+    p.needsUpdate = true
+    geometry.computeVertexNormals()
+  }
+  function tuck(inside) {
+    tucked = inside
     p.array.set(cloth)
     if (inside) {
       for (let i = 0; i < p.count; i++) {
@@ -219,5 +246,7 @@ export function tuck(knee) {
     }
     p.needsUpdate = true
     geometry.computeVertexNormals()
+    last = 0
   }
+  return { tuck, bend }
 }

@@ -10,7 +10,7 @@ import { railPose } from './rail-pose.js'
 import { beekeepersVeil } from './porter-veil.js'
 import { serviceWatch } from './porter-watch.js'
 import { lapel } from './lapel.js'
-import { orchardBoot, rinkSkate, tuck } from './footwear.js'
+import { orchardBoot, rinkSkate, trouserFit } from './footwear.js'
 import { bootFlex } from './npcs/ice-costume.js'
 import { gaitCycle } from './gait.js'
 import { Section, pigmentMap } from './porter-mesh.js'
@@ -331,7 +331,7 @@ export function porter(scene, room, scale, navigation) {
     const foot = joint(knee, 'Boot', 0, -24, 0)
     const tail = joint(body, 'Vent', 0, 0, 0)
     sleeve(arm, forearm, s)
-    trousers(hip, knee)
+    trousers(hip, knee, s)
     boot(foot)
     coatPanel(tail, s)
     const contact = shadows[0].clone()
@@ -348,7 +348,10 @@ export function porter(scene, room, scale, navigation) {
     }
   })
   fasten(pin)
-  for (const leg of limbs) leg.flex(0, 0, 0.1)
+  for (const leg of limbs) {
+    leg.flex(0, 0, 0.1)
+    leg.cloth = trouserFit(leg.knee, leg.foot)
+  }
   const swingKeys = keyMotion(keys, blades)
   const focusEyes = animateEyes(eyes)
   shadows[0].material.opacity = 0.63
@@ -508,8 +511,7 @@ export function porter(scene, room, scale, navigation) {
       foot.begin()
       pair(foot, s)
       foot.finish()
-      leg.tuck ??= tuck(leg.knee)
-      leg.tuck(pair !== boot)
+      leg.cloth.tuck(pair !== boot)
       leg.bendBoot = pair === boot ? null : bootFlex(leg)
       leg.bendBoot?.()
     }
@@ -974,6 +976,7 @@ export function porter(scene, room, scale, navigation) {
       const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
       leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0), palm)
       climb?.(leg)
+      leg.cloth.bend()
       leg.bendBoot?.()
       // A stair has a separate support height under each boot. Allow
       // the rear shadow to fade with the toe roll and clear the riser.

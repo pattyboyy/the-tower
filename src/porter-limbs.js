@@ -202,7 +202,7 @@ export function fingers(hand, s) {
   }
 }
 
-export function trousers(hip, knee) {
+export function trousers(hip, knee, s) {
   hip.loft(
     blue,
     [
@@ -217,34 +217,48 @@ export function trousers(hip, knee) {
     20,
     crease,
   )
-  knee.loft(
-    blue,
-    [
-      [-25.4, 2.68, 2.54, 0, 0.38],
-      [-23.2, 3.48, 3.74, 0, 0.55],
-      [-21.36, 4.89, 4.91, 0, 1.16],
-      [-19, 4.17, 4.51, 0, 0.76],
-      [-17, 4.51, 4.84, 0, 1.18],
-      [-15, 4.12, 4.39, -0.54, 0.92],
-      [-8, 4.71, 5.11, -0.75],
-      [-5.31, 4.57, 4.67, -0.28, 0.79],
-      [-3.67, 4.86, 5.02, 0.2, 1.05],
-      [-1.64, 4.53, 5.11, 0.32, 0.81],
-      [0.64, 4.77, 5.12, 0.18],
-      [3, 4.38, 4.2],
-    ],
-    20,
-    crease,
-  )
-  knee.stroke(
-    0x526264,
-    [
-      [0, -19, 4.54, 0.1],
-      [0, -12, 4.05],
-      [0, -6, 4.16, 0.2],
-    ],
-    0.19,
-  )
+  // The wool breaks over the back of the shoe, then turns up into a
+  // pressed edge. The folds above it rise across the outside of the leg.
+  // Height, radii, forward offset, value and slope of the fold.
+  const rows = [
+    [-25.4, 2.68, 2.54, 0, 0.38, 0],
+    [-23.2, 3.48, 3.74, 0, 0.48, 0.15],
+    [-21.84, 4.84, 5.05, 0, 0.61, 0.28],
+    [-21.54, 4.94, 5.08, 0, 1.34, 0.28],
+    [-19.66, 4.89, 4.91, 0, 0.94, 0.37],
+    [-19.39, 4.94, 4.97, 0, 1.26, 0.38],
+    [-19.2, 4.47, 4.72, 0, 0.43, 0.38],
+    [-18.3, 4.28, 4.55, 0.14, 0.62, 0.51],
+    [-16.84, 4.87, 5.22, 0.08, 1.48, 1.65],
+    [-15.42, 4.31, 4.56, -0.17, 0.47, 0.86],
+    [-13.14, 4.72, 5.05, -0.45, 1.22, -0.92],
+    [-11.8, 4.32, 4.81, -0.56, 0.83, -0.4],
+    [-8, 4.71, 5.11, -0.75, 1, 0.18],
+    [-5.31, 4.57, 4.67, -0.28, 0.79, -0.84],
+    [-3.67, 4.86, 5.02, 0.2, 1.05, -0.51],
+    [-1.64, 4.53, 5.11, 0.32, 0.81, 0.4],
+    [0.64, 4.77, 5.12, 0.18, 1, 0.66],
+    [3, 4.38, 4.2, 0, 1, 0],
+  ]
+  // Pack four extra columns along the outseam so it can't lift away
+  // when the ankle bends or the cloth tucks into a taller boot.
+  const seam = [-0.16, -0.07, 0, 0.055, 0.14]
+  knee.grid(rows.length, 24, (r, i) => {
+    const [y, w, d, z, shade, slope] = rows[r]
+    const j = i - 12
+    const a = s * Math.PI / 2 + (seam[j + 2] ?? (j - 2 * Math.sign(j)) * Math.PI / 10)
+    const side = s * Math.sin(a)
+    const front = Math.cos(a)
+    const fold = slope * (0.49 * side + 0.84 * front) + 0.32 * Math.sin(3 * a + 0.21 * y)
+    // Front and back creases lie a quarter turn from the seam.
+    const press = Math.abs(j) === 7 ? 1 : 0
+    const ridge = j === 0 ? -0.16 : j === s ? 0.12 : 0
+    const nap = 1 + 0.38 * press + 0.14 * Math.sin(5 * a + 0.66 * r) + 0.09 * Math.sin(7 * a - r)
+    const seamLight = j === 0 ? 0.29 : j === s ? 1.5 : 1
+    const pinch = r === 8 ? 0.29 * Math.sin(3 * a + s) : 0
+    const x = (w + ridge + pinch) * Math.sin(a)
+    return knee.vertex(blue, x, y + fold, z + (d + 0.25 * press) * front, shade * nap * seamLight)
+  }, true, true)
 }
 
 export function boot(foot) {

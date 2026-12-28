@@ -1042,6 +1042,60 @@ test('Elias reaches the painted fourth-floor button with an extended finger and 
   assert.deepEqual(position.array, idle)
 })
 
+test('The trouser break follows each shoe without pulling the knee or retaining a previous bend', (t) => {
+  const { scene, player } = model(t, 1)
+  const boots = scene.getObjectsByProperty('name', 'Boot')
+  const legs = boots.map(foot => {
+    const { position, normal } = foot.parent.geometry.attributes
+    const rest = position.clone()
+    const toe = [], heel = []
+    for (let i = 0; i < rest.count; i++) {
+      if (rest.getY(i) > -19) continue
+      if (rest.getZ(i) > 4) toe.push(i)
+      if (rest.getZ(i) < -4) heel.push(i)
+    }
+    assert.ok(toe.length && heel.length)
+    return { foot, position, normal, rest, toe, heel, range: 0 }
+  })
+  const at = point(512, 700)
+  player.face(at, point(512, 720))
+  let time = 0
+  const stride = () => {
+    at.y += sin * 2.8
+    player.update(at, null, 2.8, true, (time += 1 / 60), 1 / 60)
+  }
+  for (let frame = 0; frame < 80; frame++) {
+    stride()
+    for (const leg of legs) {
+      const { foot, position, normal, rest, toe, heel } = leg
+      const pitch = new T.Vector3(0, 0, 1).applyQuaternion(foot.quaternion).y
+      assert.ok(normal.array.every(Number.isFinite))
+      const lift = i => position.getY(i) - rest.getY(i)
+      for (let i = 0; i < rest.count; i++) {
+        assert.ok(Math.abs(lift(i)) < 1.6)
+        if (rest.getY(i) > -12) {
+          assert.equal(lift(i), 0)
+          assert.equal(position.getZ(i), rest.getZ(i))
+        }
+      }
+      if (Math.abs(pitch) > 0.1) {
+        assert.ok(toe.every(i => pitch * lift(i) > 0))
+        assert.ok(heel.every(i => pitch * lift(i) < 0))
+      }
+      leg.range = Math.max(leg.range, Math.abs(lift(toe[0])))
+    }
+  }
+  for (const leg of legs) assert.ok(leg.range > 0.6)
+  for (const pair of ['skates', 'orchard-boots']) {
+    player.footwear(pair)
+    const tucked = legs.map(leg => leg.position.array.slice())
+    for (let frame = 0; frame < 16; frame++) stride()
+    legs.forEach(({ position }, i) => assert.deepEqual(position.array, tucked[i]))
+    player.footwear('shoes')
+    for (const { position, rest } of legs) assert.deepEqual(position.array, rest.array)
+  }
+})
+
 test('A change of shoes preserves both ankle joints, shares the coat material and frees the old pair', (t) => {
   const { scene, player } = model(t, 1)
   const boots = scene.getObjectsByProperty('name', 'Boot')
