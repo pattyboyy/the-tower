@@ -108,3 +108,26 @@ test('B1 reduced motion settles immediately, including when enabled halfway thro
     assert.deepEqual(read(22, undefined, true), boiler()(0, undefined, true))
   }
 })
+
+test('Rear furnace light follows the pressure, stays behind the catwalk and holds in reduced motion', () => {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'boiler', locations.boiler)
+  const fire = scene.getObjectByName('Atmosphere \u2022 rearFire')
+  const dial = scene.getObjectByName('Atmosphere \u2022 relief')
+  const u = fire.material.uniforms
+  assert.equal(u.param, dial.material.uniforms.param)
+  assert.equal(fire.material.stencilRef, 0)
+  assert.equal(fire.material.stencilFuncMask, 1)
+  for (const steam of scene.getObjectsByProperty('name', 'Atmosphere \u2022 vapor'))
+    assert.ok(fire.renderOrder < steam.renderOrder)
+  const read = (t, steam, reduced) => {
+    draw(t, { x: 392, y: 537, h: 82 }, { illuminate() {} }, 1, reduced, { steam })
+    return [u.param.value, u.time.value]
+  }
+  const hot = read(1, undefined, false)
+  read(2, 'tenants', false)
+  const winter = read(5, 'tenants', false)
+  const low = read(6, 'struck', true)
+  assert.ok(hot[0] > winter[0] && winter[0] > low[0])
+  assert.deepEqual(read(18, 'struck', true), low)
+})

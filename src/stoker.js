@@ -74,6 +74,9 @@ export function boilerWorks(fx, leaks) {
   const bank = patch('manometers', rect(515, 485, 44, 54), 0xffcf94, 1, 1, 0, 0)
   bank.material.uniforms.param = u.param
   bank.renderOrder = leaks[0].renderOrder - 1
+  const fire = patch('rearFire', rect(435, 458, 98, 119), 0xffb343, 1, 1, 0, 0)
+  fire.material.uniforms.param = u.param
+  fire.renderOrder = bank.renderOrder
   const b = key.material.uniforms
   let old,
     start = -Infinity,
@@ -128,6 +131,41 @@ export function boilerWorks(fx, leaks) {
 }
 
 export const stokerFragments = {
+  rearFire: `
+    // The rear firebox is seen through the iron bridge. Keep the black
+    // lattice and the cool face of the ladder sharp against the flames.
+    vec3 base=paint(q);
+    vec2 d=q-vec2(438.,474.);
+    float sill=d.y+.46*d.x;
+    float mouth=(1.-smoothstep(12.,17.,sill))*smoothstep(-45.,-24.,sill);
+    float openGrate=smoothstep(.21,.55,base.r-base.b)*smoothstep(.42,.86,base.r);
+    float draft=smoothstep(-2.1,1.63,param);
+    float lift=.47+.53*draft;
+    vec2 flameUV=vec2(.13*d.x,.066*sill+t*2.8);
+    float drift=softNoise(flameUV*.64+vec2(t*.39,0.))-.5;
+    float tongues=cloud(flameUV+vec2(1.57*drift+.15*t,drift));
+    float curl=softNoise(flameUV*2.71+vec2(drift,1.6*t));
+    float blaze=smoothstep(.13,.94,tongues+.43*(curl-.5)+sill*.012);
+    vec3 coals=base*vec3(.98,.47,.27);
+    vec3 heat=expose(base,vec3(1.,.74,.32),3.5,.46);
+    vec3 fire=mix(coals,heat,blaze*lift);
+    rgb=mix(base,fire,mouth*openGrate);
+    // Pinpricks of hot ash lift away from the bright openings and fade
+    // in the draught above them. Keep them behind the steel.
+    vec2 cell=vec2((d.x+4.8*drift)/11.,(sill+t*28.)/18.);
+    float seed=noiseAt(floor(cell)+vec2(31.7,91.));
+    vec2 bead=(fract(cell)-vec2(.25+.5*seed,.5))*vec2(19.,14.);
+    float spark=bell(length(bead))*smoothstep(.47,.84,seed);
+    float air=smoothstep(-62.,-35.,sill)*(1.-smoothstep(-8.,10.,sill));
+    // Stop short of the upright pipe on the right and of the walking deck.
+    float iron=smoothstep(0.,.094,base.r-base.b);
+    float gap=iron*(1.-smoothstep(455.,461.,q.x))*smoothstep(388.,406.,q.x);
+    gap*=1.-smoothstep(9.,13.,sill);
+    float glow=bell(d.x*.031)*bell((sill+7.)*.034);
+    float wash=glow*(.18+.16*drift+.08*blaze);
+    rgb+=vec3(1.,.41,.09)*gap*lift*(air*spark*1.76+wash);
+    a=fade*smoothstep(0.,.1,min(edge(p.x),edge(p.y)));
+  `,
   manometers: `
     // Undo the shear of each painted face before drawing the enamel,
     // the brass bezel and the dark red hand under the glass.
