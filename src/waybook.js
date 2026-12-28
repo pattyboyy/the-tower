@@ -83,6 +83,20 @@ const signs = {
   ],
 }
 
+// Lead with a crossing in this room, then keep the order of the list.
+// The strip is decorative. The full names and stops stay in the rows.
+function routeBadges(signed, room) {
+  const here = ({ a, b }) => a[0] === room || b[0] === room
+  const preview = [...signed.filter(here), ...signed.filter((link) => !here(link))]
+  return preview.slice(0, 6).map((link) => {
+    const [shape, detail] = signs[link.id]
+    return `<svg viewBox="0 0 32 32"${here(link) ? ' class="here"' : ''}>
+      <title>${link.title}</title>
+      <path d="${shape}"/><path d="${detail}"/>
+    </svg>`
+  }).join('')
+}
+
 function indicator(id) {
   const [shape, detail] = signs[id]
   return `<svg class="route-arrow" viewBox="0 0 72 32" role="img" aria-label="↔">
@@ -125,6 +139,6 @@ export function waybook(signed, total, locations, room, advice) {
         </svg>
         ${advice}
       </div>
-      <details class="route-list"><summary>Known crossings (${signed.length})</summary>${rows}</details>
+      <details class="route-list"><summary>Known crossings (${signed.length})<span class="route-badges" aria-hidden="true">${routeBadges(signed, room)}</span></summary>${rows}</details>
     </div>`
 }

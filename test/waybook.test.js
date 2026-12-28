@@ -67,3 +67,19 @@ test('Pass punches count known crossings without identifying the remaining doors
     assert.equal(pass(crossings.slice(0, n)), pass(crossings.slice(crossings.length - n)))
   }
 })
+
+test('The badge preview leads with the local crossing without changing tower order or revealing a hidden route', () => {
+  const local = crossings.at(-1)
+  const room = local.a[0]
+  const preview = (links) => {
+    const page = waybook(links, crossings.length, locations, room, '')
+    const summary = page.match(/<summary>([\s\S]*?)<\/summary>/)[1]
+    assert.ok(summary.includes('class="route-badges" aria-hidden="true"'))
+    assert.deepEqual([...page.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => m[1]), links.map((link) => link.title))
+    return [...summary.matchAll(/<title>(.*?)<\/title>/g)].map((m) => m[1])
+  }
+  assert.deepEqual(preview([]), [])
+  const away = crossings.filter(({ a, b }) => a[0] !== room && b[0] !== room).slice(0, 6)
+  assert.deepEqual(preview(away), away.map((link) => link.title))
+  assert.deepEqual(preview([...away, local]), [local, ...away.slice(0, 5)].map((link) => link.title))
+})
