@@ -1,4 +1,4 @@
-import { bayProjection, bayCarpet } from './suite-light.js'
+import { bayProjection, bayCarpet, mothSilk } from './suite-light.js'
 import { hireDesk } from './hire-counter.js'
 import { gardenFloor, gardenLight } from './glasshouse.js'
 import { vaultWax } from './lantern.js'
@@ -766,6 +766,7 @@ const fragments = {
     a=fade;
   `,
   bayCarpet,
+  mothSilk,
   silverService: `
     vec3 base=paint(q);
     float grain=noiseAt(q*3.1)-.5;

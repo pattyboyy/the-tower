@@ -334,6 +334,7 @@ export const environments = {
     const carpet = patch('bayCarpet', rect(421, 380, 248, 232), ice, 1, 1, 0, 0)
     Object.assign(carpet.material, { stencilFuncMask: 5, stencilRef: 4 })
     patch('silverService', rect(441, 217, 66, 66), 0xa1dcff, 1, 1, 0, 0)
+    patch('mothSilk', rect(601, 194, 76, 62), 0xffb856, 1, 1, 0, 0)
   },
   promenade({ shaft, glint, lamp, scatter, patch }) {
     shaft(281, 141, 186, 294, 39, 118, gold, 0.21, 0.46)

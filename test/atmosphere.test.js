@@ -4214,3 +4214,28 @@ test('The five shell lights share one masked panel and stop with the promenade c
     assert.equal(time.value, expected)
   }
 })
+
+test('The gilt moth stays inside the headboard panel and pauses with the bay light', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'suite', locations.suite)
+  const moths = scene.getObjectsByProperty('name', 'Atmosphere • mothSilk')
+  assert.equal(moths.length, 1)
+  const [{ geometry, material }] = moths
+  const bounds = new T.Box3().setFromBufferAttribute(geometry.attributes.position)
+  const covers = (x, y) => bounds.containsPoint(new T.Vector3(x - 512, 0, (y - 700) / sin))
+  for (const [x, y] of [[569, 181], [590, 165], [612, 176], [632, 214], [615, 216]])
+    assert.ok(covers(x, y))
+  for (const [x, y] of [[557, 187], [650, 195], [600, 233]])
+    assert.ok(!covers(x, y))
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilRef, 0)
+  const { time } = material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • bayCarpet').material.uniforms.time)
+  const tick = (t, still) => draw(t, point(576, 396), { illuminate() {} }, 1, still)
+  tick(3.7, false)
+  tick(8.2, true)
+  assert.equal(time.value, 3.7)
+  tick(8.4, false)
+  assert.equal(time.value, 8.4)
+})
