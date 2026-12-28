@@ -104,19 +104,26 @@ function pin(kind, arc) {
     ${kind === 'late' ? '<path d="M-16-12l-3-5 6 1M16-12l3-5-6 1" fill="currentColor"/>' : ''}`
 }
 
+// Reuse the same engraving in the action list, including the current
+// clock arc. The title and cost beside it remain the accessible label.
+export function thoughtSeal(t, reduced) {
+  return `<svg class="thought-seal ${ink(t)}${reduced ? ' still' : ''}" aria-hidden="true" viewBox="-24 -24 48 48"><use href="#thought-${t.id}"/></svg>`
+}
+
 export function thoughtHeading(t, state) {
   const kind = ink(t)
   const arc = kind === 'turning' ? Math.max(0, Math.min(100, Math.round(100 * (1 - t.left / t.minutes)))) : 0
   const [shape, face, lines, accent] = cuts[t.id] ?? ['M0-8 8 0 0 8-8 0Z']
   return `<summary class="${kind}"><svg aria-hidden="true" viewBox="-24 -24 48 48">
-    ${pin(kind, arc)}
-    <g stroke="#261f22" stroke-width="1.28" transform="scale(1.09)">
-      <path fill="#ffebbb" d="${shape}"/>
-      ${face ? `<path stroke="none" fill="#dc8853" d="${face}"/>` : ''}
-      ${lines ? `<path d="${lines}"/>` : ''}
-      ${accent ? `<path stroke="#fff0c4" stroke-width="1.85" d="${accent}"/>` : ''}
-    </g>
-    </svg><span><small>${state}</small>${t.title}</span></summary>`
+    <g id="thought-${t.id}">
+      ${pin(kind, arc)}
+      <g stroke="#261f22" stroke-width="1.28" transform="scale(1.09)">
+        <path fill="#ffebbb" d="${shape}"/>
+        ${face ? `<path stroke="none" fill="#dc8853" d="${face}"/>` : ''}
+        ${lines ? `<path d="${lines}"/>` : ''}
+        ${accent ? `<path stroke="#fff0c4" stroke-width="1.85" d="${accent}"/>` : ''}
+      </g>
+    </g></svg><span><small>${state}</small>${t.title}</span></summary>`
 }
 
 // The illustration contains no hints about the next thought.

@@ -1878,10 +1878,70 @@ p i {
   #paper .mind-jump { padding: 8px; }
 }
 #paper .pigeonholes .vacant { color: #ad97a9; }
-#paper :is(.thought, .pigeonholes) .turning { --ink: #d2b7ff; }
-#paper :is(.thought, .pigeonholes) .offered { --ink: #98d5cf; }
-#paper :is(.thought, .pigeonholes) .late { --ink: #ffae92; }
-#paper :is(.thought, .pigeonholes) .worn { --ink: #f0c279; }
+#paper :is(.thought, .pigeonholes) .turning,
+#paper .choice:has(> .thought-seal.turning) { --ink: #d2b7ff; }
+#paper :is(.thought, .pigeonholes) .offered,
+#paper .choice:has(> .thought-seal.offered) { --ink: #98d5cf; }
+#paper :is(.thought, .pigeonholes) .late,
+#paper .choice:has(> .thought-seal.late) { --ink: #ffae92; }
+#paper :is(.thought, .pigeonholes) .worn,
+#paper .choice:has(> .thought-seal.worn) { --ink: #f0c279; }
+#paper:has(.pigeonholes) .choice {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr);
+  column-gap: 8px;
+  padding-block: 5px;
+  min-height: 46px;
+}
+#paper:has(.pigeonholes) .choice em {
+  grid-area: 1 / 1;
+  justify-self: center;
+  min-width: 25px;
+  border-radius: 6px 1px;
+  white-space: nowrap;
+  text-align: center;
+  border: 1px solid #aa8050;
+  background: #221c28;
+  line-height: 17px;
+}
+#paper .choice:has(.thought-seal) em {
+  z-index: 1;
+  transform: translateY(16px);
+}
+#paper .thought-seal {
+  grid-area: 1 / 1;
+  width: 35px;
+  justify-self: center;
+  margin-bottom: 17px;
+  color: var(--ink);
+}
+#paper:has(.pigeonholes) .choice:is(:focus-visible, :hover) {
+  background: linear-gradient(90deg, #efc58128, #efc58108);
+}
+#paper:has(.pigeonholes) .choice:is(:focus-visible, :hover) em {
+  background: var(--gold);
+  color: #211927;
+}
+#panel[data-mode='mind'] .thought-seal + span small {
+  color: var(--ink);
+}
+@media (max-width: 440px) {
+  #paper:has(.pigeonholes) .choice {
+    grid-template-columns: 33px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  #paper .thought-seal { width: 33px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #paper .choice:is(:focus-visible, :hover) .thought-seal:not(.still) {
+    animation: settle-seal 240ms ease-out both;
+  }
+}
+@keyframes settle-seal {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-3px) rotate(-6deg); }
+  100% { transform: translateY(-1px); }
+}
 #paper .pigeonholes g:not(.vacant) { color: var(--ink); }
 #paper:has(.pigeonholes) h2 {
   margin: 12px 0;

@@ -4,7 +4,7 @@ import { floorSign, liftSignal } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits, preparePortraits } from './speakers.js'
-import { emptyRack, pigeonholes, thoughtHeading } from './mind.js'
+import { emptyRack, pigeonholes, thoughtHeading, thoughtSeal } from './mind.js'
 import { waybook } from './waybook.js'
 import { committeeSlate } from './committee-slate.js'
 import { frameNine } from './frame-nine.js'
@@ -1265,6 +1265,7 @@ export function gameUI(view, walk, callCat) {
       sync()
     }
     const { room: size, held, offered } = onHisMind(progress)
+    const still = reduced()
     const full = held.length >= size
     const aside = ([who, text]) => '<p class="aside"><b>' + who + '</b> – ' + text + '</p>'
     const show = (t, open, state) =>
@@ -1282,7 +1283,7 @@ export function gameUI(view, walk, callCat) {
     const options = [['Resume', close]]
     for (const t of offered)
       options.push([
-        '<span><small>' +
+        thoughtSeal(t, still) + '<span><small>' +
           (full
             ? 'No room. Put something down first'
             : progress.facts.night
@@ -1303,7 +1304,10 @@ export function gameUI(view, walk, callCat) {
         // The numbers move up when he takes a thought up. What cannot be undone is asked twice.
         const ask = () =>
           open('mind', t.title, 'Put it down?', '<p>' + price[0].toUpperCase() + price.slice(1) + '.</p>', [['Keep it', () => mind()], ['Put it down', put]], true)
-        options.push(['<span><small>' + (price || 'The minutes are lost') + '</small>Put down: ' + t.title + '</span>', t.final ? ask : put])
+        options.push([
+          thoughtSeal(t, still) + '<span><small>' + (price || 'The minutes are lost') + '</small>Put down: ' + t.title + '</span>',
+          t.final ? ask : put,
+        ])
       }
     const list = (title, items, draw) =>
       items.length ? '<div class="label section">' + title + '</div>' + items.map(draw).join('') : ''

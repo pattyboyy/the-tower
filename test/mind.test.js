@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bell } from '../src/locks.js'
 import { carry, drop, onHisMind, thoughts } from '../src/thoughts.js'
-import { pigeonholes, thoughtHeading } from '../src/mind.js'
+import { pigeonholes, thoughtHeading, thoughtSeal } from '../src/mind.js'
 
 test('every thought has a distinct engraving without giving away its later effect', () => {
   const marks = new Set()
@@ -13,7 +13,12 @@ test('every thought has a distinct engraving without giving away its later effec
     assert.match(heading, /class="offered"/)
     assert.match(heading, /aria-hidden="true"/)
     assert.doesNotMatch(heading, /stroke-dasharray|undefined|NaN/)
-    marks.add(heading.match(/<svg.*?<\/svg>/s)[0])
+    const mark = 'thought-' + id
+    const seal = thoughtSeal({ id }, true)
+    assert.ok(heading.includes('id="' + mark + '"'))
+    assert.ok(seal.includes('href="#' + mark + '"'))
+    assert.match(seal, /aria-hidden="true"/)
+    marks.add(heading.match(/<svg.*?<\/svg>/s)[0].replace(mark, ''))
   }
   assert.equal(marks.size, Object.keys(thoughts).length)
 })

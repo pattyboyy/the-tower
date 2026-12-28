@@ -69,3 +69,38 @@ test('The rack shortcut keeps the thought order, expanded passages and number ke
   await page.keyboard.press('1')
   await expect(panel).toBeHidden()
 })
+
+test('Thought actions reuse the matching pin and keep two-digit numbers together', async ({ page }) => {
+  test.setTimeout(120000)
+  await page.addInitScript(() => localStorage.setItem('apartment-4b.v1', JSON.stringify({
+    reducedMotion: true,
+    minutes: 5,
+    offered: ['refundable', 'safe-hands', 'high-c', 'loaf', 'all-correct', 'one-of-those',
+      'arvids-boy', 'occupancy', 'never-asked', 'two-short', 'return-by-hand'],
+    thoughts: { loaf: { since: 0, worn: true }, 'high-c': { since: 0 } },
+  })))
+  await page.goto('/?open')
+  await page.waitForFunction(() => !!document.querySelector('#pockets').onclick)
+  await page.keyboard.press('m')
+  const panel = page.locator('#panel')
+  await page.evaluate(() => document.fonts.ready)
+  await panel.getByRole('button', { name: 'Jump to actions' }).tap()
+  const actions = panel.locator('.choice')
+  await expect(actions.locator('use')).toHaveCount(11)
+  const loaf = actions.nth(10)
+  await expect(loaf.locator('use')).toHaveAttribute('href', '#thought-loaf')
+  await expect(actions.last().locator('use')).toHaveAttribute('href', '#thought-high-c')
+  await loaf.focus()
+  await expect(loaf.locator('.thought-seal')).toHaveCSS('animation-name', 'none')
+  for (const width of [280, 320, 390]) {
+    await page.setViewportSize({ width, height: 568 })
+    const heights = await actions.locator('em').evaluateAll(nodes => nodes.map(n => n.offsetHeight))
+    expect(new Set(heights).size).toBe(1)
+    expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+    expect(await actions.locator('use').evaluateAll(nodes => nodes.every(n => n.getBBox().width > 0))).toBe(true)
+  }
+  await loaf.tap()
+  await expect(panel.locator('.thought-seal')).toHaveCount(0)
+  await panel.getByRole('button', { name: /Keep it/ }).tap()
+  await expect(panel.locator('.thought-seal.worn')).toHaveCount(1)
+})
