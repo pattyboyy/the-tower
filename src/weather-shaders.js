@@ -808,6 +808,46 @@ const fragments = {
     }
     a=fade;
   `,
+  bayRain: `
+    ${drivenRain}
+
+    // Keep the centre pane between the latches. The side lights
+    // slope away under the curtain and behind the breakfast trolley.
+    float x=q.x, y=q.y;
+    float centre=min(29.4-abs(x-391.6),57.6-abs(y-132.));
+    float west=min(min(350.5-x,x-337.7-.033*(y-86.)),55.7-abs(y-135.+.42*(x-350.)));
+    float east=min(12.35-abs(x-442.15),56.3-abs(y-134.3-.43*(x-430.)));
+    float glass=smoothstep(.05,1.14,max(centre,max(west,east)));
+    // A meandering channel clears the mist behind each falling drop.
+    float lane=floor((x-2.)/9.);
+    float seed=hash(lane+53.);
+    float size=.69+.61*hash(lane+45.);
+    float cycle=time*(.095+.155*seed)+seed*14.;
+    float slide=cycle-.095*sin(6.283*cycle);
+    float height=fract(y/(79.+38.*seed)-slide)-.59;
+    float run=fract((x-2.)/9.)-.5+.37*(seed-.5)+.091*sin(y*.109+seed*31.)+.026*sin(y*.51);
+    vec2 lens=vec2(run*10.1,height*53.);
+    lens/=size;
+    float drop=bell(length(lens));
+    float light=bell(length(lens-vec2(.29,.54))*2.17);
+    float stem=bell((height+.071)*8.4)*(1.-smoothstep(-.01,.01,height));
+    float clear=stem*bell(run*15./size);
+    float glint=stem*bell((run+.055)*29.);
+    float fog=bell((y-76.)/44.)*(.48+.52*noiseAt(vec2(x*.91,y*.044)));
+    // Pinned droplets light up where the glass is coolest, then
+    // disappear as the larger bead sweeps their track.
+    vec2 cell=q*vec2(.22,.16);
+    float rnd=noiseAt(floor(cell));
+    vec2 mist=fract(cell)-vec2(.21+.58*fract(9.*rnd),.19+.62*fract(23.*rnd));
+    float closeUp=1.-smoothstep(.49,1.67,fwidth(q.y));
+    vec2 bulge=mist*vec2(9.,10.)/(.63+.61*fract(41.*rnd));
+    float dew=bell(length(bulge)) * smoothstep(.49,.98,rnd) * closeUp * (1.-clear);
+    float bead=bell(length(bulge-vec2(.1,.42))*1.49);
+    vec3 wet=mix(base,paint(q+clamp(lens,-1.,1.)*2.),drop);
+    wet*=1.-.41*drop-.22*clear-.46*dew;
+    rgb=wet+tint*(.41*rain+.105*glint+.79*light+.078*fog*(1.-clear)+.72*dew*bead);
+    a=glass;
+  `,
   bayCarpet,
   mothSilk,
   silverService: `

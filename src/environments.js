@@ -322,8 +322,8 @@ export const environments = {
     shaft(114, 240, 247, 354, 49, 84, gold, 0.14)
     glint(407, 362, 240, 87, sun, 0.22, 0.28, -31)
   },
-  suite({ rain, shaft, plume, scatter, lamp, patch, rect }) {
-    rain([363, 73, 421, 73, 421, 189, 363, 189], 0.51)
+  suite({ shaft, plume, scatter, lamp, patch, rect }) {
+    patch('bayRain', rect(396, 137, 126, 138), 0xc2eaff, 0.84, 1, 0, 0)
     shaft(391, 160, 451, 418, 74, 181, blue, 0.13, 0.29)
     plume(644, 304, 13, 23, sun, 0.22, 0.64, -0.2)
     scatter(651, 267, 48, 44, 2, sun, 'moth')

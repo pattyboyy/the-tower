@@ -3821,6 +3821,29 @@ test('The drink case and tile reflection dim with the lamp and leave the coin re
   assert.ok(frame(13, 593) > dim)
 })
 
+test('Rain covers the three Ivory Suite panes in one layer and pauses with the bay light', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'suite', locations.suite)
+  const panes = scene.getObjectsByProperty('name', 'Atmosphere • bayRain')
+  assert.equal(panes.length, 1)
+  assert.equal(scene.getObjectByName('Atmosphere • rain'), undefined)
+  const [{ geometry, material }] = panes
+  const bounds = new T.Box3().setFromBufferAttribute(geometry.attributes.position)
+  assert.equal(geometry.attributes.position.count, 4)
+  for (const [x, y] of [[342, 187], [392, 75], [451, 198]]) {
+    assert.ok(bounds.containsPoint(new T.Vector3(...world(point(x, y)))))
+  }
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilRef, 0)
+  const { time } = material.uniforms
+  assert.equal(time, scene.getObjectByName('Atmosphere • bayCarpet').material.uniforms.time)
+  for (const [t, quiet, expected] of [[3, false, 3], [7, true, 3], [9, false, 9]]) {
+    draw(t, point(404, 328), { illuminate() {} }, 1, quiet)
+    assert.equal(time.value, expected)
+  }
+})
+
 test('The Ivory Suite bay shares one light across the carpet and coat and holds it in reduced motion', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')
