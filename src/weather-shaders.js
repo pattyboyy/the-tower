@@ -2646,6 +2646,34 @@ const fragments = {
       a=max(a,field*.89);
     }
   `,
+  aisleLight: `
+    // Each brass grille sits in a riser. Below its lower lip the
+    // pool runs diagonally across the timber to the next nosing.
+    vec2 local=p*vec2(24.,18.)-vec2(8.4,6.7);
+    float x=local.x;
+    float y=local.y;
+    float box=length(max(abs(local)-vec2(3.18,1.23),vec2(0.)));
+    float frame=1.-smoothstep(.37,.74,box);
+    float rim=bell((box-.26)*4.);
+    float wear=.69+.31*noiseAt(q*1.82);
+    vec3 brass=(vec3(.26,.115,.051)+rim*vec3(.46,.32,.17)*(.68-.26*y))*wear;
+    float hood=1.-smoothstep(.3,1.1,y);
+    float slot=(1.-smoothstep(2.76,3.06,abs(x)))*(1.-smoothstep(.32,.78,abs(y-.22)));
+    slot*=smoothstep(.09,.32,abs(abs(x)-1.16));
+    // Dust in the fluted glass dims the outer panes.
+    slot*=(.83+.19*cos(4.6*x))*wear;
+    vec3 amber=vec3(1.,.61,.29);
+    vec3 base=paint(q);
+    float nose=bell((y-10.94)*2.);
+    float across=x-.51*(y-3.1);
+    float pool=bell(across/5.2)*smoothstep(2.9,4.1,y)*(1.-smoothstep(9.9,11.,y));
+    float poolGlow=bell(x/5.1)*bell(y/2.7);
+    float bounce=bell((across-1.7)/7.5)*nose;
+    vec3 timber=base+amber*pool*(.14+1.21*base)+.17*amber*bounce;
+    rgb=mix(timber,brass*(.69+.31*hood),frame);
+    rgb+=amber*(1.32*slot+.23*poolGlow);
+    a=fade;
+  `,
   projector: `
     // Orthographic view of a spool. Resolve the view ray along the projected
     // axle and across it, then intersect the two parallel flanges. The depth

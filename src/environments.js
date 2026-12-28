@@ -881,7 +881,7 @@ export const environments = {
     patch('standLamp', [503, 302, 556, 302, 558, 413, 477, 406], 0xffddac, 0.96)
     windowLight(530, 325, 514, 390, 16, 54, 0xffd99f, 0.49)
   },
-  cinema({ patch, rect, shaft, lamp, plume }) {
+  cinema({ patch, rect, shaft, lamp, plume, quadBatch }) {
     // Center on the axle between the two flanges. One turn per 48 frames of the 18 fps film.
     patch('projector', rect(205.05, 295.85, 26, 26), ice, 1, (2 * Math.PI * 18) / 48, 0, 0)
     patch('film', [566, 228, 703, 292, 703, 441, 566, 374], 0xffe5bc, 1, 1, 0, leader)
@@ -894,6 +894,12 @@ export const environments = {
     patch('reflectedFilm', rect(418, 561, 368, 192, -43), 0xffe8cf, 1, 1, 1, leader)
     lamp(489, 412, 205, 0xffe8cb, 0.31, (t) => 0.18 + 1.37 * beacon(t))
     patch('filmLint', rect(375, 316, 372, 124, 10), 0xffe6b6, 0.84, 1, 0, leader)
+    // Upper left corner of each riser in the print. The first tread
+    // is a little deeper than its neighbours.
+    const stairs = [
+      [625.3, 518.7], [634.8, 530.3], [642.9, 542.2], [651.3, 554.4], [658.2, 566.7],
+    ]
+    quadBatch('aisleLight', stairs.map(([x, y]) => rect(x + 12, y + 1.24, 24, 18, -5.76)), sun, 1)
   },
   tunnel({ plume, glint, lamp, shaft, patch, rect }) {
     // Three vents in the print feed a shared cloud below the overhead pipe.

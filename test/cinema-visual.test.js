@@ -165,3 +165,27 @@ test('Vera braces the carton through the laugh and reaches over its rim', () => 
   }
   assert.deepEqual(still(2.53), still(6.49))
 })
+
+test('Five recessed lights follow the painted risers and leave passing feet in front', () => {
+  const scene = new Scene()
+  atmosphere(scene, new Texture(), 'cinema', locations.cinema)
+  const lamps = scene.getObjectsByProperty('name', 'Atmosphere • aisleLight')
+  assert.equal(lamps.length, 1)
+  const [{ material, geometry }] = lamps
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(geometry.index.count, 30)
+  const { position } = geometry.attributes
+  assert.equal(position.count, 20)
+  const corner = (i) => new Vector3().fromBufferAttribute(position, i)
+  // Locate the glass three tenths of the way along each riser.
+  const spots = [[634, 519], [643, 531], [651, 543], [660, 555], [667, 567]]
+  for (const [i, [x, y]] of spots.entries()) {
+    const j = i * 4
+    const top = corner(j).lerp(corner(j + 1), 0.35)
+    const bottom = corner(j + 3).lerp(corner(j + 2), 0.35)
+    const glass = top.lerp(bottom, 6.7 / 18)
+    assert.ok(glass.distanceTo(new Vector3(...world({ x, y, h: 0 }))) < 2)
+  }
+})

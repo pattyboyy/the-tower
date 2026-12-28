@@ -88,6 +88,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'rink' && m.name === 'Atmosphere • swanGold') polygons = 3
         if (name === 'stairs' && m.name === 'Atmosphere • stairSigns') polygons = 3
         if (name === 'boiler' && m.name === 'Atmosphere • firebed' && m.material.uniforms.param.value === 0) polygons = 2
+        if (name === 'cinema' && m.name === 'Atmosphere • aisleLight') polygons = 5
         if (name === 'bathhouse' && m.name === 'Atmosphere • bathReturn') polygons = 4
         if (name === 'bathhouse' && m.name === 'Atmosphere • basinMist') polygons = 3
         if (name === 'collector' && m.name === 'Atmosphere • cabinetGlass') polygons = 4
