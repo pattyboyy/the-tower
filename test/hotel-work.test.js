@@ -86,6 +86,32 @@ test('The tilted pillbox clears the wave and covers the roots as Nadia looks dow
   }
 })
 
+test('The velvet crown gathers into eight pleats below the covered button', () => {
+  const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
+  const head = scene.getObjectByName('Torso').getObjectByName('Nadia Berg')
+  frame(17.6)
+  // Trace a circle about halfway up the crown, looking down its tilted axis.
+  const ray = new Raycaster()
+  const axis = new Vector3(0, 0, 1)
+  const down = new Vector3(0, -1, 0).applyAxisAngle(axis, -0.31).transformDirection(head.matrixWorld)
+  const height = (x, z) => {
+    const origin = new Vector3(x, 14, z).applyAxisAngle(axis, -0.31)
+    origin.add(new Vector3(1.14, 12.08 + 0.014 * z, -0.53))
+    ray.set(head.localToWorld(origin.clone()), down)
+    const [hit] = ray.intersectObject(head, false)
+    assert.ok(hit)
+    return 14 - origin.distanceTo(head.worldToLocal(hit.point))
+  }
+  const folds = Array.from({ length: 48 }, (_, i) => {
+    const a = i * Math.PI / 24
+    return height(3.75 * Math.sin(a), 4.12 * Math.cos(a))
+  })
+  const valleys = folds.filter((v, i) => v < folds[(i + 47) % 48] && v < folds[(i + 1) % 48])
+  assert.equal(valleys.length, 8)
+  assert.ok(Math.max(...folds) - Math.min(...folds) > 0.3)
+  assert.ok(height(0, 0) > Math.max(...folds))
+})
+
 test('The raised bow clears Nadia’s chin at the bell, the ledger and the key handoff', () => {
   const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
   const torso = scene.getObjectByName('Torso')

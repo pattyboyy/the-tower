@@ -40,16 +40,28 @@ export function pillbox(head) {
     [17.06, 7.41, 7.87, 0, 1.29],
     [17.16, 7.01, 7.47],
     [16.93, 6.64, 7.16, 0, 0.66],
-    [16.98, 5.48, 6.03, 0, 0.94],
-    [17.17, 3.25, 3.48],
-    [17.22, 1.12, 1.23],
+    [17.48, 6.36, 6.83], [18.09, 5.37, 5.85], [18.33, 3.75, 4.12],
+    [18.34, 2.18, 2.35], [18.18, 1.27, 1.35, 0, 0.71],
+    [17.96, 0.72, 0.74, 0, 0.49],
   ], 48, (v, a, row) => {
-    // A few gathers in the nap where the crown meets the piping.
+    if (row >= 9) {
+      // Eight curved seams gather the velvet under the covered button.
+      const radius = Math.hypot(v[0], v[2])
+      const tuck = (0.5 + 0.5 * cos(8 * a + 0.26 * radius + 0.32 * sin(3 * a))) ** 3
+      const lift = sin(PI * (radius - 0.7) / 6.51)
+      v[1] += lift * (0.14 - 0.41 * tuck)
+      v[3] *= 1.03 - 0.4 * tuck
+      return
+    }
     const pinch = sin(11 * a + 0.36 * row + 1.6 * cos(3 * a)) + 0.6 * cos(7 * a - 0.31 * row)
-    const edge = row >= 7 && row < 10 ? 0.68 : 0.16
+    const edge = row >= 7 ? 0.68 : 0.16
     v[1] += 0.11 * pinch * edge
     v[3] *= 1 + 0.16 * pinch * edge
   })
+  head.loft(0x822934, [
+    [17.94, 0.76, 0.76, 0, 0.41], [18.41, 1.05, 1.05, 0, 0.78],
+    [18.72, 1.01, 1.01], [18.9, 0.73, 0.73, 0, 1.13], [18.96, 0.38, 0.38],
+  ], 16)
   head.loft(0x351825, [[11.46, 8.01, 8.56], [13.15, 8.3, 8.74]], 36)
   head.fabric = brass
   for (const [y, w, d] of [[11.53, 8.07, 8.62], [13.03, 8.33, 8.78], [16.33, 8.42, 8.77]]) {
