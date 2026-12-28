@@ -1,4 +1,4 @@
-import { Vector2 } from 'three'
+import { AdditiveBlending, Vector2 } from 'three'
 import { pulse, signal } from './cues.js'
 
 // The lightning precedes the thunder. The spark gap answers the three
@@ -35,6 +35,8 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   ].map(([x, y, w, h]) => patch('scope', rect(x, y, w, h, -1), 0x86ffe5, 0.92).material.uniforms.param)
   const bank = patch('relayBank', rect(533, 179, 91, 88, 23), amber, 1)
   const meters = patch('relayMeters', rect(332, 354, 46, 21, 12.2), amber, 1)
+  const indicators = patch('relayTubes', rect(289, 406, 36, 52, 9.54), amber, 1)
+  indicators.material.blending = AdditiveBlending
   const pilot = patch('relayIndicators', rect(322, 416, 17, 15, 4.5), red, 1)
   const lower = patch('anodeBank', rect(547, 344, 59, 59, 15), red, 0.97)
   const valves = patch('glassValves', rect(472, 330, 68, 39, 18), amber, 0.96)
@@ -66,7 +68,7 @@ export function transmission({ patch, rect, lamp, windowLight, relayPanes }) {
   tubes.material.uniforms.lightning = pane.material.uniforms.param
   for (const mesh of [tubes, tiles]) mesh.material.uniforms.contactPoint = metal.material.uniforms.contactPoint
   const grilles = patch('heaterGrilles', rect(453, 236, 65, 62, 17.16), amber, 1)
-  const animated = [grilles, bank, lower, valves, metal, pilot, meters, tubes, tiles]
+  const animated = [grilles, bank, lower, valves, metal, pilot, indicators, meters, tubes, tiles]
   return (t, contact, reduced, player) => {
     flash = reduced ? 0 : storm(t)
     surge = reduced ? 0 : discharge(t)
@@ -313,6 +315,32 @@ export const transmissionFragments = {
     card+=vec3(.25,.41,.51)*bell((v.x+.69+.27*v.y)*10.)*.63;
     rgb=mix(paint(q)+tint*.071*bell(edge*.73),card,mask);
     a=fade*(1.-smoothstep(1.15,1.64,edge));
+  `,
+  relayTubes: `
+    // Five pilot tubes under the observation window, aligned with the
+    // painted white caps. Each responds to a different signal threshold.
+    vec3 base=paint(q);
+    vec2 d=q-vec2(282.68,392.81);
+    d.y-=.53*d.x;
+    float column=clamp(floor(d.x/3.22+.5),0.,4.);
+    float x=d.x-column*3.22;
+    float hot=.07+.84*smoothstep(-.15,.18,param-.17*column)+.14*phase;
+    vec3 amber=vec3(1.,.44,.103);
+    float panel=bell((d.x-6.42)/10.7)*bell(d.y/6.2);
+    float shade=1.-smoothstep(1.64,2.34,abs(d.y));
+    float glass=bell(x/.86)*shade;
+    float wire=bell(x/.245)*(1.-smoothstep(1.24,1.76,abs(d.y)));
+    float rim=bell((x+.69)/.14)*shade;
+    vec3 light=expose(base,amber,panel*(.31+.69*param),.055)-base;
+    light+=amber*hot*(.54*glass+.21*bell(x/1.69)*bell(d.y/2.66));
+    light+=vec3(1.,.78,.41)*hot*wire*.81+vec3(.45,.7,.92)*.34*rim;
+    // Broken reflections in the tile glaze below the sill.
+    float h=d.y-10.51;
+    float tile=smoothstep(.069,.21,lum(base))*(.33+.67*softNoise(q*.89));
+    float pool=bell((h-9.)/9.)*smoothstep(1.,4.,h)*bell((x+.24*softNoise(q*1.52))/1.08);
+    light+=amber*tile*pool*hot*.44;
+    rgb=light;
+    a=fade;
   `,
   relayIndicators: `
     vec3 b=paint(q);

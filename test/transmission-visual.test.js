@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EqualStencilFunc, Scene, Texture, Vector3 } from 'three'
+import { AdditiveBlending, EqualStencilFunc, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { locations } from '../src/locations.js'
 import { storm, discharge } from '../src/transmission.js'
@@ -138,4 +138,40 @@ test('The electrical warning fits the slanted observation glass and stays behind
   assert.equal(glass.material.stencilFunc, EqualStencilFunc)
   assert.equal(glass.material.stencilFuncMask, 1)
   assert.equal(glass.material.stencilRef, 0)
+})
+
+test('The pilot tubes and their floor reflections add to the storm light behind the coat', () => {
+  const { frame, mesh, u } = hall()
+  const tubes = mesh('relayTubes')
+  const { material } = tubes
+  assert.equal(material.blending, AdditiveBlending)
+  assert.equal(material.stencilWrite, true)
+  assert.equal(material.stencilFunc, EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const corners = tubes.geometry.attributes.position
+  const sides = new Set()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new Vector3().fromBufferAttribute(corners, i))
+    const height = y - 0.53 * (x - 289)
+    assert.ok(x < 280 || x > 298)
+    assert.ok(height < 390 || height > 425)
+    sides.add((x < 289 ? 1 : 0) + (height < 406 ? 2 : 0))
+  }
+  assert.equal(sides.size, 4)
+  const { param, phase } = u('relayTubes')
+  for (const t of [0.1, 0.805, 1.285, 4.2, 7.22, 12.805]) {
+    frame(t)
+    near(param.value, signal(t))
+    near(phase.value, discharge(t))
+  }
+  const hold = param.value
+  for (const t of [13.285, 17, 24.805]) {
+    frame(t, true)
+    near(param.value, hold)
+    near(phase.value, 0)
+  }
+  frame(25.285)
+  near(param.value, signal(25.285))
+  near(phase.value, 1)
 })
