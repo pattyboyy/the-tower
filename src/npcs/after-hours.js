@@ -995,6 +995,19 @@ export function ivo(scene, person, scale) {
       0.15 * sin(beat * 0.25) * sway + 0.38 * solo - 0.19 * talking,
       0.07 * cos(beat * 0.5) * sway,
     )
+    // Follow the diagonal between his planted shoes,
+    // sinking into the knees to take the weight before the bell rises.
+    const transfer = sin(0.25 * beat) * (1 - 0.58 * solo)
+    const dip = windowed(phrase, 13.42, 14.16, 14.51, 15.73)
+    const drive = windowed(phrase, 14.43, 15.72, 16.94, 18.62)
+    const load = play * (1 - 0.88 * rest)
+    const step = load * (2.61 * transfer - 2.03 * dip + 3.6 * drive)
+    body.position.x += step
+    body.position.z += 0.72 * step
+    body.position.y -= load * (1.34 * transfer ** 2 + 2.81 * dip + 0.64 * drive)
+    body.rotation.x += load * (0.074 * dip - 0.024 * drive)
+    // Keep the shoulders behind the forward knee until the weight lands.
+    body.rotation.z += 0.022 * step - 0.049 * drive * load
     body.scale.y += 0.028 * air
     head.rotation.x = (0.16 - 0.39 * up + 0.024 * cos(beat)) * play - 0.25 * solo + 0.18 * answer - 0.12 * rest
     head.rotation.y = -0.26 * windowed(phrase, 18.3, 18.8, 19.51, 20.3) * play - 0.13 * talking

@@ -1381,6 +1381,34 @@ test('Ivar’s ribbon clears the rolled felt on both sides of the brass stud', (
   assert.ok(front > 2 && back > 2)
 })
 
+test('Ivar loads his back leg and rises over the forward shoe for the solo', () => {
+  const player = residents.find((p) => p.profile === 'Ivo')
+  const { scene, pose } = model(player)
+  const torso = scene.getObjectByName('Torso')
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  pose(14.2)
+  const low = torso.position.clone()
+  const planted = shoes.map((shoe) => shoe.matrixWorld.clone())
+  assert.ok(low.z < -2)
+  for (let i = 1; i <= 54; i++) {
+    pose(14.2 + i / 30)
+    for (const [index, shoe] of shoes.entries()) {
+      assert.ok(shoe.matrixWorld.equals(planted[index]))
+      const hip = torso.position.clone()
+      hip.x += Math.sign(shoe.position.x) * 5.65
+      assert.ok(hip.distanceTo(shoe.position) < 48.9, 'knee reached full extension')
+    }
+  }
+  assert.ok(torso.position.z > 2 && torso.position.y > low.y + 2)
+  assert.ok(torso.position.x > low.x + 6)
+  for (let i = 0; i <= 30; i++) pose(16 + i / 30, false, player.look, true)
+  assert.equal(torso.position.z, 0)
+  pose(14.2, true)
+  const held = torso.position.clone()
+  pose(16, true)
+  assert.ok(torso.position.equals(held))
+})
+
 test('Ivar keeps both two-tone shoes planted while he plays and lowers the horn', () => {
   const player = residents.find((p) => p.profile === 'Ivo')
   const { scene, pose } = model(player)
