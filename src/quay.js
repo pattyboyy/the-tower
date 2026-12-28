@@ -353,6 +353,57 @@ function sea(c) {
 // brass, and four square windows with the night in them.
 const panes = [136, 326, 516, 706].map((x) => ({ x, y: 338, w: 140, h: 226 }))
 const lamps = [301, 491, 681, 871]
+// The revolving light enters through the four saloon panes. The brass
+// takes a sharp glint while the polished boards break it into short strokes.
+export function saloonBeam(c, t, late) {
+  const pass = (t + 3) % 12
+  if (pass >= 4.32) return
+  const centre = -260 + (W * 0.72 + 520) * pass / 4.32
+  c.save()
+  for (const { x, y, w, h } of panes) {
+    const mid = x + w / 2
+    const offset = (centre - mid) / 156
+    if (Math.abs(offset) >= 2) continue
+    const strength = Math.exp(-offset * offset * 1.4) * (late ? 1 : 0.72)
+    const at = mid + 22 * offset
+    c.globalAlpha = strength
+    glow(c, mid, 463, 244, '#accfd432', 1.54)
+    const glass = fade(c, at - 90, 460, at + 90, 476,
+      [0, '#a3d4ec00'], [0.44, '#b5dee857'], [0.59, '#d8e2d34c'], [1, '#a3d4ec00'])
+    c.fillStyle = glass
+    c.fillRect(x, y, w, h)
+    c.fillStyle = '#ffe09f83'
+    c.fillRect(x - 4, y + h + 2, w + 8, 3)
+    c.fillRect(x - 4, y, 2, h)
+    // The sea breaks the shaft at the horizon. Keep the moving flecks
+    // inside the pane, even towards the end of the sweep.
+    glow(c, at, 478, 64, '#e4f2dc99', 0.23)
+    c.fillStyle = '#e9f4db'
+    for (let i = 0; i < 11; i++) {
+      const drift = Math.sin(4 * pass + i * 2.4)
+      const u = at + drift * (6 + i * 0.66)
+      c.globalAlpha = strength * (0.42 - i * 0.026)
+      c.fillRect(u - 12, 478 + i * 6.7 + drift, 17 + 6 * drift, 2.2)
+    }
+    const light = fade(c, 0, 470, 0, 864, [0, '#c3e0e000'], [0.27, '#cbe6e0a8'], [1, '#d6e6dd00'])
+    c.globalAlpha = strength * 0.042
+    for (let i = 0; i < 6; i++) {
+      const inset = 6 * i
+      shape(c, light, [x + inset, 470], [x + w - inset, 470],
+        [x + w + 178 - 2 * inset, 864], [x + 91 + 2 * inset, 864])
+    }
+    c.globalAlpha = strength
+    glow(c, at + 84, 865, 122, '#94cce33e', 0.56)
+    c.fillStyle = '#e4e0bd'
+    for (let j = 1; j <= 6; j++) {
+      const u = j / 6
+      c.globalAlpha = strength * (0.29 - u * 0.25)
+      c.fillRect(at + 38 + j * 4, 844 + 2.8 * j ** 1.95, 54 + 13 * Math.sin(3.4 * j), 3.4)
+    }
+  }
+  c.restore()
+}
+
 function saloon(c, { state, clear, signe, malte }) {
   const slept = state === 'asleep'
   const up = state === 'up'
@@ -782,13 +833,7 @@ export function quayside(under, still) {
     downpour(t)
     c.restore()
     const late = ['late', 'up', 'asleep'].includes(name.split(' ')[0])
-    const round = ((t + 3) % 12) / 12
-    if (round < 0.36) {
-      const x = -260 + (W * 0.72 + 520) * (round / 0.36)
-      const pale = (a) => 'rgba(222,230,206,' + a * (late ? 1 : 0.5) + ')'
-      c.fillStyle = fade(c, x - 170, 0, x + 170, 0, [0, pale(0)], [0.5, pale(0.24)], [1, pale(0)])
-      c.fillRect(x - 170, 199, 340, 569)
-    }
+    saloonBeam(c, t, late)
     if (name.startsWith('standing')) return
     // The lamps swing a little, and what is on the boards swings with them.
     for (const [i, x] of lamps.entries()) {
@@ -927,9 +972,9 @@ export function quayside(under, still) {
     const k = narrow ? Math.max((0.34 * h) / (to - from), w / W) : Math.max(w / W, h / H)
     const x = Math.min(0, Math.max(w - W * k, free / 2 - middle * k))
     const y = narrow ? -from * k : Math.min(0, Math.max(h - H * k, h / 2 - 560 * k))
-    // The soft perimeter of the stern painting has partial alpha. Clear
-    // the previous rain there, including when motion is held.
-    if (narrow || name === 'sea') {
+    // The soft edges of the ferry paintings have partial alpha. Clear
+    // the previous frame there, including when motion is held.
+    if (narrow || name === 'sea' || indoors(name)) {
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.fillStyle = '#0a1013'
       c.fillRect(0, 0, w, h)
