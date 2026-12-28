@@ -695,6 +695,31 @@ export const scenery = {
     }
     a=fade;
   `,
+  claimsFans: `
+    // Half suns set into the wire grilles. A passing glint runs over the
+    // upper edge of the brass without changing the light behind the glass.
+    vec2 d=(p-vec2(.5,.8))*vec2(32.,20.);
+    float r=length(d);
+    float angle=atan(-d.y,d.x+.0001);
+    float rib=abs(sin(8.*angle))*r*.125;
+    float spoke=(1.-smoothstep(.19,.62,rib))*smoothstep(4.,5.,r);
+    float band=1.-smoothstep(.35,.74,abs(r-5.));
+    float rail=1.-smoothstep(.31,.83,abs(d.y));
+    float rim=1.-smoothstep(.24,.66,abs(r-13.7));
+    float frame=max(max(spoke,band),max(rail,rim));
+    float sun=1.-smoothstep(3.,3.5,r);
+    float glint=bell(4.*sin(q.x*.023-t*.58));
+    float light=lum(blurPaint(q,2.));
+    float wear=.85+.22*softNoise(q*1.3);
+    float ridge=max(bell(rib*4.5)*step(5.,r),bell(d.y*3.));
+    ridge=max(ridge,max(bell((r-5.)*3.),bell((r-13.7)*4.)));
+    vec3 brass=mix(vec3(.17,.085,.056),vec3(1.,.81,.52),
+      (.19+.08*cos(angle*2.)+.14*glint+.4*ridge)*wear*(.5+.72*light));
+    rgb=mix(vec3(.052,.174,.153),brass,frame);
+    rgb+=sun*vec3(.67,.28,.024)*(.65+.22*light+.15*sin(d.x));
+    a=max(frame,1.-smoothstep(4.8,5.2,r))*(1.-smoothstep(14.,15.,r))*
+      (1.-smoothstep(.12,.88,d.y));
+  `,
   claimsLift: `
     vec3 base=paint(q);
     vec2 d=q-vec2(68.,204.55);

@@ -84,6 +84,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'reception' && m.name === 'Atmosphere • imperial') polygons = 2
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'dispatch' && m.name === 'Atmosphere • pressureBank') polygons = 8
+        if (name === 'claims' && m.name === 'Atmosphere • claimsFans') polygons = 8
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 4
         if ((name === 'pool' || name === 'utility') && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
@@ -4694,4 +4695,29 @@ test('The scalloped hems follow both sloping awnings and pause with the promenad
     draw(t, point(435, 366), { illuminate() {} }, 1, reduced)
     assert.equal(time.value, expected)
   }
+})
+
+test('The eight half suns follow the Claims Hall arches in a single draw and rest with the grille', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'claims', locations.claims)
+  const panels = scene.children.filter((mesh) => mesh.name.endsWith(' claimsFans'))
+  assert.equal(panels.length, 1)
+  const { material, geometry } = panels[0]
+  const { position, uv } = geometry.attributes
+  const arches = [[229.5, 35.5], [280, 51], [329.3, 66.5], [377.5, 81.8],
+    [425.5, 97.4], [475, 112.5], [524, 128], [574, 143.3]]
+  assert.equal(position.count, arches.length * 4)
+  for (let i = 0; i < position.count; i++) {
+    const [x, y] = arches[Math.floor(i / 4)]
+    const dx = uv.getX(i) - .5
+    assert.ok(Math.abs(position.getX(i) + 512 - x - 32 * dx) < .001)
+    const h = position.getZ(i) * sin + 700 - y - 12
+    assert.ok(Math.abs(h - 10 * dx - 26 * (uv.getY(i) - .5)) < .001)
+  }
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  const time = material.uniforms.time
+  assert.equal(time, scene.children.find(m => m.name.endsWith(' claimsLift')).material.uniforms.time)
+  draw(1.6, point(359, 264), { illuminate() {} }, 1, false)
+  draw(4, point(359, 264), { illuminate() {} }, 1, true)
+  assert.equal(time.value, 1.6)
 })
