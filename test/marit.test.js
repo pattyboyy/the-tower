@@ -240,3 +240,18 @@ test('Marit rocks one heel while both forefeet stay planted on the tile', () => 
   }
   assert.deepEqual(still(1.7), still(6.9))
 })
+
+test("Marit's track collar rises on both sides and leaves the throat open over the zip", () => {
+  const { frame, tick } = swimmer()
+  tick(4.7)
+  const { position } = frame.parent.getObjectByName('Torso').geometry.attributes
+  const lip = new Vector3()
+  const sides = new Set()
+  for (let i = 0; i < position.count; i++) {
+    lip.fromBufferAttribute(position, i)
+    if (lip.y < 35.8 || lip.z < 4) continue
+    assert.ok(Math.abs(lip.x) > 3.7)
+    sides.add(Math.sign(lip.x))
+  }
+  assert.deepEqual(sides, new Set([-1, 1]))
+})

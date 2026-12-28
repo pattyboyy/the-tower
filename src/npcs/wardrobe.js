@@ -32,6 +32,32 @@ function conductorCollar(body) {
   }, false)
 }
 
+// Marit's folded track collar opens at the zip, with the binding
+// turning down the two free ends instead of crossing her throat.
+function poolCollar(body) {
+  const rows = [
+    [30.24, 8.28, 0x10182d], [31.75, 7.98, 0x16325d], [32.11, 7.34, 0x28568b],
+    [33.37, 6.81, 0x123568], [35.72, 7.06, 0x1c4175], [36.6, 7.17, 0x254f89],
+    [37.02, 7.04, 0x92b5bc], [36.67, 6.76, 0x163061], [36.1, 6.53, 0x0d2043],
+    [32, 5.28, 0x0c142a],
+  ]
+  const edge = []
+  body.grid(rows.length, 41, (i, j) => {
+    const [y, r, colour] = rows[i]
+    const rise = Math.max(0, (y - 31) / 6)
+    const open = 0.095 + 0.67 * rise
+    const a = open + (2 * PI - 2 * open) * j / 40
+    const turn = Math.max(0, 1 - Math.min(j, 40 - j) / 6) ** 2 * rise
+    const x = (r + 1.36 * turn) * sin(a)
+    const z = r * cos(a) + 0.52 + 1.92 * turn
+    const h = y - 0.94 * Math.max(0, cos(a)) ** 2
+    if (i < 7 && j === 0) edge.push([x, h, z])
+    return body.vertex(colour, x, h, z, 0.95 + 0.14 * sin(7 * a) + 0.35 * turn)
+  }, false)
+  for (const side of [-1, 1])
+    body.stroke(0xffdd94, edge.map(([x, y, z]) => [side * x, y, z]), 0.28)
+}
+
 // Dress the outer layer after the room-specific pieces have been cut.
 // Coordinates for embroidery and trim follow the garment's front surface.
 export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
@@ -241,7 +267,7 @@ export function details(body, head, limbs, { shirt, skin, build = 1, washed }) {
       pin(6.24, 21.18)
       break
     case 'Maris': {
-      collar(shirt, cream)
+      poolCollar(body)
       // Trace the old wave in cord, clear of the opening at the centre.
       for (const s of [-1, 1]) {
         const path = Array.from({ length: 11 }, (_, i) => {
