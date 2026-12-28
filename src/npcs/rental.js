@@ -6,12 +6,19 @@ const { sin, cos, PI } = Math
 // Wrap the contact patch over the convex toe. The folded ends are free
 // below the sole, so they trail the stroke when the fingers reverse.
 export function polishingCloth(rag) {
-  const rows = 19,
-    cols = 17
+  const rows = 33,
+    cols = 29
   rag.grid(rows, cols, (j, i) => {
     const hem = Math.min(i, cols - 1 - i, j, rows - 1 - j)
-    const colour = hem === 1 ? 0xffd595 : hem === 0 ? 0x872331 : 0xc84237
-    return rag.vertex(colour, i - 8, j - 9, 0, (j > 8 && j < 14 ? 0.69 : 0.94) + 0.13 * cos(0.89 * i))
+    // A cream and ochre selvedge around the old red cloth. Flecks stay
+    // in the weave as the creases travel under the knuckles.
+    const stitch = (i + j) % 3
+    const thread = hem === 1
+    const colour = hem === 0 ? 0x5e1829 : thread ? (stitch ? 0xffcc73 : 0xffeed3)
+      : hem === 2 ? 0x872033 : hem === 4 ? 0xef9759 : 0xc93b30
+    const nap = 0.91 + 0.13 * sin(23 * i + 46.8 * j) + 0.12 * cos(0.53 * i)
+    const palm = 1 - 0.45 * Math.exp(-(((i - 15) / 12) ** 2 + ((j - 20) / 6) ** 2))
+    return rag.vertex(colour, (i - 14) * 0.56, (j - 16) * 0.56, 0, nap * palm)
   }, false)
   rag.geometry.boundingSphere = new Sphere(new Vector3(5, 6, 5), 19)
   return (amount, phase) => {
@@ -24,17 +31,22 @@ export function polishingCloth(rag) {
     for (let j = 0; j < rows; j++) {
       const v = j / (rows - 1)
       const free = Math.max(0, 1 - 2.17 * v) ** 2
+      // The heel of the hand leads each stroke. Successive folds reverse
+      // later, with the longest lag at the loose corners below the blade.
+      const tail = amount * sin(phase - 1.27 * free)
+      const turn = amount * cos(phase - 1.27 * free)
       for (let i = 0; i < cols; i++) {
         const u = 2 * i / (cols - 1) - 1
         const wave = sin(7.4 * u + 2.3 * v + 0.6 * rub)
-        const corner = free * (2.3 * u + 0.6 * cos(u * 4.7))
-        const trailing = 2.03 * free * drift + 0.83 * rub * v
+        const corner = free * (2.42 * u + 0.63 * cos(u * 5.37 + tail) + 0.51 * u * turn)
+        const trailing = 1.69 * free * drift + free * (rub - tail) + 0.83 * rub * v
         const x = 4.5 + 4 * rub + opened * ((5.21 + 0.65 * free) * u - 1.16 - trailing)
         const y = 15 - 9 * amount + opened * (12.2 * v - 7.5 + corner - 1.62 * u * rub + 0.38 * wave)
         const bend = Math.min(1, Math.max(0, x / 10.32))
         const leather = 4.18 * Math.sqrt(1 - bend * bend)
         const edge = Math.abs(u) ** 3
-        const crease = (0.17 + 0.77 * edge + 0.79 * free) * wave
+        const ridge = sin(12.6 * u + 3.1 * v - tail) + 0.44 * cos(19 * u + turn)
+        const crease = (0.17 + 0.77 * edge + 0.83 * free) * wave + (0.42 * free + 0.19 * edge) * ridge
         const slack = 1.03 * edge + (1.8 + 0.34 * drift) * free + Math.max(0, x - 9.2) * 0.44
         const fold = 2.2 + amount * (leather - 1.62) + opened * (crease + slack)
         // Keep the falling corner outside the sole as she lifts her palm.

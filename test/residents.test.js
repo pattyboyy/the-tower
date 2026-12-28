@@ -2934,7 +2934,11 @@ test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const cloth = scene.getObjectByName('Suede polishing cloth')
   assert.equal(cloth.parent, scene.getObjectByName('Rental no. 26'))
-  const { position, normal } = cloth.geometry.attributes
+  const { position, normal, color } = cloth.geometry.attributes
+  const weave = color.array.slice()
+  const cuff = Math.floor(position.count / 2) - 14
+  assert.ok(color.getY(cuff + 1) > color.getY(cuff + 4) && color.getY(cuff + 4) > color.getY(cuff + 2))
+  const point = new Vector3()
   let low = Infinity, high = -Infinity, overLace = 0
   for (let i = 0; i <= 66; i++) {
     pose(19.5 + i / 30)
@@ -2942,6 +2946,7 @@ test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra
     for (let j = 0; j < position.count; j++) {
       const x = position.getX(j), y = position.getY(j), z = position.getZ(j)
       assert.ok(Number.isFinite(x + y + z + normal.getZ(j)))
+      assert.ok(cloth.geometry.boundingSphere.containsPoint(point.set(x, y, z)))
       if (y >= 4 && y <= 7 && x >= 0 && x <= 10)
         assert.ok((x / 10.32) ** 2 + (z / 4.11) ** 2 > 1, 'leather breaks through suede')
       if (Math.abs(x - 0.94) < 0.45 && y > 7 && y < 8) {
@@ -2953,6 +2958,7 @@ test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra
     low = Math.min(low, drape)
     high = Math.max(high, drape)
   }
+  assert.deepEqual(color.array, weave)
   assert.ok(overLace > 0 && high - low > 3)
   pose(21, true)
   assert.ok(!cloth.visible)
