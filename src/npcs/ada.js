@@ -100,7 +100,27 @@ export function copperCrop(head, hair) {
     const y = 11.14 + 2.97 * cos(a) + 0.39 * sin(a) + h + 0.19 * ripple
     return head.vertex(color, r * sin(a), y, r * cos(a) - 0.4, 0.91 + 0.09 * ripple)
   })
+
+  // A bias-cut strip tied at the back of the headband.
+  head.oval(0x1b4743, -5.7, 8.58, -7.6, 1.94, 1.79, 1.44, 0.39, 10)
+  head.oval(0x377063, -6.48, 8.7, -8.21, 1.2, 1.96, 1.37, -0.45, 10)
   head.userData.headband = [startBand, head.vertices.length / 3]
+  head.userData.silkEnds = []
+  for (const upper of [true, false]) {
+    const start = head.vertices.length / 3
+    head.grid(13, 16, (i, j, a) => {
+      const u = i / 12
+      const r = u + 0.1 * u ** 5 * sin(a)
+      const w = (0.74 + 0.94 * sin(2.45 * u)) * sin(a)
+      const fold = 0.42 * cos(a) + 0.28 * cos(2 * a)
+      const x = -6.3 - (upper ? 1.85 : 4.16) * r - fold
+      const y = 8.65 + (upper ? -3.05 : -9.76) * r + (upper ? 1.25 : 0.77) * sin(5.52 * u)
+      const z = -8.26 - (upper ? 7.56 : 4.75) * r
+      const color = j % 8 === 0 ? 0xc0bb81 : j % 8 === 4 ? 0x102d2c : 0x21554d
+      return head.vertex(color, x, y + w, z - (upper ? 0.12 : 0.86) * w + fold, 0.84 + 0.21 * cos(a + 3 * u))
+    }, true, true)
+    head.userData.silkEnds.push([start, head.vertices.length / 3])
+  }
 
   head.fabric = [0.57, 0, 0.49]
   head.oval(0x481d15, 0, 11.84, 4.96, 5.39, 1.85, 2.02, 0, 18)

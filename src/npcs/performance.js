@@ -207,6 +207,14 @@ export function expressionMotion(head, phase) {
       trail.setZ(i, 0)
     }
   }
+  // The two silk ends lag a turn, pinned where they leave the knot.
+  for (const [start, end] of head.userData.silkEnds ?? []) {
+    for (let i = start; i < end; i++) {
+      const free = smooth(-p.getZ(i) - 0.43 * p.getY(i), 6.45, 13.5)
+      sway.setXYZ(i, 2.5 * free, -1.36 * free, 0)
+      trail.setXYZ(i, 0, 2.86 * free, -1.36 * free)
+    }
+  }
   // Let the wisps at the temples lag a turn while the roots stay
   // tucked under the band. Use the same damped response as the earrings.
   for (const [start, end] of head.userData.tendrils ?? []) {

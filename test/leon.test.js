@@ -676,3 +676,29 @@ test('The microphone pile trails the boom while its cradle stays rigid and settl
   foley.run(3.2)
   assert.deepEqual(p.array, rest.array)
 })
+
+test('Ada’s striped ends trail the turn to the door and settle back on pause', () => {
+  const foley = room()
+  const head = foley.part(0, 'Torso').getObjectByName('Ada Wik')
+  const { sway, trail } = head.morphTargetDictionary
+  const shapes = head.geometry.morphAttributes.position
+  const w = head.morphTargetInfluences
+  const ends = head.userData.silkEnds
+  assert.equal(ends.length, 2)
+  for (const [start, end] of ends) {
+    for (const shape of [shapes[sway], shapes[trail]]) {
+      const offset = new Vector3()
+      for (let i = start; i < start + 16; i++) assert.equal(offset.fromBufferAttribute(shape, i).lengthSq(), 0)
+      assert.ok(offset.fromBufferAttribute(shape, end - 1).length() > 2)
+    }
+  }
+  let travel = 0
+  foley.run(0.9, { door: 'set' }, {
+    each() { travel = Math.max(travel, Math.abs(w[sway] * shapes[sway].getX(ends[0][1] - 1))) },
+  })
+  assert.ok(travel > 0.2)
+  foley.run(0.2, { door: 'set' }, {
+    reduced: true,
+    each() { assert.equal(Math.hypot(w[sway], w[trail]), 0) },
+  })
+})
