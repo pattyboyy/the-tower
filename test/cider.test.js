@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Raycaster, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import { Color, Mesh, Raycaster, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
 import { conversation, stateOf } from '../src/dialogue.js'
 import { carrying, give, has, outfit } from '../src/items.js'
 import { cast, peopleIn } from '../src/npcs/index.js'
@@ -302,6 +302,23 @@ test('The end of the mallet meets the stave face on, then clears the shoulder on
     touch = contact
   })
   assert.equal(count, 1)
+})
+
+test('Six pierced vents follow the inspection lamp hood between the guard wires', () => {
+  const lamp = vault().find('Caged inspection lamp')
+  const { position, color } = lamp.geometry.attributes
+  const lit = new Vector3().fromArray(new Color(0xffdf88).toArray()).normalize()
+  const slots = Array(6).fill(0)
+  for (let i = 0; i < position.count; i++) {
+    if (new Vector3().fromBufferAttribute(color, i).normalize().distanceTo(lit) > 1e-5) continue
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const sector = (3 * Math.atan2(z, x) / Math.PI + 6) % 6
+    assert.ok(Math.abs(sector % 1 - 0.5) < 0.3)
+    assert.ok(y > -9.1 && y < -8.8)
+    assert.ok(Math.abs(Math.hypot(x, z) - 5.42) < 0.04)
+    slots[Math.floor(sector)]++
+  }
+  assert.deepEqual(slots, [7, 7, 7, 7, 7, 7])
 })
 
 test('Olaf holds the flame clear of his coat and the glass follows the light to the firkin', () => {

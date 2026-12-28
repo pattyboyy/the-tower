@@ -207,6 +207,26 @@ export function olaf(scene, p, scale) {
     const a = (k * PI) / 3 + PI / 6
     lamp.oval(0xffd27a, 2.42 * cos(a), -6.5, 2.42 * sin(a), 0.42, 0.55, 0.42)
   }
+  // Split the inspection lamp's copper shade into six flutes. Each
+  // raised fold lands above a guard wire. The slots open over the glass.
+  for (let i = 0; i < 6; i++) {
+    const a = i * PI / 3
+    const ridge = [[6.82, -9.67], [4.99, -8.61], [3.38, -7.72], [2.67, -7.15]]
+    lamp.grid(4, 4, (k, j) => {
+      const [r, y] = ridge[k]
+      const b = a + (j - 1.5) * 0.069
+      return lamp.vertex([0x42251e, 0x9c5c30, 0xfab85f, 0x85401d][j],
+        r * cos(b), y + (j === 2 ? 0.18 : 0), r * sin(b))
+    }, false)
+    lamp.oval(0xe7a353, 6.85 * cos(a), -9.94, 6.85 * sin(a), 0.32, 0.34, 0.32, 0, 6)
+    lamp.grid(5, 7, (k, j) => {
+      const b = a + PI / 6 + (j - 3) * 0.095
+      const y = -8.97 + (k - 2) * (0.22 - 0.014 * (j - 3) ** 2)
+      const r = 4.94 - 1.78 * (y + 8.7)
+      return lamp.vertex([0xb46834, 0x2c180e, 0xffdf88, 0x401d13, 0x8e4f23][k],
+        r * cos(b), y, r * sin(b))
+    }, false)
+  }
   // Six bowed guard wires and two hoops round the glass.
   for (let k = 0; k < 6; k++) {
     const x = cos((k * PI) / 3),
