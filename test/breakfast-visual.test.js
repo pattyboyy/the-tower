@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, ShaderMaterial, Texture, Mesh, Vector3 } from 'three'
+import { Scene, ShaderMaterial, Texture, Mesh, Raycaster, Vector3 } from 'three'
 import { peopleIn } from '../src/npcs/index.js'
 import { locations } from '../src/locations.js'
 
@@ -62,6 +62,26 @@ test('Hands follow the two edges of the toast through the turn', () => {
     }
   }
 })
+test('The swept hair covers the temples and back of the head through the breakfast turn', () => {
+  const { tick, toast } = breakfast()
+  const head = toast.parent.getObjectByName('Eyelids').parent
+  const ray = new Raycaster()
+  for (const t of [-1, 0, 2.9, 5.6, 9.6]) {
+    tick(t)
+    for (const height of [7.5, 9, 11]) {
+      const centre = head.localToWorld(new Vector3(0, height, 0))
+      for (const a of [-1.59, -1.36, -0.94, 0, 0.94, 1.36, 1.59]) {
+        const start = head.localToWorld(new Vector3(18 * Math.sin(a), height, -18 * Math.cos(a)))
+        ray.set(start, centre.clone().sub(start).normalize())
+        const [hit] = ray.intersectObject(head, false)
+        assert.ok(hit)
+        // The dark locks must be in front of the much lighter skin.
+        assert.ok(head.geometry.attributes.color.getX(hit.face.a) < 0.35)
+      }
+    }
+  }
+})
+
 test('The turned collar clears both sides of the neck and covers the nape as Bengt eats', () => {
   const { tick, toast } = breakfast()
   const torso = toast.parent.getObjectByName('Torso')

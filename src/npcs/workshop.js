@@ -427,6 +427,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       Len: -0.11,
       Kit: 0.08,
     }[name] ?? 0
+  const washed = name === 'Basil'
   // The bowler's skull is broader than most and showed through at the temples.
   const girth = { Len: 1.06, Torsten: 1.07 }[name] ?? temple
   const shell = (a, t) => {
@@ -434,7 +435,7 @@ export function hairline(m, c, length, part = 1, temple = 1) {
       side = sin(a),
       back = (1 - d) * 0.5
     const end =
-      10.38 -
+      10.38 + (washed ? 1.64 * back * back : 0) -
       (up ? 2.78 : cropped ? 2.3 : 4.24) * side * side -
       (up ? 6.39 : trim ? 5.5 : 6.95) * back -
       length * back * back +
@@ -445,12 +446,25 @@ export function hairline(m, c, length, part = 1, temple = 1) {
     const sweep = part * (0.43 + wave) * (1 - t) * (1 - t) * Math.max(0, d)
     const theta = t * (1.17 + 1.13 * (1 - d) + 0.61 * side * side)
     const r =
+      (washed ? 1 - 0.103 * back * t ** 3 : 1) *
       (hat ? 0.936 : 1) *
       sin(Math.min(1.64, theta)) *
       (1 + 0.016 * cos(18 * a + 3 * t) + 0.02 * sin(9 * a + t))
     const y = 15.56 + (end - 15.56) * (1 - cos((t * PI) / 2))
     const taper = 1 - (trim ? 0.22 : 0.167) * back * ease(t, trim ? 0.55 : 0.81, 1)
     const roll = 0.38 * part * back * t * (up ? 1 : 0.29)
+    // Bengt has combed his hair for breakfast. Roll the short back
+    // towards the ears and carry the part across the crown.
+    if (washed) {
+      const curl = 0.24 * sin(PI * t) * back
+      const b = a + sweep + roll - curl + 0.08 * sin(2 * a + 1.7 * t) * t
+      const lift = 0.46 * sin(PI * t) * cos(3 * a + 2.7 * t)
+      return [
+        7.54 * girth * r * taper * sin(b) + 1.69 * part * (1 - t),
+        y + lift,
+        8.26 * r * taper * cos(b) - 0.24 - 0.77 * back * t * t - 2.3 * (1 - t) ** 2,
+      ]
+    }
     return [
       7.47 * girth * r * taper * sin(a + sweep + roll) + 1.69 * part * (1 - t),
       y,
@@ -477,6 +491,20 @@ export function hairline(m, c, length, part = 1, temple = 1) {
   for (let j = 0; j < locks; j++) {
     const a = (j * PI * 2) / locks + 0.05 * sin(j * 4.3)
     const from = j % 3 ? 0.17 + 0.07 * cos(j * 3.1) : 0.05
+    if (washed && cos(a) < 0.45) {
+      const glint = new T.Color(0x754529)
+      const shade = new T.Color(c).multiplyScalar(0.93 + 0.28 * sin(j * 2.6))
+      const lock = [from, .35, .53, .68, .78, .89, 1].map((t, i) => {
+        const b = a + .13 * (1 - t) - (.39 + .115 * sin(j * 1.34)) * sin(PI * t)
+        const [x, y, z] = shell(b, t)
+        const w = [.05, .58, .93, 1, .78, .44, .04][i]
+        return [x + .09 * w * sin(b), y + .16 * w - (i === 6 ? 1.18 + .89 * cos(5 * j) : 0), z + .14 * w * cos(b), w]
+      })
+      m.stroke(shade, lock, .87 + .23 * sin(3.7 * j), [sin(a), 0, cos(a)], .46, 7)
+      if (sin(j * 1.58) > -.6) m.stroke(glint, lock.map(([x, y, z, w]) =>
+        [x + .36 * w * sin(a), y + .12, z + .41 * w * cos(a), w]), .1 + .052 * cos(3.4 * j), undefined, 1, 4)
+      continue
+    }
     const path = [from, 0.36, 0.62, 0.84, 1].map((t, i) => {
       const [x, y, z] = shell(a + part * (0.21 * (1 - t) + 0.7 * (1 - t) ** 3), t)
       return [x, y + (i === 4 ? -0.61 * cos(j * 17) : 0.14), z, [0.13, 0.78, 1, 0.86, 0.05][i]]
