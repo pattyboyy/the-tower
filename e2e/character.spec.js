@@ -34,6 +34,8 @@ test('The porter can read every voice and return through each action on a narrow
     expect(await bars.nth(i).innerHTML()).toBe(await page.locator('#' + stat + ' .bar').innerHTML())
   }
   const options = panel.locator('.choice')
+  await expect(options.locator('em svg[aria-hidden=true]')).toHaveCount(3)
+  await expect(options.locator('em')).toHaveText(['1', '2', '3'])
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Tab')
     await expect(options.nth(i)).toBeFocused()

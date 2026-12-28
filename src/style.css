@@ -1659,9 +1659,9 @@ p i {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 10px 0 12px;
-  border-top: 1px solid #cda87296;
-  background: linear-gradient(#263031, #192123);
-  box-shadow: 0 -10px 12px -6px #100c0ce6;
+  border-top: 1px solid #d2ac70;
+  background: linear-gradient(#45646599, #18272b 55%, #122024), #203135;
+  box-shadow: 0 -9px 12px -6px #100c0ce6, inset 0 3px #111c20, inset 0 4px #956e42;
   margin-inline: calc(-1 * var(--gutter));
 }
 #panel[data-mode='character'] .choice {
@@ -1687,9 +1687,27 @@ p i {
   font-size: 15px;
   color: #ffe5ac;
   border: 1px solid #c49860;
-  border-radius: 6px 1px;
-  background: linear-gradient(#384d4b, #193132);
-  box-shadow: 0 2px #0f1212;
+  position: relative;
+  margin-left: 32px;
+  background: linear-gradient(#34494b, #142529);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 1px #f2c67557, 0 2px #70442a, 0 3px 4px #0009;
+}
+#panel[data-mode='character'] .choice em svg {
+  position: absolute;
+  top: -3px;
+  right: calc(100% + 6px);
+  width: 26px;
+  height: 25px;
+  stroke: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #0008);
+}
+#panel[data-mode='character'] .choice:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, transparent, #fcc06220, transparent);
+}
+#panel[data-mode='character'] .choice:is(:hover, :focus-visible) em svg {
+  filter: drop-shadow(0 0 4px #ffd0637d);
 }
 #panel[data-mode='character'] .choice:is(:hover, :focus-visible) em {
   background: var(--gold);

@@ -1235,6 +1235,16 @@ export function gameUI(view, walk, callCat) {
     const controls = document.createElement('div')
     controls.className = 'porter-actions'
     controls.append(...paper.querySelectorAll('.choice'))
+    // Reuse the number key as the mount so the three actions keep
+    // their original hit areas and remain one stop each on the keyboard.
+    const marks = [
+      '<path d="M5 23V3h14v20H5" fill="#457574" stroke="#edc580"/><path d="M9 6h7v14H9z" fill="#162b30"/><path d="M18 4v18l-7-3V7Z" fill="#e7a45d"/><circle cx="13" cy="13" r="1.2" fill="#452623"/><path d="M3 23h19m-3-12h5l-2-2m2 2-2 2" stroke="#ffe0a4" stroke-width="1.6"/>',
+      '<circle cx="12" cy="13" r="10" fill="#19373b" stroke="#6a9d95"/><path d="M16 4a9.6 9.6 0 1 0 5 14C11 21 7 8 16 4Z" fill="#ffe1a4"/><path d="m18 2 1.8 5.7L25 10l-5.2 1.8L18 17l-1.8-5.2L11 10l5.2-2.3Z" fill="#ed9a61"/><path d="m18 6 1 3 2.7 1-2.7 1-1 3-1-3-3-1 3-1Z" fill="#fff2c9"/>',
+      '<path d="M10 3h6l7 4-2 6v9H5v-9L3 7Z" fill="#be8043" stroke="#e3b978"/><path d="M9 3h8l-4 10Z" fill="#9d2c24"/><path d="M9 2 6 8l3 1-1 2 5 4Zm8 0 3 6-3 1 1 2-5 4Z" fill="#ffe2a2"/><path d="M5 15h16m-8 0v7" stroke="#462425" stroke-width="2"/><path d="M7 18h4m4 0h4" stroke="#ffe7bb"/>',
+    ]
+    controls.querySelectorAll('em').forEach((key, i) => {
+      key.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 26 25" fill="none" aria-hidden="true">${marks[i]}</svg>`)
+    })
     paper.append(controls)
   }
   function modifier(voice, n) {
