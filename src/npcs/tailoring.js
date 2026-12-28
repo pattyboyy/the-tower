@@ -625,7 +625,17 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [11.68, 3.51, 3.72], [12.52, 3.45, 3.67], [12.72, 3.52, 3.72],
       [13.84, 3.49, 3.71], [14, 3.38, 3.61])
   }
-  if (name === 'Lune') {
+  if (name === 'Lucian') {
+    // Two narrow rows of braid on the tailcoat. A pale thread along
+    // the raised edge catches the light as he turns his partner.
+    const gold = 0xe5a54a, thread = 0xffdb89
+    rows.splice(-3, 1,
+      [11.54, 3.49, 3.73], [11.69, 3.57, 3.78, 0, 0.92, gold],
+      [12.21, 3.55, 3.75, 0, 1, thread], [12.35, 3.44, 3.67],
+      [13.12, 3.37, 3.6], [13.26, 3.46, 3.67, 0, 0.92, gold],
+      [13.92, 3.42, 3.6, 0, 1, thread], [14.04, 3.32, 3.48])
+  }
+  if (name === 'Lucian' || name === 'Lune') {
     // The rigid cuff turns with the wrist. Round off the velvet below
     // the second stripe so even a quarter turn keeps it inside the trim.
     rows.splice(-2, 2, [14.27, 3.17, 2.99], [14.55, 3.04, 2.85], [16.48, 2.88, 2.71, 0, 0.78])

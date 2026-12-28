@@ -22,7 +22,7 @@ import {
   sides,
   curtain,
 } from './workshop.js'
-import { jacket, cuff } from './rounds.js'
+import { jacket } from './rounds.js'
 
 // The shoulder seam and the back of the gown move with each dancer's
 // breathing. Resolve these two contacts once both poses are available.
@@ -458,8 +458,7 @@ export function lucian(scene, p, scale) {
     body.oval(0x111b2a, s * 5.87, 2.54, -8.35, 1.23, 1.17, 0.65)
     body.oval(0xcb9052, s * 5.87, 2.54, -8.86, 0.82, 0.82, 0.34)
   }
-  for (const { lower, calf, s } of limbs) {
-    cuff(lower, gold)
+  for (const { calf, s } of limbs) {
     calf.stroke(
       0x4d6073,
       [

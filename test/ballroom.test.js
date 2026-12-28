@@ -426,3 +426,34 @@ test('Both oval hoops hang from the lobes and settle vertically during a held wa
     }
   }
 })
+
+test('Ludvig’s two gold bands follow the cloth and clear the ivory cuffs during the waltz', () => {
+  const { draw, roots: [ludvig] } = ballroom()
+  const sleeves = ludvig.getObjectsByProperty('name', 'Shoulder')
+  const cuffs = ludvig.getObjectsByProperty('name', 'Forearm')
+  assert.equal(sleeves.length, 2)
+  const v = new Vector3()
+  for (const t of [0, 5.72, 7.6, 12.83, 14.4, 19.32, 20.5, 22]) {
+    draw(t, t === 22 ? 'cadence' : undefined)
+    for (const [side, sleeve] of sleeves.entries()) {
+      const local = cuffs[side].matrixWorld.clone().invert().multiply(sleeve.matrixWorld)
+      const { color, position } = sleeve.geometry.attributes
+      // Trace each meridian up the sleeve from the two rings inside the cuff.
+      for (let j = 0; j < 28; j++) {
+        let bands = 0, gold = false
+        for (let i = j; i < 11 * 28; i += 28) {
+          v.fromBufferAttribute(position, i).applyMatrix4(local)
+          if (i < 56) {
+            assert.ok(v.y < -14.42 && v.y > -17.1)
+            assert.ok(Math.hypot(v.x / 3.44, v.z / 3.74) < 1)
+          }
+          const thread = color.getX(i) > color.getZ(i)
+          if (thread) assert.ok(v.y > -14.42 && v.y < -11)
+          if (thread && !gold) bands++
+          gold = thread
+        }
+        assert.equal(bands, 2)
+      }
+    }
+  }
+})
