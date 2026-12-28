@@ -632,6 +632,13 @@ export function atmosphere(scene, map, name, room) {
     wake.start = clock.value
     next = (next + 1) % wakes.length
   }
+  if (name === 'passage') {
+    // Register last to preserve the drafts and lamps' original phases.
+    // Draw the loose notice over the icon light but behind the flames.
+    const flames = scene.getObjectByName('Atmosphere \u2022 passageWicks')
+    const notice = patch('passageNotice', rect(169, 389, 130, 144), 0xffcb80, 1, 1, 0, 0)
+    notice.renderOrder = flames.renderOrder - 0.5
+  }
   const skyCue = sweep && tankSky(patch, sky, lamp, scene.getObjectByName('Atmosphere \u2022 islandGlass'))
   const filigree = name === 'cloakroom' ? cloakLamp(patch) : null
   const illuminate = characterLighting(scene, map, dimensions, room.playerScale, {

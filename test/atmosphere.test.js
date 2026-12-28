@@ -163,7 +163,24 @@ test('The Hidden Passage keeps each candle on its wick and stills the shelf ligh
   const first = sample(1, false)
   assert.ok(first.length >= 2)
   const icon = scene.getObjectByName('Atmosphere • iconLight')
-  assert.ok(icon.renderOrder < scene.getObjectByName('Atmosphere • passageWicks').renderOrder)
+  const notice = scene.getObjectByName('Atmosphere • passageNotice')
+  const wick = scene.getObjectByName('Atmosphere • passageWicks')
+  // Adding the notice must not rephase the existing doorway lights.
+  assert.deepEqual(lamps.slice(-4).map((lamp) => lamp.material.uniforms.phase.value),
+    [11, 12, 13, 14].map((index) => index * 1.73))
+  assert.ok(icon.renderOrder < notice.renderOrder)
+  assert.ok(notice.renderOrder < wick.renderOrder)
+  assert.equal(notice.material.uniforms.time, material.uniforms.time)
+  assert.equal(notice.material.stencilFuncMask, 1)
+  assert.equal(notice.material.stencilRef, 0)
+  assert.equal(notice.material.stencilWriteMask, 0)
+  // Include the pinned corner, raised hem, and candlestick foot.
+  const corners = notice.geometry.attributes.position
+  const bounds = Array.from({ length: 4 }, (_, i) => ground(new T.Vector3().fromBufferAttribute(corners, i)))
+  for (const [x, y] of [[149, 336], [172, 382], [185.6, 444]]) {
+    assert.ok(bounds.some((p) => p.x < x && p.y < y))
+    assert.ok(bounds.some((p) => p.x > x && p.y > y))
+  }
   assert.equal(icon.material.stencilFuncMask, 1)
   assert.equal(icon.material.uniforms.time, material.uniforms.time)
   const heat = () => icon.material.uniforms.amount.value

@@ -678,6 +678,46 @@ const fragments = {
     rgb=silk*(.74+.13*beat+.14*bank*sign(v.x))+heat*vec3(.36,.26,.12);
     a=fade*.94*(1.-smoothstep(-w,w,ink));
   `,
+  passageNotice: `
+    vec3 base=paint(q);
+    float wind=time+.004*(185.6-335.);
+    float pulse=sin(6.3*wind);
+    float heat=.87+.22*pulse+.13*sin(13.7*wind+185.6);
+    float gust=pow(.5+.5*sin(1.63*wind+.45*sin(2.43*wind)),4.);
+    float lift=.04+gust*(.79+.14*pulse+.07*sin(10.1*wind));
+    // The top stays pinned. Curl the free end out from the plaster.
+    vec2 d=q-vec2(142.4,382.);
+    float height=-d.y-.34*d.x;
+    float bend=clamp(1.-height/28.,0.,1.);
+    float curl=lift*bend*bend*(1.-.28*smoothstep(2.,26.,d.x));
+    vec2 page=d-vec2(9.,-7.)*curl;
+    float x=page.x;
+    float hem=min(-.19*x,4.4-.56*x)+1.05*bell((x-2.2)*1.15);
+    float right=20.3-1.4*bell((page.y+18.)*.13);
+    float edgeDist=min(min(x,right-x),hem-page.y);
+    float soft=clamp(fwidth(d.x)*.56,.25,1.35);
+    float paper=smoothstep(-soft,soft,edgeDist);
+    float cover=smoothstep(-.8,.2,min(min(d.x,20.4-d.x),min(-.19*d.x,4.4-.56*d.x)-d.y+1.));
+    vec3 plaster=paint(q+vec2(24.,-3.));
+    float shadowX=d.x+8.*curl;
+    float shadowY=min(-.19*shadowX,4.4-.56*shadowX)-d.y+1.7*curl;
+    float penumbra=1.+3.*curl;
+    float shadow=smoothstep(-penumbra,penumbra,min(min(shadowX,19.5-shadowX),shadowY));
+    vec3 wall=mix(base,plaster,cover)*(1.-.48*shadow);
+    vec3 ink=paint(q+page-d);
+    float ridge=bell((height-5.)*.19);
+    vec3 sheet=ink*(1.-.36*curl)+vec3(.32,.2,.082)*lift*ridge;
+    float local=smoothstep(-6.,0.,height)*(1.-smoothstep(20.,29.,height));
+    local*=1.-smoothstep(15.,20.,abs(d.x-10.));
+    vec3 surface=mix(base,mix(wall,sheet,paper),local);
+    // Light bounces up the plaster and catches the cut edges of the books.
+    vec2 r=q-vec2(185.6,424.);
+    float bounce=bell(length((r+vec2(12.,25.))*vec2(.027,.019)));
+    float glint=bell((r.x+.3*r.y-pulse)*.28)*bell((r.y-15.)*.115);
+    float grain=smoothstep(.08,.36,lum(base));
+    rgb=expose(surface,vec3(1.,.45,.085),heat*(bounce*(.42+.53*grain)+glint*1.65),.09);
+    a=fade*smoothstep(114.,138.,q.x);
+  `,
   passageWicks: `
     vec2 d=c*vec2(22.,26.);
     float wick=q.x-d.x;
