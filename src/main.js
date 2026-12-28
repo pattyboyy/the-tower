@@ -10,7 +10,7 @@ import { ambience, step, tone } from './sound.js'
 import { locations } from './locations.js'
 
 const canvas = el('scene')
-const view = await createView(canvas)
+const view = await createView(canvas).finally(() => document.getElementById('night-arrival')?.remove())
 const ui = gameUI(view, walk, callCat)
 function callCat() {
   if (!ui.busy() && !crossing) view.cat?.call(player)
