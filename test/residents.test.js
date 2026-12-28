@@ -2232,6 +2232,44 @@ test('Mira traces a line across the atlas without pushing her hand through the p
   assert.ok(right - left > 14)
 })
 
+test('Tom stays on the leather cushion with both heels clear of the turned base', () => {
+  const { scene, pose } = model(residentsIn('watch').find(p => p.profile === 'Tom'))
+  const stool = scene.getObjectByName('Watchmaker stool')
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  const legs = scene.getObjectsByProperty('name', 'Thigh')
+  const point = new Vector3()
+  assert.equal(shoes.length, 2)
+  assert.equal(legs.length, 2)
+  const { position } = stool.geometry.attributes
+  let radius = 0, seat = 0
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i)
+    if (point.y < 12) radius = Math.max(radius, Math.hypot(point.x, point.z))
+    seat = Math.max(seat, point.y)
+  }
+  assert.ok(radius > 9 && seat > 26)
+  for (const t of [0.1, 5.7, 10.6, 12.4, 14, 19, 23]) {
+    pose(t, t === 23)
+    for (const mesh of [...shoes, ...legs]) {
+      const local = stool.matrixWorld.clone().invert().multiply(mesh.matrixWorld)
+      const contact = new Vector3(0, Infinity, 0)
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, point).applyMatrix4(local)
+        const r = Math.hypot(point.x, point.z)
+        if (point.y < 12) assert.ok(r > radius, 'Heel meets the foot of the stool')
+        if (r < 15 && point.y > 20 && point.y < contact.y) contact.copy(point)
+      }
+      if (mesh.name === 'Thigh') {
+        const from = stool.localToWorld(new Vector3(contact.x, 35, contact.z))
+        const down = new Vector3(0, -1, 0).transformDirection(stool.matrixWorld)
+        const [hit] = new Raycaster(from, down).intersectObject(stool, false)
+        const gap = contact.y - stool.worldToLocal(hit.point).y
+        assert.ok(Math.abs(gap) < 1.25, 'Seat gap at ' + t + ': ' + gap)
+      }
+    }
+  }
+})
+
 test('The linen rolls meet both garters and leave the brass clasps exposed as Tom winds and listens', () => {
   const { scene, pose } = model(residentsIn('watch').find(p => p.profile === 'Tom'))
   const sleeves = scene.getObjectsByProperty('name', 'Shoulder')

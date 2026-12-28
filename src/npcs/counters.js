@@ -1300,6 +1300,48 @@ export function tom(scene, person, scale) {
     24,
     fold,
   )
+  // Turned stool under the existing seat shadow.
+  const stool = part(root, 'Watchmaker stool')
+  stool.fabric = [0.46, 0.06, 0.24]
+  // Compress the front edge beneath the thighs. The rear welt
+  // retains its height where the coat hangs over it.
+  const compression = (x, z) => {
+    const distance = (Math.abs(x) - 7.5) / 5.8
+    return Math.exp(-distance * distance) * ease(z, -2, 9)
+  }
+  stool.loft(0x4d261e, [
+    [21.92, 14.6, 14.6, 0, 0.52], [22.47, 15.8, 15.8, 0, 0.85],
+    [24.42, 16.1, 16.1], [24.67, 15.93, 15.93, 0, 0.6],
+    [24.92, 16.16, 16.16, 0, 1.32], [25.9, 16.18, 16.18],
+    [26.76, 15.76, 15.76], [27.04, 14.9, 14.9],
+    [27.04, 12, 12], [27.04, 9, 9], [27.04, 6, 6], [27.04, 2, 2],
+  ], 28, (v) => {
+    const weight = compression(v[0], v[2])
+    v[1] -= weight * (v[1] - 21.92) * 0.55
+    v[3] *= 1 - 0.38 * weight
+  })
+  stool.fabric = [0.51, 0.19, 0.16]
+  stool.loft(0x291f1c, [
+    [0, 10.72, 10.72, 0, 0.44], [1.3, 10.96, 10.96], [2.3, 10.24, 10.24],
+    [3, 8.31, 8.31], [4.73, 6.03, 6.03], [5.65, 5.96, 5.96],
+    [6.41, 4.29, 4.29], [11.75, 3.57, 3.57], [15.4, 4.17, 4.17],
+    [17.7, 5.46, 5.46], [18.5, 4.16, 4.16], [20.1, 4.34, 4.34],
+    [21.4, 11.18, 11.18], [22.1, 14.7, 14.7],
+  ], 20)
+  stool.fabric = [0.34, 0.49, 0.08]
+  stripe(stool, 0x986033, 1.31, 11.02, 11.02, 0.39)
+  stripe(stool, 0xaf7136, 5.08, 6.12, 6.12, 0.57)
+  stripe(stool, 0x9a6231, 21.85, 14.9, 14.9, 0.64)
+  for (let i = 0; i < 26; i++) {
+    const a = 2 * PI * i / 26
+    const x = 15.94 * cos(a), z = 15.94 * sin(a)
+    const y = 23.6 - compression(x, z) * 0.92
+    stool.loft(0xba8249, [
+      [y - 0.4, 0.17, 0.17, z, 0.68, x], [y, 0.42, 0.42, z, 1, x], [y + 0.4, 0.17, 0.17, z, 1.18, x],
+    ], 5)
+  }
+  stool.loft(0x211916, [[0, 11.47, 11.47], [0.39, 11.27, 11.27]], 22)
+  stool.fabric = null
   workCoat(body)
   whiskers(head, hair)
   temples(head, hair)
