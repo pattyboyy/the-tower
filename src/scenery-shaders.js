@@ -34,6 +34,37 @@ const parasolEdge = `
 `
 
 export const scenery = {
+  jadeShade: `
+    // Follow the rolled edge of the shade, including the slight rake of the desk.
+    vec2 d=q-vec2(377.15,286.2);
+    float y=d.y+.024*d.x;
+    float x=abs(d.x);
+    float aa=clamp(.54*fwidth(y),.09,.59);
+    float power=smoothstep(-.64,.275,param);
+    float edgeDist=4.36-y-.003*x*x;
+    float side=8.27-x-.092*max(0.,1.2-y);
+    float inside=min(min(side,edgeDist),y+4.1);
+    float pane=smoothstep(.12,.6,inside);
+    float bend=d.x*(1.+.008*y*y);
+    float flute=sin(2.64*bend+.12*sin(d.x));
+    float hot=bell((d.x+1.1)*.185);
+    vec3 glaze=vec3(.23,.93,.61)*(.24+.76*power);
+    vec3 gold=vec3(.94,.69,.35)*(.53+.47*power);
+    float rim=bell((edgeDist-.27)/(.265+.41*aa))*(1.-smoothstep(7.6,8.31,x));
+    float line=bell((edgeDist-1.01)/(.104+.42*aa));
+    float reflection=bell((y+1.5-.022*x*x)*2.4)*bell((d.x+2.)*.21);
+    float cap=bell((side-.34)*2.25)*bell((y-.3)*.44);
+    float mount=length(vec2(x-8.05,y-.11));
+    float pin=1.-smoothstep(.68-aa,.74+aa,mount);
+    vec3 base=paint(q)*(.31+.69*power);
+    rgb=base*(.82+.108*flute)+glaze*(.084+.33*reflection+.16*hot);
+    a=pane*.83;
+    float metal=max(rim,max(.56*line*pane,max(cap,pin)));
+    float bevel=.48*bell((mount-.54)*5.)+.56*bell(mount*4.);
+    rgb=mix(rgb,gold*(.87+.34*hot-.42*pin+bevel),metal);
+    a=max(a,metal);
+  `,
+
   pearEnamel: `
     vec2 d=c*vec2(14.,5.5);
     float aa=clamp(.52*fwidth(d.y),.09,.64);

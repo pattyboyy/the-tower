@@ -203,6 +203,8 @@ export function stageEffects(name, fx) {
       plume(396, 303, 21, 36, ivory, 0.43, 0.8, 0.26)
       patch('fileTags', rect(285, 289, 48, 46), ivory, 1, 1, 0, 0)
       patch('archiveTwine', rect(672, 376, 109, 151), ivory, 1, 1, 0, 0)
+      const shade = patch('jadeShade', rect(377, 286.5, 21, 13), mint, 1, 1, 0, 0)
+      shade.material.uniforms.param = fx.archiveLamp
       break
     }
     case 'promenade':

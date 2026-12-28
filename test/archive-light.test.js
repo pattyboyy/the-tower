@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Scene, Texture, Group, Vector3 } from 'three'
+import { EqualStencilFunc, Mesh, Scene, Texture, Group, Vector3 } from 'three'
 import { locations } from '../src/locations.js'
 import { atmosphere } from '../src/atmosphere.js'
 
@@ -26,6 +26,17 @@ test('The archive shares the two lamp dips with both figures and holds the light
   assert.equal(porter.archiveLamp, clerk.archiveLamp)
   assert.equal(porter.traySpace, clerk.traySpace)
   assert.ok(scene.children.some((m) => m.material?.uniforms?.amount === clerk.archiveLamp))
+  const shades = scene.children.filter((m) => m.name === 'Atmosphere • jadeShade')
+  assert.equal(shades.length, 1)
+  const { material, geometry } = shades[0]
+  assert.equal(geometry.attributes.position.count, 4)
+  assert.equal(material.stencilFunc, EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  // The glass and its brass fittings share both dips and the hold with the actors.
+  assert.equal(material.uniforms.param, clerk.archiveLamp)
+  assert.equal(material.uniforms.amount.value, 1)
   const light = (time, reduced = false) => {
     draw(time, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
     return clerk.archiveLamp.value
