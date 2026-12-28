@@ -395,6 +395,40 @@ function buttonhole(body) {
   }
 }
 
+// Cut two curved seams and a half-belt on the same fitted back as
+// the tails. Keep the corners under the brass buttons above the vent.
+function tailcoatBack(body) {
+  const { grid, cols, start } = body.bandSurface
+  function back(u, y, lift) {
+    const row = grid.findIndex(([h]) => h >= y)
+    const f = (y - grid[row - 1][0]) / (grid[row][0] - grid[row - 1][0])
+    const col = (0.5 - u / (2 * PI)) * cols
+    const i = start + 3 * (row * cols + Math.floor(col))
+    const sample = (k) => lerp(body.vertices[k], body.vertices[k + 3], col % 1)
+    const at = (axis) => lerp(sample(i + axis - 3 * cols), sample(i + axis), f)
+    return [at(0) + lift * sin(u), at(1), at(2) - lift * cos(u)]
+  }
+  for (const s of sides) {
+    const dart = [[.45, 3.4], [.39, 7], [.375, 11], [.42, 15], [.49, 19], [.67, 23], [.96, 26.5]]
+    body.stroke(0x0a0d19, dart.map(([u, y]) => back(s * u, y, .08)), .24)
+    body.stroke(0x445577, dart.map(([u, y]) => back(s * (u + .032), y, .16)), .14)
+  }
+  body.stroke(0x0e182a, [3, 8, 14, 17, 21, 25, 28, 31.8].map(y => back(0, y, .09)), .18)
+  const band = [0x090d18, 0xb88549, 0x521b29, 0x782536, 0x521b29, 0xb88549, 0x101725]
+  body.grid(band.length, 23, (i, j) => {
+    const t = 1 - j / 11
+    const h = (i - 3) / 3
+    const y = 3.48 - .83 * t * t + h * (1.57 - .32 * t * t)
+    const u = t * (.54 - .051 * h * h)
+    return body.vertex(band[i], ...back(u, y, .81 - .3 * h * h), 1)
+  }, false)
+  for (const s of sides) {
+    const loop = [2.13, 2.51, 3.35, 4.26, 4.61]
+    body.stroke(0x13203a, loop.map(y => back(s * .24, y, .97)), .32)
+    body.stroke(0xb78851, loop.map(y => back(s * .24, y, 1.21)), .1)
+  }
+}
+
 export function lucian(scene, p, scale) {
   const shirt = 0x19293e,
     hair = 0x2b1a15
@@ -412,6 +446,7 @@ export function lucian(scene, p, scale) {
   const { head, body, limbs } = rig
   body.userData.tails = new Set()
   jacket(body, shirt, -9, 1.09)
+  tailcoatBack(body)
   lapels(body, 0x161e28, ivory)
   dressBow(body)
   eveningShirt(body)

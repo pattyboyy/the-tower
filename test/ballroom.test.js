@@ -482,3 +482,23 @@ test('Ludvig’s two gold bands follow the cloth and clear the ivory cuffs durin
     }
   }
 })
+
+test('Ludvig’s half-belt stays between the two tail buttons through the turn and bow', () => {
+  const { draw, roots } = ballroom()
+  const body = roots[0].getObjectByName('Torso')
+  const { color } = body.geometry.attributes
+  const ray = new Raycaster()
+  for (const t of [0, 6, 11.7, 12.8, 19.5, 25, 36, 39, 42]) {
+    draw(t, t >= 36 ? 'cadence' : undefined, t === 42)
+    const forward = new Vector3(0, 0, 1).transformDirection(body.matrixWorld)
+    for (const x of [-4.2, -1.5, 0, 1.5, 4.2]) {
+      const y = 3.48 - .83 * (x / 6.8) ** 2
+      ray.set(body.localToWorld(new Vector3(x, y, -20)), forward)
+      const [hit] = ray.intersectObject(body, false)
+      assert.ok(hit)
+      const i = hit.face.a
+      assert.ok(color.getX(i) > 2 * color.getZ(i), 'Belt hidden at ' + [t, x])
+      assert.ok(hit.face.normal.z < -0.6)
+    }
+  }
+})
