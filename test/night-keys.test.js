@@ -248,6 +248,32 @@ test('Signe’s wound hair stays clear of the back of the coat when she reads an
   }
 })
 
+test('Signe’s loose lock bows around the temple and clears the scarf when she looks down', () => {
+  const { step, coat } = fixture()
+  const head = coat.getObjectByName('Signe')
+  const { position, finishKind } = head.geometry.attributes
+  const curl = []
+  for (let i = 0; i < position.count; i++) {
+    if (finishKind.getY(i) > -.99 || position.getZ(i) < 3.2 || position.getY(i) > 6) continue
+    if (position.getX(i) < -5) curl.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  const side = curl.filter(p => p.y > 4.8)
+  const tip = curl.filter(p => p.y < 1)
+  assert.ok(side.some(p => p.x < -8.2), 'outer sweep should stand proud of the ear')
+  assert.ok(tip.length && tip.every(p => p.x > -8.2 && p.x < -6.7), 'taper back beside the jaw')
+  const atCoat = head.matrixWorld.clone()
+  const v = new Vector3()
+  for (let i = 0; i < 180; i++) {
+    step(i / 6, i < 95 ? far : close, i > 103 && i < 161, hers, i > 170)
+    atCoat.copy(coat.matrixWorld).invert().multiply(head.matrixWorld)
+    for (const p of curl) {
+      v.copy(p).applyMatrix4(atCoat)
+      // The scarf flares from radius 5.4 at the throat to 6.6 below it.
+      if (v.y < 36.5) assert.ok(Math.hypot(v.x, v.z - 1.5) > 6.7, 'curl inside silk')
+    }
+  }
+})
+
 test('The porter coat has two bound shoulder tabs that stay on the moving sleeves', () => {
   const { coat, step } = fixture()
   const { position, color } = coat.geometry.attributes
