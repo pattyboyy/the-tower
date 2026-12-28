@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Scene, Vector2, Vector3, Color } from 'three'
 import { cos, sin, ground, world } from '../src/navigation.js'
-import { poolLiftGlass, landingGlass, basinGlass, basinPlane, galleryGlass, ballroomGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
+import { timeClockGlass, poolLiftGlass, landingGlass, basinGlass, basinPlane, galleryGlass, ballroomGlass, mirrorPlane, radioGlass, shavingGlass, shavingPlane, suiteGlass, suitePlane } from '../src/side-gallery.js'
 import { shadowPass } from '../src/receivers.js'
 import { locations } from '../src/locations.js'
 
@@ -425,4 +425,49 @@ test('The pool lift reflects the raised landing and ignores the deck and stairs'
   target.addEventListener('dispose', () => { released = true })
   surface.material.dispose()
   assert.ok(released)
+})
+
+test('The Clocking-in Hall steel follows the sloping sill and loses the porter across the corridor', () => {
+  const { scene, renderer, calls, output } = fixture()
+  const previous = (output.target = {})
+  const hand = new Group()
+  hand.name = 'Hand'
+  scene.add(hand)
+  const update = timeClockGlass(scene, renderer, null)
+  const surface = scene.getObjectByName('Time clock lift steel')
+  const mark = { x: 93, y: 336, h: 0 }
+  for (const p of [{ ...mark, h: 10 }, { ...mark, y: 306 }, { ...mark, x: 300 }]) {
+    update(p, 0)
+    assert.equal(surface.visible, false)
+  }
+  assert.equal(calls.length, 0)
+  update(mark, 1)
+  assert.equal(calls.length, 1)
+  assert.equal(surface.material.uniforms.exposure.value, 1)
+  const { camera, target } = calls[0]
+  assert.equal(output.alpha, 0.67)
+  assert.equal(output.target, previous)
+  assert.equal(camera.layers.mask, 2)
+  assert.equal(surface.material.stencilFuncMask, 1)
+  const normal = new Vector3(0.32, 0, sin).normalize()
+  const sill = new Vector3(...world({ x: 53, y: 335, h: 0 }))
+  for (const height of [0, 52, 85]) {
+    const point = new Vector3(...world(mark))
+    point.y += height
+    const clip = point.clone().project(camera)
+    const reflected = ground(point.clone().sub(sill).reflect(normal).add(sill))
+    assert.ok(clip.toArray().every((v) => Math.abs(v) < 1))
+    assert.ok(Math.abs(80 - 32 * clip.x - reflected.x) < 1e-6)
+    assert.ok(Math.abs(280 - 60 * clip.y - reflected.y) < 1e-6)
+  }
+  update(mark, 1.05)
+  assert.equal(calls.length, 1)
+  hand.position.y += 1
+  update(mark, 1.07)
+  assert.equal(calls.length, 2)
+  update({ ...mark, x: 176 }, 1.4)
+  const fade = surface.material.uniforms.exposure.value
+  assert.ok(fade > 0 && fade < 1)
+  assert.equal(calls.length, 3)
+  assert.equal(calls.at(-1).target, target)
 })

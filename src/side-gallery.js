@@ -288,6 +288,47 @@ function poseRefresh(scene, interval = 0.2) {
   }
 }
 
+// The steel runs behind the jamb on the right. End the image at its
+// inner edge and separate the uneven leaves at the painted join.
+export function timeClockGlass(scene, renderer, map) {
+  const normal = new T.Vector3(0.32, 0, sin).normalize()
+  const sill = new T.Vector3(...world({ x: 53, y: 335, h: 0 }))
+  return reflectedGlass(scene, renderer, map, {
+    name: 'Time clock lift steel',
+    wall: new T.Plane().setFromNormalAndCoplanarPoint(normal, sill),
+    center: { x: 80, y: 280, h: 0 },
+    width: 64,
+    height: 120,
+    pixels: [128, 240],
+    rise: 0,
+    refresh: poseRefresh(scene),
+    exposure(p, foot) {
+      const separation = p.y - 335 + 0.32 * (p.x - 53)
+      if (p.h || separation <= 0) return 0
+      const reach = 1 - T.MathUtils.smoothstep(separation, 25, 63)
+      return reach * (1 - T.MathUtils.smoothstep(Math.abs(foot.x + 512 - 80), 39, 59))
+    },
+    fragment: `
+      vec2 q=vec2(48.,340.)+pane*vec2(64.,-120.);
+      float h=332.9-.32*(q.x-53.)-q.y;
+      float x=q.x-53.5;
+      float edge=min(min(x,49.8-x),min(h,87.2-h));
+      if(edge<=0.)discard;
+      float seam=x-20.95;
+      vec2 uv=vec2(1.-pane.x,pane.y);
+      uv.x+=.007*sign(seam)+.002*sin(x*3.4);
+      vec3 stock=texture2D(plate,vec2(q.x,1024.-q.y)/1024.).rgb;
+      vec3 steel=sRGBTransferOETF(vec4(stock,1.)).rgb;
+      float glare=smoothstep(.43,.92,steel.g);
+      vec4 echo=textureLod(silver,uv,1.12+.73*glare+1.76*smoothstep(14.,58.,332.9-.32*(sole.x-53.)-sole.y));
+      vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
+      float mask=smoothstep(0.,1.2,edge)*smoothstep(.26,1.05,abs(seam));
+      vec3 reflected=coat*vec3(.79,.89,.91)+.22*steel;
+      gl_FragColor=vec4(reflected,mask*(.63-.35*glare)*echo.a*exposure);
+    `,
+  })
+}
+
 // The pool landing is a storey above the deck. Keep the projection in
 // print coordinates, but reflect in the raised plane through the sill.
 export function poolLiftGlass(scene, renderer, map) {

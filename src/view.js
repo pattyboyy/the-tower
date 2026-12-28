@@ -2,7 +2,7 @@ import { reelShelf } from './reel-shelf.js'
 import { hangSlate, slateSource } from './hang-slate.js'
 import { beachVolley } from './npcs/stage.js'
 import { spareMinute } from './npcs/torsten.js'
-import { poolLiftGlass, landingGlass, shavingGlass, basinGlass, galleryGlass, radioGlass, ballroomGlass, suiteGlass } from './side-gallery.js'
+import { timeClockGlass, poolLiftGlass, landingGlass, shavingGlass, basinGlass, galleryGlass, radioGlass, ballroomGlass, suiteGlass } from './side-gallery.js'
 import { doorLight } from './door-light.js'
 import { monitors } from './monitors.js'
 import { butterflies } from './butterflies.js'
@@ -168,6 +168,7 @@ export async function createView(canvas) {
       glass: name === 'apartment' ? shavingGlass(scene, renderer, map) :
         name === 'ballroom' ? ballroomGlass(scene, renderer, map) :
         name === 'suite' ? suiteGlass(scene, renderer, map) :
+        name === 'clocking' ? timeClockGlass(scene, renderer, map) :
         name === 'pool' ? poolLiftGlass(scene, renderer, map) :
         name === 'landing' ? landingGlass(scene, renderer, map) :
         name === 'radio' ? radioGlass(scene, renderer, map) :
