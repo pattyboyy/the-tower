@@ -33,7 +33,7 @@ function conductor() {
   const crown = () => head.worldToLocal(hat.localToWorld(new Vector3(0, 11, 0)))
   const grip = () => hat.worldToLocal(hand.getWorldPosition(new Vector3()))
   const update = (t, car, quiet = false) => pose(t, quiet, car)
-  return { update, hat, paper, crown, grip, scene }
+  return { update, hat, paper, crown, grip, scene, head }
 }
 test('The conductor holds the rim through the lift and lowers the cap clear of her hair', () => {
   const { update, crown, grip, paper } = conductor()
@@ -46,6 +46,28 @@ test('The conductor holds the rim through the lift and lowers the cap clear of h
     assert.equal(paper.visible, false)
   }
   assert.ok(crown().y < -20)
+})
+test('The pin and the rolled hair stay together when Sylvia lifts the cap', () => {
+  const { update, head } = conductor()
+  const depth = (x, y) => {
+    const from = head.localToWorld(new Vector3(x, y, -22))
+    const ray = new Vector3(0, 0, 1).transformDirection(head.matrixWorld)
+    const [hit] = new Raycaster(from, ray).intersectObject(head, false)
+    assert.ok(hit, 'gap in the bun')
+    return -head.worldToLocal(hit.point).z
+  }
+  update(1)
+  for (const t of [2, 2.93, 4.2]) {
+    update(t, 'struck')
+    const enamel = depth(3.85, 7.79)
+    assert.ok(enamel > 13.9 && enamel < 14.1)
+    assert.ok(enamel > depth(4.9, 7.79) + 0.3)
+    for (let i = 0; i < 28; i++) {
+      const a = i * Math.PI / 14
+      const roll = depth(3 * Math.sin(a), 5.5 + 3 * Math.cos(a))
+      assert.ok(roll > 11 && roll < 14.3, roll)
+    }
+  }
 })
 test('The covered button sits above all six panels as Sylvia lifts the cap', () => {
   const { update, hat } = conductor()

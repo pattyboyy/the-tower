@@ -144,46 +144,33 @@ export function travelCard(ticket, part) {
   }
 }
 
-// A wound chignon below a peaked service cap. Use the same centre line
-// for the gold pin and the ridges that wrap around the outer twist.
-export function serviceCap(head, hair, hat = head) {
-  head.fabric = [0.58, -0.4, 0.48]
-  head.oval(hair, 0, 5.52, -9.11, 5.36, 5.27, 4.53, 0, 16)
-  for (let j = 0; j < 3; j++) {
-    head.grid(21, 7, (r, k, a) => {
-      const t = (2 * PI * r) / 20,
-        f = t + (2 * PI * j) / 3,
-        radius = 3.54 + 0.58 * sin(t * 3)
-      const u = radius + 1.52 * sin(a)
-      return head.vertex(
-        [0x392429, 0x2e2027, 0x462b2c][j],
-        u * sin(f),
-        5.58 + 0.91 * u * cos(f),
-        -11.53 + 1.42 * cos(a) - 0.47 * cos(t * 3),
-        k === 3 ? 1.26 : 0.9,
-      )
-    })
-    head.stroke(
-      0x513039,
-      [
-        [0, 9.4, -7.8],
-        [2.96 * sin(j * 2.1), 6.25, -13.33],
-        [2.22 * cos(j * 2.1), 2.44, -10.47],
-      ],
-      0.44,
-    )
-  }
+// A wound chignon below a peaked service cap.
+export function serviceCap(head, hat = head) {
+  // Wind seven sections of hair around one centre. Let the ridges
+  // sink into the crown at the roots and into the tuck under the pin.
+  head.fabric = [0.58, -0.55, 0.48]
+  head.grid(22, 63, (i, j, a) => {
+    const v = 0.012 + (PI - 0.024) * i / 21
+    const spread = sin(v)
+    const twist = 7 * a + 8.9 * v
+    const roll = cos(twist)
+    const groove = (1 - roll) ** 3 / 8
+    const surface = 1 + spread * (0.05 * roll - 0.09 * groove + 0.033 * sin(3 * a + v))
+    const radius = spread * surface
+    const tone = 1.09 + 0.31 * roll - 0.49 * groove + 0.16 * sin(twist * 2)
+    return head.vertex(0x39242a, -5.62 * radius * sin(a), 5.5 + 5.14 * radius * cos(a),
+      -9.11 - 4.39 * surface * cos(v) - 0.22 * spread * roll, tone)
+  }, true, true)
+  head.fabric = [0.29, 0.57, 0.24]
+  head.stroke(gold, [
+    [-4.35, 3.15, -11.06, 0.2], [-3.12, 3.91, -12.39],
+    [0, 5.62, -13.95], [4.03, 7.86, -12.7],
+  ], 0.27)
+  head.oval(0x774126, 3.85, 7.79, -12.73, 1.39, 1.39, 0.72, 0, 12)
+  head.oval(gold, 3.85, 7.79, -13.04, 1.22, 1.22, 0.66, 0, 12)
+  head.oval(0xbb3526, 3.85, 7.79, -13.42, 0.89, 0.89, 0.57, 0, 10)
+  head.oval(0xffba72, 4.12, 8.08, -13.91, 0.23, 0.21, 0.12, 0, 7)
   head.fabric = null
-  head.stroke(
-    gold,
-    [
-      [-4.23, 3.2, -12.38],
-      [0, 5.62, -13.72],
-      [4.61, 8.08, -12.35],
-    ],
-    0.32,
-  )
-  head.oval(0xd75b38, 3.85, 7.79, -12.75, 0.98, 0.97, 0.8, 0, 7)
   // Cut the top in six panels. The front stands high over the badge,
   // while the piping at the back rolls down towards the chignon.
   const crown = [
@@ -246,7 +233,7 @@ export function conductorCap(root, head, body, part, hair, shirt) {
   const hat = part(root, 'Conductor cap')
   cap(hat, shirt, ink, 8)
   stripe(hat, gold, 10.5, 8.32, 8.76, 1)
-  serviceCap(head, hair, hat)
+  serviceCap(head, hat)
   // The badge belongs to the removable crown, above a plaited cord.
   hat.oval(0x754420, 0, 13.92, 11.02, 1.9, 1.9, 0.48, 0, 16)
   hat.oval(gold, 0, 13.92, 11.32, 1.64, 1.64, 0.35, 0, 16)
@@ -270,10 +257,12 @@ export function conductorCap(root, head, body, part, hair, shirt) {
       const curl = Array.from({ length: 17 }, (_, i) => {
         const u = i / 16
         const a = u * 2.6 * PI + 0.74 * j + 0.3 * s
+        // Turn the last wave back into the bun above the collar.
+        const tuck = j === 2 ? ease(u, 0.56, 1) : 0
         return [
-          s * (5.8 + 2.76 * sin(PI * u) + 0.74 * sin(a)),
-          9.75 - (7.4 + j * 1.84) * u + 0.56 * cos(a),
-          3.61 - j * 3.12 + 1.14 * cos(a) - u * 2.93,
+          s * (5.8 + 2.76 * sin(PI * u) + 0.74 * sin(a) - 2.31 * tuck),
+          9.75 - (7.4 + j * 1.84) * u + 0.56 * cos(a) + 4.42 * tuck ** 2,
+          3.61 - j * 3.12 + 1.14 * cos(a) - u * 2.93 - 3.27 * tuck,
           0.14 + sin(PI * u) ** 0.57,
         ]
       })
