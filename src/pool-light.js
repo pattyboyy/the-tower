@@ -113,6 +113,10 @@ export const poolCandle = `
 
 export function poolLight(fx, clock, lamp, scale) {
   const { patch } = fx
+  // The light under the window reaches both the visitor and the wet tile.
+  fx.lamp(339, 479, 148, 0xff9946, 0.62, 'warm', 'poolReading', [
+    239, 426, 407, 426, 407, 578, 239, 578,
+  ])
   // Slide along each strip in matched pairs. UV.x is distance from the
   // edge, UV.y is height on the two faces of the pillar at the ladders.
   function strip(rows, height) {
@@ -292,6 +296,34 @@ export function wetPrints({ quadBatch, rect }, scale, transfer, tint) {
   }
 }
 const poolRug = [647, 515, 695, 495, 799, 562, 734, 590]
+
+export const poolReading = `
+  vec3 b=paint(q);
+  float value=lum(b);
+  vec2 d=q-vec2(339.,479.);
+  // A silk shade on a short brass stand. Separate the throat from the shade
+  // so the light widens on the book and falls away under the table.
+  float globe=bell(length(d*vec2(.122,.144)));
+  float silk=bell(length(d*vec2(.054,.061)));
+  float beam=bell(d.x/(6.+max(0.,.73*d.y)))*bell((d.y-13.)*.086);
+  float tabletop=smoothstep(.13,.52,value);
+  float grainLight=softNoise(q*vec2(.93,1.82));
+  float shade=3.1*globe+.94*silk+2.7*beam*tabletop;
+  float arm=bell(length(vec2((d.x+44.)*.028,(d.y+.46*d.x-2.)*.053)));
+  float cushion=arm*smoothstep(.14,.58,value)*(.87+.24*grainLight);
+  // Stretch the reflected shade down the wet floor, broken by grout.
+  float wet=smoothstep(28.,43.,d.y)*smoothstep(.09,.48,value);
+  vec2 v=vec2(d.x+3.6*(grainLight-.5),d.y-60.);
+  float streak=bell(length(v*vec2(.137,.061)))+.51*bell(length(v*vec2(.038,.048)));
+  float shine=streak*wet*(.15+1.76*grainLight);
+  float halo=bell(length(d*vec2(.027,.029)));
+  float energy=shade+1.63*cushion+2.*shine+.58*halo;
+  rgb=expose(b,vec3(1.,.43,.093),energy,.23);
+  float warmth=1.-exp(-(.45*shade+.87*cushion+1.16*shine+.64*halo));
+  rgb*=mix(vec3(1.),vec3(1.,.86,.53),warmth);
+  rgb+=globe*vec3(.32,.26,.21);
+  a=fade*smoothstep(0.,.052,energy);
+`
 
 export const poolGlass = `
   float pane=floor(.5*p.x);

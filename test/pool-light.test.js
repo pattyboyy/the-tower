@@ -71,6 +71,33 @@ test('The loungers, deck, pillar, moving coat and basin share a clock and leave 
   assert.equal(time.value, 8.04)
 })
 
+test('The reading lamp casts the same warm light on the wet deck and the passing coat', () => {
+  const scene = new Scene()
+  const coat = new MeshBasicMaterial()
+  coat.userData.actorFinish = 'porter'
+  scene.add(new Mesh(new BoxGeometry(), coat))
+  const draw = atmosphere(scene, new Texture(), 'pool', locations.pool)
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+  coat.onBeforeCompile(shader)
+  const { material } = scene.getObjectByName('Atmosphere \u2022 poolReading')
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const tick = (t, still) => {
+    draw(t, point(352, 545), { illuminate() {} }, 1, still)
+    const { sources, sourceCount } = shader.uniforms
+    const i = sources.value.findIndex((x, j) => j % 12 === 0 && x === 339 && sources.value[j + 1] === 479)
+    assert.ok(i >= 0 && i < sourceCount.value * 12)
+    const [red, green, blue] = sources.value.slice(i + 4, i + 7)
+    assert.ok(red > green && green > blue && blue > 0)
+    assert.ok(Math.abs(red - material.uniforms.amount.value) < 1e-6)
+    return red
+  }
+  const on = tick(1.2, false)
+  assert.equal(tick(5, true), on)
+  assert.notEqual(tick(5, false), on)
+})
+
 test('Pool condensation stays inside eight separate panes and stops with the water', () => {
   const scene = new Scene()
   const draw = atmosphere(scene, new Texture(), 'pool', locations.pool)
