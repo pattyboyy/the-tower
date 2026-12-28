@@ -1175,10 +1175,14 @@ export function oxford(foot, shoe, lace) {
       )
     }
   }
+  if (name === 'Fern') {
+    gardenBoot(foot, upper, columns)
+    return crossLaces(foot, false)
+  }
   if (name === 'Ivo') return stageOxford(foot, upper, columns)
   if (name === 'Kat') clerkLeather(foot, upper, columns)
   if (name === 'Benji') toeCap(foot, upper, columns)
-  if (name === 'Kat' || name === 'Benji') return postalBoot(foot, name === 'Benji')
+  if (name === 'Kat' || name === 'Benji') return crossLaces(foot, name === 'Benji')
   for (let i = 0; i < (boot ? 6 : 4); i++) {
     const y = 0.04 + 0.77 * i,
       z = Math.max(5.56, 9.34 - i * 1.19)
@@ -1379,7 +1383,46 @@ function clerkLeather(foot, upper, columns) {
   }
 }
 
-function postalBoot(foot, runner) {
+// Rubber toe guards for wet beds. Follow the last up to the bottom
+// pair of eyelets, tapering the cap at the sides of the foot.
+function gardenBoot(foot, start, cols) {
+  const layers = [0, 0.24, 0.48, 0.72, 0.91, 0.96, 1]
+  const colour = [0x241c1b, 0x37292a, 0x443427, 0x504134, 0x352322, 0xb97f4a, 0x502f22]
+  foot.grid(layers.length, 15, (i, j) => {
+    const sector = j - 7
+    const a = 2 * PI * sector / cols
+    const h = (3.77 + 0.47 * sin(a * 3) ** 2 - 3.48 * (sector / 7) ** 2) * layers[i]
+    const k = start + 3 * (Math.floor(h) * cols + (sector + cols) % cols)
+    const sample = (axis) => MathUtils.lerp(foot.vertices[k + axis], foot.vertices[k + 3 * cols + axis], h % 1)
+    const lift = i === 5 ? 0.27 : 0.16
+    return foot.vertex(colour[i], sample(0) + lift * sin(a), sample(1) + lift * h * 0.29,
+      sample(2) + lift * cos(a), 0.91 + 0.18 * sin(4.1 * j + 2.2 * i))
+  }, false)
+  foot.loft(0x453326, [
+    [4.24, 4.32, 5.28],
+    [4.6, 4.59, 5.49],
+    [6.13, 4.59, 5.52],
+    [6.59, 4.43, 5.32],
+    [6.74, 4.21, 5.12, 0, 0.71],
+    [6.69, 3.97, 4.92, 0, 0.19],
+  ], 26)
+  foot.loft(0xc7864f, [[4.47, 4.61, 5.55], [4.85, 4.64, 5.57]], 26)
+  // A leather loop doubles back over the heel, below the trouser cuff.
+  foot.stroke(0x8c462b, [
+    [0, 3.4, -5.31], [0, 5.6, -5.56], [0, 8.8, -6.18],
+    [0, 9.1, -5.21], [0, 7.93, -4.57], [0, 6.1, -4.81],
+  ], 0.78, [1, 0, 0], 0.34, 6, 12)
+  foot.oval(0xd19b53, 0, 5.69, -5.92, 0.5, 0.48, 0.2, 0, 7)
+  for (const side of [-1, 1]) {
+    foot.stroke(0x552b1e, [
+      [4.45 * side, -3.98, 2.2], [4.36 * side, -1.94, 2.05],
+      [3.93 * side, 1.15, 1.42], [4.11 * side, 4.32, 1.15],
+    ], 0.43, [0, 0, 1], 0.78, 6)
+    foot.oval(0xe4ac68, 4.44 * side, 5.24, 1.18, 0.26, 0.56, 0.58, 0, 7)
+  }
+}
+
+function crossLaces(foot, runner) {
   // Waxed cord crosses the tongue through four pairs of brass eyelets.
   // Follow the steep change of slope at the ankle.
   const rows = runner ? [

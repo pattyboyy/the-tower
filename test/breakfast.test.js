@@ -641,6 +641,35 @@ test('Frida keeps the end of her plait above the sleeve as she waters the far po
   assert.ok(nearest > 0.35 && nearest < 3, 'sleeve gap ' + nearest)
 })
 
+test('Frida keeps both rubber caps, heel loops and four pairs of eyelets from the beds to breakfast', () => {
+  const brass = new Vector3().fromArray(new Color(0xd99651).toArray()).normalize()
+  for (const place of ['greenhouse', 'beekeeper']) {
+    const room = studio(place, 'frida')
+    const shoes = room.root.getObjectsByProperty('name', 'Shoe')
+    assert.equal(shoes.length, 2)
+    for (const shoe of shoes) {
+      const { position, color } = shoe.geometry.attributes
+      const eyelets = new Set()
+      let sole = Infinity, toe = -Infinity, loop = -Infinity
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+        sole = Math.min(sole, y)
+        if (y > -4) toe = Math.max(toe, z)
+        if (z < -5.5) loop = Math.max(loop, y)
+        const pigment = new Vector3().fromBufferAttribute(color, i).normalize()
+        if (pigment.distanceTo(brass) < 1e-5) {
+          const row = y < 0.2 ? 1 : y < 1.6 ? 2 : y < 3 ? 3 : 4
+          eyelets.add(Math.sign(x) * row)
+        }
+      }
+      assert.ok(Math.abs(sole + 5.6) < 1e-4)
+      assert.ok(toe > 13.75 && toe < 14)
+      assert.ok(loop > 8 && loop < 10)
+      assert.equal(eyelets.size, 8)
+    }
+  }
+})
+
 test("Frida's raised straw courses leave the middle of the crown clear for the moth", () => {
   const room = studio('greenhouse', 'frida')
   const { position } = room.find('Straw hat').geometry.attributes
