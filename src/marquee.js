@@ -60,6 +60,11 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
   const paper = page.material.uniforms
   paper.lift = { value: 0 }
   paper.cool = cold.amount
+  // Both panes catch the stair neon and cabinet light across the landing.
+  const windows = patch('clubGlass', rect(235.3, 132.8, 51, 37, -27.54), 0xffffff, 1, 1, 0, 0).material.uniforms
+  windows.mark = steps.mark
+  windows.rose = steps.amount
+  windows.cool = cold.amount
   const rail = patch('clubRail', rect(341, 243.78, 144, 7, 36.72), 0xffffff, 1, 1, 0, 0).material.uniforms
   rail.rose = steps.amount
   rail.cool = cold.amount
@@ -114,7 +119,7 @@ export function passageLights(scene, { patch, rect, lamp }, lights) {
 
 export function marqueeUniforms(kind) {
   if (kind === 'clubSheet') return 'uniform float lift, cool;\n'
-  if (kind === 'clubRail') return 'uniform float rose, cool; uniform vec2 mark;\n'
+  if (kind === 'clubRail' || kind === 'clubGlass') return 'uniform float rose, cool; uniform vec2 mark;\n'
   if (kind === 'posterGlass') return 'uniform vec3 imageFoot;\n'
   if (kind === 'stepLamp') return 'uniform vec4 mounts;\n'
   if (kind === 'pinkSteps') return 'uniform vec4 mounts; uniform vec2 mark;\n'
@@ -137,6 +142,37 @@ export function marqueeUniforms(kind) {
 }
 
 export const marqueeFragments = {
+  clubGlass: `
+    // Tall panes on the two leaves of the padded doors.
+    float side=step(235.,q.x);
+    vec2 d=q-mix(vec2(222.2,135.95),vec2(248.4,121.55),side);
+    vec2 p=vec2(1.23*d.x,d.y+.54*d.x);
+    vec2 corners=max(vec2(0.),abs(p)-vec2(2.04,2.32));
+    float r=length(corners);
+    float aa=clamp(.42*fwidth(q.x),.09,.53);
+    float rim=1.-smoothstep(3.42-aa,3.42+aa,r);
+    float pane=1.-smoothstep(1.38-aa,1.38+aa,r);
+    float bevel=bell((r-2.3)/(.25+aa));
+    float w=clamp(.51-.1*p.y-.046*p.x,.0,1.);
+    float angle=p.x+.46*p.y;
+    float flutes=cos(6.*p.x)*(1.-smoothstep(.1,.36,aa));
+    float shade=bell((q.x-mark.x+13.)*.05)*bell((mark.y-197.)*.033);
+    vec3 gold=vec3(1.,.55,.17);
+    vec3 cold=vec3(.17,.7,1.);
+    vec3 roseLight=vec3(1.,.16,.39);
+    vec3 light=mix(cold,gold,.49+.47*cos(.87*t-.088*q.x));
+    vec3 metal=vec3(.12,.052,.029)+bevel*(gold*(.15+.51*w)+roseLight*.22*rose)+cold*.39*bell((r-3.03)/(.17+aa))*w;
+    vec3 window=light*(.19+.32*w+.052*flutes+.18*bell((p.y-2.)*.68));
+    window+=roseLight*rose*bell((angle+2.)*1.4)*.6;
+    window+=cold*cool*bell((angle-2.7)*2.6)*.5;
+    window*=1.-.57*shade;
+    vec3 base=paint(q);
+    float fall=bell(p.x/(4.1+.24*max(0.,p.y)))*bell((p.y-5.)*.096)*smoothstep(1.,6.,p.y);
+    vec3 glow=light*(.12*bell(length(p)*.126)+.33*fall);
+    metal+=base*.35;
+    rgb=mix(base+glow,mix(metal,window,pane),rim);
+    a=fade*max(max(rim,1.-smoothstep(5.,11.,length(p))),fall);
+  `,
   clubSheet: `
     // Follow the printed crease. The free edge curls back far enough
     // for the underside to hide the top. Solve both sides of that bend.
