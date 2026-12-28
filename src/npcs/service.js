@@ -181,6 +181,45 @@ function teaspoon(tray, side) {
   tray.fabric = null
 }
 
+// Cut the back seams and the sash fastener on the actual folded linen.
+function dinnerBack(body) {
+  const { grid, cols, start } = body.bandSurface
+  function back(u, y, lift = 0.17) {
+    const row = grid.findIndex(([h]) => h >= y)
+    const t = (y - grid[row - 1][0]) / (grid[row][0] - grid[row - 1][0])
+    const col = (0.5 - u / (2 * PI)) * cols
+    const i = start + 3 * (row * cols + Math.floor(col))
+    const sample = (k) => T.MathUtils.lerp(body.vertices[k], body.vertices[k + 3], col % 1)
+    const at = (axis) => T.MathUtils.lerp(sample(i + axis - 3 * cols), sample(i + axis), t)
+    return [at(0) + lift * sin(u), at(1), at(2) - lift * cos(u)]
+  }
+  const wine = 0x621b2a, brass = 0xdf9f47, edge = 0xffdfa3
+  for (const s of sides) {
+    const dart = [[.46, 5], [.42, 10], [.49, 16], [.64, 21], [.88, 25], [1.13, 27.4]]
+    body.stroke(0x907558, dart.map(([a, y]) => back(s * a, y)), .14)
+    body.stroke(ivory, dart.map(([a, y]) => back(s * (a + .031), y)), .17)
+    // Three folds narrow into a brass loop at the small of his back.
+    const band = [0, .14, .27, .47, .71, .97, 1.23, 1.51]
+    for (let j = -1; j <= 1; j++) {
+      const seam = band.map(u => back(s * u, 3 + j * (.83 + .51 * sin(u)), .39))
+      body.stroke(j === 1 ? brass : 0xc34038, seam, .18, [0, 1, 0], .87, 6, 14)
+    }
+    // End each pleat under a narrow keeper at the side seam.
+    const keeper = [1, 2.3, 3.8, 5].map(y => back(s * 1.51, y, .52))
+    body.stroke(wine, keeper, .66, [s, 0, 0], .78)
+    body.oval(brass, ...back(s * 1.51, 3.6, 1.05), .37, .46, .46)
+    const loop = [[.03, 1.85], [.18, 1.67], [.22, 2.26], [.22, 3.83], [.17, 4.37],
+      [.03, 4.2], [.01, 3.1], [.03, 1.85]]
+    body.stroke(brass, loop.map(([u, y]) => back(s * u, y, .65)), .28)
+    body.stroke(wine, [1.47, 2.43, 3.48, 4.57].map(y => back(s * .31, y, .37)), .45)
+    body.oval(edge, ...back(s * .17, 3.76, .93), .26, .4, .21)
+  }
+  body.stroke(0x83664e, [5, 9, 12, 16, 20, 23, 27, 30, 32].map(y => back(0, y)), .18)
+  body.stroke(0x75513a, [-5.86, -4, -1, 1].map(y => back(-.04, y)), .24)
+  body.oval(0x9e5c27, ...back(0, 3, .79), .71, .76, .33)
+  body.oval(edge, ...back(0, 3.14, 1.04), .49, .51, .22)
+}
+
 export function raoul(scene, p, scale) {
   const shirt = 0xeee1c4,
     hair = 0x302524
@@ -198,6 +237,7 @@ export function raoul(scene, p, scale) {
   jacket(body, shirt, -6)
   lapels(body, 0x1b1c28, ivory)
   dinnerBow(body)
+  dinnerBack(body)
   stripe(body, 0x862130, 1, 12.25, 8.95, 4)
   for (const s of sides)
     for (let k = 0; k < 3; k++) body.oval(ink, s * 4.2, 8 + k * 4, 8.1 + 0.36 * k, 0.66, 0.76, 0.61)

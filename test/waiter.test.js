@@ -218,3 +218,32 @@ test('Rolf’s combed hair covers both temples through the turn and bow', () => 
     }
   }
 })
+
+test('The clasp catches the light on the back of the sash and clears the hand during service', () => {
+  const { sample, free } = restaurant({ x: 531, y: 341, h: 0 })
+  const torso = free.parent.getObjectByName('Torso')
+  const colors = torso.geometry.attributes.color
+  const ray = new Raycaster()
+  const toTorso = new Matrix4()
+  const p = new Vector3()
+  let nearest = Infinity
+  for (let frame = 322; frame <= 435; frame++) {
+    sample(frame / 30)
+    toTorso.copy(torso.matrixWorld).invert().multiply(free.matrixWorld)
+    for (let i = 0; i < free.geometry.attributes.position.count; i++) {
+      free.getVertexPosition(i, p).applyMatrix4(toTorso)
+      if (Math.abs(p.x) < 3.25 && p.y > 1 && p.y < 5.4) nearest = Math.min(nearest, -p.z)
+    }
+    if (frame % 19) continue
+    // As he bows, the fabric shifts the polished centre past the midline.
+    const visible = [-0.4, 0, 0.4].some(x => {
+      ray.set(torso.localToWorld(new Vector3(x, 3.1, -15)),
+        new Vector3(0, 0, 1).transformDirection(torso.matrixWorld))
+      const [hit] = ray.intersectObject(torso, false)
+      return hit && colors.getX(hit.face.a) > .55 && colors.getY(hit.face.a) > .18
+    })
+    assert.ok(visible, 'sash clasp at ' + frame)
+  }
+  assert.ok(Number.isFinite(nearest))
+  assert.ok(nearest > 10)
+})
