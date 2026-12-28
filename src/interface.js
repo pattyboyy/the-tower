@@ -484,6 +484,7 @@ export function gameUI(view, walk, callCat) {
     highlight = false,
     active,
     previousFocus
+  let shownHands = ''
   function sync(quiet) {
     // The bell on twelve stops the clock until the night is over.
     if (!progress.facts.night && progress.minutes > bell) progress.minutes = bell
@@ -555,7 +556,15 @@ export function gameUI(view, walk, callCat) {
     btn.classList.toggle('playing', progress.sound)
     btn.title = progress.sound ? 'Mute sound' : 'Enable sound'
     btn.setAttribute('aria-label', btn.title)
-    el('pockets').classList.toggle('full', progress.hands.length === 2)
+    const held = progress.hands.join(',')
+    if (held !== shownHands) {
+      shownHands = held
+      const button = el('pockets')
+      button.classList.toggle('full', progress.hands.length === 2)
+      el('carried').innerHTML = progress.hands.map(keepsake).join('')
+      if (held) button.setAttribute('aria-description', 'Holding ' + progress.hands.map((id) => items[id].name).join(' and '))
+      else button.removeAttribute('aria-description')
+    }
     // Something has come into his head, or changed there, and he has not looked.
     el('character').classList.toggle('new', !!progress.unseen?.length)
     el('character').setAttribute('aria-label', 'Elias Vale, character details' + (progress.unseen?.length ? '. Something new on your mind' : ''))

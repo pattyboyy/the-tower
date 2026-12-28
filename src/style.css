@@ -2097,6 +2097,23 @@ p i {
     margin: 6px 0;
   }
 }
+#pockets {
+  position: relative;
+}
+#carried {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#carried .keepsake {
+  transform: none;
+  width: 39%;
+  height: auto;
+  background: radial-gradient(#1c1615 38%, transparent 70%);
+  filter: drop-shadow(0 2px 2px #070504c9);
+}
 #pockets.full span {
   border-color: #f2a27e;
 }
