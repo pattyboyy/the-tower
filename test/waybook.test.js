@@ -54,3 +54,16 @@ test('Every discovered crossing has its own sign and no other crossing appears i
   assert.deepEqual(signs([]), [])
   assert.deepEqual(signs(crossings.filter(link => link.signed)), all.filter((_, i) => crossings[i].signed))
 })
+
+test('Pass punches count known crossings without identifying the remaining doors', () => {
+  const pass = (links) => {
+    const page = waybook(links, crossings.length, locations, 'apartment', '')
+    const strip = page.match(/<div class="route-punches" aria-hidden="true">(.*?)<\/div>/)[1]
+    assert.equal(strip.match(/<i[ >]/g).length, crossings.length)
+    assert.equal((strip.match(/class="marked"/g) ?? []).length, links.length)
+    return strip
+  }
+  for (const n of [0, 4, 5, 6, 10, 19, crossings.length]) {
+    assert.equal(pass(crossings.slice(0, n)), pass(crossings.slice(crossings.length - n)))
+  }
+})

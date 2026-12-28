@@ -115,10 +115,13 @@ export function waybook(signed, total, locations, room, advice) {
     <div class="route-sheet">
       <div class="route-note">
         <svg aria-hidden="true" viewBox="0 0 48 60">
-          <path d="M24 1 46 14V46L24 59 2 46V14Z M6 30V16L24 6 42 16V30 M10 46 24 54 38 46"/>
-          <path d="M10 39V26L17 22V35M20 31V16L24 12 28 16V26M31 22V18L38 22"/>
-          <path stroke-width="3" d="M8 43h8v-5h8v-5h8v-5h8"/>
-          <path fill="currentColor" d="m24 39 3 4-3 4-3-4z"/>
+          <path fill="#192f33" stroke="#f8d698" stroke-width="2" d="M24 2 46 14V46L24 58 2 46V14Z"/>
+          <path fill="#a44934" stroke="#e2af69" d="M24 6 42 16V32H6V16Z"/>
+          <circle cx="23" cy="23" r="10" fill="#ffcf73" stroke="none"/>
+          <path fill="#112328" stroke="#ebbc7d" d="M6 31H13V24L19 21V16L24 12 29 16V25L36 29V34H42V43L24 53 6 43Z"/>
+          <path stroke="#fad69a" stroke-width="2" d="M24 12V7M22 18V30M26 18V27M17 26V33M32 29V32"/>
+          <path stroke="#80c3b4" stroke-width="3" d="M8 42H16V38H24V34H32V30H40"/>
+          <path fill="#ffdb8e" stroke="none" d="M24 39 28 43 24 47 20 43Z"/>
         </svg>
         ${advice}
       </div>
