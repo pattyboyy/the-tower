@@ -1102,6 +1102,70 @@ function eveningSleeve(arm, side) {
   arm.fabric = null
 }
 
+// The comb on Selma's shoes echoes her folding fan. Build the heel
+// separately so there is daylight under the arch as she taps her toes.
+function fanShoe(foot) {
+  const jade = 0x105448, dark = 0x092d2c
+  // Depth, half width, bottom of sole, crown and satin facing.
+  const last = [
+    [13.45, 0.29, -4.96, -3.58, dark],
+    [13.23, 1.32, -5.16, -2.83, jade],
+    [12.54, 2.46, -5.36, -2.08, jade],
+    [11.36, 3.4, -5.55, -1.46, jade],
+    [10.92, 3.63, -5.6, -1.25, dark],
+    [10.67, 3.72, -5.6, -1.16, ivory],
+    [10.42, 3.78, -5.6, -1.06, gold],
+    [8.4, 4.03, -5.6, -0.37, gold],
+    [6.1, 3.89, -5.52, 0.83, gold],
+    [4.35, 3.57, -5.07, 1.79, gold],
+    [2.58, 3.26, -4.06, 3.33, jade],
+    [0.48, 3.21, -3.08, 5.48, dark],
+    [-1.64, 3.22, -2.67, 5.88, jade],
+    [-3.69, 2.91, -2.72, 4.27, jade],
+    [-5.05, 2.23, -2.84, 2.74, jade],
+    [-5.96, 1.13, -2.81, 1.85, dark],
+    [-6.11, 0.31, -2.72, 1.35, dark],
+  ]
+  const edge = [[1, 0.86], [1.03, 0.6], [0.94, 0.13], [0.6, 0], [0, 0]]
+  const start = foot.vertices.length
+  foot.fabric = [0.28, 0.12, 0.19]
+  foot.grid(last.length, 24, (row, i, a) => {
+    const [z, width, sole, top, cloth] = last[row]
+    const j = Math.min(i, 24 - i)
+    if (j >= 8) {
+      const [w, h] = edge[j - 8]
+      return foot.vertex(j === 8 ? gold : 0x2b1518, Math.sign(sin(a)) * width * w, sole + h, z, 0.77)
+    }
+    const arc = (1 - cos(PI * j / 8)) / 2
+    const scallop = (0.66 * cos(j * 1.6) - 0.21) * ease(z, 7, 10.4) * (1 - ease(z, 11, 13))
+    const shine = 0.77 + 0.43 * cos(a) + 0.29 * cos(4 * a + z * 0.71)
+    return foot.vertex(cloth, width * sin(a), lerp(top, sole + 0.86, arc), z + scallop, shine)
+  }, true, true)
+  foot.fabric = null
+  foot.loft(dark, [
+    [-5.6, 1.86, 1.75, -4.25],
+    [-5.11, 1.89, 1.77, -4.21],
+    [-3.62, 1.99, 1.92, -3.89],
+    [-2.39, 2.78, 2.33, -3.3],
+  ], 16)
+  foot.loft(gold, [[-5.2, 1.93, 1.81, -4.21], [-4.81, 1.96, 1.84, -4.16]], 16)
+  for (const s of sides) {
+    // Lay each end of the band directly on the curved instep.
+    const strap = Array.from({ length: 9 }, (_, i) => {
+      const row = 7 + i * 0.25
+      const k = start + 3 * (24 * Math.floor(row) + (24 + s * i) % 24)
+      const at = axis => lerp(foot.vertices[k + axis], foot.vertices[k + axis + 72], row % 1)
+      return [at(0) + 0.13 * s * sin(PI * i / 12), at(1) + 0.13 * cos(PI * i / 9), at(2)]
+    })
+    foot.stroke(dark, strap, 0.49, [0, 0, 1], 0.68)
+    foot.stroke(0xfde1a1, strap.map(([x, y, z]) => [x, y + 0.19, z + 0.39]), 0.11)
+    foot.oval(jade, s * 1.41, -0.17, 8.48, 1.79, 0.71, 1.18, s * 0.19, 9)
+    foot.oval(gold, s * 1.67, 0.26, 8.64, 1.31, 0.25, 0.83, s * 0.19, 7)
+  }
+  foot.oval(dark, 0, 0.11, 8.78, 0.99, 0.76, 0.92, 0, 8)
+  foot.oval(ivory, 0, 0.61, 8.93, 0.71, 0.64, 0.71, 0, 8)
+}
+
 export function selma(scene, person, scale) {
   const skin = 0xe1a579,
     shirt = 0x145c4b,
@@ -1118,7 +1182,7 @@ export function selma(scene, person, scale) {
     short: true,
     trim: gold,
     sleeveCap: eveningSleeve,
-    shoe: gold,
+    footwear: fanShoe,
     jaw: 4.16,
     mouth: 0xa70e18,
   })
@@ -1157,19 +1221,6 @@ export function selma(scene, person, scale) {
   }
   const { fan, open, hang } = ivoryFan(root, part)
   const pin = new Vector3()
-  for (const { foot } of limbs) {
-    foot.stroke(
-      0x593327,
-      [
-        [-3.7, -1, 7],
-        [0, 0, 7.8],
-        [3.7, -1, 7],
-      ],
-      0.61,
-    )
-    foot.oval(0x175958, 0, 0.36, 7.84, 1.48, 0.62, 0.86)
-    foot.oval(gold, 0, 0.8, 7.92, 0.91, 0.43, 0.54)
-  }
   return finish((t, g, r) => {
     const salute = Math.max(r.hello, windowed(t % 30, 17.4, 18.31, 18.9, 19.91))
     const rest = windowed(t % 8, 4, 5, 6.8, 8)

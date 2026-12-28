@@ -267,3 +267,34 @@ test('Selma wears three gathered gold hems on each arm through the fan salute', 
   step(40, true)
   assert.ok(still.equals(sleeve.matrixWorld))
 })
+
+test('Selma’s heels meet the carpet and the arch stays clear as she taps the toe cap', () => {
+  const { fan, heel, step } = club()
+  const shoes = fan.parent.getObjectsByProperty('name', 'Shoe')
+  const p = new Vector3()
+  let high = 0, low = Infinity
+  for (let frame = 0; frame <= 42; frame++) {
+    step(4.2 + frame / 30)
+    for (const shoe of shoes) {
+      const { position, color } = shoe.geometry.attributes
+      let heelHeight = Infinity, toeHeight = Infinity, arch = Infinity, caps = 0
+      for (let i = 0; i < position.count; i++) {
+        p.fromBufferAttribute(position, i)
+        const z = p.z
+        const height = p.applyMatrix4(shoe.matrix).y
+        if (z < -3) heelHeight = Math.min(heelHeight, height)
+        if (z > -0.5 && z < 2.6) arch = Math.min(arch, height)
+        if (z > 8) toeHeight = Math.min(toeHeight, height)
+        if (z > 11 && color.getY(i) > 2 * color.getX(i)) caps++
+      }
+      assert.ok(Math.abs(heelHeight) < 0.001)
+      assert.ok(arch > 1.2 && arch < 5)
+      assert.ok(caps > 20)
+      if (shoe === heel) {
+        high = Math.max(high, toeHeight)
+        low = Math.min(low, toeHeight)
+      } else assert.ok(Math.abs(toeHeight) < 0.001)
+    }
+  }
+  assert.ok(low < 0.01 && high > 2)
+})
