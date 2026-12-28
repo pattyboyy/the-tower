@@ -84,7 +84,7 @@ test('Only the stage interrupts the beam and the shadow tracks the moving head',
   assert.ok(step(stage).w > 0)
 })
 
-test('Vera braces the carton through the laugh and reaches over its rim', () => {
+function cinemaSeat() {
   const scene = new Scene()
   const person = { ...residentsIn('cinema')[0] }
   const old = globalThis.document
@@ -104,6 +104,34 @@ test('Vera braces the carton through the laugh and reaches over its rim', () => 
     if (old === undefined) delete globalThis.document
     else globalThis.document = old
   }
+  return { scene, update }
+}
+
+test('Vera keeps the red sleeve inside each cuff while she raises and lowers the booth key', () => {
+  const { scene, update } = cinemaSeat()
+  const sleeves = scene.getObjectsByProperty('name', 'Shoulder')
+  const cuffs = scene.getObjectsByProperty('name', 'Forearm')
+  assert.equal(sleeves.length, 2)
+  const v = new Vector3()
+  scene.userData.boothKeyAt = 1.5
+  for (let i = 0; i <= 50; i++) {
+    update(1.5 + i / 10, 0.1, { x: 433, y: 464, h: 0 }, false, {})
+    scene.updateMatrixWorld(true)
+    for (const [side, sleeve] of sleeves.entries()) {
+      const local = cuffs[side].matrixWorld.clone().invert().multiply(sleeve.matrixWorld)
+      const { position } = sleeve.geometry.attributes
+      // Measure both terminal rings in the rotating cuff's own frame.
+      for (let j = 0; j < 2 * 28; j++) {
+        v.fromBufferAttribute(position, j).applyMatrix4(local)
+        assert.ok(v.y < -14.42 && v.y > -17.1)
+        assert.ok(Math.hypot(v.x / 3.08, v.z / 3.71) < 1, 'Sleeve at ' + i + ', side ' + side)
+      }
+    }
+  }
+})
+
+test('Vera braces the carton through the laugh and reaches over its rim', () => {
+  const { scene, update } = cinemaSeat()
   const hands = scene.getObjectsByProperty('name', 'Fingers')
   const tub = scene.getObjectByName('Striped carton')
   const tail = scene.getObjectByName('Ponytail')

@@ -577,29 +577,50 @@ export function sleeve(upper, lower, s, o, relative = false) {
     )
     upper.fabric = null
   } else {
-    lower.loft(
-      trim,
-      [
-        [-17.45, 3.26 * b, 3.61, 0, 0.72],
-        [-17.12, 3.47 * b, 3.74],
-        [-16.89, 3.48 * b, 3.75, 0, 1.16],
-        [-16.69, 3.46 * b, 3.73, 0, 0.84],
-        [-14.78, 3.58 * b, 3.81],
-        [-14.42, 3.44 * b, 3.74, 0, 0.79],
-      ],
-      56,
-      facing,
-    )
-    if (braid)
+    if (name === 'Vera') {
+      // Weave the film strip into the cuff so the gold dividers stay
+      // evenly spaced as she turns the key in the projector light.
+      const bands = [
+        [-17.45, 3.26, 3.61, 0x803523],
+        [-17.08, 3.48, 3.76, trim],
+        [-16.81, 3.53, 3.82, 0xffe7a1],
+        [-16.46, 3.56, 3.86, braid],
+        [-16.29, 3.52, 3.81, 0x701b24],
+        [-15.27, 3.57, 3.86, 0x91212b],
+        [-15.12, 3.64, 3.92, braid],
+        [-14.76, 3.64, 3.92, 0xffe19a],
+        [-14.42, 3.44, 3.74, 0x9e452a],
+      ]
+      lower.grid(bands.length, 64, (i, j, a) => {
+        const [y, w, d, colour] = bands[i]
+        const divider = (i === 4 || i === 5) && j % 4 === 0
+        return lower.vertex(divider ? braid : colour, w * b * sin(a), y, d * cos(a), 0.96 + 0.12 * cos(8 * a))
+      }, true, true)
+    } else {
       lower.loft(
-        braid,
+        trim,
         [
-          [-15.15, 3.61 * b, 3.87],
-          [-14.78, 3.64 * b, 3.89],
+          [-17.45, 3.26 * b, 3.61, 0, 0.72],
+          [-17.12, 3.47 * b, 3.74],
+          [-16.89, 3.48 * b, 3.75, 0, 1.16],
+          [-16.69, 3.46 * b, 3.73, 0, 0.84],
+          [-14.78, 3.58 * b, 3.81],
+          [-14.42, 3.44 * b, 3.74, 0, 0.79],
         ],
         56,
         facing,
       )
+      if (braid)
+        lower.loft(
+          braid,
+          [
+            [-15.15, 3.61 * b, 3.87],
+            [-14.78, 3.64 * b, 3.89],
+          ],
+          56,
+          facing,
+        )
+    }
     lower.fabric = null
     lower.loft(0xffe4bf, [
       [-18.03, 2.81 * b, 3.04],
@@ -684,9 +705,9 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [13.12, 3.37, 3.6], [13.26, 3.46, 3.67, 0, 0.92, braid],
       [13.92, 3.42, 3.6, 0, 1, thread], [14.04, 3.32, 3.48])
   }
-  if (name === 'Lucian' || name === 'Frank' || name === 'Lune') {
+  if (name === 'Lucian' || name === 'Frank' || name === 'Vera' || name === 'Lune') {
     // The rigid cuff turns with the wrist. Round off the cloth below
-    // the second stripe so even a quarter turn keeps it inside the trim.
+    // the facing so even a quarter turn keeps it inside the trim.
     rows.splice(-2, 2, [14.27, 3.17, 2.99], [14.55, 3.04, 2.85], [16.48, 2.88, 2.71, 0, 0.78])
   }
   const bend = tube(upper, lower, relative ? 18 : 19.7, short ? skin : shirt, rows, b, short, relative, s)
