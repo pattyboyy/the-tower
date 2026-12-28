@@ -231,3 +231,27 @@ test('The loose felt hangs to one side while the brass horn clears the front of 
     }
   }
 })
+
+test('Karin keeps the polished caps and brass studs above the sole through the cancellation stroke', () => {
+  const { stamp, step } = counter()
+  const boots = stamp.parent.getObjectsByProperty('name', 'Shoe')
+  assert.equal(boots.length, 2)
+  const v = new Vector3()
+  for (const foot of boots) {
+    const { position, color } = foot.geometry.attributes
+    let cap = 0, stud = 0
+    for (let i = 0; i < position.count; i++) {
+      const { x, y, z } = v.fromBufferAttribute(position, i)
+      if (z > 12.7 && y > -3.5 && color.getX(i) > 0.065) cap++
+      if (y > 5 && Math.abs(x) > 4.7 && z > 0 && color.getX(i) > 0.5) stud++
+    }
+    assert.ok(cap > 8 && stud > 8, [cap, stud].join(', '))
+  }
+  for (const t of [7.38, 7.94, 8.5, 9.1]) {
+    step(t)
+    for (const foot of boots) {
+      const box = new Box3().setFromObject(foot, true)
+      assert.ok(Math.abs(box.min.y) < 0.001)
+    }
+  }
+})

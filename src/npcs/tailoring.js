@@ -1176,6 +1176,7 @@ export function oxford(foot, shoe, lace) {
     }
   }
   if (name === 'Ivo') return stageOxford(foot, upper, columns)
+  if (name === 'Kat') clerkLeather(foot, upper, columns)
   if (name === 'Benji') toeCap(foot, upper, columns)
   if (name === 'Kat' || name === 'Benji') return postalBoot(foot, name === 'Benji')
   for (let i = 0; i < (boot ? 6 : 4); i++) {
@@ -1335,6 +1336,49 @@ function toeCap(foot, start, cols) {
   }, false)
 }
 
+// The clerk's burgundy quarters pick up the colour of the jacket.
+// Cut the polished cap and its seam on the existing last.
+function clerkLeather(foot, upper, columns) {
+  const wine = 0x592b27
+  const piping = 0xc08048
+  const edge = []
+  const side = Math.floor(columns / 4)
+  const width = [1.12, 1.04, 0.91, 0.65, 0.39]
+  foot.grid(width.length, 19, (r, i) => {
+    const a = (i / 9 - 1) * width[r]
+    const idx = upper + r * columns * 3
+    const back = idx + 3 * columns / 2
+    const d = (foot.vertices[idx + 2] - foot.vertices[back + 2]) / 2
+    const w = foot.vertices[idx + 3 * side] / sin(2 * PI * side / columns)
+    const x = (w * (1 + 0.073 * cos(a)) + 0.13) * sin(a)
+    const z = foot.vertices[idx + 2] - d + (d + 0.16) * cos(a)
+    const y = foot.vertices[idx + 1] + 0.07
+    if (i === 0) edge.push([x, y, z])
+    return foot.vertex(wine, x, y, z, 0.47 + 0.32 * r + 1.85 * cos(a * 2.4 - 0.52) ** 16)
+  }, false)
+  foot.stroke(piping, [...edge, [0, -0.6, 11.71], ...edge.slice().reverse().map(([x, y, z]) => [-x, y, z])], 0.12)
+
+  // A turn of leather at the top and a tab sewn into the back seam.
+  foot.loft(wine, [
+    [3.86, 4.23, 5.21, 0, 0.6],
+    [4.16, 4.56, 5.49],
+    [5.88, 4.63, 5.56],
+    [6.43, 4.59, 5.47, 0, 1.26],
+    [6.74, 4.46, 5.3, 0, 1.39],
+    [7.12, 4.18, 4.94, 0, 0.63],
+  ], 26)
+  foot.loft(0x985638, [[6.34, 4.68, 5.57], [6.63, 4.61, 5.48]], 26)
+  foot.loft(piping, [[4.22, 4.6, 5.53], [4.46, 4.64, 5.57]], 26)
+  foot.stroke(wine, [[0, 3, -4.9], [0, 7, -5.62], [0, 9.6, -5.8], [0, 9.7, -4.38], [0, 6.21, -4.5]], 0.94, [1, 0, 0], 0.38)
+  for (const s of [-1, 1]) {
+    foot.stroke(wine, [
+      [3.34 * s, -3.98, -3.24], [3.84 * s, -2.3, -1.08], [3.97 * s, 0.8, 1.1], [3.91 * s, 4.5, 2.27],
+    ], 0.49)
+    foot.oval(piping, 4.52 * s, 5.46, 0.9, 0.34, 0.81, 0.78, 0, 8)
+    foot.oval(0xffdf96, 4.78 * s, 5.64, 1.04, 0.18, 0.34, 0.33, 0, 6)
+  }
+}
+
 function postalBoot(foot, runner) {
   // Waxed cord crosses the tongue through four pairs of brass eyelets.
   // Follow the steep change of slope at the ankle.
@@ -1366,11 +1410,6 @@ function postalBoot(foot, runner) {
       ], 0.175, [0, 1, 0], 0.92, 6)
     })
   }
-  if (runner) return
-  foot.stroke(0x5d342a, [
-    [-4.46, -3.98, 7.13], [-3.69, -1.93, 9.39], [-2.27, -1.08, 11.09],
-    [0, -0.88, 11.84], [2.27, -1.08, 11.09], [3.69, -1.93, 9.39], [4.46, -3.98, 7.13],
-  ], 0.19)
 }
 
 // Reuse the embroidered panels from the existing gown. Conform the front
