@@ -598,7 +598,7 @@ export const environments = {
     patch('condensation', rect(173, 285, 7, 209), ice, 1, 1, 0, 0)
     lamp(585, 164, 147, gold, 0.15, 'passing')
   },
-  laundry({ patch, rect, plume, rain, lamp, shaft, glint }) {
+  laundry({ patch, quadBatch, rect, plume, rain, lamp, shaft, glint }) {
     const drums = []
     for (const [x, y, speed] of [
       [389, 260, 1.28],
@@ -621,6 +621,13 @@ export const environments = {
     const bank = patch('dryerLights', [349, 136, 609, 312, 609, 449, 349, 273], 0xb9fff4, 1)
     bank.material.uniforms.param = current
     for (const drum of drums) drum.material.uniforms.param = current
+    const dials = quadBatch('cycleDial', [
+      rect(390.9, 290.9, 24, 16, 8),
+      rect(432.4, 318.1, 24, 16, 8),
+      rect(473.6, 345.7, 24, 16, 8),
+      rect(514.8, 373.6, 24, 16, 8),
+    ], ice, 1)
+    dials.material.uniforms.param = current
   },
   collector({ rain, shaft, lamp, scatter, plume, patch, rect }) {
     rain([602, 261, 674, 303, 674, 376, 602, 346], 0.62)

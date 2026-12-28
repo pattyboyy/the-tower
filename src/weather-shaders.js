@@ -2589,6 +2589,39 @@ const fragments = {
     a=(crest+trough)*smoothstep(.0,.12,age)*pow(1.-age,1.36)
       *(.63+.37*sin(atan(c.y,c.x+.0001)*2.+phase))*fade;
   `,
+  cycleDial: `
+    // One Bakelite timer and a pair of pilot lenses per stack.
+    // The upper row runs on the first three, the lower on two and four.
+    vec2 d=c*vec2(12.,8.);
+    float n=floor((q.x-370.)/41.5);
+    float aa=clamp(.46*fwidth(d.x),.13,.94);
+    vec2 u=(d+vec2(4.2,0.))*vec2(1.12,.89);
+    float r=length(u);
+    float angle=atan(u.x,-u.y+.0001);
+    float ticks=cos(16.*angle)*(1.-smoothstep(.34,.91,aa));
+    float shine=.5+.5*cos(angle+.7);
+    vec3 brass=mix(vec3(.25,.15,.089),vec3(.92,.78,.51),shine);
+    brass*=.66+param;
+    vec3 face=vec3(.076,.102,.102)+.036*cos(angle);
+    face+=tint*bell((r-3.7)*2.)*(.16+.49*smoothstep(.32,.9,ticks));
+    float hand=angle-(.077*t+1.41*n-1.);
+    face+=vec3(1.,.66,.28)*bell(sin(hand)*r/(.29+aa))*smoothstep(.3,1.5,cos(hand)*r);
+    face=mix(face,brass,1.-smoothstep(.52,.97+aa,r));
+    vec3 dial=mix(face,brass,smoothstep(4.14-aa,4.47+aa,r));
+    dial*=1.-.69*smoothstep(5.-aa,5.35+aa,r);
+    vec3 steel=paint(q);
+    rgb=mix(steel,dial,1.-smoothstep(5.62-aa,5.62+aa,r));
+    vec2 v=vec2((d.x-5.3)*1.23,(abs(d.y)-3.1)*.96);
+    float lens=length(v);
+    float lit=d.y<0.?1.-step(2.5,n):mod(n,2.);
+    vec3 light=d.y<0.?vec3(1.,.53,.14):vec3(.36,.94,.83);
+    vec3 glass=mix(light*.24,light+.155,lit)*(1.-.54*smoothstep(.55,1.83,lens));
+    glass+=.41*bell(1.8*length(v+vec2(.46,.5)));
+    vec3 socket=mix(glass,brass*.76,smoothstep(1.43-aa,1.6+aa,lens));
+    rgb=mix(rgb,socket,1.-smoothstep(2.2-aa,2.2+aa,lens));
+    rgb+=.28*light*lit*bell(lens*.4)*smoothstep(0.,1.7,abs(d.y));
+    a=fade*max(1.-smoothstep(5.65,6.4,r),1.-smoothstep(2.2,4.,lens));
+  `,
   dryerLights: `
     // Work along each tube, then down across the brushed steel.
     vec2 lamp=(q.x-481.)+.67*(q.y-260.)<0.?vec2(412.3,211.6):vec2(549.5,309.5);

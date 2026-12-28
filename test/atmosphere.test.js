@@ -73,6 +73,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'gondola' && m.name === 'Atmosphere • carPrints') polygons = 8
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
+        if (name === 'laundry' && m.name === 'Atmosphere • cycleDial') polygons = 4
         if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 11
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenWicks') polygons = 28
         if (name === 'chapel' && m.name === 'Atmosphere • kitchenGlass') polygons = 4
@@ -3709,6 +3710,28 @@ test('The fluorescent pair and washer tops follow the coat light through a dip a
   assert.equal(frame(3.3, true), dim)
   assert.equal(frame(6.1, true), dim)
   assert.ok(frame(6.1) > 0.85 * bright)
+})
+
+test('The four washer timers share the drum clock and hold their brass highlights during a pause', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'laundry', locations.laundry)
+  const timers = scene.getObjectByName('Atmosphere \u2022 cycleDial')
+  const drum = scene.getObjectByName('Atmosphere \u2022 drum')
+  const { uniforms, stencilFuncMask, stencilRef } = timers.material
+  assert.equal(timers.geometry.index.count, 24)
+  assert.equal(stencilFuncMask, 1)
+  assert.equal(stencilRef, 0)
+  assert.equal(uniforms.param, drum.material.uniforms.param)
+  assert.equal(uniforms.time, drum.material.uniforms.time)
+  const frame = (t, held = false) => draw(t, { x: 414, y: 431, h: 0 }, { illuminate() {} }, 1, held)
+  frame(1.78)
+  const dim = uniforms.param.value
+  frame(3.3, true)
+  assert.equal(uniforms.time.value, 1.78)
+  assert.equal(uniforms.param.value, dim)
+  frame(4)
+  assert.ok(uniforms.param.value > dim)
+  assert.equal(uniforms.time.value, 4)
 })
 
 test('The powder carton stays on the left washer and its foil gleam pauses with the drums', () => {
