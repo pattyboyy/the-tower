@@ -1401,3 +1401,33 @@ test('Scarf embroidery follows the silk through a sprint, a turn and the return 
   player.update(start, null, 0, false, 3, 0.5)
   assert.deepEqual(trim.array, rest)
 })
+
+test('The dinner jacket half belt follows the back folds and both buttons sit above it after changing coats', t => {
+  const { scene, player } = model(t, 1)
+  const body = scene.getObjectByName('Overcoat')
+  const ray = new T.Ray(new T.Vector3(), new T.Vector3(0, 0, 1))
+  const triangle = new T.Triangle(), hit = new T.Vector3()
+  function layers(x) {
+    const { attributes, index } = body.geometry
+    ray.origin.set(x, 4.04, -18)
+    const depths = []
+    for (let i = 0; i < index.count; i += 3) {
+      triangle.setFromAttributeAndIndices(attributes.position, index.getX(i), index.getX(i + 1), index.getX(i + 2))
+      if (ray.intersectTriangle(triangle.a, triangle.b, triangle.c, false, hit) && hit.z < 0)
+        depths.push(-hit.z)
+    }
+    return depths.sort((a, b) => b - a)
+  }
+  for (const coat of ['greatcoat', 'shirtsleeves']) {
+    player.coat(coat)
+    player.coat('dinner-jacket')
+    for (const side of [-1, 1]) {
+      for (const x of [1.2, 2.6, 4.1, 5.2]) {
+        const [tab, wool] = layers(side * x)
+        assert.ok(tab - wool > 0.2 && tab - wool < 0.5)
+      }
+      const [pearl, ...under] = layers(side * 6.63)
+      assert.ok(pearl - under.at(-1) > 0.9 && pearl - under.at(-1) < 1.5)
+    }
+  }
+})

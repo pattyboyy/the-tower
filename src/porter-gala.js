@@ -7,6 +7,7 @@ const front = [0, 0, 1]
 export function dinnerJacket(body) {
   // Trouser seat inside the shorter skirt, visible between the quarters.
   body.loft(0x27343e, [[-12.3, 5.37, 4.68], [-11, 8, 5.62], [-6, 10.1, 6], [0, 9.9, 5.7]])
+  const shell = body.vertices.length
   body.loft(ivory, [
     [-1, 12.36, 8.46, -0.22, 0.88], [1, 12.26, 8.51, -0.22], [4, 11.77, 8, -0.15, 0.98],
     [8, 11.42, 7.94, -0.14, 0.87], [10.6, 11.82, 8.15, 0, 0.96],
@@ -79,7 +80,34 @@ export function dinnerJacket(body) {
   }
   body.oval(satin, 0, 34.22, 11.24, 1.35, 1.66, 0.87)
   body.stroke(edge, [[-0.71, 35.12, 11.8], [0, 35.44, 11.98], [0.76, 35.12, 11.76]], 0.13)
-  body.stroke(piping, [[0, 1, -9], [0, 13, -8.12], [0, 26, -8.84], [0, 33, -7.97]], 0.13)
+  // Trace the back of the actual loft, including the folds. The short
+  // half belt spans ten panels at the waist between the two pearl buttons.
+  const at = (row, column, lift = 0.14) => {
+    const i = shell + 3 * (42 * row + 21 + column)
+    const v = body.vertices
+    return [v[i], v[i + 1], v[i + 2] - lift]
+  }
+  const facing = [
+    [1, 0.34, 0.59], [1, 0.47, 1.23], [1, 0.61, 0.95],
+    [2, 0.29, 0.96], [2, 0.4, 1.18], [2, 0.48, 0.64],
+  ]
+  body.grid(facing.length, 11, (r, i) => {
+    const [row, t, light] = facing[r]
+    const a = at(row, i - 5, 0.34), b = at(row + 1, i - 5, 0.34)
+    return body.vertex(r === 0 || r === 5 ? piping : ivory,
+      a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, light)
+  }, false)
+  const back = [0, 0, -1]
+  body.stroke(piping, Array.from({ length: 9 }, (_, i) => at(i + 2, 0)), 0.15, back, 0.64, 5)
+  for (const s of [-1, 1]) {
+    // Taper the darts into the shoulder seams.
+    const dart = Array.from({ length: 8 }, (_, i) => [...at(i + 2, 4 * s), 1.2 - i * 0.14])
+    body.stroke(0xc6b49b, dart, 0.18, back, 0.65, 5)
+    const [x, y, z] = at(2, s * 4, 0.47)
+    body.oval(0x594432, x, y, z, 1.04, 1.1, 0.46)
+    body.oval(0xe5d0ac, x, y + 0.1, z - 0.3, 0.87, 0.91, 0.35)
+    body.oval(linen, x - 0.19, y + 0.38, z - 0.56, 0.29, 0.22, 0.12, 0, 6)
+  }
 }
 
 // Short rounded quarters. Reuse the thigh and stair deformation of the
