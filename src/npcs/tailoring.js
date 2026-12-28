@@ -593,7 +593,30 @@ export function sleeve(upper, lower, s, o, relative = false) {
     )
     upper.fabric = null
   } else {
-    if (name === 'Vera') {
+    if (name === 'Nadia') {
+      // The turnback opens into paired wings above the brass cuff button.
+      // Bring the gold edge up with each point, leaving a dark notch between.
+      const bands = [
+        [-17.45, 3.26, 3.61, 0x71402c, 0],
+        [-17.06, 3.5, 3.75, 0xffd887, 0],
+        [-16.68, 3.52, 3.79, braid, 0],
+        [-16.5, 3.53, 3.8, 0x552431, 0],
+        [-15.07, 3.59, 3.87, 0x652738, 0],
+        [-14.72, 3.64, 3.89, 0x5a1d29, 0.23],
+        [-14.59, 3.68, 3.96, braid, 0.26],
+        [-14.24, 3.68, 3.96, 0xecad61, 0.31],
+        [-14.07, 3.65, 3.93, 0x792536, 0.34],
+        [-13.19, 3.71, 3.99, 0x712735, 0.91],
+        [-13.02, 3.77, 4.05, braid, 1],
+        [-12.55, 3.77, 4.05, 0xfad487, 1],
+        [-12.34, 3.49, 3.74, 0x67352b, 1],
+      ]
+      lower.grid(bands.length, 48, (i, j, a) => {
+        const [y, w, d, colour, rise] = bands[i]
+        const wing = 2.21 * Math.abs(sin(2 * a))
+        return lower.vertex(colour, w * b * sin(a), y + rise * wing, d * cos(a), 0.95 + 0.13 * cos(8 * a))
+      }, true, true)
+    } else if (name === 'Vera') {
       // Weave the film strip into the cuff so the gold dividers stay
       // evenly spaced as she turns the key in the projector light.
       const bands = [
@@ -720,6 +743,9 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [12.21, 3.55, 3.75, 0, 1, thread], [12.35, 3.44, 3.67],
       [13.12, 3.37, 3.6], [13.26, 3.46, 3.67, 0, 0.92, braid],
       [13.92, 3.42, 3.6, 0, 1, thread], [14.04, 3.32, 3.48])
+  }
+  if (name === 'Nadia') {
+    rows.splice(-3, 3, [11, 3.43, 3.55], [12.75, 3.24, 3.32], [16.48, 2.86, 2.85, 0, 0.78])
   }
   if (name === 'Lucian' || name === 'Frank' || name === 'Vera' || name === 'Lune') {
     // The rigid cuff turns with the wrist. Round off the cloth below

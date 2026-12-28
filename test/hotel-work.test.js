@@ -160,6 +160,34 @@ test('The satin pleats stay visible across both wings of the reception bow', () 
   }
 })
 
+test('Nadia keeps both embroidered cuffs clear of the jacket as she writes and offers the keys', () => {
+  const { scene, frame } = shift('reception', { x: 399, y: 307, h: 0 })
+  const arms = scene.getObjectsByProperty('name', 'Shoulder')
+  const cuffs = scene.getObjectsByProperty('name', 'Forearm')
+  assert.equal(cuffs.length, 2)
+  const ray = new Raycaster()
+  for (const t of [0.37, 1.9, 3.1, 9.8, 10.4, 17.6, 18.6, 19.1, 24]) {
+    frame(t, t === 24, t === 18.6)
+    for (const [i, cuff] of cuffs.entries()) {
+      // Probe the four gold peaks and the notches above the wrist.
+      for (let j = 0; j < 8; j++) {
+        const a = j * Math.PI / 4
+        const axis = new Vector3(0.92 * Math.sin(a), 0, Math.cos(a))
+        ray.ray.origin.copy(axis).multiplyScalar(6).setY(j % 2 ? -10.58 : -12.78).applyMatrix4(cuff.matrixWorld)
+        ray.ray.direction.copy(axis).negate().transformDirection(cuff.matrixWorld)
+        // On a tight bend the upper arm is behind the hand. Compare
+        // against the cloth between wrist and elbow, excluding the bicep.
+        const hit = ray.intersectObjects([cuff, arms[i]], false).find(({ object, face }) =>
+          object === cuff || Math.min(face.a, face.b, face.c) < 8 * 28,
+        )
+        assert.ok(hit?.object === cuff, 'Sleeve covers the braid at ' + t)
+        const { color } = cuff.geometry.attributes
+        assert.ok(color.getX(hit.face.a) > 0.55, 'Missing gold on the turned edge')
+      }
+    }
+  }
+})
+
 test('Nadia lifts the nib, holds the same line for a guest and resumes before returning the pen', () => {
   const { scene, frame } = shift('reception', { x: 420, y: 310, h: 0 })
   const pen = scene.getObjectByName('Fountain pen')
