@@ -34,6 +34,7 @@ test('Each hidden route reveals the same unique engraving at either end', () => 
     assert.notEqual(emblem, render(a[0], b[0], false), id)
     assert.equal(emblem, render(b[0], a[0], true, id))
     assert.equal(emblem.match(/class="door-leaf"/g).length, 2)
+    assert.match(emblem, /<g class="door-light">[\s\S]*?<\/g>/)
     assert.doesNotMatch(emblem, /<button|<a |tabindex|<text/)
     assert.ok(!seen.has(emblem), id)
     seen.add(emblem)
@@ -44,7 +45,7 @@ test('A locked passage gives only the original reason, without naming either end
   const reason = 'Look for <i>the key</i>.'
   const html = shutDoor(reason, false)
   assert.ok(html.endsWith('<p>' + reason + '</p>'))
-  assert.doesNotMatch(html, /passage-end|aria-current|journal/)
+  assert.doesNotMatch(html, /passage-end|aria-current|journal|door-light|door-leaf/)
   assert.equal(html.replace(/<[^>]*>/g, '').trim(), 'Look for the key.')
 })
 

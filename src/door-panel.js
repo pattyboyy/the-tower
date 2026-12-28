@@ -84,13 +84,29 @@ function passage(id) {
     <g transform="translate(30 18)" fill="#f8c476" stroke="#13292b" stroke-width="1.65" stroke-linejoin="round">
       ${emblem}
     </g>
-    <g fill="#162d30" stroke="#f5ca82" stroke-width="1.4">
-      <path class="door-leaf" d="M27 20L50 9V61H27ZM32 24L45 18V55H32ZM38 29V49"/>
-      <path class="door-leaf" d="M73 20L50 9V61H73ZM68 24L55 18V55H68ZM62 29V49"/>
+    <g fill="#163337" stroke="#e1b064" stroke-width="1.3" stroke-linejoin="round">
+      <g class="door-leaf">
+        <path d="M27 20L50 9V61H27Z"/>
+        <path d="M30 23L45 16V56H30Z" fill="#805236"/>
+        <path d="M32 25L43 20V54H32Z" fill="#102428"/>
+        <path d="M35 48V28L40 26V48L37.5 52Z" fill="#bd874c"/>
+        <path d="M47 13V60" stroke="#fff0ad"/>
+      </g>
+      <g class="door-leaf">
+        <path d="M73 20L50 9V61H73Z"/>
+        <path d="M70 23L55 16V56H70Z" fill="#805236"/>
+        <path d="M68 25L57 20V54H68Z" fill="#102428"/>
+        <path d="M65 48V28L60 26V48L62.5 52Z" fill="#bd874c"/>
+        <path d="M53 13V60" stroke="#fff0ad"/>
+      </g>
     </g>
     <path stroke="#e3ac68" d="M26 63H74M21 67H79M30 71H70"/>
     <path fill="#ffe8af" d="M50 1L55 6L50 11L45 6Z"/>
-    <path class="door-light" fill="#ffe5a1" d="M47 62H53L66 77H34Z"/>
+    <g class="door-light">
+      <path fill="#f3ba61" opacity=".55" d="M39 62H61L82 78H18Z"/>
+      <path fill="#ffdd88" opacity=".8" d="M43 62H57L69 78H31Z"/>
+      <path fill="#fff2c7" d="M47 62H53L57 78H43Z"/>
+    </g>
   </svg>`
 }
 
