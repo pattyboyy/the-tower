@@ -25,6 +25,14 @@ export function cabinLights({ patch, quadBatch, rect }, scene) {
   patch('upholstery', [217, 298, 391, 212, 423, 285, 232, 381], 0xff9354, 0.88, 1, 0, 0)
   patch('saloon', [207, 409, 404, 312, 415, 433, 221, 529], 0xff854a, 0.81, 1, 0, 0)
   patch('plinth', rect(684, 299, 98, 45, -4.4), 0x120b11, 0.88)
+  quadBatch('bowGlass', bowPanes, 0xffdfa9, 0.95)
+  const reflected = quadBatch('bowBench', [
+    [528, 155, 612, 155, 612, 237, 528, 220],
+    [646, 164, 697, 191, 697, 260, 646, 244],
+    [523, 267, 654, 295, 616, 334, 504, 326],
+  ], 0xffdfb4, 0.89)
+  // Keep the footfall ripples and the bell ahead of the reflection.
+  reflected.renderOrder = rear.renderOrder - 0.5
   // Both landings share the two newest footfalls. The painted sill
   // clips each ripple, including ones from a boot just outside the puddle.
   const rings = [new T.Vector3(0, 0, -1), new T.Vector3(0, 0, -1)]
@@ -57,12 +65,16 @@ export function cabinLights({ patch, quadBatch, rect }, scene) {
 // The terminal's last steel upright passes the car once, as the
 // conductor takes it out. Each opening clips the same moving structure.
 // Coordinates follow the paint, including the two narrow front lights.
+const bowPanes = [
+  [687, 137, 702, 130, 702, 181, 687, 175],
+  [648, 115, 680, 100, 680, 174, 648, 159],
+  [570, 76, 612, 96, 612, 145, 570, 140],
+  [526, 92, 554, 86, 554, 140, 526, 144],
+]
+
 export function departureLights({ patch }) {
   const openings = [
-    [687, 137, 702, 130, 702, 181, 687, 175],
-    [648, 115, 680, 100, 680, 174, 648, 159],
-    [570, 76, 612, 96, 612, 145, 570, 140],
-    [526, 92, 554, 86, 554, 140, 526, 144],
+    ...bowPanes,
     [426, 135, 485, 112, 485, 263, 426, 293],
     [341, 151, 376, 134, 376, 221, 341, 237],
     [293, 175, 328, 158, 328, 243, 293, 259],
@@ -133,6 +145,16 @@ const railSweep = '(1.68*mod(time,9.)/9.-.2)/1.15'
 const headlights = `
     float travel=232.+284.*${railSweep};
     float entering=smoothstep(0.,.8,mod(time,9.));`
+
+// The rear doorway peaks at 1.4 s in the nine-second headlight cycle.
+// A cooler second reflection crosses the return side of the curved bench.
+const bowBeam = `
+    float u=q.x-.11*(q.y-140.);
+    float sweep=mod(time,9.)-1.4;
+    float ray=u-571.-sweep*56.;
+    float beam=bell(ray*.032)+.63*bell((ray+14.)*.17)+.54*bell((ray-12.)*.21);
+    beam*=smoothstep(-1.4,-.93,sweep);
+    vec3 hue=mix(vec3(1.,.57,.24),vec3(.51,.76,1.),smoothstep(612.,646.,u));`
 
 export const crosswind = {
   galleryLamp: `
@@ -531,6 +553,55 @@ export const crosswind = {
       radius=max(radius,4.9*smoothstep(.05,.3,p.y));
     }
     a=fade*(1.-smoothstep(radius-1.,radius,abs(d)));
+  `,
+  bowGlass: `
+    // Pauses between runs let the drops collect on the old curved glass.
+    vec3 base=paint(q);
+    float lane=floor(q.x/8.);
+    float seed=hash(lane);
+    float age=seed*12.+time*(.095+.13*seed);
+    float slide=age-.145*sin(age*6.283);
+    float row=q.y/64.-slide;
+    vec2 d=vec2(mod(q.x,8.)-2.3-3.4*seed,(fract(row)-.68)*64.);
+    d.x+=.56*sin(q.y*.16+31.*seed)+.18*sin(q.y*.58+lane);
+    float size=.64+.77*noiseAt(vec2(lane,floor(row)));
+    float w=bell(length(d*vec2(.95,.65))/size);
+    float thread=bell(d.x*2.5)*bell((d.y+9.)*.086)*smoothstep(0.,2.,-d.y);
+    thread*=.56+noiseAt(vec2(lane,5.))*(.5+.5*cos(6.283*age));
+    float spark=bell(length((d/size-vec2(.22,.67))*1.97));
+    vec2 dots=q/vec2(5.,9.);
+    vec2 spray=(fract(dots)-.18-.64*vec2(noiseAt(floor(dots)),noiseAt(floor(dots)+8.)))*vec2(5.,9.);
+    float fine=bell(length(spray)*2.7)*smoothstep(.3,.9,noiseAt(floor(dots)+3.));
+    vec3 under=paint(q+clamp(d,-1.,1.)*1.76);
+    ${bowBeam}
+    rgb=mix(base,under,.94*w);
+    rgb=expose(rgb,hue,.34*beam+.14,.085);
+    rgb+=hue*(.67+.42*beam)*(.78*spark+.24*thread+.36*fine);
+    // The short rail cuts across only the outermost pane.
+    float post=q.y-151.-.4*(q.x-687.);
+    a=fade*(q.x>686.?smoothstep(1.7,3.4,abs(post)):1.);
+  `,
+  bowBench: `
+    vec3 base=paint(q);
+    ${bowBeam}
+    float grain=softNoise(q*vec2(.36,1.1));
+    // Split the reflection on the boards at the walnut partition.
+    if(q.y>262.){
+      float gap=smoothstep(8.,20.,abs(q.x+.41*(q.y-267.)-628.));
+      float wet=smoothstep(.052,.25,lum(base));
+      float line=bell((ray-4.+13.*grain)*.21);
+      float energy=gap*beam*(.38+wet+.65*line)*(.36+1.27*grain);
+      rgb=expose(base,hue,energy,.15);
+      float pool=bell((p.y-.44)*3.7)*bell((p.x-.51)*2.4);
+      a=fade*min(1.,1.34*pool)*smoothstep(.01,.19,energy);
+    }else{
+      float welt=bell((p.y-.77)*18.);
+      float leather=smoothstep(.032,.17,lum(base));
+      float polish=leather*(.32+grain*.85)+.56*welt;
+      rgb=expose(base,hue,(.23+1.95*beam)*polish,.11);
+      float metal=smoothstep(.06,.18,base.r-base.b);
+      a=fade*(1.-.73*metal);
+    }
   `,
   carPrints: `
     ${headlights}

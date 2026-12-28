@@ -76,6 +76,8 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'lobby' && m.name === 'Atmosphere • stairFans') polygons = 4
         if (name === 'gondola' && m.name === 'Atmosphere • behindStrap') polygons = 9
         if (name === 'gondola' && m.name === 'Atmosphere • carPrints') polygons = 8
+        if (name === 'gondola' && m.name === 'Atmosphere • bowGlass') polygons = 4
+        if (name === 'gondola' && m.name === 'Atmosphere • bowBench') polygons = 3
         if (name === 'laundry' && m.name === 'Atmosphere • drinkCase') polygons = 2
         if (name === 'laundry' && m.name === 'Atmosphere • cycleDial') polygons = 4
         if (name === 'passage' && m.name === 'Atmosphere • passageWicks') polygons = 11
@@ -3339,6 +3341,27 @@ test('The Glass Car bench and aisle share the rail clock behind passengers and b
   assert.equal(street.material.uniforms.time, rail.material.uniforms.time)
   const spill = patch('lineSpill')
   const { time } = rail.material.uniforms
+  const bow = patch('bowGlass')
+  const benchLight = patch('bowBench')
+  const tower = scene.getObjectsByProperty('name', 'Atmosphere • lineTower')
+  // The departing lattice and the running drops must share all four
+  // window outlines and skip the posts in front of the bench.
+  const windowPoints = bow.geometry.attributes.position.array
+  assert.equal(windowPoints.length, 48)
+  for (let i = 0; i < 4; i++) {
+    assert.deepEqual(windowPoints.slice(i * 12, (i + 1) * 12), tower[i].geometry.attributes.position.array)
+    assert.ok(bow.renderOrder < tower[i].renderOrder)
+  }
+  assert.equal(benchLight.geometry.attributes.position.count, 12)
+  const rear = scene.getObjectsByProperty('name', 'Atmosphere • sill')[1]
+  assert.ok(benchLight.renderOrder < rear.renderOrder)
+  for (const surface of [bow, benchLight]) {
+    assert.equal(surface.material.uniforms.time, time)
+    assert.equal(surface.material.stencilFunc, T.EqualStencilFunc)
+    assert.equal(surface.material.stencilFuncMask, 1)
+    assert.equal(surface.material.stencilRef, 0)
+    assert.equal(surface.material.stencilWriteMask, 0)
+  }
   const prints = patch('carPrints')
   assert.equal(prints.material.uniforms.time, time)
   assert.equal(prints.material.stencilFuncMask, 1)
