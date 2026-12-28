@@ -71,3 +71,32 @@ test('The enamel centre follows the selected floor point in reduced motion', asy
   for (const count of samples) expect(count).toBeGreaterThan(3)
   await expect(mark).toHaveCSS('display', 'none', { timeout: 22000 })
 })
+
+test('Running adds two brass wings around the same enamel destination with motion reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('#passage')).toBeVisible()
+  await page.mouse.dblclick(640 + 11 * 800 / 620, 400 + 151 * 800 / 620)
+  const mark = page.locator('#destination')
+  await expect(mark).toHaveCSS('display', 'block')
+  const highlights = await mark.evaluate(async (anchor) => {
+    const gl = document.querySelector('#scene').getContext('webgl2')
+    await new Promise(requestAnimationFrame)
+    const { x, y } = anchor.getBoundingClientRect()
+    // The upper feathers sit beyond the east and west points of the ring.
+    const sx = gl.drawingBufferWidth / innerWidth
+    const sy = gl.drawingBufferHeight / innerHeight
+    return [-1, 1].map((side) => {
+      const width = Math.ceil(9 * sx), height = Math.ceil(7 * sy)
+      const pixels = new Uint8Array(width * height * 4)
+      gl.readPixels(Math.floor((x + side * 25) * sx - width / 2),
+        Math.floor((innerHeight - y + 1) * sy), width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      let light = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 220 && pixels[i + 1] > 190 && pixels[i + 2] > 125) light++
+      }
+      return light
+    })
+  })
+  for (const count of highlights) expect(count).toBeGreaterThan(3)
+})

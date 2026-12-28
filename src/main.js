@@ -265,7 +265,7 @@ function frame(now) {
   else if (!path.length) view.player.update(player, null, 0, false, time, dt)
   // The camera and passers-by can move beneath a stationary pointer.
   const hover = pointer && !crossing && !ui.busy() ? hit(pointer.x, pointer.y) : null
-  if (!out) view.render(time, dt, player, ui.exits(hover), path.at(-1))
+  if (!out) view.render(time, dt, player, ui.exits(hover), path.at(-1), running)
   ui.render(player, path.at(-1))
   requestAnimationFrame(frame)
 }

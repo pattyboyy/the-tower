@@ -41,6 +41,7 @@ function destinationMark(renderer, camera) {
     resolution: { value: new T.Vector2() },
     radius: { value: 16 },
     pulse: { value: 0 },
+    running: { value: false },
   }
   const material = new T.ShaderMaterial({
     uniforms,
@@ -63,6 +64,7 @@ function destinationMark(renderer, camera) {
     `,
     fragmentShader: `
       uniform float radius,pulse;
+      uniform bool running;
       varying vec2 offset;
       void main(){
         vec2 q=abs(offset);
@@ -92,6 +94,21 @@ function destinationMark(renderer, camera) {
         vec3 color=mix(vec3(.105,.062,.043),gold,max(line,sqrt(echo)));
         color=mix(color,enamel,stone);
         color+=vec3(.39,.25,.12)*(1.-smoothstep(.3,1.75,centre));
+        // Two wings mark a run, including a second tap on the same destination.
+        if(running){
+          float x=q.x-radius-2.8;
+          float y=offset.y+.19*x+.012*x*x;
+          float upper=max(abs(y+2.48)-1.17+.043*x,max(1.65-x,x-11.85)+.9*(y+2.48));
+          float lower=max(abs(y-.18)-1.08+.042*x,max(2.86-x,x-9.43)+.83*(y-.18));
+          float tail=max(abs(y-2.68)-.93+.045*x,max(1.45-x,x-6.73)+.71*(y-2.68));
+          float wings=min(upper,min(lower,tail));
+          float wing=1.-smoothstep(-.28,.63,wings);
+          float frame=1.-smoothstep(.05,1.32,wings);
+          vec3 brass=mix(vec3(.95,.63,.27),vec3(1.,.97,.79),smoothstep(-.8,2.2,-y));
+          color=mix(color,vec3(.035,.115,.115),frame);
+          color=mix(color,brass,wing);
+          shade=max(shade,frame);
+        }
         gl_FragColor=vec4(color,max(shade,max(line,echo)));
       }
     `,
@@ -100,7 +117,7 @@ function destinationMark(renderer, camera) {
   quad.frustumCulled = false
   overlay.add(quad)
   let last, onset
-  return (dest, pixel, scale, time, reduced) => {
+  return (dest, pixel, scale, time, reduced, running) => {
     if (!dest) {
       last = null
       return
@@ -110,6 +127,7 @@ function destinationMark(renderer, camera) {
     uniforms.centre.value.set(...pixel(dest.x, dest.y))
     uniforms.resolution.value.set(innerWidth, innerHeight)
     uniforms.radius.value = clamp(10 + 3.7 * scale, 12, 21)
+    uniforms.running.value = running
     uniforms.pulse.value = reduced ? 1 : ((time - onset) / 1.26) % 1
     const clear = renderer.autoClear
     renderer.autoClear = false
@@ -347,7 +365,7 @@ export async function createView(canvas) {
     }
     camera.position.set(cx - 512, (700 - cy) * cos + 2500 * sin, -(700 - cy) * sin + 2500 * cos)
   }
-  function render(t, dt, player, exits, destination) {
+  function render(t, dt, player, exits, destination, running = false) {
     // A moving label is placed by the actor's update below. Sample it in
     // the same frame, even when switching to the reduced-motion pose.
     const followLabel = speaker?.person.labelAt
@@ -424,7 +442,7 @@ export async function createView(canvas) {
       const ratio = renderer.getPixelRatio()
       feeds.showPorter(true, x * ratio, y * ratio, camera.zoom * room.playerScale * ratio)
     } else if (!speaker) feeds.sample(t, reduced)
-    stamp(destination, pixel, camera.zoom * room.playerScale, t, reduced)
+    stamp(destination, pixel, camera.zoom * room.playerScale, t, reduced, running)
   }
   return {
     get overview() {
