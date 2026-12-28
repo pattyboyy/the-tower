@@ -195,6 +195,9 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
     // The return monitor above the drinks case faces the other way.
     [920.9, 513.8, 940.5, 523.9, 940.5, 539.4, 920.6, 529.1],
   ], 0xffffff, 0.96)
+  // The back housing is live. The front one only catches its reflection.
+  const lights = patch('laneTubes', rect(320, 330, 154, 130), 0xffffff, 1, 1, 0, 0)
+  lights.material.blending = T.AdditiveBlending
   const age = { value: 5 }
   screens.material.uniforms.param = age
   const ball = scene.getObjectByName('Sea glass • drilled resin')
@@ -277,6 +280,33 @@ export function bindPinsetter(scene, { patch, rect, quadBatch }) {
 export const deckUniforms =
   'uniform float age,gain; uniform vec2 center; uniform vec3 feet[10]; uniform vec2 ends[10];\n' + fascia
 export const deckFragments = {
+  laneTubes: `
+    vec2 back=q-vec2(324.,297.46);
+    vec2 nearLamp=q-vec2(271.,315.4);
+    float d=back.y-.548*back.x;
+    float front=nearLamp.y-.549*nearLamp.x;
+    float along=back.x+.4*d;
+    float end=min(along,47.-along);
+    float socket=smoothstep(.4,1.32,end);
+    float wear=noiseAt(vec2(along*.86,9.))+noiseAt(q*1.53)-1.;
+    float ends=smoothstep(1.4,6.4,end+.9*wear);
+    float coating=.55+.38*ends+.13*wear;
+    float edge=max(.14,.52*fwidth(d));
+    float filament=(1.-smoothstep(.55-edge,.55+edge,abs(d)))*socket;
+    float metal=bell((d+2.55)*2.5)*socket;
+    // The painted suspension cable cuts across the tube and its halo.
+    float cable=smoothstep(.36,.87,abs(q.x-357.05+.06*d));
+    float plasma=.88+.051*sin(.94*t)+.031*sin(2.46*t);
+    float gas=plasma*coating;
+    float pool=bell(d*.073)*bell((along-23.)*.035);
+    float spill=bell(d*.32)*smoothstep(-3.,1.,end);
+    float lip=bell((front+.33)*1.86)*smoothstep(.4,3.,min(nearLamp.x,85.-nearLamp.x));
+    vec3 light=vec3(.43,.84,1.)*(.17*pool+.32*spill+.27*metal)*gas*cable;
+    light+=vec3(.59,.86,1.)*lip*(.11+.23*smoothstep(274.,350.,q.x))*(.68+.57*wear+.19*sin(nearLamp.x*.41));
+    light+=vec3(.56,.32,.14)*socket*(1.-ends)*bell(d*.81);
+    rgb=light+vec3(.73,.79,.69)*gas*filament*cable;
+    a=fade;
+  `,
   mapleLane: `
     // Cross-grain distance and distance along the boards. The overhead
     // tubes break into streaks where oil catches on the grain.

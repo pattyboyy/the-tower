@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Color, Matrix4, Scene, Texture, Vector3 } from 'three'
+import { AdditiveBlending, Color, Matrix4, Scene, Texture, Vector3 } from 'three'
 import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { residentsIn } from '../src/npcs/residents.js'
@@ -33,6 +33,7 @@ function alley() {
       card: get('Lane four • score card'),
       pencil: get('Scoring pencil'),
       ball: get('Sea glass • drilled resin'),
+      tubes: get('Atmosphere • laneTubes'),
       lane: get('Atmosphere • mapleLane'),
       pit: get('Ball in pit'),
       pins: get('Maple pins'),
@@ -357,4 +358,21 @@ test('Lennart braces the card through two pencil strokes and has free hands for 
   assert.ok(card.visible)
   step(39.5, {}, true)
   assert.ok(!card.visible)
+})
+
+test('The back tube holds its light in reduced motion and stays on when play stops', () => {
+  const { step, tubes, pins } = alley()
+  const { material } = tubes
+  assert.equal(material.blending, AdditiveBlending)
+  assert.equal(material.depthWrite, false)
+  assert.ok(material.stencilWrite)
+  const clock = material.uniforms.time
+  step(3)
+  assert.equal(clock.value, 3)
+  step(5, {}, true)
+  assert.equal(clock.value, 3)
+  step(9, { lanes: 'won' })
+  assert.equal(clock.value, 9)
+  assert.ok(!pins.visible)
+  assert.ok(tubes.visible)
 })
