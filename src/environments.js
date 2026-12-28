@@ -600,11 +600,20 @@ export const environments = {
     scatter(706, 595, 38, 17, 2, 0xffedba, 'moth')
     windowLight(869, 504, 593, 838, 32, 105, 0xffd893, 0.29)
   },
-  bowling({ lamp, glint, strip, shaft, patch }) {
+  bowling({ lamp, glint, strip, shaft, patch, quadBatch, rect }) {
     shaft(433, 257, 531, 566, 48, 171, blue, 0.23)
     strip(231, 446, 458, 563, 8, ice, 0.68, 1.6)
     glint(345, 505, 280, 52, ice, 0.4, 1.12, 73)
     patch('mapleLane', [270, 407, 522, 537, 482, 550, 249, 430], ice, 1)
+    // Two short loops at the corner and a long sag above the posters.
+    const bulbs = [
+      [754.3, 315.1], [758, 328.3], [764.6, 343], [783.8, 358.2], [795.6, 369], [791.8, 385.2],
+      [785.1, 312.8], [789.1, 328.1], [786.5, 340.6], [780.4, 345.2], [778.1, 350.4], [775.7, 364],
+      [766, 360.8], [765.9, 377.9], [771, 385.1],
+      [804.2, 395.5], [810, 392.4], [818.8, 400.7], [824.4, 407.9], [830.9, 393.8], [834.7, 409.4],
+      [841.7, 408.1], [848.2, 411], [860.3, 406.1], [877.4, 404.1], [887.7, 397], [895.6, 394.8],
+    ]
+    quadBatch('boothBulbs', bulbs.map(([x, y]) => rect(x, y + 12, 38, 60)), 0xffe9aa, 1)
     lamp(907, 535, 100, rose, 0.37, 'neon')
     lamp(756, 318, 64, sun, 0.27, 'fire')
     glint(631, 638, 214, 100, rose, 0.2, 0.9, -34)

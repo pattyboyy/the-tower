@@ -89,6 +89,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'dispatch' && m.name === 'Atmosphere • pressureBank') polygons = 8
         if (name === 'claims' && m.name === 'Atmosphere • claimsFans') polygons = 8
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 4
+        if (name === 'bowling' && m.name === 'Atmosphere • boothBulbs') polygons = 27
         if ((name === 'pool' || name === 'utility') && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
         if (name === 'pool' && m.name === 'Atmosphere • poolGlass') polygons = 8
@@ -137,6 +138,35 @@ test('All locations have moving scenery and can pause it independently of the pl
     draw(4, p, player, 2, true)
     assert.deepEqual(state(), paused, name)
   }
+})
+
+test('The bowling lounge bulbs follow the painted cables and hold their glow on pause', () => {
+  const scene = new T.Scene()
+  const room = locations.bowling
+  const draw = atmosphere(scene, new T.Texture(), 'bowling', room)
+  const bulbs = scene.getObjectsByProperty('name', 'Atmosphere • boothBulbs')
+  assert.equal(bulbs.length, 1)
+  const { geometry, material } = bulbs[0]
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 27 * 4)
+  assert.equal(geometry.index.count, 27 * 6)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  // Check the left socket, the loop, the lowest bulb and the right end.
+  // Each patch extends farther below the bulb than above it.
+  for (const [index, x, y] of [[0, 754.3, 315.1], [14, 771, 385.1], [22, 848.2, 411], [26, 895.6, 394.8]]) {
+    for (let i = index * 4; i < index * 4 + 4; i++) {
+      assert.ok(Math.abs(position.getX(i) + 512 - x - 38 * (uv.getX(i) - 0.5)) < 0.001)
+      assert.ok(Math.abs(position.getZ(i) * sin + 700 - y - 60 * (uv.getY(i) - 0.3)) < 0.001)
+    }
+  }
+  const time = (t, reduced) => {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced)
+    return material.uniforms.time.value
+  }
+  assert.notEqual(time(1, false), time(2, false))
+  assert.equal(time(5, true), 2)
 })
 
 test('The Hidden Passage keeps each candle on its wick and stills the shelf lights with the flames', () => {

@@ -718,6 +718,32 @@ const fragments = {
     rgb=expose(surface,vec3(1.,.45,.085),heat*(bounce*(.42+.53*grain)+glint*1.65),.09);
     a=fade*smoothstep(114.,138.,q.x);
   `,
+  boothBulbs: `
+    // Place the filament high in each patch. Spill follows the slope of
+    // the two walls and breaks up on the painted paper, wires and plaster.
+    vec2 d=c*vec2(19.,30.)+vec2(0.,12.);
+    vec2 bulb=q-d;
+    float phaseKey=dot(bulb-vec2(780.,360.),vec2(.93,1.47));
+    float warm=.5+.5*sin(phaseKey);
+    // The run over the posters dims together while the corner stays lit.
+    float run=smoothstep(374.,398.,bulb.y);
+    float ebb=smoothstep(.45,1.,sin(t*1.31+.45*sin(.82*t)));
+    float voltage=.98+.045*sin(t*1.56)+.053*sin(t*2.23+phaseKey)-.28*ebb*run;
+    float level=voltage*(.66+.33*warm)*(.82+.58*run);
+    vec3 base=paint(q);
+    float paper=smoothstep(.041,.17,lum(base));
+    float r=length(d);
+    float glass=bell(r*.33)*smoothstep(.24,.85,lum(base));
+    float halo=bell(r*.22)+.52*bell(r*.09);
+    float side=bulb.x<780.?-1.:1.;
+    float h=d.y-.41*side*d.x;
+    float pool=bell((d.x+.14*side*h)*.088)*bell((h-15.)*.056);
+    float wall=smoothstep(0.,4.,q.y-298.-max((781.-q.x)*.35,(q.x-781.)*.48));
+    vec3 gold=mix(tint,vec3(1.,.45,.135),warm);
+    rgb=expose(base,gold,level*(2.55*halo+1.56*pool),.075);
+    rgb=mix(rgb,vec3(1.,.98,.79),glass*.86);
+    a=fade*wall*min(1.,glass+halo*(.48+.64*paper)+pool*paper);
+  `,
   passageWicks: `
     vec2 d=c*vec2(22.,26.);
     float wick=q.x-d.x;
