@@ -254,20 +254,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
     margin: 28px 14px 0;
-    opacity: .63;
+    position: relative;
+    opacity: .88;
+    pointer-events: none;
   }
-  .pause-seal::before, .pause-seal::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold));
-  }
-  .pause-seal::after {
-    transform: scaleX(-1);
+  .pause-seal .harbour {
+    position: absolute;
+    width: calc(100% + 24px);
+    height: 96px;
+    top: calc(50% - 43px);
+    left: -12px;
   }
   .pause-seal .tower {
+    position: relative;
     width: 54px;
   }
 }

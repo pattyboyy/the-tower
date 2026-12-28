@@ -1,5 +1,5 @@
 import { engraving } from './voice-pins.js'
-import { controlGuide } from './control-guide.js'
+import { controlGuide, harbour } from './control-guide.js'
 import { floorSign, liftSignal } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
@@ -1793,6 +1793,7 @@ export function gameUI(view, walk, callCat) {
     const seal = document.createElement('div')
     seal.className = 'pause-seal'
     seal.setAttribute('aria-hidden', 'true')
+    seal.innerHTML = harbour
     seal.append(document.querySelector('.location .tower').cloneNode(true))
     menu.append(seal)
     bar.after(menu)
