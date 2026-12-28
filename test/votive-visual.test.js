@@ -209,3 +209,25 @@ test('The organ returns the nave light under the brass fitting without changing 
   step(10, 268, 580)
   assert.equal(material.uniforms.time.value, 10)
 })
+
+test('Both altar candle groups light the woven rose, behind the porter, and hold in reduced motion', () => {
+  const { parts, step } = fixture('chapel')
+  const [panel] = parts('altarCloth')
+  const { param, phase } = panel.material.uniforms
+  const candles = parts('votive').map(m => m.material.uniforms)
+  const wick = x => candles.find(c => c.wicks.value[1].x === x).amount
+  assert.equal(param, wick(568))
+  assert.equal(phase, wick(599.8))
+  assert.equal(panel.material.stencilFuncMask, 1)
+  assert.equal(panel.material.stencilRef, 0)
+  assert.equal(fixture('passage').parts('altarCloth').length, 0)
+  const read = (time, quiet) => {
+    step(time, 531, 491, quiet)
+    return [param.value, phase.value]
+  }
+  const warm = read(3.1)
+  assert.notEqual(warm[0], warm[1])
+  assert.deepEqual(read(5.7, true), warm)
+  const resumed = read(5.7)
+  for (const [i, value] of resumed.entries()) assert.notEqual(value, warm[i])
+})

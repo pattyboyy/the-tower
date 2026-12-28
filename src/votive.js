@@ -185,7 +185,7 @@ export function lightCandles(fx, lights) {
       intensity: uniforms.amount,
       style: glow,
     })
-    return { x, y, draft: uniforms.draft }
+    return { x, y, draft: uniforms.draft, glow: uniforms.amount }
   })
   kitchenLights(fx)
   // Each rank follows the polished pipe faces down to the mouths. The
@@ -208,6 +208,11 @@ export function lightCandles(fx, lights) {
   rank.material.uniforms.phase.value = 1.17
   // Keep the brass fitting and its glint on top of the pipes.
   rank.renderOrder = -101
+  // The candles on either side of the altar pick out the spun gold.
+  const cloth = patch('altarCloth', rect(581, 429, 28, 29, 14.8), 0xffc66e, 1, 1, 0, 0)
+  const uniforms = cloth.material.uniforms
+  uniforms.param = groups.find(group => group.x === 568).glow
+  uniforms.phase = groups.find(group => group.x === 599.8).glow
   let last, px, py
   return (t, p, reduced) => {
     const dt = t - last
@@ -441,6 +446,44 @@ export const votiveFragments = {
     rgb=expose(base,pane.rgb,2.52*relief,.058);
     a=1.15*pane.a*smoothstep(.08,.36,lum(base));
  `,
+  altarCloth: `
+    // Unskew the face of the panel just under the marble lip.
+    float x=q.x-580.6;
+    float y=q.y-421.5-.526*x;
+    float aa=clamp(fwidth(y)*.53,.08,.58);
+    float u=x+.16*sin(1.09*x+.18*y)+.12*sin(.5*x-.24*y);
+    float hem=y+.3*abs(u)-15.23;
+    // Short twists of bullion hang below the pointed hem.
+    float cord=fract(u*1.12)-.5;
+    float end=1.22+.24*cos(floor(u*1.12)*2.7);
+    float fringe=(1.-smoothstep(.18,.48,abs(cord)))*smoothstep(-.28,.18,hem);
+    float edge=max(abs(u)-8.3,max(-y,hem-end*fringe));
+    float border=min(8.3-abs(u),-hem);
+    float band=bell((border-.58)*3.1)+.78*bell((border-1.34)*5.2);
+    // Eight petals follow the window rose on the stone below.
+    vec2 d=vec2(u*1.16,y-7.4);
+    float r=length(d);
+    float angle=atan(d.x,d.y+.001);
+    float arc=mod(angle+.3927,.7854)-.3927;
+    float seed=length(vec2(r*sin(arc)*1.65,r*cos(arc)-2.74));
+    float rose=bell((seed-1.53)*3.3)+bell((r-4.95)*3.4)+bell((r-1.03)*3.4);
+    float brass=length(vec2(abs(u)-6.8,y-1.25));
+    float thread=softNoise(q*3.2);
+    float folds=.78+.13*sin(1.47*u+.08*y)+.066*sin(3.*u-.19*y)+.11*thread;
+    float light=mix(param,phase,smoothstep(-8.,8.,x));
+    vec3 silk=vec3(.44,.092,.062);
+    float blue=smoothstep(.1,.8,cos(4.*angle));
+    silk=mix(silk,vec3(.18,.31,.34),blue*(1.-smoothstep(1.3,1.65,seed)));
+    float stitch=max(max(band,fringe),max(rose,1.-smoothstep(.5,.95,brass)));
+    vec3 gold=tint*(.48+1.21*light+.21*thread);
+    vec3 cloth=mix(silk,gold,min(1.,stitch))*folds*(.63+1.38*light);
+    cloth+=tint*.47*bell((brass-.36)*4.);
+    cloth*=.62+.38*smoothstep(0.,2.,y);
+    float shade=1.-smoothstep(.24,1.67,edge);
+    rgb=mix(paint(q)*(1.-.44*shade),cloth,1.-smoothstep(-aa,aa,edge));
+    a=fade*shade;
+  `,
+
   votive: `
     vec3 base=paint(q);
     float reflected=0.,flame=0.,glow=0.;
