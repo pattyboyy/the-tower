@@ -71,6 +71,12 @@ export const environments = {
     shaft(571, 108, 553, 177, 12, 74, sun, 0.19)
     glint(323, 310, 118, 40, gold, 0.21, 0.44, -19)
     quadBatch('pearShade', [rect(433.5, 200.5, 118, 106), rect(571.4, 149.5, 118, 106)], 0xffd589, 1)
+    quadBatch('pearEnamel', [
+      rect(412, 206.25, 28, 9.6, -5.3),
+      rect(475, 183, 28, 9.6, -5.3),
+      rect(544, 157, 28, 9.6, -5.3),
+      rect(605, 133, 28, 9.6, -5.3),
+    ], 0xffdc8e, .94)
   },
   pears: pearGallery,
   beekeeper({ scatter, lamp, shaft, plume, patch, rect }) {

@@ -34,6 +34,30 @@ const parasolEdge = `
 `
 
 export const scenery = {
+  pearEnamel: `
+    vec2 d=c*vec2(14.,5.5);
+    float aa=clamp(.52*fwidth(d.y),.09,.64);
+    float x=abs(d.x);
+    float edgeDist=min(11.2-x,min(3.82-abs(d.y),13.6-x-abs(d.y)));
+    float rim=bell((edgeDist-.56)/(.23+.35*aa));
+    vec3 glaze=q.x<447.||q.x>574.?vec3(.52,.19,.105):vec3(.11,.275,.22);
+    float pin=bell((x-9.47)*2.1)*bell(d.y*2.1);
+    float rule=smoothstep(2.8,3.5,x)*(1.-smoothstep(7.3,8.2,x))*bell(d.y*3.1);
+    vec2 f=d-vec2(.06,.27);
+    f.x+=.055*f.y;
+    float bulb=length(f-vec2(0.,.64))-1.69;
+    float neck=length(f*vec2(1.34,1.)+vec2(0.,.83))-1.19;
+    float pear=min(bulb,neck)-.22*bell((bulb-neck)*1.34);
+    float leaf=length(vec2(f.x-1.06,2.05*(f.y+2.56+.19*(f.x-1.06))))-.93;
+    float mark=1.-smoothstep(-aa,aa,min(pear,leaf));
+    float light=.54+.33*bell((q.x-(q.x<510.?432.:570.))*.034);
+    rgb=mix(glaze,tint,max(max(rim,mark),max(rule,pin)))*light;
+    rgb+=.13*bell((d.x+.37*d.y+5.)*.47)*tint;
+    rgb*=.87+.22*noiseAt(q*2.)-.047*d.y;
+    rgb*=.32+.68*smoothstep(-.18,.43,edgeDist);
+    a=smoothstep(-.55-aa,-.55+aa,edgeDist);
+  `,
+
   boxFlap: `
     // Flatten the bank of boxes, then project the door about its top hinge.
     vec2 d=q-vec2(260.6,92.7);

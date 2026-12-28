@@ -68,6 +68,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'claims' && ['Atmosphere • twelveSeam', 'Atmosphere • claimsLift'].includes(m.name)) polygons = 2
         if (name === 'platform' && m.name === 'Atmosphere • boardingPool') polygons = 2
         if (name === 'harvest' && m.name === 'Atmosphere • pearShade') polygons = 2
+        if (name === 'harvest' && m.name === 'Atmosphere • pearEnamel') polygons = 4
         if (name === 'pears' && m.name === 'Atmosphere • orchardBulbs') polygons = 5
         if (name === 'landing' && m.name === 'Atmosphere • liftGlobes') polygons = 2
         if (name === 'lobby' && m.name === 'Atmosphere • opalBulb') polygons = 14
@@ -4606,4 +4607,26 @@ test('The apartment tap drains into the left sink and its ripple holds in reduce
   assert.equal(time.value, .75)
   draw(3, point(727, 681), { illuminate() {} }, 1, true)
   assert.equal(time.value, .75)
+})
+
+test('The four enamel pears sit inside the sloped bin rails and yield to passing characters', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'harvest', locations.harvest)
+  const labels = scene.children.filter((m) => m.name === 'Atmosphere • pearEnamel')
+  assert.equal(labels.length, 1)
+  const { geometry, material } = labels[0]
+  assert.equal(material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 16)
+  const bins = [[412, 206.25], [475, 183], [544, 157], [605, 133]]
+  for (let i = 0; i < position.count; i++) {
+    const [x, y] = bins[Math.floor(i / 4)]
+    const dx = position.getX(i) + 512 - x
+    const dy = position.getZ(i) * sin + 700 - y
+    assert.ok(Math.abs(dx - 28 * (uv.getX(i) - .5)) < .001)
+    assert.ok(Math.abs(dy + dx * .37857 - 9.6 * (uv.getY(i) - .5)) < .001)
+  }
 })
