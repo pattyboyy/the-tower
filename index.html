@@ -26,6 +26,11 @@
       stroke-linejoin: miter;
     }
     @media (prefers-reduced-motion: no-preference) {
+      .arrival-clouds { animation: arrival-drift 6s ease-in-out infinite alternate; }
+      @keyframes arrival-drift {
+        from { transform: translateX(-12px); }
+        to { transform: translateX(16px); }
+      }
       .arrival-light { animation: arrival-lift 2.7s ease-in-out infinite alternate; }
       @keyframes arrival-lift {
         0%, 9% { transform: translateY(0); }
@@ -49,7 +54,12 @@
       <path d="M167 215A109 109 0 1 1 313 215Z" fill="url(#arrival-sky)" stroke="#927751"/>
       <path d="M120 134a120 120 0 0 1 240 0" stroke="#83603e"/>
       <circle cx="274" cy="104" r="51" fill="url(#arrival-moon)"/>
-      <path d="M305 96h43m-62 6h91m-258 27h65m-28-7h42" stroke="#f9ca85" opacity=".61"/>
+      <g class="arrival-clouds">
+        <path fill="#548286" opacity=".82" d="M110 127h21l5-5h15l7-7h12l10 10h24v3h-94ZM267 115h11l4-4h21l6-6h17l8 8h23v3h-90Z"/>
+        <path d="M288 101h43m-24-5h45m-230 9h48m-32 5h15m153 10h47" stroke="#ffda92" opacity=".74"/>
+        <path d="M153 120l5-5h12l6 6m130-11 5-5h17l4 4" stroke="#cad6b4"/>
+      </g>
+      <path fill="#142937" d="M273 84q7-4 12 0 4-6 13-5-8 2-12 9-5-5-13-4Zm16-12q6-3 9 0 3-5 9-4-6 2-8 7-4-4-10-3Zm-7 21q4-2 6 0 3-4 8-3-5 1-7 5-3-3-7-2Z"/>
       <path d="m179 62 1.3 4.7L185 68l-4.7 1.3L179 74l-1.3-4.7L173 68l4.7-1.3Zm23 21 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#ffe3a9"/>
       <path d="M165 96h2m31-41h2m116 30h2m12 34h2" stroke="#fff3ce" stroke-width="1.8"/>
       <path d="M47 203h72v-28h13v-24h28v30h15v-50h30V99h21v91h43v-57h38v28h14v-25h12v14h15v41h38v12h47" fill="#183039" stroke="#56817d"/>
@@ -63,6 +73,7 @@
         <use href="#arrival-pane" y="63"/><use href="#arrival-pane" y="84"/><use href="#arrival-pane" y="105"/>
       </g>
       <path d="M247 91v10m-18 11v10m9 11v10m-18 32v10M210 156v7m-48 15v6M111 198v5m170-36v7m7 1v7m35 2v5m42 7v6m7-4v5" stroke="#ffd58c" stroke-width="4"/>
+      <path d="M139 201h7m-7 5h7m30-19h5m-5 6h5m-5 6h5m127-9h6m-6 6h6m34 8h5" stroke="#739794" stroke-width="2.5"/>
       <path class="arrival-light" d="M258 195v10" stroke="#ffe9a2" stroke-width="6"/>
       <path d="M40 215h400M74 220h332" stroke="#b68a55"/>
       <path d="M40 210l5 5-5 5-5-5zm400 0 5 5-5 5-5-5z" fill="#c08953"/>

@@ -22,7 +22,26 @@ test('The tower covers startup only until the first painting is ready', async ({
     const moving = () => arrival.evaluate((el) => el.getAnimations({ subtree: true }).length)
     expect(await moving()).toBe(0)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await expect.poll(moving).toBe(1)
+    await expect.poll(moving).toBe(2)
+    // The lift travels vertically while the clouds cross behind it.
+    const shifts = await arrival.evaluate((el) => {
+      const layers = ['.arrival-clouds', '.arrival-light'].map(selector => el.querySelector(selector))
+      const sample = time => {
+        for (const animation of el.getAnimations({ subtree: true })) {
+          animation.pause()
+          animation.currentTime = time
+        }
+        return layers.map(layer => layer.getBoundingClientRect())
+      }
+      const start = sample(0), end = sample(2700)
+      return end.map(({ x, y }, i) => [x - start[i].x, y - start[i].y])
+    })
+    expect(shifts[0][0]).toBeGreaterThan(3)
+    expect(shifts[0][1]).toBeCloseTo(0)
+    expect(shifts[1][0]).toBeCloseTo(0)
+    expect(shifts[1][1]).toBeLessThan(-40)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(moving).toBe(0)
   } finally {
     release()
   }
