@@ -2110,6 +2110,13 @@ test('The Jazz Bar mirror and its pools turn together and obey the actor and flo
   const room = locations.jazz
   const draw = atmosphere(scene, new T.Texture(), 'jazz', room)
   const patch = (name) => scene.children.find((part) => part.name.endsWith(' ' + name))
+  const shelf = patch('bottleGlass')
+  assert.equal(shelf.material.stencilFuncMask, 1)
+  assert.equal(shelf.material.stencilRef, 0)
+  for (const key of ['time', 'speed', 'phase']) {
+    assert.equal(shelf.material.uniforms[key].value, patch('mirrorBall').material.uniforms[key].value)
+  }
+  assert.equal(shelf.material.uniforms.time, patch('mirrorBall').material.uniforms.time)
   const ball = patch('mirrorBall')
   const floor = patch('mirrorFloor')
   const mirror = ball.material.uniforms

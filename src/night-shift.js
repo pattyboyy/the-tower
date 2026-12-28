@@ -343,6 +343,7 @@ export function nightShift(name, room, fx) {
         540, 503, 582, 523, 561, 551, 590, 575, 580, 604, 527, 615, 499, 601,
         469, 611, 410, 627, 375, 611, 339, 612,
       ], ice, 1, turn, 0, 0)
+      patch('bottleGlass', [143, 280, 222, 242, 222, 317, 143, 355], ice, 1, turn, 0, 0)
       break
     }
     case 'cinema':

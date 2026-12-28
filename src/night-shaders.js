@@ -765,6 +765,33 @@ export const night = {
     rgb=expose(b,tint,2.9,.23);
     a=radial(c)*smoothstep(.045,.31,edgeLight)*(.16+.84*pow(sparkle,6.));
   `,
+  bottleGlass: `
+    // Flatten the three sloping shelves. A moving facet steers light
+    // across the glass at twice the turn of the mirror ball.
+    vec2 d=q-vec2(143.,310.);
+    float h=d.y+.477*d.x;
+    float shelf=h<0.?-1.:h>17.?1.:0.;
+    float inset=min(abs(h),abs(h-17.));
+    float edge=min(min(d.x,79.-d.x),min(h+30.,45.-h));
+    float mask=smoothstep(0.,3.,edge)*smoothstep(.9,2.4,inset);
+    vec3 base=paint(q);
+    float bright=lum(base);
+    float ridge=bright-.5*(lum(paint(q+vec2(1.4,0.)))+lum(paint(q-vec2(1.4,0.))));
+    float glass=smoothstep(.13,.53,bright+.86*ridge);
+    float a0=atan(d.x-39.,190.);
+    float u=(a0-2.*t)*12.+.44*shelf+.065*sin(h*.24);
+    float id=floor(u);
+    float seed=hash(id+shelf*47.);
+    float crossLight=fract(u)-.5+.12*(seed-.5);
+    float spot=bell(5.36*crossLight);
+    float core=bell(14.*crossLight);
+    float flare=bell(8.*crossLight)*smoothstep(.14,.55,bright+.47*ridge);
+    float stem=bell((h-7.2)*.27);
+    vec3 tintGlass=mix(vec3(.12,.69,1.),vec3(1.,.36,.085),smoothstep(.25,.68,seed));
+    rgb=expose(base,tintGlass,1.17+glass+1.88*core,.22);
+    rgb+=flare*(.52+.42*stem)*tintGlass;
+    a=mask*(.73*spot+.51*core)*(.3+.81*glass);
+  `,
   mirrorBall: `
     // Reconstruct the visible hemisphere in the same tilted view as the
     // room. The tile rows turn past the lamps, the painted rim stays put.
