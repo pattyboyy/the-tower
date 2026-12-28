@@ -2273,6 +2273,22 @@ p i {
   gap: 9px;
   align-items: flex-start;
 }
+#paper .ledger-object {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+#paper .object-cut {
+  flex: none;
+  width: 30px;
+  height: 1.27em;
+  stroke: #a3cebf;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
 #paper .task-mark {
   flex: none;
   width: 34px;
@@ -2291,6 +2307,12 @@ p i {
 @media (max-width: 340px) {
   #panel[data-mode='journal'] #paper .todo.open h3 {
     gap: 6px;
+  }
+  #paper .ledger-object {
+    gap: 6px;
+  }
+  #paper .object-cut {
+    width: 22px;
   }
   #paper .task-mark {
     width: 27px;

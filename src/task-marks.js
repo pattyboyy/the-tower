@@ -79,3 +79,72 @@ export function taskMark({ id, state }) {
   const frame = 'M0 0H32L34 2V12L31 15L34 18V28L32 30H0L-2 28V18L1 15L-2 12V2Z'
   return `<svg class="task-mark" aria-hidden="true" viewBox="-3 -2 38 34"><path class="ticket-foil" d="${frame}"/><path d="${cut}"/></svg>`
 }
+
+// Object entries use a small line drawing beside the title. Only draw
+// the object already named in the entry, even on an unsuccessful check.
+const objectCuts = {
+  table: 'M7 15a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 15a5 5 0 1 0 10 0 5 5 0 1 0-10 0M2 7v5q2 3 4 0V7M4 7v17M27 24V7q-3 3-2 10h2',
+  tv: 'M3 9h24v14H3zM6 12h14v8H6zM23 13h1m-1 4h1M10 4l5 5 6-6M8 24l-1 2m15-2 1 2',
+  fridge: 'M7 25V7q0-3 3-3h10q3 0 3 3v18zM7 12h16M10 8v1m0 6v4M10 25v2m10-2v2',
+  shelf: 'M4 5h22v19H4zM4 15h22M8 8v7m3-8v8m3-6v6m3-7 4 7M8 18v6m4-5v5m4-6v6m3-5h4m-4 3h4',
+  window: 'M5 4h20v20H5zM15 4v20M5 13h20M2 26h26M9 7l-1 3m4-2-1 3m9 6-1 3m3-4-1 3',
+  bath: 'M3 14h24q-2 7-12 7T3 14M12 21v5m6-5v5M12 14V9a3 3 0 0 1 6 0v1M6 11h3m-1 0v3m13-3h3m-2 0v3',
+  bed: 'M3 24V8q0-3 3-3h10v7M3 19h24v5M3 21h24M3 13l5-4 7 4 5-1 7 4v3M11 19l7-6M4 16h8',
+  piano: 'M4 23V5h22v18M4 11h22M3 15h24v4H3zM8 15v4m4-4v4m5-4v4m5-4v4M8 23h14M12 8h6',
+  pigeonholes: 'M3 6h24v18H3zM3 12h24M3 18h24M11 6v18M19 6v18M5 10h4M13 16h4M21 22h4',
+  saucer: 'M5 11h16v3q0 6-8 6t-8-6zM21 12q9-2 3 5h-4M3 22q10 5 21 0M11 8q-3-2 0-5m5 5q-3-2 0-5',
+  blotter: 'M3 7h24v16H3zM3 12l5-5m14 0 5 5M3 18l5 5m14 0 5-5M9 12h11v6H9zM12 15h5',
+  revolving: 'M4 23V7q11-6 22 0v16q-11 6-22 0M4 7q11 6 22 0M15 10v16M9 9v12l6 5 6-5V9',
+  seat: 'M7 16V8q0-4 4-4h8q4 0 4 4v8M4 15q3-2 5 3h12q2-5 5-3v7H4zM8 22v4m14-4v4M12 9l1 1m4-1 1 1',
+  hut: 'M5 26V7l10-4 10 4v19M3 26h24M6 10h18M11 10v16M19 10v16M5 18h20M14 7h2',
+  sidedoor: 'M5 26V4h20v22M9 26V8h12v18M3 26h24M8 14h14v4H8zM18 21h1',
+  wall: 'M3 5h24v20H3zM8 10l13 10M19 8 9 20M8 10l11-2 2 12-12 0M7 9h2v2H7zm11-2h2v2h-2zM8 19h2v2H8zm12 0h2v2h-2z',
+  chair: 'M8 16V6q7-4 14 0v10M12 6v8m6-8v8M6 16h18v4H6zM9 20l-2 6m14-6 2 6M10 23h10',
+  letters: 'M4 10h20v14H4zM4 10l10 8 10-8M4 24l7-8m6 0 7 8M7 7h20v14M10 4h14',
+  footprints: 'M7 17Q3 11 8 6q6-1 4 10zM8 20l5-1 1 4-5 1zM18 13q-1-11 4-10t1 11zM18 16l5 1-1 4-5-1z',
+  report: 'M7 4h12l5 5v17H7zM19 4v6h5M11 11h4m-4 4h9m-9 4h6m-6 4h4',
+  bellbox: 'M4 6h22v18H4zM8 17q1-8 7-8t7 8zM7 20h16M15 9V7M8 10h0m14 0h0',
+  gauge: 'M4 15a11 11 0 1 0 22 0 11 11 0 1 0-22 0M15 7v3m-6 0 2 2m-4 3h2m12 0h2M14 17l7-8M11 21h8',
+  reels: 'M3 13a6 6 0 1 0 12 0 6 6 0 1 0-12 0m12 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0M8 13h2m10 0h2M5 19v4h20v-4M12 19h6',
+  cues: 'M4 6h22v18H4zM9 9v12m6-12v12m6-12v12M7 12h4m2 6h4m2-8h4',
+  panorama: 'M3 6h24v18H3zM3 21l8-8 5 5 4-5 7 7M17 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  hirephone: 'M3 11Q3 4 15 4t12 7l-6 1-2-4h-8l-2 4-6-1zM11 11l-6 9v4h20v-4l-6-9M12 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  tank: 'M4 6h22v18H4zM4 10q4 3 8 0t8 0 6 0M9 17q5-6 10 0-5 6-10 0l-2-2v4zM21 13h1m-1 7h1',
+  grand: 'M4 15h22v5H4zM5 14V5l20 7M10 7v8M7 20v6m16-6v6M10 15v3m5-3v3m5-3v3',
+  handle: 'M7 24h16l2 3H5zM10 24v-5a5 5 0 0 1 10 0v5M13 15l-4-9m7 8-4-9M6 6l7-3 2 3-8 3z',
+  lilja: 'M5 15a10 10 0 1 0 20 0 10 10 0 1 0-20 0M15 8v7l-5 3M4 7l4-4m14 0 4 4M8 23l-2 3m16-3 2 3',
+  tray: 'M3 12l4-4h16l4 4v8l-4 4H7l-4-4zM7 12h16v8H7zM12 16h6M9 5h12',
+  toast: 'M7 25V14C-2 5 9 3 15 5c6-2 17 0 8 9v11zM11 19q1-9 5-6t3 7q-6 3-8-1M15 13q0-4 4-4',
+  beesuit: 'M5 12l3 12 7 2 7-2 3-12M3 12h24M8 11q2-14 14 0M10 13l2 11m3-11v12m5-12-2 11M8 17h14M9 21h12',
+  booth: 'M3 11l4-6h16l4 6q-3 5-6 0-3 5-6 0-3 5-6 0-3 5-6 0M6 14v11h18V14M6 20h18M12 5l-3 6m9-6 3 6',
+  laiddown: 'M7 5h16q5 10 0 20H7Q2 15 7 5zM6 10h18M6 20h18M12 6q-2 9 0 18M18 6q2 9 0 18',
+  springs: 'M4 14h18l-2 6q-7 5-14 0zM22 15q9-2 3 4l-4 1M3 24h22M10 12c-8-9 9-12 6-4-1 4-6 2-4-1M18 11l4-5',
+  arbor: 'M6 5v20M24 5v20M3 15h24M10 9v12M13 10v10M17 9l2 12M20 9l2 12M3 8h3m18 14h3',
+  rings: 'M4 10a6 5 0 1 0 12 0 6 5 0 1 0-12 0M15 13a6 5 0 1 0 12 0 6 5 0 1 0-12 0M8 20a6 5 0 1 0 12 0 6 5 0 1 0-12 0',
+  blackboard: 'M4 4h22v17H4zM2 21h26M8 22l-2 5m16-5 2 5M8 9h9m-9 4h5m3 1 2 2 4-6M8 18h4',
+  newspapers: 'M6 5h20v17q0 3-3 3H6q-3 0-3-3V9h3v13M9 9h14M9 13h6v7H9zM18 13h5m-5 4h5m-5 4h4',
+  hook: 'M11 9a4 4 0 1 1 8 0c0 3-4 3-4 6v2M3 23l12-6 12 6v2H3z',
+  mending: 'M6 5h10v4H6zM6 21h10v4H6zM8 9v12m6-12v12M8 14l6-3m-6 7 6-3M20 24l5-17q-1-4-3 0l-2 17M14 19q4 3 8-11',
+  chandelier: 'M15 3v20M7 11h16M5 8v6q10 15 20 0V8M3 14h4m16 0h4M10 10v7m10-7v7M9 20v3m12-3v3M15 23l2 2-2 2-2-2z',
+  mirror: 'M8 19V10a7 7 0 0 1 14 0v9a7 7 0 1 1-14 0M12 13l5-6m-4 11 5-6M5 15v12m20-12v12M5 17h3m14 0h3',
+  breakfast: 'M3 20h24l-3 3H6zM5 18a10 10 0 0 1 20 0M15 8V5m-2 0h4M9 16q1-4 4-4',
+  greenlamp: 'M5 12V8q0-3 4-3h12q4 0 4 3v4H5zM7 12v4h16v-4M15 16v7M8 26l2-3h10l2 3zM20 16v4',
+  lightbox: 'M3 6h24v18H3zM6 9h18v12H6zM8 19l5-6 5 6M18 13a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  lighthouse: 'M10 25l2-13h6l2 13M7 26h16M10 12h10M11 11V6l4-3 4 3v5M4 6l4 2-4 2m22-4-4 2 4 2M12 19l6-3',
+  punchclock: 'M6 6l3-3h12l3 3v20H6zM10 11a5 5 0 1 0 10 0 5 5 0 1 0-10 0M15 8v3l2 1M10 20h10M12 21v3h6v-3',
+  trunk: 'M3 10q0-3 3-3h18q3 0 3 3v14H3zM3 14h24M8 7v17m14-17v17M12 7V4h6v3M13 14v4h4v-4',
+  pairs: 'M3 12l3-8h6l1 10 3 6H4zM17 12l2-8h5l1 10 2 6h-8M6 20v4m6-4v4m8-4v4m5-4v4M3 24h24M7 9h4m9 0h4',
+  figure: 'M15 15C2 2 23-2 19 9c-2 7-14 7-11 14 4 10 18-1 7-8M22 4l3 4M6 25l-3-3',
+  hirebook: 'M3 6q6-3 12 1 6-4 12-1v18q-6-3-12 1-6-4-12-1zM15 7v18M7 11h4m-4 4h4m8-4h4m-4 4h4m-4 4h4',
+  mittens: 'M5 21L3 9q1-6 6-4l3 9q3-6 3 0l-3 7zM5 21v4h7v-4M18 20l-2-9q-1-6 4-7 4 0 4 7l2-1q3 3-2 10zM18 20v4h6v-4',
+  directory: 'M5 4h20v22H5zM15 4v22M5 10h20M8 7h4m6 0h4M8 14h4m6 0h4M8 18h4m6 0h4M8 22h4m6 0h4',
+  pegs: 'M3 7h24v10H3zM7 11v9q3 3 4-2M15 11v9q3 3 4-2M23 11v4M6 11h2m6 0h2m6 0h2',
+  tablenine: 'M3 18h24M6 19l-1 7m19-7 1 7M9 18l2-13h9l2 13M13 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 10q0 5-3 5',
+  eastdoor: 'M5 26V4h20v22M9 26V8h12v18M3 26h24M17 18h2M12 12h6M11 22h8',
+  cage: 'M4 26V5h22v21zM4 10h22M5 12l13 13M12 10l13 13M25 12 12 25M18 10 5 23M11 5V3h8v2',
+}
+
+export function objectMark(id) {
+  if (!Object.hasOwn(objectCuts, id)) return ''
+  return `<svg class="object-cut" aria-hidden="true" viewBox="0 0 30 30"><path d="${objectCuts[id]}"/></svg>`
+}
