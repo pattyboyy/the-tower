@@ -120,3 +120,29 @@ test('The light box reaches the runner and both feet keep moving across a held e
     assert.deepEqual(feet.value.map(v => v.toArray().map(Math.round)), [[x - 4, 216], [x + 4, 212]])
   }
 })
+
+test('The bench and tin follow the seven exposures and moving boot shadows beyond the runner', () => {
+  const { tick, floor, box } = hall()
+  const bench = floor.parent.getObjectByName('Atmosphere \u2022 printBench')
+  const { material, geometry } = bench
+  assert.equal(material.uniforms.feet, floor.material.uniforms.feet)
+  assert.equal(material.uniforms.param, floor.material.uniforms.param)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  const p = geometry.attributes.position
+  assert.equal(geometry.index.count, 3 * (p.count - 2))
+  for (let i = 0; i < p.count; i++) {
+    const { x, y } = ground(new Vector3().fromBufferAttribute(p, i))
+    assert.ok(x >= 515 && x <= 707)
+    assert.ok(y > 221 - 0.35 * (x - 517) && y < 267 - 0.35 * (x - 517))
+  }
+  for (const t of [0.6, 2.6, 4.2, 5.8, 7.4, 9, 10.6, 12.2, 14.1, 16.1]) {
+    tick(t)
+    tick(t + 2, true)
+    assert.equal(bench.visible, t > 1 && t < 13.8)
+    assert.equal(bench.visible, floor.visible)
+    assert.equal(material.uniforms.param.value, box.material.uniforms.param.value)
+    assert.equal(material.uniforms.param.value, t % 16)
+  }
+})
