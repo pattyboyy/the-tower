@@ -53,14 +53,29 @@ const ballroom = `
   </g>`
 
 
-// A half-loaded cassette projects over the front lip of the cabinet.
-const label = `
-  <path d="M66 176H255L275 196V213L47 216V199Z" fill="#14161f" stroke="#9c8e73" stroke-width="2"/>
-  <path d="M47 199L66 176H255L275 196Z" fill="#484646"/>
-  <path d="M59 200L266 198V202L58 205Z" fill="#77716a"/>
-  <path d="M75 180H245L254 195L66 197Z" fill="#ffebbe"/>
-  <text x="159" y="194" text-anchor="middle" transform="rotate(-.6 159 194)" style="fill:#542821;font:bold italic 16px Georgia,serif;letter-spacing:1px">FIRST RECITAL</text>
-  <path d="M70 207H249" stroke="#706256" stroke-dasharray="2 3" stroke-linecap="butt" stroke-width="4"/>`
+// The cabinet lip stays fixed while the cassette slides behind it.
+const cassette = `
+  <g class="recital-cassette">
+    <path d="M65 174H256L275 196V213L47 216V199Z" fill="#14161f" stroke="#988a74" stroke-width="2"/>
+    <path d="M47 199L65 174H256L275 196Z" fill="#484646"/>
+    <path d="M51 198L69 175M272 195L254 175" stroke="#938475" stroke-width="2"/>
+    <path d="M57 200L266 198V201L57 204Z" fill="#77716a"/>
+    <path d="M74 178H246L255 194L66 197Z" fill="#ffebbe"/>
+    <path d="M75 178H83L76 197H66Z" fill="#b54835"/>
+    <text x="162" y="193" text-anchor="middle" transform="rotate(-.6 162 193)" style="fill:#542821;font:bold italic 16px Georgia,serif;letter-spacing:1px">FIRST RECITAL</text>
+    <path d="M70 208L249 206" stroke="#706256" stroke-dasharray="2 3" stroke-linecap="butt" stroke-width="4"/>
+    <path d="M53 207H62V212H53Z" fill="#090a11" stroke="#524450"/>
+    <path d="M260 205H269V210H260Z" fill="#923e34"/>
+  </g>`
+
+const door = `
+  <g class="recital-door">
+    <path d="M35 174H284V185L280 187H39L35 185Z" fill="#483638"/>
+    <path d="M36 174H283V178L47 181Z" fill="#211821"/>
+    <path d="M43 184H277" stroke="#9e7353" stroke-width="2"/>
+    <path d="M119 178H201L196 183H124Z" fill="#251e26"/>
+    <path d="M47 179H58M263 179H274" stroke="#ce9e65" stroke-width="2"/>
+  </g>`
 
 const tube = 'M50 28Q157 15 268 28Q289 31 291 53Q297 88 288 132Q284 148 264 149Q161 160 49 150Q32 149 28 130Q20 88 28 47Q31 31 50 28Z'
 const snow = `
@@ -72,6 +87,13 @@ export function recitalTV(read, animate) {
   return `<svg class="recital-tv${read && animate ? ' playing' : ''}" viewBox="0 0 388 222" aria-hidden="true" focusable="false">
     <defs>
       <clipPath id="vhs-glass"><path d="${tube}"/></clipPath>
+      <clipPath id="vhs-slot"><path d="M32 174H287V222H32Z"/></clipPath>
+      <radialGradient id="vhs-spill" cy="0" r=".53" gradientTransform="scale(1 2)">
+        <stop stop-color="#ffca79"/><stop offset="1" stop-color="#ea6b31" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="vhs-light">
+        <stop stop-color="#ff8a37"/><stop offset="1" stop-color="#ff5323" stop-opacity="0"/>
+      </radialGradient>
       <radialGradient id="vhs-stage" cy=".64" r=".65">
         <stop stop-color="#ffdd7c"/><stop offset=".58" stop-color="#e6954e"/><stop offset="1" stop-color="#672134"/>
       </radialGradient>
@@ -97,10 +119,10 @@ export function recitalTV(read, animate) {
     <rect x="13" y="15" width="290" height="149" rx="29" fill="#141320" stroke="#bc855b" stroke-width="3"/>
     <g clip-path="url(#vhs-glass)">
       ${read ? ballroom : snow}
+      ${read && animate ? '<g class="recital-tracking" opacity="0">' + snow + '</g>' : ''}
       <path d="${tube}" fill="url(#vhs-lines)" opacity=".29"/>
       <path d="${tube}" fill="url(#vhs-rim)"/>
       <path d="M33 100Q31 34 51 34L138 28L82 45L57 70Z" fill="#fffcde" opacity=".16"/>
-      ${read && animate ? '<g class="recital-tracking" opacity="0">' + snow + '</g>' : ''}
     </g>
     <path d="M313 21H370V159H313Z" fill="#271e24" stroke="#806145" stroke-width="2"/>
     <g stroke="#c39663" stroke-width="2" fill="url(#vhs-case)">
@@ -109,9 +131,26 @@ export function recitalTV(read, animate) {
       <path d="M334 65L349 42M334 96L349 107" stroke-width="5"/>
       <path d="M323 123H360M323 130H360M323 137H360M323 144H360" stroke="#755548" stroke-width="3"/>
     </g>
-    <path d="M30 172H289V188H30Z" fill="#100e18" stroke="#796051" stroke-width="2"/>
-    <path d="M308 181H357" stroke="#bb976e" stroke-width="10" stroke-dasharray="9 5" stroke-linecap="butt"/>
-    <circle cx="365" cy="181" r="4" fill="${read ? '#ff663c' : '#5d2823'}"/>
-    ${read ? '' : label}
+    <path d="M29 170H290L294 174V187L290 191H29L26 187V174Z" fill="#100e18" stroke="#654d46" stroke-width="2"/>
+    <path d="M30 172H289L284 175H35Z" fill="#43353a"/>
+    <path d="M31 189L36 186H284L289 189Z" fill="#957156"/>
+    <path d="M306 174H360V189H306Z" fill="#0e0e17"/>
+    <path d="M311 177H356" stroke="#74554b" stroke-width="12" stroke-dasharray="10 3" stroke-linecap="butt"/>
+    <path d="M311 179H356" stroke="#bb976e" stroke-width="8" stroke-dasharray="10 3" stroke-linecap="butt"/>
+    <circle cx="368" cy="180" r="4" fill="#5d2823"/>
+    ${read ? door : ''}
+    ${!read || animate ? `
+      <g${read ? ' visibility="hidden"' : ''}>
+        <ellipse class="recital-shadow" cx="161" cy="211" rx="124" ry="10" fill="#090913" opacity=".83"/>
+        <g clip-path="url(#vhs-slot)">${cassette}</g>
+      </g>` : ''}
+    ${read ? `
+      <g class="recital-pilot">
+        <path d="M31 164H286V188H31Z" fill="url(#vhs-spill)" opacity=".46"/>
+        <path d="M339 176L345 179L339 182Z" fill="#461b19"/>
+        <circle cx="368" cy="180" r="13" fill="url(#vhs-light)"/>
+        <circle cx="368" cy="180" r="4" fill="#ff6336"/>
+        <circle cx="367" cy="179" r="2" fill="#ffe6a1"/>
+      </g>` : ''}
   </svg>`
 }
