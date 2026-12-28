@@ -80,6 +80,59 @@ function hymnal(m) {
   box(m, 0xe6d6ae, 0.05, 0, 0, 7.7, 1.92, 10.9)
   box(m, gold, 0.2, 1.32, 0.6, 0.62, 0.1, 5.4)
   box(m, gold, 0.2, 1.32, 1.7, 3.2, 0.1, 0.62)
+  // Gilt tooling inside the edges of the boards and the wear along
+  // the signatures. Keep the cross proud of the stamped lines.
+  m.fabric = [.32, .53, .14]
+  for (const s of sides) {
+    box(m, gold, s * 3.49, 1.31, 0, .2, .04, 10.4)
+    box(m, gold, 0, 1.31, s * 5.12, 7, .04, .2)
+    for (const end of sides) {
+      box(m, gold, s * 3, 1.32, end * 4.54, .95, .065, .2)
+      box(m, gold, s * 2.62, 1.32, end * 4.8, .18, .065, .54)
+    }
+    for (const y of [-.43, .29]) box(m, 0xb19362, .05, y, s * 5.46, 7.69, .085, .05)
+  }
+  for (const y of [-.43, .29]) box(m, 0xb19362, 3.91, y, 0, .05, .085, 10.9)
+  m.fabric = [.74, -.32, .37]
+  // The marker comes free of the keys and folds back against the bench.
+  const start = m.vertices.length / 3
+  const path = Array.from({ length: 9 }, () => new Vector3())
+  const notch = new Vector3()
+  function drape(lift, swing) {
+    path[0].set(3.78, -.14, -1.68)
+    for (let i = 1; i < path.length; i++) {
+      const u = i / 8
+      const dip = .26 + .2 * cos(6 * u) + lift * (1.13 - 1.05 * (1 - u) ** 3)
+      const turn = .25 + swing * u
+      path[i].set(cos(turn) * cos(dip), -sin(dip), sin(turn) * cos(dip))
+        .multiplyScalar(.49).add(path[i - 1])
+    }
+    notch.copy(path[7]).lerp(path[8], .22)
+  }
+  drape(0, 0)
+  const at = (i, j) => i === 8 && j === 1 ? notch : path[i]
+  m.grid(9, 3, (i, j) => {
+    const p = at(i, j)
+    return m.vertex(0xa4232b, p.x, p.y, p.z + .68 * (j - 1), j === 1 ? 1.35 : .86)
+  }, false)
+  m.fabric = null
+  let previous = 0, turn = 0
+  return (lift, placed) => {
+    const swing = lift * .58 * sin(2 * PI * placed)
+    if (previous === lift && swing === turn) return
+    previous = lift
+    turn = swing
+    drape(lift, swing)
+    const pos = m.geometry.attributes.position
+    for (let i = 1; i < path.length; i++) {
+      for (let j = 0; j < 3; j++) {
+        const p = at(i, j)
+        pos.setXYZ(start + 3 * i + j, p.x, p.y, p.z + .68 * (j - 1))
+      }
+    }
+    pos.needsUpdate = true
+    m.geometry.computeVertexNormals()
+  }
 }
 // Where things lie, in her own frame. The one that holds the key is on her
 // left, the other over the edge of the manuals in front of her.
@@ -365,7 +418,7 @@ export function edith(scene, p, scale) {
   const book = part(root, 'Hymn book', ...psalms),
     first = part(root, 'The mitten on the key', ...held),
     second = part(root, 'The other mitten', ...spare)
-  hymnal(book)
+  const markPage = hymnal(book)
   mitten(first, -1, true)
   mitten(second, 1, false)
   // Both mittens belong to the painting until she takes hold of them.
@@ -542,6 +595,7 @@ export function edith(scene, p, scale) {
       ...blend(blend(psalms, place, placed), [under[0] + 0.6, under[1] - 2.2, under[2] + 0.8], inHand),
     )
     book.rotation.set(0.02 - 0.08 * inHand, lerp(0.16, loft === 'quiet' ? 0.5 : 0, placed), 0.05 * (1 - placed))
+    markPage(inHand, placed)
     bookShadow(loft === 'quiet' ? ease(lifting, down - 0.36, down) : 0)
     woolShadow(ease(lifting, plan.held[1] - 0.31, plan.held[1]) * (1 - ease(gone ?? 0, 1, 1.4)))
     const pick = [plan.held, plan.spare]

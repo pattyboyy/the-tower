@@ -727,3 +727,35 @@ test('Edith’s two gold rows follow the wool around each wrist as she plays', (
     }
   })
 })
+
+test('The hymn book ribbon bends without stretching and rests on the bench after the lift', () => {
+  const room = studio('organ', 'edith')
+  room.run(.12)
+  const { position } = room.find('Hymn book').geometry.attributes
+  const start = position.count - 27
+  const rest = position.array.slice(start * 3)
+  const tip = position.count - 1
+  const a = new Vector3(), b = new Vector3()
+  let low = 0, swing = 0
+  room.run(5, { loft: 'quiet' }, () => {
+    for (let i = start; i < start + 3; i++) {
+      a.fromBufferAttribute(position, i)
+      assert.ok(a.distanceTo(b.fromArray(rest, (i - start) * 3)) < .0001)
+    }
+    for (const side of [0, 2]) {
+      for (let i = start + 3 + side; i <= tip; i += 3) {
+        a.fromBufferAttribute(position, i)
+        b.fromBufferAttribute(position, i - 3)
+        assert.ok(Math.abs(a.distanceTo(b) - .49) < .0001)
+      }
+    }
+    low = Math.min(low, position.getY(tip))
+    swing = Math.max(swing, Math.abs(rest.at(-1) - position.getZ(tip)))
+  })
+  assert.ok(low < -2.7 && swing > .35)
+  assert.deepEqual(position.array.slice(start * 3), rest)
+  const still = studio('organ', 'edith')
+  still.run(.2, { loft: 'quiet' }, undefined, { reduced: true })
+  const resting = still.find('Hymn book').geometry.attributes.position
+  assert.deepEqual(resting.array.slice(start * 3), rest)
+})
