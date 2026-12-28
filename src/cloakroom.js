@@ -164,6 +164,14 @@ export function cloakLamp(patch) {
   const rug = patch('laceLight', [73, 370, 402, 218, 539, 265, 539, 436, 73, 436], 0xffcd82, 1, 1, 1, 0)
   wall.renderOrder = rug.renderOrder = -109
   Object.assign(rug.material, { stencilFuncMask: 5, stencilRef: 4 })
+  // Fit the fanlight and threshold to the same sloping jambs.
+  for (const [name, y, half] of [['mothFan', 185, 32.5], ['mothSill', 383.5, 19.5]]) {
+    const pane = patch(name, [
+      94.3, y - half + 20.4, 167.3, y - half - 20.4,
+      167.3, y + half - 20.4, 94.3, y + half + 20.4,
+    ], 0xffcd82, 1, 1, 0, 0)
+    pane.renderOrder = -108
+  }
   const foot = new Vector2()
   wall.material.uniforms.visitor = rug.material.uniforms.visitor = { value: foot }
   return (p, quiet) => {
@@ -268,4 +276,45 @@ export const dressCover = `
   }
   rgb=cloth;
   a=fade*smoothstep(106.,113.,q.y)*(1.-smoothstep(216.,221.,q.y));
+`
+
+// The landing beyond the door lights both edges on the same slow cycle.
+const receptionGlow = 'float glow=.79+.057*sin(.94*t)+.033*cos(1.65*t);'
+export const mothFan = `
+    // Reception light behind the arch. Straighten the sloping sill
+    // before cutting the panes, then pick up the grain of the original glass.
+    vec2 d=q-vec2(130.8,204.1);
+    float h=-d.y-.56*d.x;
+    float arch=length(vec2(d.x,(h-20.)*1.57));
+    float lip=min(h,28.1-max(abs(d.x),h>20.?arch:0.));
+    float pane=smoothstep(0.,1.1,lip);
+    float r=length(vec2(d.x,h));
+    float angle=atan(h,max(.01,abs(d.x)));
+    float ray=abs(sin(6.*angle))*r/6.;
+    float brass=max(bell((r-11.6)*1.55),bell((lip-1.4)*1.39));
+    brass=max(brass,bell(1.9*ray)*smoothstep(10.,12.,r));
+    vec3 base=paint(q);
+    float textureLight=clamp(5.*(lum(base)-lum(blurPaint(q,2.77))),-.32,.38);
+    float frost=softNoise(q*vec2(.35,.57))-.5;
+    frost+=.31*sin(3.03*d.x+.14*frost);
+    ${receptionGlow}
+    float pool=bell((d.x+6.)*.042)*bell((h-17.)*.049);
+    vec3 glass=mix(vec3(.66,.27,.08),vec3(1.,.81,.44),.81*pool+.18*frost);
+    vec3 metal=vec3(.24,.145,.092)+vec3(.45,.28,.12)*bell((lip-1.71)*3.);
+    rgb=mix(glass*(glow+textureLight+.15*frost),metal,brass);
+    float rim=bell(lip*.44);
+    vec3 frame=expose(base,vec3(1.,.48,.21),glow*(.29*pool+rim),.17);
+    rgb=mix(frame,rgb,pane);
+    a=fade;
+`
+export const mothSill = `
+    // The same reception light leaks under the closed door.
+    vec2 d=q-vec2(130.8,381.4);
+    float sill=d.y+.56*d.x;
+    float span=1.-smoothstep(20.,28.,abs(d.x));
+    float strip=bell((sill+.044*sin(d.x*.68))*1.51)*span;
+    ${receptionGlow}
+    float pool=bell((d.x-5.)*.044)*bell((sill-4.)*.081)*smoothstep(0.,2.,sill);
+    rgb=expose(paint(q),vec3(1.,.49,.16),glow*(3.8*strip+.85*pool),.41);
+    a=fade;
 `

@@ -300,6 +300,34 @@ test('The hive window shadow follows the rug, leaves the porter clear and holds 
   }
 })
 
+test('Reception light follows both edges of the cloakroom door and holds on reduced motion', () => {
+  const scene = new T.Scene()
+  const room = locations.cloakroom
+  const draw = atmosphere(scene, new T.Texture(), 'cloakroom', room)
+  const fan = scene.getObjectByName('Atmosphere • mothFan')
+  const sill = scene.getObjectByName('Atmosphere • mothSill')
+  const { time } = fan.material.uniforms
+  for (const [mesh, centre] of [[fan, 185], [sill, 383.5]]) {
+    const { uniforms, stencilFuncMask, stencilRef } = mesh.material
+    assert.equal(uniforms.time, time)
+    assert.equal(uniforms.phase.value, 0)
+    assert.equal(uniforms.speed.value, 1)
+    assert.equal(stencilFuncMask, 1)
+    assert.equal(stencilRef, 0)
+    const corners = mesh.geometry.attributes.position
+    for (let i = 0; i < 2; i++) {
+      const a = ground(new T.Vector3().fromBufferAttribute(corners, i))
+      const b = ground(new T.Vector3().fromBufferAttribute(corners, 3 - i))
+      assert.ok(Math.abs((a.y + b.y) / 2 - centre + 0.56 * (a.x - 130.8)) < 0.05)
+    }
+  }
+  for (const [t, reduced, expected] of [[2, false, 2], [6, true, 2], [9, false, 9]]) {
+    draw(t, room.doors[0].arrival, { illuminate() {} }, 2, reduced, { scarf: t > 2 })
+    assert.equal(time.value, expected)
+    assert.ok(fan.visible && sill.visible)
+  }
+})
+
 test('The cloakroom moth stays on the door glass and pauses with the coat rack', () => {
   const scene = new T.Scene()
   const room = locations.cloakroom
