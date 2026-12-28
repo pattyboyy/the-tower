@@ -1,3 +1,4 @@
+import { ballroomShadow } from './ballroom-light.js'
 import { gardenRay } from './glasshouse.js'
 import { shoreShadow } from './shore.js'
 import { archShadow, tileEdge } from './promenade.js'
@@ -233,6 +234,7 @@ export function shadowPass(renderer) {
         else slope.value.copy(key.direction)
         strength.value = (onFlight ? 0.43 : key.density) * transition
       }
+      if (name === 'ballroom') strength.value = ballroomShadow(pos, slope.value, strength.value)
       if (name === 'beach') shoreShadow(pos, slope.value)
       if (name === 'promenade') strength.value = archShadow(pos, slope.value, strength.value)
       // Blend into the direction of the tall window as he crosses

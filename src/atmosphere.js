@@ -662,6 +662,7 @@ export function atmosphere(scene, map, name, room) {
     landingShadow: fx.landingShadow,
     wellClock: name === 'pendulum' ? clock : null,
     watchBench: name === 'watch',
+    ballroom: name === 'ballroom',
     pool,
     surf,
     cafe,

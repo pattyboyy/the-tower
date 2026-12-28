@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Raycaster, Scene, Vector3 } from 'three'
+import { Mesh, MeshBasicMaterial, Raycaster, Scene, Texture, Vector2, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
+import { atmosphere } from '../src/atmosphere.js'
+import { ballroomCoat, ballroomShadow } from '../src/ballroom-light.js'
 import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 
@@ -499,6 +501,52 @@ test('Ludvig’s half-belt stays between the two tail buttons through the turn a
       const i = hit.face.a
       assert.ok(color.getX(i) > 2 * color.getZ(i), 'Belt hidden at ' + [t, x])
       assert.ok(hit.face.normal.z < -0.6)
+    }
+  }
+})
+
+test('Reception and Suite cast inward shadows that dissolve before the dancers', () => {
+  for (const [door, sign] of [['reception', 1], ['suite', -1]]) {
+    const { arrival } = locations.ballroom.exits.find(({ to }) => to === door)
+    const slope = new Vector2(0, 0.25)
+    const strength = ballroomShadow(arrival, slope, 0.4)
+    assert.ok(strength > 0.55 && strength < 0.8)
+    assert.ok(sign * slope.x > 0.28 && slope.y > 0.56)
+    assert.ok(slope.length() <= 1)
+    let previous = slope
+    for (let i = 1; i <= 180; i++) {
+      const position = { x: arrival.x + sign * i, y: arrival.y }
+      const ray = new Vector2(0, 0.25)
+      const shade = ballroomShadow(position, ray, 0.4)
+      assert.ok(ray.distanceTo(previous) < 0.05)
+      assert.ok(shade >= 0.4 && shade <= 0.8)
+      previous = ray
+    }
+    assert.deepEqual(previous, new Vector2(0, 0.25))
+  }
+  const key = new Vector2(-0.1, 0.63)
+  for (const p of [{ x: 420, y: 366 }, { x: 365, y: 233 }, { x: 490, y: 385 }]) {
+    assert.equal(ballroomShadow(p, key, 0.48), 0.48)
+    assert.deepEqual(key, new Vector2(-0.1, 0.63))
+  }
+})
+
+test('Door spill belongs to the ballroom porter, leaving the waltz and neighbouring rooms alone', () => {
+  for (const name of ['ballroom', 'suite']) {
+    const scene = new Scene()
+    const materials = ['porter', 'resident'].map((finish) => {
+      const material = new MeshBasicMaterial()
+      material.userData.actorFinish = finish
+      scene.add(new Mesh(undefined, material))
+      return material
+    })
+    atmosphere(scene, new Texture(), name, locations[name])
+    for (const material of materials) {
+      const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' }
+      material.onBeforeCompile(shader)
+      const lit = name === 'ballroom' && material === materials[0]
+      assert.equal(shader.fragmentShader.includes('#define BALLROOM_LIGHTS'), lit)
+      if (lit) assert.ok(shader.fragmentShader.includes(ballroomCoat))
     }
   }
 })

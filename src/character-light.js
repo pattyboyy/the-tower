@@ -1,3 +1,4 @@
+import { ballroomCoat } from './ballroom-light.js'
 import { bayProjection, bayCoat } from './suite-light.js'
 import { dialCloud, dialFloor } from './dial-light.js'
 import { silhouette as passerSilhouette } from './night-shaders.js'
@@ -29,7 +30,7 @@ export function characterLighting(
   map,
   dimensions,
   scale,
-  { lights, beams, spots, projections, grain, sunset, suiteClock, scenic, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, utilityClock, dialClock, landingShadow, wellClock, watchBench, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
+  { lights, beams, spots, projections, grain, sunset, suiteClock, scenic, gallery, archiveLamp, kitchen, lobby, playroom, radio, baggage, utilityClock, dialClock, landingShadow, wellClock, watchBench, ballroom, bath, pool, surf, sashPhase, gardenClock, palmClock, cafe, loft, flood, stairClock, cloakClock, pearClock, orchardClock, trimLamps = false, trimPerActor = false, basicLights, flash, lantern },
 ) {
   const count = lights.length + beams.length + spots.length + projections.length
   const slots = Math.max(capacity, count + Number(!!flash) + Number(!!lantern))
@@ -197,7 +198,8 @@ export function characterLighting(
         perActor.sourceCount = { value: 0 }
         localLights.push(perActor)
       }
-      bind(material, slots, perActor, variant)
+      const thresholds = ballroom && material.userData.actorFinish === 'porter'
+      bind(material, slots, perActor, thresholds ? 'BALLROOM_LIGHTS' : variant)
     })
   }
   return (time, west, east, north, south) => {
@@ -741,6 +743,9 @@ vec3 relight(vec3 n,vec3 viewRay,vec3 base,vec3 finish){
     if(amount>.0001)color+=pow(pane.rgb,vec3(2.2))*amount*(response(n,viewRay,L,base,finish,rim)+base*.063+sqrt(base)*.022);
   }
   #endif
+  #endif
+  #ifdef BALLROOM_LIGHTS
+  ${ballroomCoat}
   #endif
   #ifdef NURSERY_LIGHTS
   // Back-project down the sun ray from the hem, face and raised hand.
