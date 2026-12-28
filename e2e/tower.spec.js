@@ -189,22 +189,28 @@ test('Room and floor labels stay legible beside the clock and controls', async (
     const floors = navigation.floors?.map((floor) => floor.label) ?? []
     return [...new Set([level(exits[0].arrival), ...floors])].map((floor) => [title, floor])
   })
-  for (const width of [320, 375, 380, 530, 531, 631, 1020]) {
+  for (const width of [280, 315, 316, 320, 355, 356, 375, 380, 390, 399, 400, 530, 531, 631, 1020]) {
     await page.setViewportSize({ width, height: 700 })
     const overlaps = await page.evaluate((labels) => {
-      const plate = document.querySelector('.location').cloneNode(true)
+      // Measure one label at a time in the same space the game gives it.
+      const original = document.querySelector('.location')
+      const plate = original.cloneNode(true)
       const tools = document.querySelector('.tools')
       const text = plate.querySelector('div')
-      tools.before(plate)
+      original.replaceWith(plate)
       const left = tools.getBoundingClientRect().left + parseFloat(getComputedStyle(tools, '::before').left)
       const inset = parseFloat(getComputedStyle(plate, '::before').right)
       const issues = labels.filter(([title, floor]) => {
         plate.querySelector('h1').textContent = title
         plate.querySelector('.level').textContent = floor
         const bounds = plate.getBoundingClientRect()
-        return !(bounds.right - inset < left) || text.scrollWidth > text.clientWidth + 1
+        const clock = tools.getBoundingClientRect()
+        const narrow = innerWidth <= 530
+        return !(bounds.right - inset < left) || text.scrollWidth > text.clientWidth + 1 ||
+          text.getBoundingClientRect().right > bounds.right + 1 || clock.right > innerWidth ||
+          (narrow && (clock.left - bounds.right < 12 || bounds.height > 72))
       })
-      plate.remove()
+      plate.replaceWith(original)
       return issues
     }, labels)
     expect(overlaps, String(width)).toEqual([])

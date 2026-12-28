@@ -176,6 +176,7 @@ button.passage {
   filter: drop-shadow(0 2px 4px #070604c9);
 }
 /* Keep the title and clock readable across a moving pool of light. */
+.readout::before,
 .location::before,
 .tools::before {
   content: '';
@@ -191,6 +192,12 @@ button.passage {
     0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px,
     100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px)
   );
+}
+.readout {
+  display: contents;
+}
+.readout::before {
+  display: none;
 }
 .location h1,
 .level,
@@ -544,8 +551,7 @@ kbd {
 .mark.done:before {
   border-color: #98d8da;
 }
-#game.immersive > .location,
-#game.immersive > .tools,
+#game.immersive > .readout,
 #game.immersive > #hints,
 #game.immersive > .actions,
 #game.immersive > #character,
@@ -1305,17 +1311,95 @@ p i {
     height: 4px;
   }
 }
+/* On narrow screens give the name all the space left by the controls. */
 @media (max-width: 530px) {
-  .location {
-    /* Leave room for the clock, both buttons and the two bevels. */
-    max-width: calc(100% - var(--inset) - 173px);
-    overflow-wrap: anywhere;
+  .readout {
+    display: flex;
+    min-height: 40px;
+    position: absolute;
+    inset: var(--edge) var(--inset) auto;
+    align-items: center;
+    gap: 16px;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 4px #070604c9);
   }
-  .level {
-    letter-spacing: 0.115em;
+  .readout::before {
+    display: block;
+    --plate: -7px;
+    background:
+      linear-gradient(90deg, transparent, #e4b673bd 15%, #b7945e75 87%, transparent) top / 100% 1px no-repeat,
+      linear-gradient(90deg, transparent, #c1985c82 23%, #b7945e66 84%, transparent) bottom / 100% 1px no-repeat,
+      linear-gradient(108deg, #102b30f0, #10171be8 49%, #211711e0);
+  }
+  .readout .location,
+  .readout .tools {
+    position: relative;
+    inset: auto;
+    filter: none;
+  }
+  .location {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    gap: 7px;
   }
   .tower {
     flex: none;
+  }
+  .location::before,
+  .tools::before,
+  .level::before {
+    display: none;
+  }
+  .level {
+    display: block;
+    text-wrap: balance;
+    margin-top: 4px;
+    letter-spacing: 0.095em;
+    line-height: 1.1;
+  }
+  /* Gold inlay follows the four clipped corners of the shared plate. */
+  .readout::after {
+    content: '';
+    position: absolute;
+    inset: -4px -3px;
+    background:
+      linear-gradient(135deg, transparent 3px, #e3bc74a6 3.5px 4px, transparent 4.5px) top left,
+      linear-gradient(-135deg, transparent 3px, #e3bc74a6 3.5px 4px, transparent 4.5px) top right,
+      linear-gradient(45deg, transparent 3px, #e3bc74a6 3.5px 4px, transparent 4.5px) bottom left,
+      linear-gradient(-45deg, transparent 3px, #e3bc74a6 3.5px 4px, transparent 4.5px) bottom right;
+    background-size: 7px 7px;
+    background-repeat: no-repeat;
+  }
+  .tools {
+    flex: none;
+  }
+  .tools button {
+    pointer-events: auto;
+  }
+  .tools::after {
+    content: '';
+    position: absolute;
+    left: -9px;
+    width: 1px;
+    height: 35px;
+    background: linear-gradient(transparent, #e4b673b8 38% 62%, transparent);
+  }
+}
+@media (max-width: 399px) {
+  .time {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 17px;
+    line-height: 1;
+  }
+}
+@media (max-width: 355px) {
+  .readout {
+    min-height: 50px;
+  }
+  .location h1 {
+    letter-spacing: -0.035em;
   }
 }
 @media (max-width: 379px) {
@@ -1324,9 +1408,6 @@ p i {
   }
   .tower {
     width: 25px;
-  }
-  .level:before {
-    display: none;
   }
   #character {
     --portrait: 52px;
