@@ -191,3 +191,32 @@ export const paperSun = `
   rgb=mix(rgb,dye,paper);
   a=max(max(paper,thread),.72*shade);
 `
+
+export const eastPaper = `
+  // The free corner lifts in two short gusts, leaving the inner edge
+  // pinned to the pile. Reuse the printed page for both leaves.
+  float w=mod(t,11.7);
+  float gust=bell((w-1.86)*3.64)+.59*bell((w-2.47)*4.13)+.23*bell((w-2.91)*6.6);
+  bool nursery=q.x<300.;
+  vec2 d=q-(nursery?vec2(205.0,302.78):vec2(445.91,217.08));
+  vec2 uv=nursery?vec2(-d.x+1.77*d.y,d.y+.218*d.x)/1.38586:vec2(-d.x-1.19*d.y,d.y-.138*d.x)/1.16422;
+  vec2 travel=nursery?vec2(-3.74,-3.26):vec2(7.9,-5.4);
+  vec2 delta=nursery?vec2(2.0302,4.07532):vec2(1.474,6.4902);
+  vec2 slope=nursery?vec2(1.,1.42)/9.3:vec2(1.,2.)/12.6;
+  float r=max(0.,1.-dot(uv,slope));
+  // Invert the curved section to keep type attached to the page.
+  float arc=2.*r/(1.+sqrt(1.+4.*dot(-travel,slope)*gust*r));
+  float bend=gust*arc;
+  float lift=bend*arc;
+  vec2 leaf=uv-travel*lift;
+  vec2 at=q+delta*lift;
+  float aa=clamp(fwidth(leaf.y),.16,.79);
+  float cover=smoothstep(-aa,aa,min(leaf.x,leaf.y));
+  float stack=smoothstep(-aa,aa,min(uv.x,uv.y));
+  vec3 ink=paint(at);
+  float edge=1.-smoothstep(0.,aa*1.3,min(leaf.x,leaf.y));
+  vec3 news=ink*(1.+.35*bend)+tint*(.16*bend+edge*.16);
+  vec3 shade=mix(paint(q),paint(q-vec2(3.,.54)),smoothstep(.0,.69,bend)*.77)*(.38+.22*lift);
+  rgb=mix(shade,news,cover);
+  a=max(cover,stack)*smoothstep(.0,.13,bend);
+`

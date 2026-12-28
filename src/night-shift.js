@@ -60,7 +60,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz, crossing
+  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz, crossing, papers
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -288,6 +288,10 @@ export function nightShift(name, room, fx) {
       break
     case 'residential':
       sweep(410, 248, 312, 63, -60)
+      papers = [
+        patch('eastPaper', [424, 204, 450, 204, 450, 226, 424, 226], 0xffcb89, 1, 1, 0, 0),
+        patch('eastPaper', [190, 292, 221, 292, 221, 313, 190, 313], 0xffcb89, 1, 1, 0, -1.14),
+      ]
       break
     case 'daycare':
       patch('playroom', rect(456, 525, 486, 180, 27), gold, 0.92, 1, 0, 0)
@@ -392,6 +396,14 @@ export function nightShift(name, room, fx) {
     }
     if (tray) tray.material.uniforms.param.value = Number(!!pledgeReturned)
     scurry?.(time, reduced)
+    // Skip the two newspaper corners between gusts. Use the same held
+    // clock and phase as the printed surface when motion is reduced.
+    if (papers) {
+      for (const sheet of papers) {
+        const t = (time + sheet.material.uniforms.phase.value + 11.7) % 11.7
+        sheet.visible = t > 0.7 && t < 3.6
+      }
+    }
     if (crossing) crossing.visible = (time + 0.9) % 17 < 2.31
     if (junctionDrop) junctionDrop.visible = !reduced
     if (grinder) grinder.visible = !reduced && (time + 7.6) % 11 < 1.13

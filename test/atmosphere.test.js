@@ -4785,3 +4785,38 @@ test('The eighth-floor tube covers both conduit banks and holds its light when t
   update(5, false)
   assert.equal(time.value, 5)
 })
+
+test('A draft reaches the two piles of East Hall papers in sequence and holds with reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'residential', locations.residential)
+  const sheets = scene.getObjectsByProperty('name', 'Atmosphere • eastPaper')
+  assert.equal(sheets.length, 2)
+  for (const [i, { material, geometry }] of sheets.entries()) {
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(geometry.index.count, 6)
+    const box = new T.Box2()
+    for (let j = 0; j < 4; j++) {
+      const { x, y } = ground(new T.Vector3().fromBufferAttribute(geometry.attributes.position, j))
+      box.expandByPoint(new T.Vector2(x, y))
+    }
+    const corner = i ? new T.Vector2(205, 302.78) : new T.Vector2(445.91, 217.08)
+    assert.ok(box.containsPoint(corner))
+    assert.ok(box.containsPoint(corner.add(new T.Vector2(-3, -7))))
+    assert.ok(box.getSize(new T.Vector2()).length() < 39)
+  }
+  const phase = (t, reduced) => {
+    draw(t, { x: 390, y: 255, h: 0 }, { illuminate() {} }, 1, reduced)
+    return sheets.map(({ material: { uniforms: u } }) => u.time.value * u.speed.value + u.phase.value)
+  }
+  phase(0, false)
+  assert.ok(sheets.every(sheet => !sheet.visible))
+  const first = phase(1.86, false)
+  assert.ok(sheets[0].visible)
+  assert.ok(first[0] > first[1] + 1)
+  assert.deepEqual(phase(3, true), first)
+  assert.ok(Math.abs(phase(3, false)[1] - first[0]) < 1e-5)
+  assert.ok(sheets[1].visible)
+  phase(6, false)
+  assert.ok(sheets.every(sheet => !sheet.visible))
+})
