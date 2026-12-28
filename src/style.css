@@ -803,6 +803,39 @@ p i {
   box-shadow: 0 2px 2px #050805, inset 0 1px #ffecad, 0 0 12px #eda53855;
   transition: transform .12s, box-shadow .12s;
 }
+.elevator-panel .call-lamps {
+  position: absolute;
+  top: 15px;
+  right: 167px;
+  width: 126px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #0009);
+}
+.elevator-panel:has(.choice.rising:focus-visible) .call-lamps .rising,
+.elevator-panel:has(.choice.descending:focus-visible) .call-lamps .descending,
+.elevator-panel:not(:has(.choice:focus-visible)):has(.choice.rising:hover) .call-lamps .rising,
+.elevator-panel:not(:has(.choice:focus-visible)):has(.choice.descending:hover) .call-lamps .descending {
+  --bulb: .93;
+  --arrow: #fff9cd;
+}
+.call-lamps .call-arrow { fill: var(--arrow, #806b49); }
+.call-lamps .call-glow { opacity: var(--bulb, 0); }
+@media (prefers-reduced-motion: no-preference) {
+  .call-lamps .call-arrow { transition: fill .13s ease-out; }
+  .call-lamps .call-glow { transition: opacity .14s ease-out; }
+}
+@media (max-height: 690px), (max-width: 740px) {
+  .elevator-panel .call-lamps { right: 145px; top: 9px; width: 104px; }
+}
+@media (max-width: 640px) {
+  .elevator-panel .call-lamps { top: 20px; right: 42px; width: 92px; }
+}
+@media (max-width: 355px) {
+  .elevator-panel .call-lamps { top: 24px; right: 38px; width: 72px; }
+}
+@media (max-width: 317px) {
+  .elevator-panel .call-lamps { display: none; }
+}
 /* The lift's brass instrument sits above the room fade. It never takes input. */
 #lift-ride {
   position: absolute;

@@ -40,3 +40,35 @@ export function liftSignal(from, to) {
         fill="#fff4bb" stroke="#ffb944" stroke-width=".5"/>
     </svg>`
 }
+
+// The current landing is omitted from the list of choices. Each button
+// above its old position therefore goes up, and the rest go down.
+export function callDirection(landing, button) {
+  return button < landing ? 'rising' : 'descending'
+}
+
+// Two windows beside the floor dial. The needle continues to show
+// the current landing while a destination is under consideration.
+export function callLamps() {
+  const lamp = (direction, x, sign) => `<g class="${direction}" transform="translate(${x} 20)">
+    <path d="M-8 -17H8L17 -8V8L8 17H-8L-17 8V-8Z" fill="url(#call-brass)" stroke="#180e05"/>
+    <path d="M-7 -14H7L14 -7V7L7 14H-7L-14 7V-7Z" fill="#091315" stroke="#654323"/>
+    <circle class="call-glow" stroke="none" r="15" fill="url(#call-halo)"/>
+    <path class="call-arrow" stroke="none" transform="scale(1 ${sign})" d="M-7 -2L0 -10 7 -2V2L0 -5 -7 2ZM-7 5L0 -2 7 5V9L0 3 -7 9Z"/>
+  </g>`
+  return `<svg class="call-lamps" aria-hidden="true" viewBox="0 0 126 40">
+    <defs>
+      <linearGradient id="call-brass" x2=".88" y2=".55">
+        <stop stop-color="#673a1a"/><stop offset=".24" stop-color="#ffe5a9"/>
+        <stop offset=".47" stop-color="#ae7238"/><stop offset=".8" stop-color="#f6d397"/>
+        <stop offset="1" stop-color="#84552b"/>
+      </linearGradient>
+      <radialGradient id="call-halo">
+        <stop stop-color="#fff8b3"/><stop offset=".56" stop-color="#ffaf3c" stop-opacity=".67"/>
+        <stop offset="1" stop-color="#f58421" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path fill="none" stroke="url(#call-brass)" d="M1 20h124M7 16h112M7 24h112"/>
+    ${lamp('rising', 40, 1)}${lamp('descending', 86, -1)}
+  </svg>`
+}

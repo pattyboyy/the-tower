@@ -1,6 +1,6 @@
 import { engraving } from './voice-pins.js'
 import { controlGuide, harbour } from './control-guide.js'
-import { floorSign, liftSignal } from './floor-signs.js'
+import { callDirection, callLamps, floorSign, liftSignal } from './floor-signs.js'
 import { taskMark } from './task-marks.js'
 import { discoveredPassage, shutDoor } from './door-panel.js'
 import { portraits, preparePortraits } from './speakers.js'
@@ -1975,7 +1975,11 @@ export function gameUI(view, walk, callCat) {
               close()
               ride(to)
             },
-        [why && 'dark', rung.includes(floor) && 'ringing', i >= others.length / 2 && 'lower-bank']
+        [
+          why ? 'dark' : callDirection(stops.indexOf(stop), i),
+          rung.includes(floor) && 'ringing',
+          i >= others.length / 2 && 'lower-bank',
+        ]
           .filter(Boolean).join(' '),
       ]
     })
@@ -1983,7 +1987,7 @@ export function gameUI(view, walk, callCat) {
       'elevator',
       'Choose a floor',
       'Elevator  /  ' + stop[0] + ' · ' + locations[room].title + (lit < others.length ? '  /  ' + lit + ' lit' : ''),
-      liftDial(stop) + refusal,
+      liftDial(stop) + callLamps() + refusal,
       choices,
     )
   }
