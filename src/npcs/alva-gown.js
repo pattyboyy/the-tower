@@ -10,7 +10,7 @@ const gold = 0xf4bd62
 export function danceSleeve(arm, side, skin) {
   arm.fabric = null
   arm.loft(skin, [
-    [-10.3, 3.16, 3.64], [-7, 3.28, 3.78], [-4, 3.65, 4.06],
+    [-12.94, 3.08, 3.55], [-10.3, 3.16, 3.64], [-7, 3.28, 3.78], [-4, 3.65, 4.06],
     [-1, 4.12, 4.44], [1, 4, 4.16, 0, 1, -side * 0.33],
     [3.16, 3.18, 3.42, 0, 0.91, -side * 1.06], [4.44, 1.3, 1.7, 0, 0.78, -side * 1.85],
   ], 24)
@@ -25,13 +25,28 @@ export function danceSleeve(arm, side, skin) {
   arm.grid(rolls.length, 36, (i, j, a) => {
     const [h, r, tone] = rolls[i]
     const pull = side * sin(a)
+    const gather = Math.exp(5.6 * (pull - 1))
+    const billow = cos(a) * (0.87 + 0.14 * (h + 8))
     const fold = cos(6 * a + 0.3 * h)
-    const radius = r * (1 - 0.11 * pull + 0.043 * fold)
-    return arm.vertex(garnet, radius * sin(a), h + (1.65 - 0.04 * h) * pull + 0.74 * cos(a * 2), radius * cos(a), tone + 0.12 * fold)
+    const height = (h + 8.42) * (1 - 0.41 * gather) - 8.42 + 1.62 * pull
+      + 0.59 * cos(a * 2) + billow + 0.24 * fold
+    const radius = r * (1 - 0.045 * pull + 0.051 * fold - 0.099 * gather + 0.053 * cos(a))
+    return arm.vertex(garnet, radius * sin(a), height, radius * cos(a), tone + 0.25 * fold)
   })
+  // Two pleated silk fans meet beneath the pearl.
+  for (const direction of [-1, 1]) {
+    arm.grid(8, 11, (i, j) => {
+      const u = i / 7, v = side * direction * (j / 5 - 1)
+      const z = direction * (0.29 + (3.97 - 0.85 * v * v) * u)
+      const y = -7.42 + v * (0.58 + 2.45 * u) + direction * 0.93 * u
+      const fold = cos(3 * PI * v + 1.61 * u)
+      const r = 4.69 + 0.63 * sin(PI * u) - 1.77 * u * u + 0.34 * fold * u
+      return arm.vertex(v === -1 ? 0xe04e40 : garnet, side * r, y, z, 0.96 + 0.5 * fold)
+    }, false)
+  }
   arm.fabric = null
-  arm.oval(gold, side * 4.42, -7.42, 0, 0.46, 1.31, 1.03, 0, 9)
-  arm.oval(0xffebc1, side * 4.78, -7.42, 0, 0.46, 0.8, 0.65, 0, 9)
+  arm.oval(gold, side * 4.86, -7.42, 0, 0.46, 1.31, 1.03, 0, 9)
+  arm.oval(0xffebc1, side * 5.24, -7.42, 0, 0.46, 0.8, 0.65, 0, 9)
 }
 
 export function danceBodice(body, skin) {

@@ -190,6 +190,31 @@ test('The pleated skirt and both coat tails settle on the held beat and stay sti
   assert.deepEqual(cloth(), rest)
 })
 
+test('The silk fans meet at each pearl as Alva lifts and lowers her arms', () => {
+  const { draw, roots } = ballroom()
+  const sleeves = roots[1].getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  for (const t of [0, 5.72, 12.83, 19.32, 22, 35]) {
+    draw(t, t >= 22 ? 'cadence' : undefined)
+    for (const sleeve of sleeves) {
+      const side = Math.sign(sleeve.position.x)
+      const ray = new Vector3(-side, 0, 0).transformDirection(sleeve.matrixWorld)
+      const sample = (z) => {
+        const from = sleeve.localToWorld(new Vector3(10 * side, -7.42, z))
+        const [hit] = new Raycaster(from, ray).intersectObject(sleeve, false)
+        assert.ok(hit)
+        return side * sleeve.worldToLocal(hit.point).x
+      }
+      const pearl = sample(0)
+      assert.ok(pearl > 5.5 && pearl < 6)
+      for (const z of [-1.6, -1, 1, 1.6]) {
+        const silk = sample(z)
+        assert.ok(silk > 4.35 && silk < pearl)
+      }
+    }
+  }
+})
+
 test('Alva’s straps and back binding stay on the surface through the turn, dip and bow', () => {
   const { draw, roots } = ballroom()
   const bodice = roots[1].getObjectByName('Torso')
