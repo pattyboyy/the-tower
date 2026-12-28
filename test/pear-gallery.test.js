@@ -200,6 +200,30 @@ test('Airborne petals share the existing particle draw and hold the wake as the 
   assert.notDeepEqual(sample(), moving)
 })
 
+test('Each airborne blossom casts one shadow in the same batch and the neighbouring rooms keep their own motes', () => {
+  for (const room of ['pears', 'harvest', 'beekeeper']) {
+    const { scene } = gallery(room)
+    const clouds = scene.children.filter((o) => o.name === 'Atmosphere • suspended particles')
+    assert.equal(clouds.length, 1)
+    const [{ geometry, material }] = clouds
+    const { position, motion } = geometry.attributes
+    const pair = (i) => [
+      position.getX(i), position.getY(i),
+      motion.getX(i), motion.getY(i), motion.getZ(i), motion.getW(i),
+    ]
+    const shadows = [], petals = []
+    for (let i = 0; i < position.count; i++) {
+      if (position.getZ(i) === 7) shadows.push(pair(i))
+      if (position.getZ(i) === 4) petals.push(pair(i))
+    }
+    assert.equal(shadows.length, room === 'pears' ? 47 : 0)
+    assert.deepEqual(shadows, petals)
+    assert.equal(material.stencilFuncMask, 1)
+    assert.equal(material.stencilRef, 0)
+    assert.equal(material.depthWrite, false)
+  }
+})
+
 test('The moving windfall patch keeps the cast shadow and the glazed tile inside its feather', () => {
   const { scene, tick } = gallery()
   const pear = scene.getObjectByName('Atmosphere • windfall')
