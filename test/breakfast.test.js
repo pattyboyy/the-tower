@@ -402,6 +402,37 @@ test('The moustache follows Bengt’s smile and leaves the moving chin clear in 
   }
 })
 
+test('The cap curls cover the nape and clear the exposed shaft of the grading pencil', () => {
+  const room = studio('harvest', 'bengt')
+  room.run(1)
+  const head = room.find('Eyelids').parent
+  const pencil = room.find('Pencil behind his ear')
+  const ray = new Raycaster()
+  const hairAt = (start, end) => {
+    head.localToWorld(start)
+    head.localToWorld(end)
+    ray.set(start, end.sub(start).normalize())
+    const [hit] = ray.intersectObject(head, false)
+    assert.ok(hit)
+    assert.equal(head.geometry.attributes.finishKind.getY(hit.face.a), -1)
+    return head.worldToLocal(hit.point)
+  }
+  // Look across both shoulders, including the part at the back of the head.
+  for (const y of [3.5, 5, 6.5, 7.4]) {
+    for (let i = -10; i <= 10; i++) {
+      const a = i / 10
+      const p = hairAt(new Vector3(18 * Math.sin(a), y, -18 * Math.cos(a)), new Vector3(0, y, 0))
+      assert.ok(Math.hypot(p.x, p.z) > 7.5)
+    }
+  }
+  // The upper locks turn in under the wood as it passes the right ear.
+  for (const z of [-3, -2.5, -2, -1.5, -1, -0.5, 0]) {
+    const p = new Vector3(0, 0, z).applyMatrix4(pencil.matrix)
+    const hair = hairAt(new Vector3(18, p.y, p.z), new Vector3(0, p.y, p.z))
+    assert.ok(hair.x < p.x)
+  }
+})
+
 test('The pencil meets the plaster and returns to the same place behind Bengt’s ear', () => {
   const room = studio('harvest', 'bengt')
   room.run(1)

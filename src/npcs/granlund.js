@@ -2,6 +2,59 @@ import { Color } from 'three'
 
 const { sin, cos, PI } = Math
 
+// The cap flattens the roots but turns the ends out over the collar.
+// Tuck the upper right locks in where the pencil rests.
+function capHair(head, hair, s) {
+  for (let i = 0; i < 9; i++) {
+    const wave = sin(4.1 * i + s)
+    const a = 0.11 + 0.17 * i + 0.04 * cos(2 * i + s)
+    const tuck = s > 0 ? Math.max(0, (a - 1) * 2) : 0
+    const end = 0.47 + 2.18 * sin(a) ** 2 + 0.86 * cos(4 * i + s)
+    const at = (r, y, b, w = 1) => [s * r * sin(a + b), y, -r * cos(a + b), w]
+    const side = [s * sin(a), 0, -cos(a)]
+    head.stroke(
+      new Color(hair).multiplyScalar(0.76 + 0.32 * wave),
+      [
+        at(7.54, 9.68, 0),
+        at(8.16 - tuck, 7.14, 0.04 * wave),
+        at(8.27 - 0.6 * tuck, 5.64 + 0.7 * wave, -0.11 + 0.052 * wave),
+        at(7.92, end + 1.39, -0.19, 1.05),
+        at(7.49 + 0.47 * wave, end + 0.3, -0.12, 0.72),
+        at(8.18 + 0.66 * wave, end, 0.07 * wave, 0.03),
+      ],
+      1.2, side, 0.62, 6, 11,
+    )
+    if (i % 3 !== 1) {
+      head.stroke(
+        0x64331f,
+        [
+          at(8.44 - tuck, 8.64, -0.03, 0.08),
+          at(8.89 - tuck, 7.22, 0.04 * wave),
+          at(8.95 - 0.6 * tuck, 5.68 + 0.63 * wave, -0.09 + 0.062 * wave, 0.89),
+          at(8.47, end + 1.25, -0.16, 0.58),
+          at(8.12, end + 0.4, -0.09, 0.03),
+        ],
+        0.32, side, 0.44, 4, 8,
+      )
+    }
+  }
+  // Short, broken waves below the brim.
+  for (let i = 0; i < 4; i++) {
+    const u = i / 3
+    head.stroke(
+      new Color(hair).multiplyScalar(0.78 + 0.42 * u),
+      [
+        [s * (5.3 - 1.8 * u), 9.62, 5 + 1.94 * u],
+        [s * (6.69 - 1.38 * u), 8.03, 4.05 + 1.87 * u],
+        [s * (7.3 - 1.26 * u), 7.19, 2.39 + 2.35 * u],
+        [s * (7.38 - 0.64 * u), 6.5 + 0.31 * u, 1.61 + 1.45 * u, 0.79],
+        [s * (7.11 - 0.45 * u), 5.28 + 0.32 * u, 1.85 + 1.3 * u, 0.08],
+      ],
+      0.64, [s, 0, 0.54], 0.79, 5, 8,
+    )
+  }
+}
+
 // Two swept halves. Keep the central part and the lower lip clear so the
 // corners lift with his smile and the first bite is visible in profile.
 export function whiskers(head, hair, washed) {
@@ -44,20 +97,23 @@ export function whiskers(head, hair, washed) {
         0.66,
       )
     }
-    // Short locks turning out over the collar. Combed flat at breakfast.
+    if (!washed) {
+      capHair(head, hair, s)
+      continue
+    }
+    // Combed flat at breakfast.
     for (let i = 0; i < 8; i++) {
       const a = 0.14 + 0.19 * i + 0.04 * cos(i * 2 + s)
       const at = (r, y, b, w = 1) => [s * r * sin(a + b), y, -r * cos(a + b), w]
       const end = 0.34 + 2.3 * sin(a) ** 2 + 0.87 * cos(4 * i + s)
-      const curl = washed ? 0 : 1.1
       head.stroke(
         hair,
         [
           at(7.32, 9, 0),
-          at(7.88 + curl * 0.3, 7, -0.04),
-          at(7.45 + curl * 0.5, 4.24, -0.12),
-          at(6.89 + curl * 0.8, end + 0.65, -0.18, 0.86),
-          at(6.31 + curl * (1.41 + 0.39 * sin(i * 5)), end, -0.29 + 0.09 * cos(i * 3), 0.04),
+          at(7.88, 7, -0.04),
+          at(7.45, 4.24, -0.12),
+          at(6.89, end + 0.65, -0.18, 0.86),
+          at(6.31, end, -0.29 + 0.09 * cos(i * 3), 0.04),
         ],
         1.04,
         [s * sin(a), 0, -cos(a)],
