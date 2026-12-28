@@ -511,25 +511,7 @@ export function leon(scene, p, scale) {
   }
   boom.fabric = [0.92, 0, 0.91]
   boom.oval(0x434550, 0, -14, 62.4, 3.72, 8.6, 3.72)
-  for (let i = 0; i < 104; i++) {
-    const lift = -0.94 + (1.88 * (i + 0.5)) / 104,
-      turn = i * 2.4,
-      ring = Math.sqrt(1 - lift * lift)
-    const out = [ring * sin(turn), lift, ring * cos(turn)]
-    const tip = 4.72 + 0.39 * sin(17.3 * i)
-    boom.stroke(
-      [0x757882, 0x50535b, 0x888583, 0x606570, 0x393c46][i % 5],
-      [
-        [3.31 * out[0], -14 + 8.1 * out[1], 62.4 + 3.31 * out[2], 0.86],
-        [4.16 * out[0], -14.91 + 8.75 * out[1], 62.4 + 4.16 * out[2], 1],
-        [tip * out[0] + 0.86 * out[2], -17.06 + 8.62 * out[1], 62.4 + tip * out[2] - 0.86 * out[0], 0.06],
-      ],
-      0.74,
-      undefined,
-      1,
-      4,
-    )
-  }
+  const comb = dressWindshield(boom)
   boom.fabric = null
   // For the knock he takes the microphone round the front of the tray to the
   // door, and afterwards he brings it back the same way.
@@ -686,7 +668,9 @@ export function leon(scene, p, scale) {
     stood ||= want
     p.stand = want ? threshold : stood ? p.spot : null
     p.facing = want ? door : null
-    return update(time, dt, player, active, facts, reduced)
+    const result = update(time, dt, player, active, facts, reduced)
+    comb(step, jump)
+    return result
   }
 }
 
@@ -764,5 +748,49 @@ function studioCrop(head, hair) {
       p.setY(pressed[i], pressed[i + 1] + free * pressed[i + 2])
     p.needsUpdate = true
     head.geometry.boundingSphere = null
+  }
+}
+
+// Wind the nap around the microphone in uneven locks. The anchored
+// rings follow the capsule, only the ends droop as the pole stands up.
+function dressWindshield(boom) {
+  const start = boom.vertices.length
+  const fur = [0x777983, 0x595c66, 0x828183, 0x676873, 0x484957]
+  const weights = []
+  for (let i = 0; i < 176; i++) {
+    const h = -.97 + 1.91 * (i + .5) / 176
+    const a = i * 2.4 + .13 * sin(i * 4.3)
+    const r = Math.sqrt(1 - h * h)
+    const twist = .11 * sin(2.72 * i) + .24 + .12 * sin(h * 7 + a * 3)
+    const length = .55 + .45 * sin(8.11 * i)
+    const width = .5 + .13 * cos(i * .91)
+    const path = [0, .49, 1].map(u => {
+      const radius = r * (3.46 + (1.43 + .76 * length) * u + .41 * sin(PI * u))
+      const y = -14 + 8.3 * h - (2.16 + 1.16 * length) * u
+      return [radius * sin(a + twist * u), y, 62.4 + radius * cos(a + twist * u), 1 - .96 * u * u]
+    })
+    boom.stroke(fur[i % 5], path, width, undefined, 1, 4, 3)
+    for (let j = 0; j <= 3; j++) weights.push((.55 + .45 * length) * (j / 3) ** 2)
+  }
+  const rest = new Float32Array(boom.vertices.slice(start))
+  let settled = 0, last = 0
+  return (dt, jump) => {
+    const tilt = ease(-boom.rotation.x, .43, 1.53)
+    settled = jump ? tilt : lerp(settled, tilt, 1 - Math.exp(-10 * dt))
+    if (Math.abs(settled - tilt) < .001) settled = tilt
+    const pull = 2.32 * tilt - 5.5 * (tilt - settled)
+    if (pull === last) return
+    last = pull
+    // Each stroke has four vertices per ring. Leave the roots on the capsule.
+    const p = boom.geometry.attributes.position
+    for (let i = 0; i < weights.length; i++) {
+      const shift = pull * weights[i]
+      for (let j = 0; j < 4; j++) {
+        const k = i * 12 + j * 3
+        p.array[start + k + 1] = rest[k + 1] + .38 * shift
+        p.array[start + k + 2] = rest[k + 2] - shift
+      }
+    }
+    p.needsUpdate = true
   }
 }

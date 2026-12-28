@@ -644,3 +644,35 @@ test('Both teal shoulder panels stay on the upper arm as Ada bends over the grav
     }
   } })
 })
+
+test('The microphone pile trails the boom while its cradle stays rigid and settles in reduced motion', () => {
+  const foley = room()
+  const pole = foley.part(1, 'Boom pole')
+  foley.run(.1)
+  const p = pole.geometry.attributes.position
+  const rest = p.clone()
+  let moving = 0
+  const struck = { occupancy: 'struck' }
+  foley.run(2, struck, { each() {
+    let bent = 0
+    for (let i = 0; i < p.count; i++) {
+      const shift = rest.getZ(i) - p.getZ(i)
+      if (Math.abs(shift) < .001) continue
+      assert.ok(rest.getY(i) < -5 && rest.getZ(i) > 56)
+      assert.ok(Math.abs(shift) < 3.5)
+      bent++
+    }
+    moving = Math.max(moving, bent)
+  } })
+  assert.ok(moving > 1000)
+  const quiet = room()
+  quiet.run(.1, struck, { reduced: true })
+  const paused = quiet.part(1, 'Boom pole').geometry.attributes.position
+  const still = paused.array.slice()
+  assert.notDeepEqual(still, rest.array)
+  quiet.run(.2, struck, { reduced: true })
+  assert.deepEqual(paused.array, still)
+  assert.deepEqual(p.array, still)
+  foley.run(3.2)
+  assert.deepEqual(p.array, rest.array)
+})
