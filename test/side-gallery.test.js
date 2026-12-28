@@ -319,6 +319,43 @@ test('Radio Hall uses one reflection for both panes and skips the far ends of th
   pane.material.dispose()
 })
 
+test('The radio panes soften across the aisle and reuse a held pose until the porter turns', () => {
+  const { scene, renderer, calls } = fixture()
+  const head = new Group()
+  head.name = 'Elias'
+  scene.add(head)
+  const update = radioGlass(scene, renderer, null)
+  const glass = scene.getObjectByName('Radio Hall booth glass')
+  const { exposure } = glass.material.uniforms
+  const stand = depth => {
+    // Keep the reflected boot on the same part of the window as the
+    // distance to the wall changes.
+    const x = 370 - 2 * 0.312 * depth / (sin * sin + 0.312 ** 2)
+    return { x, y: 213 + 0.312 * (x - 330) + depth, h: 0 }
+  }
+  const near = stand(18)
+  update(near, 3)
+  assert.equal(exposure.value, 1)
+  assert.equal(calls.length, 1)
+  update(near, 3.03)
+  assert.equal(calls.length, 1)
+  head.rotation.y = 0.28
+  update(near, 3.05)
+  assert.equal(calls.length, 2)
+  update(stand(44), 4)
+  assert.ok(exposure.value > 0 && exposure.value < 1)
+  assert.equal(calls.length, 3)
+  update(stand(70), 5)
+  assert.equal(exposure.value, 0)
+  assert.equal(glass.visible, false)
+  assert.equal(calls.length, 3)
+  update(near, 1)
+  assert.equal(exposure.value, 1)
+  assert.equal(calls.length, 4)
+  assert.ok(calls.every(({ target }) => target === calls[0].target))
+  glass.material.dispose()
+})
+
 test('The shaving glass follows the upstairs turn and loses the porter behind the partition', () => {
   const { scene, renderer, calls, output } = fixture()
   const previous = (output.target = {})

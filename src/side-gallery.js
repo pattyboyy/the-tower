@@ -244,9 +244,15 @@ export function radioGlass(scene, renderer, map) {
     center: { x: 392, y: 161.5, h: 0 },
     width: 126,
     height: 82,
-    pixels: [189, 123],
+    pixels: [252, 164],
     rise: 0,
     name: 'Radio Hall booth glass',
+    refresh: poseRefresh(scene, 0.1),
+    exposure(p, foot) {
+      const depth = p.y - 213 - 0.312 * (p.x - 330)
+      const across = Math.abs(foot.x + 512 - 392)
+      return (1 - T.MathUtils.smoothstep(depth, 29, 66)) * (1 - T.MathUtils.smoothstep(across, 76, 93))
+    },
     fragment: `
       vec2 q=vec2(329.,202.5)+pane*vec2(126.,-82.);
       float h=q.y-.312*(q.x-330.);
@@ -256,12 +262,25 @@ export function radioGlass(scene, renderer, map) {
       // Bright dials and the white lip of the sill burn through the coat.
       vec3 ink=texture2D(plate,vec2(q.x/800.,1.-q.y/400.)).rgb;
       float transmit=smoothstep(.01,.117,ink.g);
+      // The second sheet returns a softer, offset edge. Sample both
+      // surfaces from the same camera so the coat turns as one.
       vec2 uv=vec2(1.-pane.x,pane.y);
-      vec4 echo=textureLod(silver,uv,.42);
+      float join=min(abs(q.x-334.5),abs(q.x-417.15));
+      float seam=1.-smoothstep(.15,1.18,join);
+      float ripple=sin(q.y*1.81+1.6*sin(q.x*.72))+.32*sin(6.1*q.y);
+      uv.x+=.00049*ripple+.002*seam;
+      float blur=.14+.82*(1.-exposure);
+      vec4 front=textureLod(silver,uv,blur);
+      vec4 back=textureLod(silver,uv+vec2(.014,-.007),blur+1.1);
+      vec4 echo=mix(front,back,.22);
       vec3 coat=sRGBTransferOETF(vec4(echo.rgb/max(.035,echo.a),1.)).rgb;
-      vec3 image=coat*vec3(.75,.95,1.12)+vec3(.021,.037,.062);
-      float strength=(.36-.28*transmit)*(1.-.26*step(403.,q.x));
-      gl_FragColor=vec4(image,mask*echo.a*strength);
+      // Let the amber light on the wool show against the cold rack.
+      float light=smoothstep(.19,.68,coat.r);
+      vec3 image=coat*vec3(1.02,.99,1.04)+vec3(.024,.061,.087);
+      float strength=(.28+.265*light)*(1.-.81*transmit)*(1.-.69*seam);
+      // Keep the upper strip clear around the engineer's face.
+      strength*=.48+.52*smoothstep(130.,150.,h);
+      gl_FragColor=vec4(image,mask*echo.a*strength*exposure);
     `,
   })
 }
