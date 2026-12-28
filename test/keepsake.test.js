@@ -25,6 +25,7 @@ test('The inventory illustration follows each garment and the whereabouts of the
   const uniform = Object.freeze({ coat: 'greatcoat', lapel: 'badge', feet: 'shoes' })
   const start = fitting(uniform, {})
   assert.match(start, /^<svg aria-hidden="true" focusable="false" class="fitting"/)
+  assert.match(start, /<g class="dial-shine">/)
   // The starting coat and shoes are always worn until replaced.
   const options = (slot) => Object.keys(items).filter(id => items[id].place === slot)
   const drawings = new Set()
@@ -35,6 +36,9 @@ test('The inventory illustration follows each garment and the whereabouts of the
         const drawing = fitting(outfit, {})
         assert.doesNotMatch(drawing, /NaN|undefined|<text|href=|tabindex=|<image/)
         assert.ok(!drawings.has(drawing), JSON.stringify(outfit))
+        const still = fitting(outfit, {}, true)
+        assert.doesNotMatch(still, /dial-shine/)
+        assert.equal(still, drawing.replace(/<g class="dial-shine">.*?<\/g>/, ''))
         drawings.add(drawing)
       }
     }

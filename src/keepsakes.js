@@ -374,7 +374,7 @@ export function deskTray(ids) {
 
 // A tailor's plate for the inventory. It shares the icon palette but
 // shows the garments together, including the pin on the chosen coat.
-export function fitting(worn, facts) {
+export function fitting(worn, facts, still = false) {
   const gala = worn.coat === 'dinner-jacket'
   const shirt = worn.coat === 'shirtsleeves' || (facts.coat === 'left' && worn.coat === 'greatcoat')
   const wool = !shirt && !gala
@@ -385,15 +385,31 @@ export function fitting(worn, facts) {
   const goldEdge = '#cc9d64'
   const both = (art) => art + group('translate(128 0) scale(-1 1)', art)
 
+  // An enamel recess with a fluted brass dial. The moving reflection is
+  // behind the silhouette, so it never washes out a badge or the watch.
+  const dial =
+    dot(64, 62, 47, '#172529', brass) +
+    dot(64, 62, 44, '#895034', goldEdge) +
+    wash('M22 61A42 42 0 0 1 97 36L64 63Z', '#ebb363') +
+    repeat(13, i => group('rotate(' + (i - 6) * 15 + ' 64 62)',
+      wash('M60 20Q64 18 68 20L64 59Z', i < 6 ? gold : '#b67943'))) +
+    dot(64, 62, 31, '#efc37e', '#734022') +
+    dot(64, 62, 28, '#ffe1a0') +
+    (still ? '' : '<g class="dial-shine">' +
+    wash('M49 22A43 43 0 0 1 68 19L67 31L54 33Z', '#fff1c9') +
+    pen('M48 18Q61 13 74 16', ivory, 2.6) + '</g>')
+
   const niche =
     shape('M5 272V64a59 59 0 0 1 118 0v208z', '#112429', '#947957', 1.4) +
     wash('M10 245V65a54 54 0 0 1 108 0v180z', '#264144') +
     wash('M12 71Q16 11 65 12Q97 13 109 40L12 196Z', '#305254') +
     both(pen('M10 257V64Q11 26 47 13M16 140V65M20 103V64M9 99h7M9 206h9M10 245h16', '#867755', .9)) +
-    dot(64, 62, 43, '#3d5951', goldEdge) +
-    dot(64, 62, 39, '#815d43', '#5c543f') +
-    dot(64, 62, 35, '#d1a264') +
-    wash('M32 53Q45 26 72 28L43 59Z', gold) +
+    wash('M14 217L114 117V230H14Z', '#162f36') +
+    both(pen('M16 231V202M20 211V181M24 203V178M27 195V181M17 51Q22 29 43 19', '#52807a', 1.3)) +
+    dial +
+    both(pen('M6 136V66Q6 23 48 9M12 241V217M13 192l3 5-3 5-3-5Z', '#e8b46a', 1.3)) +
+    shape('M19 228H109L117 243H11Z', '#315257', '#102b32') +
+    pen('M13 242H115M29 230L21 241M97 230L105 241M58 230L52 241M69 230L76 241', '#739389', 1.1) +
     both(pen('M4 241h8M7 238v6M12 230v-13M14 270h30l7-5h13M13 253l7 4h25', goldEdge, 1.15)) +
     oval(64, 252, 46, 7, '#0d191d') +
     shape('M59 268l5-4 5 4-5 4Z', gold, shadow)
@@ -419,8 +435,8 @@ export function fitting(worn, facts) {
     )
 
   const hand =
-    shape('M15 147L29 148L30 159L27 167L23 164L22 173L17 171L13 162Z', skin) +
-    pen('M18 162l1 7M22 158l2 6', '#68382c') +
+    shape('M15 147L28 148L30 158L28 165L25 164L24 160L23 171L19 173L15 171L12 162Z', skin) +
+    pen('M16 162l2 8M20 162l1 7M23 156l2 6', '#68382c') +
     wash('M15 152L18 151L16 162Z', '#efb079')
   const arms = both(
     hand +
@@ -428,8 +444,9 @@ export function fitting(worn, facts) {
       ? shape('M16 119L31 120L26 154H15Z', skin) +
         wash('M16 124L21 125L16 152Z', '#f0ae6f')
       : '') +
-    shape(shirt ? 'M35 70L24 75L18 107L14 122L33 126L47 81Z' : 'M35 70L24 75L16 109L12 152L30 154L45 83Z', cloth) +
-    wash(shirt ? 'M24 88L19 113L27 105Z' : 'M23 89L17 113L16 141L21 123Z', shine) +
+    shape(shirt ? 'M35 70L24 75L18 107L14 122L33 126L47 81Z' : 'M35 70Q22 71 21 89L14 109L16 114L12 140L14 151L30 154L33 121L31 111L45 83Z', cloth) +
+    wash(shirt ? 'M24 88L19 113L27 105Z' : 'M31 74L23 85L17 107L24 101L28 83ZM16 118L22 114L14 136Z', shine) +
+    wash('M28 94L30 111L26 122L30 120L33 92ZM17 113L23 111L19 115Z', seam) +
     pen('M20 111l9-4-7 9M27 94l6 6', seam, 1.7) +
     (shirt
       ? shape('M15 117L33 121L32 129L13 125Z', shine, seam)
@@ -453,6 +470,16 @@ export function fitting(worn, facts) {
       : '') +
     (gala ? wash('M75 159L90 117L94 157Z', seam) : '') +
     (wool ? pen('M40 157L37 194M51 172L53 200M84 154L90 200', '#8b452b', 1.3) : '') +
+    // Long folds fall from the belt. The short dinner jacket breaks
+    // above the hip and the rolled shirt gathers into the waistband.
+    (wool
+      ? wash('M29 202L42 137L49 151L42 161L35 198L48 202ZM66 202L68 139L73 154L70 195Z', '#e6904b') +
+        wash('M36 134L53 139L62 133H88L95 179L83 158L77 167L80 137H68L65 170L61 142L53 145L47 139Z', '#863c25') +
+        pen('M27 200L54 204M70 202L96 201M57 151L54 188', '#e4a466', 1.2)
+      : gala
+        ? wash('M35 153L39 125L47 131L43 136ZM74 156L80 129L88 118L85 141Z', '#d4b388')
+        : wash('M41 87L51 116L62 121L43 119ZM74 112L88 105L81 120L69 121Z', '#567883')) +
+    pen('M28 75L48 64M31 83L36 105', shine, 2) +
     (wool || gala ? both(shape('M35 151L49 138L51 142L36 156Z', seam)) : '') +
     (!gala ? shape('M37 121L91 123L92 131H36Z', '#4c3026') + shape('M57 121H70V132H57Z', gold) +
       shape('M60 124H67V129H60Z', ink) : '') +
@@ -466,6 +493,11 @@ export function fitting(worn, facts) {
           shape('M48 58L66 63L80 57L75 71L68 74L61 98L56 78L58 72L51 70Z', red) +
           pen('M52 64L68 70L75 65M58 72L66 75', '#751d1e', 2)) +
         both(repeat(wool ? 4 : 2, i => dot(55, [108, 117, 137, 148][i], 2.1, gold, seam))))
+  const tailoring = wool || gala
+    ? both(pen('M51 60L39 75L51 74L46 84L62 104', gala ? '#6f7b76' : ivory, 1.2)) +
+      pen('M63 112V120M40 136L45 132', seam, 1.2) +
+      (wool ? pen('M52 64L59 69L70 71M61 77L59 84', '#f57547', 2.3) : '')
+    : pen('M54 81L57 92M75 93L86 94M57 104L61 118', shine, 1.8)
   const pin = worn.lapel === 'committee-button' ? group('translate(72 80) scale(.26)', button) :
     worn.lapel ? group('translate(70 78) scale(.34)', badge(worn.lapel === 'bent-badge')) : ''
 
@@ -484,9 +516,11 @@ export function fitting(worn, facts) {
     pen('M48 34L60 27L69 26M58 34L66 30L75 36M75 39L79 44', '#90523b', 1.8) +
     wash('M48 51L54 50L60 52L51 52ZM50 57L58 58L67 51L62 61L52 60Z', '#552f25') +
     pen('M64 33Q75 36 74 42M52 31L59 28', '#d38a54', 1.1) +
+    pen('M46 38L50 31L62 27M44 50L48 51M53 59L56 60', '#f3ac64', 1.6) +
+    pen('M51 46h2', ivory, 1) +
     oval(69, 47, 2.8, 4.1, skin, '#8a4838') +
     (worn.head === 'veil' ? group('translate(28 9) scale(1.12)', veil) : '')
 
   return '<svg aria-hidden="true" focusable="false" class="fitting" viewBox="0 0 128 280" stroke-linecap="round" stroke-linejoin="round">' +
-    niche + group('translate(7 0) scale(.89 1)', legs) + arms + jacket + pin + keys + watch + face + '</svg>'
+    niche + group('translate(7 0) scale(.89 1)', legs) + arms + jacket + tailoring + pin + keys + watch + face + '</svg>'
 }

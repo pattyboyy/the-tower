@@ -2770,6 +2770,22 @@ p i {
     width: min(526px, 94vw);
   }
 }
+
+/* Reflected light sweeps the brass arch once, behind the clothes. */
+#paper .fitting .dial-shine {
+  transform-origin: 64px 62px;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #paper .fitting .dial-shine {
+    animation: wardrobe-light 670ms cubic-bezier(.32,.37,.48,1) both;
+  }
+}
+@keyframes wardrobe-light {
+  0% { transform: rotate(-94deg); opacity: 0; }
+  28%, 54% { opacity: .84; }
+  100% { transform: rotate(94deg); opacity: 0; }
+}
 @media (max-width: 359px) {
   #paper .outfit { padding-right: 0; }
   #paper .outfit .fitting { display: none; }

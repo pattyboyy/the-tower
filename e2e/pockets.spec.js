@@ -120,3 +120,15 @@ test('The coat shows just the two hands and follows each bite and sip', async ({
   await page.keyboard.press('i')
   await expect(panel).toBeHidden()
 })
+
+test('The inventory honours the saved motion setting on a desktop that allows animation', async ({ page }) => {
+  await page.setViewportSize({ width: 980, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => localStorage.setItem('apartment-4b.v1', JSON.stringify({ reducedMotion: true })))
+  await page.goto('/?open')
+  await page.waitForFunction(() => !!document.querySelector('#pockets').onclick, null, { timeout: 60000 })
+  await page.keyboard.press('i')
+  const figure = page.locator('#panel .outfit svg.fitting')
+  await expect(figure).toBeVisible()
+  await expect(figure.locator('.dial-shine')).toHaveCount(0)
+})

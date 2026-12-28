@@ -1450,7 +1450,7 @@ export function gameUI(view, walk, callCat) {
       'pockets',
       'What you have',
       'Worn, held and kept',
-      '<div class="outfit">' + fitting(wearing, progress.facts) + worn + '</div><div class="satchel">' +
+      '<div class="outfit">' + fitting(wearing, progress.facts, reduced()) + worn + '</div><div class="satchel">' +
         '<div class="label section">In your hands · ' +
         hands.length +
         ' of 2</div>' +
