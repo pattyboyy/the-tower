@@ -66,25 +66,36 @@ export function firkinShadow(firkin) {
 }
 
 export function nape(head, hair) {
-  // Uneven tufts tuck under the dark tape of the cap, then turn
-  // away from the neck at the collar.
-  for (let i = -10; i <= 10; i++) {
-    const a = i * 0.148, x = sin(a), z = -cos(a)
-    const end = -2.61 + 2.83 * x * x + 0.8 * cos(i * 3.91)
+  // Comb the hair back over each ear. The locks split where the
+  // cap has pressed them flat and curl out again at the collar.
+  const first = head.vertices.length / 3
+  for (let i = -9; i <= 9; i++) {
+    const a = i * 0.163, x = sin(a), z = -cos(a)
+    const curl = sin(1.72 * i - 0.35)
+    const end = -3.05 + 3.38 * x * x + 1.12 * curl + 0.59 * cos(3.7 * i)
     const strand = (h, radius, offset, width) =>
       [radius * x + offset * z, h, radius * z - offset * x - 0.23, width]
+    const lay = x * 0.84 + 0.47 * curl
     const path = [
-      strand(9.51, 6.83, 0.05, 0.63),
-      strand(6, 7.39, 0.57 + 0.38 * cos(i), 1.07),
-      strand(3.6, 7.22, 0.09, 1.06),
-      strand(end + 1.81, 6.54, -0.64, 0.72),
-      strand(end, 7.22 + 0.78 * sin(7 * i), -0.98 + 0.66 * sin(i), 0.04),
+      strand(10.17, 6.81, 0.18, 0.68),
+      strand(7.36, 7.58, lay - 0.49, 1.06),
+      strand(5.16, 7.64 + 0.38 * curl, lay + 0.13, 1.13),
+      strand(3.08, 7.32 + 0.28 * curl, lay + 0.36 + 0.27 * sin(i), 1.02),
+      strand(end + 2.12, 6.57 + 0.4 * curl, lay - 0.15, 0.9),
+      strand(end + 0.58, 7.25, lay - 0.79 + 0.37 * cos(i), 0.53),
+      strand(end, 7.5 + 0.79 * cos(2 * i), lay - 0.89 + 0.54 * curl, 0.04),
     ]
-    head.stroke(hair, path, 1.08, [x, 0, z], 0.48, 7)
-    if (i % 2)
-      head.stroke(i % 3 ? 0x856449 : 0xb99c78,
-        path.map(([u, y, v, w]) => [u + 0.49 * w * x, y, v + 0.49 * w * z, w]), 0.11)
+    head.fabric = [0.61, -0.42, 0.46]
+    head.stroke(curl > 0.54 ? 0xab8f72 : curl < -0.63 ? 0x876a52 : hair, path, 1.21, [x, 0, z], 0.49, 7, 12)
+    if (Math.abs(i) % 5 === 1) continue
+    const s = curl > 0.23 ? 1 : -1
+    const line = path.map(([u, y, v, w]) => [
+      u + (0.55 * x + 0.41 * s * z) * w, y, v + (0.55 * z - 0.41 * s * x) * w, w,
+    ])
+    head.stroke(s > 0 ? 0x775439 : 0xc2a67e, line, 0.12, [x, 0, z], 0.74, 4, 12)
   }
+  head.fabric = null
+  head.userData.tendrils = [[first, head.vertices.length / 3]]
 }
 
 // The soft crown slumps to one side over a rigid leather peak.

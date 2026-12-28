@@ -589,3 +589,32 @@ test('Olaf’s leather patches stay outside the elbows while the wool folds unde
   })
   assert.ok(travel > 1)
 })
+
+test('The ends of Olaf’s hair trail the lantern turn while the roots stay under his cap', () => {
+  const room = vault()
+  const head = room.find('Torso').getObjectByName('Olaf Brandt')
+  const p = head.geometry.attributes.position
+  const { sway, trail } = head.morphTargetDictionary
+  const shapes = head.geometry.morphAttributes.position
+  const [[first, end]] = head.userData.tendrils
+  let tips = 0, roots = 0
+  for (let i = first; i < end; i++) {
+    const displacement = Math.hypot(shapes[sway].getX(i), shapes[trail].getZ(i))
+    if (p.getY(i) > 9.8) {
+      assert.ok(displacement < 0.05)
+      roots++
+    }
+    if (p.getY(i) < -1) {
+      assert.ok(displacement > 0.5 && displacement < 1)
+      tips++
+    }
+  }
+  assert.ok(roots > 0 && tips > 0)
+  const swing = () => Math.hypot(head.morphTargetInfluences[sway], head.morphTargetInfluences[trail])
+  let peak = 0
+  room.run(6, {}, () => { peak = Math.max(peak, swing()) })
+  assert.ok(peak > 0.01)
+  room.run(0.1, {}, undefined, { reduced: true, most: Infinity })
+  const still = swing()
+  room.run(0.3, {}, () => assert.equal(swing(), still), { reduced: true })
+})
