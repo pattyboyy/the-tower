@@ -2962,3 +2962,27 @@ test('Malte keeps the clipped stub tucked under the ribbon and the hole open to 
     assert.ok(strip >= first && strip < end)
   }
 })
+
+test('The trumpet clears the dress shirt and collar when Ivar lowers the slide', () => {
+  const { scene, pose } = model(residents.find(p => p.profile === 'Ivo'))
+  const coat = scene.getObjectByName('Torso')
+  const horn = scene.getObjectByName('Mouthpiece').parent
+  const [first, end] = coat.userData.shirtFront
+  const front = []
+  for (let j = first; j < end; j++) front.push(coat.getVertexPosition(j, new Vector3()))
+  assert.ok(front.some(v => v.y > 35 && v.z < -4))
+  const top = new Line3(new Vector3(), new Vector3(0, 0, 27))
+  const slide = new Line3(new Vector3(0, -5, 9), new Vector3(0, -5, 27))
+  const v = new Vector3(), near = new Vector3()
+  let gap = Infinity
+  for (let frame = 0; frame < 180; frame++) {
+    const speaking = frame >= 86 && frame < 133
+    pose(16.9 + frame / 30, false, undefined, speaking, { committee: speaking })
+    for (const p of front) {
+      horn.worldToLocal(coat.localToWorld(v.copy(p)))
+      gap = Math.min(gap, v.distanceTo(top.closestPointToPoint(v, true, near)) - 1.3,
+        v.distanceTo(slide.closestPointToPoint(v, true, near)) - 1.06)
+    }
+  }
+  assert.ok(gap > 0, 'clearance ' + gap)
+})

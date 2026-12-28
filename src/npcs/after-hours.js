@@ -657,6 +657,61 @@ function studioTimer(arm, part) {
   return (t) => { hand.rotation.z = -t * PI / 30 }
 }
 
+// The satin facing turns back over a pleated dress shirt. Each pleat
+// disappears under the lapel as the jacket closes.
+function dinnerShirt(body) {
+  const first = body.vertices.length / 3
+  const satin = 0x282431, linen = 0xf2dbaf
+  body.material.finishes.set(satin, [0.38, 0, 0.79])
+  lapels(body, satin, linen, 12.9)
+  const edge = (x, y, lift, shade = 1) => [x, y, body.chest(x, y) + lift, shade]
+  body.fabric = [0.64, 0, 0.83]
+  // A standing band wraps the nape. Its open centre dips into the knot.
+  body.grid(5, 40, (j, i, a) => {
+    const front = Math.max(0, cos(a)) ** 4
+    const r = [5.61, 5.35, 5.12, 4.97, 4.42][j]
+    const y = [32.83, 33.56, 35.74, 35.96, 35.81][j] - front * 0.77
+    return body.vertex(linen, r * sin(a), y, 0.64 + r * cos(a), [0.49, 0.65, 1, 1.3, 0.58][j])
+  })
+  for (const side of sides) {
+    // Take the dark facing up to the stand, just under the shirt points.
+    body.panel(satin, [
+      [[4.3, 35.3, 3.51], [5, 35.1, 2.35], [5.55, 34.51, 0.01]],
+      [[4.45, 33.69, 5.07], [6.14, 33.3, 4.71], [7.88, 32.86, 3.52]],
+      [[4.1, 32.16, 7.22], [5.65, 31.93, 6.65], [8.2, 31.58, 5.58]],
+      [[4.5, 30.39, 7.1], [5.57, 30.12, 6.95], [8.04, 29.98, 6.1]],
+    ].map(row => row.map(([x, y, z], j) => [side * x, y, z, 1.32 - 0.33 * j])))
+    for (let i = 0; i < 4; i++) {
+      const x = 0.76 + 0.72 * i
+      const hem = 15.64 + 2.68 * i
+      body.panel(linen, [0, 0.26, 0.54, 0.77, 1].map(t => {
+        const y = lerp(hem, 29.9, t)
+        return [[0, 0.39, 0.43], [0.16, 0.62, 1.35], [0.64, 0.42, 0.82]]
+          .map(([u, z, b]) => edge(side * (x + u), y, z, b))
+      }))
+    }
+    // High points, with the broad end tucked beneath the bow.
+    body.panel(linen, [
+      [35.51, 1.36, 4.24, 5.11, 3.55],
+      [34.1, 0.54, 5.39, 5.95, 4.14],
+      [32.4, 1.47, 5.61, 6.59, 5.56],
+      [30.2, 3.47, 5.62, 7.87, 7.26],
+      [28.32, 4.9, 5.14, 8.71, 8.52],
+    ].map(([y, l, r, z, w]) => [0, 0.23, 0.78, 1].map(t =>
+      [side * lerp(l, r, t), y, lerp(z, w, t) + 0.18 * sin(t * PI), 1.33 - t * 0.72])))
+  }
+  body.panel(linen, [13.8, 16, 20, 23, 26, 29.6].map(y =>
+    [-1, -0.79, 0.79, 1].map(k => edge(k * Math.min(0.81, (y - 13) * 0.28), y,
+      Math.abs(k) === 1 ? 0.43 : 0.66, k === 1 ? 0.49 : 1))))
+  body.fabric = null
+  for (const y of [17, 20.55, 24.1, 27.65]) {
+    const z = body.chest(0, y)
+    body.oval(gold, 0, y, z + 0.7, 0.55, 0.55, 0.21, 0, 8)
+    body.oval(ink, 0, y, z + 0.88, 0.4, 0.41, 0.16, 0, 8)
+  }
+  body.userData.shirtFront = [first, body.vertices.length / 3]
+}
+
 export function ivo(scene, person, scale) {
   const shirt = 0xeed5a3,
     skin = 0xdfab8a,
@@ -688,7 +743,7 @@ export function ivo(scene, person, scale) {
     24,
     fold,
   )
-  lapels(body, 0xd09c62, ink)
+  dinnerShirt(body)
   // The loops pinch at the knot and turn back at the selvage. Keep the
   // folds shallow enough for the valve hand to cross the shirt front.
   const silk = 0xbc2130
@@ -710,7 +765,7 @@ export function ivo(scene, person, scale) {
           [0, 0.06, 0.35],
           [0.57, 0.56, 1.37],
           [1, 0.1, 0.84],
-        ].map(([v, dz, value]) => at(s * x, 30.9 + v * w + 0.105 * s * x, z + dz, light * value)),
+        ].map(([v, dz, value]) => at(s * x, 30.9 + v * w + 0.105 * s * x, z + dz + 0.31, light * value)),
       ),
     )
     // Slanted waist pockets cut into the flared skirt.
