@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 
 test('Signe’s portrait fits the remaining conversation space as the log grows', async ({ page }) => {
   // Resizing the live WebGL scene at each breakpoint is slow under SwiftShader.
-  test.setTimeout(300000)
+  test.setTimeout(600000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1160, height: 810 })
   if (process.env.TEST_OFFLINE) await page.context().setOffline(true)
@@ -119,7 +119,26 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   await page.mouse.move(0, 0)
   const label = keys.first()
   const ink = await label.evaluate((el) => getComputedStyle(el).color)
-  await panel.locator('#close').focus()
+  const closeButton = panel.locator('#close')
+  const checkClose = async () => {
+    expect(await closeButton.evaluate(button => {
+      const { width, height, left, top } = button.getBoundingClientRect()
+      const header = button.closest('#panel').querySelector('header').getBoundingClientRect()
+      return width >= 44 && height >= 44 && top >= header.top && top + height <= header.bottom &&
+        [3, width - 3].every(x => [3, height - 3].every(y =>
+          button.contains(document.elementFromPoint(left + x, top + y))))
+    })).toBe(true)
+  }
+  await checkClose()
+  await closeButton.focus()
+  await page.keyboard.press('Tab')
+  await expect(replies.first()).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(closeButton).toBeFocused()
+  await expect.poll(() => closeButton.evaluate(button => getComputedStyle(button, '::before').outlineWidth)).toBe('2px')
+  await closeButton.hover()
+  await expect(closeButton.locator('svg')).toHaveCSS('transform', 'none')
+  await page.mouse.move(0, 0)
   await page.keyboard.press('Tab')
   await expect(replies.first()).toBeFocused()
   await expect(label).not.toHaveCSS('color', ink)
@@ -151,6 +170,7 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
         paper.scrollWidth <= paper.clientWidth + 1
     })
     expect(fits).toBe(true)
+    await checkClose()
     // Resizing a long transcript keeps the reader's scroll position.
     const last = panel.locator('.choice').last()
     await last.scrollIntoViewIfNeeded()
@@ -165,6 +185,7 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
   for (const [w, h] of [[312, 540], [320, 568], [360, 640], [568, 320], [760, 540]]) {
     await page.setViewportSize({ width: w, height: h })
     await expect.poll(width).toBeGreaterThanOrEqual(70)
+    await checkClose()
     expect(await panel.evaluate((p) => {
       const paper = p.querySelector('#paper')
       const header = p.querySelector('header').getBoundingClientRect()
@@ -189,6 +210,7 @@ test('Signe’s portrait fits the remaining conversation space as the log grows'
       return paper.scrollWidth <= paper.clientWidth + 1 && header.right <= close.left
     }),
   ).toBe(true)
+  await checkClose()
   await panel.locator('#close').click()
   await expect(panel).toBeHidden()
 })

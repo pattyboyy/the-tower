@@ -166,6 +166,61 @@
   z-index: 2;
   color: #e7d9be;
 }
+/* A solid enamel back keeps the mark visible over bright paintings.
+   Leave the corners of the larger touch target active. */
+#panel.conversation:has(header > img) #close {
+  top: 10px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #ffebc6;
+  background: none;
+  border-radius: 0;
+  transition: none;
+  isolation: isolate;
+}
+#panel.conversation:has(header > img) #close::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border-radius: 50%;
+  border: 1px solid #d1a265;
+  border-top-color: #ffe2a9;
+  border-bottom-color: #a77846;
+  background: linear-gradient(#31494b, #132328);
+  box-shadow: 0 1px 4px #060d10c0, inset 0 0 0 2px #102125;
+}
+#panel.conversation:has(header > img) #close:hover::before {
+  background: #316366;
+  border-color: #ffe2a9;
+}
+#panel.conversation:has(header > img) #close:focus-visible {
+  color: #1a2021;
+  outline: none;
+}
+#panel.conversation:has(header > img) #close:focus-visible::before {
+  background: #ffdfa4;
+  outline: 2px solid #a9f3eb;
+  outline-offset: 1px;
+}
+#panel.conversation:has(header > img) #close:active::before {
+  box-shadow: inset 0 2px 6px #130b05cf;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel.conversation:has(header > img) #close svg {
+    transition: transform 120ms ease-out;
+  }
+  #panel.conversation:has(header > img) #close:hover svg {
+    transform: scale(1.1);
+  }
+  #panel.conversation:has(header > img) #close:active svg {
+    transform: scale(.9);
+  }
+}
 .conversation header {
   position: sticky;
   top: 0;
@@ -824,10 +879,6 @@ svg.throws {
     .conversation header h2 {
       font-size: 30px;
     }
-  }
-  #panel.conversation:has(header img) #close {
-    background: #0b1418bc;
-    border-radius: 50%;
   }
 }
 /* Keep both eyes in the crop on tall screens. The panel grows up from
