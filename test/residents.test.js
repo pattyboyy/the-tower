@@ -888,6 +888,45 @@ test('Nina gathers the pass on her opening line and lets it go again after a qui
   assert.equal(cue.owner, null)
 })
 
+test('Gustav keeps both soles planted and both ribbons facing out through the volley', () => {
+  const { scene, pose } = model(residentsIn('beach').find(p => p.profile === 'Gus'))
+  const clock = beachVolley(scene)
+  const legs = scene.getObjectsByProperty('name', 'Thigh')
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  assert.equal(legs.length, 2)
+  assert.equal(shoes.length, 2)
+  const cols = 36
+  const soles = []
+  for (let frame = 0; frame <= 384; frame += 6) {
+    const t = frame / 60, still = frame === 384
+    clock(t, null, still)
+    pose(t, still)
+    for (const [i, leg] of legs.entries()) {
+      const side = i ? 1 : -1
+      const shoe = shoes[i].matrixWorld
+      if (!frame) soles.push(shoe.clone())
+      assert.ok(shoe.equals(soles[i]))
+      const { position: p, color } = leg.geometry.attributes
+      // Project onto the side of the leg. Both triangles of every strip
+      // must retain their winding, including on the inside of a deep bend.
+      const facing = (a, b, c) => side * (
+        (p.getY(b) - p.getY(a)) * (p.getZ(c) - p.getZ(a)) -
+        (p.getZ(b) - p.getZ(a)) * (p.getY(c) - p.getY(a))
+      )
+      // The last two rings duplicate the caps.
+      for (let k = cols / 2; k < p.count - 3 * cols; k += cols) {
+        assert.ok(color.getX(k) > 3 * color.getY(k), 'orange ribbon')
+        for (const edge of [k - 4, k + 4])
+          assert.ok(color.getY(edge) > 0.6 * color.getX(edge) && color.getX(edge) > color.getY(edge), 'cream cord')
+        for (let j = k - 5; j < k + 5; j++) {
+          assert.ok(facing(j, j + 1, j + cols + 1) > 0)
+          assert.ok(facing(j, j + cols + 1, j + cols) > 0)
+        }
+      }
+    }
+  }
+})
+
 test('Gustav wears six continuous waves of gold with no folded-over stitches', () => {
   const scene = new Scene()
   scene.userData.profile = 'Gus'

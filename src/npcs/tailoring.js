@@ -106,6 +106,22 @@ function atlasSleeve(base, d, j, side) {
   return base
 }
 
+// Angular distance from the outseam, dye and relief. These extra samples
+// keep both cream cords and the inset orange ribbon on the bending cloth.
+const beachBraid = [
+  [0, 0xff892e, 0.022],
+  [0.075, 0xee6121, 0.018],
+  [0.094, 0xc6652e, 0.015],
+  [0.119, 0xffdc91, 0.019],
+  [0.157, 0xf7dfa5, 0.018],
+  [0.216, 0x384432, 0],
+]
+function braidAngle(offset, side) {
+  const k = Math.abs(offset)
+  const angle = beachBraid[k]?.[0] ?? (k - (beachBraid.length - 2)) * 2 * PI / tubeColumns
+  return side * PI / 2 + Math.sign(offset) * angle
+}
+
 // One continuous piece of cloth over two bones. Rows near the hinge
 // follow a rounded corner. Parallel transport keeps the weave from
 // twisting when the forearm crosses the chest. Distances run from the
@@ -118,8 +134,9 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
   const swim = !leg && name === 'Maris'
   const petraKnit = !leg && name === 'Petra'
   const facing = !leg && name === 'Ada'
+  const braid = leg && name === 'Gus'
   const legTape =
-    leg && style === 'track' ? { Gus: 0xf28533, Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
+    leg && style === 'track' ? { Nini: 0xf6e2a2, Maris: 0xfffbdf, Oona: 0xffbd4b }[name] : null
   if (leg && style === 'boot') {
     const start = rows.findIndex(([d]) => d === 14)
     rows.splice(
@@ -256,7 +273,14 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
     track: -0.19,
   }[style]
   const slim = style === 'tights'
-  const cols = tubeColumns,
+  if (braid) {
+    // Bias-cut darts above and below the kneecap and a gathered ankle.
+    rows.splice(rows.findIndex(([d]) => d === -6), 0, [-8.6, 5.16, 5.66], [-7.4, 5.08, 5.55])
+    rows.splice(rows.findIndex(([d]) => d === 9), 0, [6.2, 4.52, 4.9], [7.3, 4.61, 5])
+    rows.splice(rows.findIndex(([d]) => d === 14), 0, [11, 4.64, 5.15, -0.36], [12.7, 4.53, 5, -0.24])
+    rows.splice(rows.findIndex(([d]) => d === 16.3), 0, [15.2, 4.44, 4.74, -0.08])
+  }
+  const cols = tubeColumns + (braid ? 2 * (beachBraid.length - 2) : 0),
     start = upper.vertices.length / 3
   const rest = []
   upper.grid(
@@ -267,17 +291,30 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       // Sweep the tapes over the front of each shoulder, back to
       // the outside seam at the elbow.
       if (swim) a -= side * 1.1 * (1 - MathUtils.smoothstep(distance, -13, 0))
+      if (braid) a = braidAngle(j - cols / 2, side)
       const knee = Math.exp(-((distance / 6) ** 2))
       const ankle = MathUtils.smoothstep(distance, 8, 21)
       const crease = distance + 1.45 * sin(a + side) + 0.6 * cos(2 * a + 0.31 * distance)
       const compression = bare
         ? 0
         : (slim && leg ? 0.12 : 1) * (0.65 * knee + 0.94 * Math.exp(-(((distance - 18) / 3) ** 2)))
-      const ripple = bare
+      let ripple = bare
         ? 0
         : 0.024 * sin(5 * a + distance * 0.13) +
           0.016 * cos(9 * a - distance * 0.24) +
           0.077 * compression * sin(crease)
+      let yarn = 1
+      const cord = braid ? beachBraid[Math.abs(j - cols / 2)] : null
+      if (braid) {
+        const u = distance + 2.6 * cos(a) - 0.43 * side
+        const dart = Math.exp(-(((Math.abs(u) - 5.1) / 2.6) ** 2))
+        const gather = Math.exp(-(((distance - 14) / 2.85) ** 2))
+        const pinch = 0.089 * dart * sin(1.46 * Math.abs(u)) + 0.105 * gather * sin(1.72 * distance + 2.75 * cos(a))
+        // Ease each fold into the taut front of the knee and under the braid.
+        const ease = cord ? 0.18 : 0.66 - 0.31 * cos(a)
+        ripple += ease * pinch + (cord?.[2] ?? 0)
+        yarn += (cord ? 1.6 : 6.4) * pinch
+      }
       const pull = distance + 11.2 + 2.6 * sin(a * 2) + 0.85 * side * cos(a)
       const pucker = leg || bare ? 0 : 0.052 * Math.sin(pull) * Math.exp(-0.063 * pull * pull)
       const fold = leg && ['dress', 'straight', 'flare'].includes(style) && (j === 0 || j === cols / 2)
@@ -285,7 +322,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const cap = leg || bare ? 0 : 1 - MathUtils.smoothstep(distance, -23.3, -17)
       const x = w * width * sin(a) * (1 + ripple + pucker) * widthScale - side * cap * 2.46,
         depth = z + d * cos(a) * (1 + ripple + pucker + (fold ? 0.085 : 0)) * widthScale
-      const seam = !bare && (j === 7 || j === 21) ? 0.65 : 1
+      const seam = !bare && (braid ? j === 0 : j === 7 || j === 21) ? 0.65 : 1
       const tape = legTape && j === (side < 0 ? 21 : 7)
       const leather = leg && style === 'boot' && distance > 12.7
       const trim = stripe && ((distance > 10.6 && distance < 11.68) || (distance > 12.52 && distance < 14))
@@ -308,7 +345,6 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
         else if (Math.abs(x * 0.91 + dy - 2.41) < 0.58) cloth = 0xd99c75
         else cloth = 0x411f32
       }
-      let yarn = 1
       if (leg && name === 'Selma') {
         // Carry the darker side braid continuously over the bent knee.
         const offset = Math.abs(j - (side < 0 ? 21 : 7))
@@ -354,7 +390,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const light = leg ? 1 - 0.18 * knee * Math.max(0, -cos(a)) : 1 - 0.28 * Math.max(0, -side * sin(a))
       rest.push(x, depth)
       return upper.vertex(
-        tape ? legTape : cloth,
+        tape ? legTape : cord?.[1] ?? cloth,
         x,
         -length - distance,
         depth,
@@ -377,7 +413,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       const distance = rows[rows.length - 1 - i][0]
       if (Math.abs(distance) > 9) continue
       for (let j = 0; j < cols; j++) {
-        const a = (2 * PI * j) / cols
+        const a = braid ? braidAngle(j - cols / 2, side) : (2 * PI * j) / cols
         const u = distance + 1.3 * sin(a + side * 0.54) + 0.43 * cos(3 * a)
         gathers[i * cols + j] = 0.109 * cos(1.45 * u + 0.3) * Math.exp(-0.026 * distance * distance)
       }
