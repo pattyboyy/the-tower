@@ -2814,6 +2814,33 @@ test('The left hem folds against the inspection case without entering its straps
   assert.deepEqual(position.array, still)
 })
 
+test('Only the loose end of the green flag moves in the draught, and it settles in reduced motion', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const flag = scene.getObjectByName('Rolled green flag')
+  const { position, normal } = flag.geometry.attributes
+  pose(0, true)
+  const rest = position.clone()
+  const fixed = new Vector3(), current = new Vector3()
+  let motion = 0
+  for (const t of [1.2, 2.3, 3.8, 4.31, 4.84, 5.52, 6.09, 28]) {
+    pose(t)
+    assert.ok(normal.array.every(Number.isFinite))
+    for (let i = 0; i < position.count; i++) {
+      fixed.fromBufferAttribute(rest, i)
+      current.fromBufferAttribute(position, i)
+      const travel = fixed.distanceTo(current)
+      if (fixed.y > -21 || fixed.z < 2.6) assert.equal(travel, 0)
+      assert.ok(travel < 5.5)
+      motion = Math.max(motion, travel)
+    }
+  }
+  assert.ok(motion > 1)
+  pose(6, true)
+  assert.deepEqual(position.array, rest.array)
+  pose(28, true)
+  assert.deepEqual(position.array, rest.array)
+})
+
 test('Ines keeps the green flag under her case arm through the signal and lamp inspection', () => {
   const { scene, pose } = model(residentsIn('platform')[0])
   const flag = scene.getObjectByName('Rolled green flag')

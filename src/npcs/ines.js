@@ -253,3 +253,87 @@ export function carryingHand(hand, skin, side, forearm) {
     position.needsUpdate = normal.needsUpdate = true
   }
 }
+
+// A damp flag wound around an ash staff. The case arm holds the
+// narrow centre, leaving the hem free behind the rear tie.
+export function signalFlag(roll) {
+  const green = 0x238453, moss = 0x124a36
+  roll.loft(0x8c4320, [
+    [-31, 0.4, 0.4], [-30.6, 1.06, 1.06], [23.8, 1.06, 1.06],
+  ], 10)
+  roll.loft(gold, [[22.1, 1.31, 1.31], [24, 1.34, 1.34], [24.6, 0.38, 0.38]], 10)
+  const cloth = [
+    [-27.8, 1.51, 0.44], [-27.4, 3.28, 1.23], [-25, 3.39, 1.1],
+    [-22, 3.21, 0.96], [-20.1, 2.74, 0.48], [-18, 3.01, 1.21],
+    [-15, 2.83, 1], [-6, 2.16, 0.86], [1, 2, 0.75],
+    [7, 2.33, 0.94], [10, 2.92, 1.24], [11.8, 2.51, 0.58],
+    [13, 2.81, 1.12], [16.7, 2.94, 1], [17.7, 2.84, 0.53],
+    [18.3, 3.03, 1.41], [18.7, 1.3, 0.47],
+  ]
+  // Stitch the light selvage into the surface itself. The turned
+  // edge spirals away from the hand as the cloth is rolled up.
+  const lip = [0, 0.095, 0.19]
+  roll.grid(cloth.length, 26, (row, i) => {
+    const [y, w, shade] = cloth[row]
+    const a = (lip[i] ?? (i - 2) * PI / 12) + y * 0.049 - 1.06
+    const pleat = cos(5 * a + y * 0.11)
+    const radius = w * (1 + 0.065 * pleat) + (i === 1 ? 0.18 : 0)
+    const edge = i === 1 ? 0xa7cc8c : i === 0 ? moss : green
+    const value = shade * (0.98 + 0.3 * pleat + 0.13 * sin(9 * a - y * 0.12))
+    return roll.vertex(edge, radius * sin(a), y + 0.23 * sin(3 * a), 1.08 * radius * cos(a), value)
+  }, true, true)
+  for (const [y, w, slope] of [[-20.2, 3.19, 0.52], [11.7, 2.97, -0.32]]) {
+    // A faded stripe and a brass keeper on the outside of each tie.
+    roll.grid(6, 18, (j, i, a) => {
+      const r = w + [0, 0.11, 0.09, 0.05, 0.11, 0][j]
+      const h = y + slope * sin(a) + [-1.17, -0.95, -0.57, 0.38, 0.89, 1.07][j]
+      return roll.vertex(j === 2 ? 0xd4bf82 : j === 3 ? 0x90754d : moss, r * sin(a), h, 1.08 * r * cos(a))
+    })
+    const h = y - slope
+    roll.stroke(gold, [
+      [-w + 0.29, h + 0.22, -1.87], [-w - 0.19, h, 0], [-w + 0.29, h - 0.22, 1.87],
+    ], 0.22)
+    roll.oval(0x845832, -w - 0.23, h, -0.65, 0.29, 0.72, 0.58, 0, 6)
+    roll.oval(gold, -w - 0.44, h, -0.65, 0.21, 0.38, 0.34, 0, 6)
+  }
+
+  // The last corner turns out from the roll, with a doubled hem and
+  // a narrow shadow down the inside of the fold.
+  const start = roll.vertices.length / 3
+  roll.grid(13, 11, (i, j) => {
+    const u = i / 12, v = j / 10
+    const pleat = sin(11 * u - 2.5 * v)
+    const x = -3.39 - 0.83 * pleat * v + 0.58 * v * v + 0.88 * Math.exp(-18 * v)
+    const y = -27.35 + 6.63 * u - 2.65 * v * (1 - u)
+    const z = -1.67 + v * (11.62 - 7.65 * u + 0.54 * pleat)
+    const edge = i === 0 || j === 10
+    return roll.vertex(edge ? 0x9aba73 : green, x, y, z, (0.86 + 0.39 * pleat) * (j === 9 ? 0.46 : 1))
+  }, false)
+  // A few unravelled ends on the wet edge share its bend.
+  for (let i = 0; i < 4; i++) {
+    const k = 3 * (start + 11 * i + 10)
+    const [x, y, z] = roll.vertices.slice(k, k + 3)
+    const length = [1.57, 0.83, 1.06, 0.58][i]
+    roll.stroke(i % 2 ? green : 0x709d56, [
+      [x, y, z - 0.24], [x - 0.17, y - 0.2, z + 0.55 * length], [x + 0.1, y - 0.17, z + length, 0.2],
+    ], 0.13, undefined, 1, 4, 4)
+  }
+  const rest = roll.vertices.slice(3 * start)
+  let last
+  return (t, pull) => {
+    if (last === t) return
+    last = t
+    const wind = 0.54 * sin(3.6 * t) + 0.32 * sin(6.7 * t) + 1.7 * pull
+    const p = roll.geometry.attributes.position
+    for (let k = 0; k < rest.length; k += 3) {
+      if (rest[k + 1] >= -21 || rest[k + 2] <= 2.66) continue
+      const reach = rest[k + 2] - 2.66
+      // Bend away from the pole without stretching the free threads.
+      const angle = reach * (wind + 0.29 * sin(9 * t - reach * 0.73)) * 0.025
+      const bend = reach * sin(angle)
+      p.setXYZ(start + k / 3, rest[k] - 0.6 * bend, rest[k + 1] - 0.8 * bend, rest[k + 2] + reach * (cos(angle) - 1))
+    }
+    p.needsUpdate = true
+    roll.geometry.computeVertexNormals()
+  }
+}

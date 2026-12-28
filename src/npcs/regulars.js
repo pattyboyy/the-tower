@@ -1,5 +1,5 @@
 import { cinemaPortrait } from './vera.js'
-import { ferryCap, rainCollar, carryingHand } from './ines.js'
+import { ferryCap, rainCollar, carryingHand, signalFlag } from './ines.js'
 import { graderCap, whiskers, gradingShirt, gradingSleeve, breakfastShirt } from './granlund.js'
 import { workClothes, paintingTools } from './colourist.js'
 import * as T from 'three'
@@ -886,37 +886,7 @@ export function ines(scene, person, scale) {
   box(body, ink, 0, 7.5, body.chest(0, 7.5) + 0.51, 3, 1.44, 0.48)
   // The rolled green flag stays under the case arm through both signals.
   const roll = part(body, 'Rolled green flag', -14.05, 10.9, 0)
-  const green = 0x238453, moss = 0x165c41
-  roll.loft(0x8c4320, [
-    [-31, 0.4, 0.4], [-30.6, 1.06, 1.06], [23.8, 1.06, 1.06],
-  ], 10)
-  roll.loft(green, [
-    [-27.8, 1.51, 1.51], [-27.4, 3.17, 3.21], [-24, 3.13, 3.34],
-    [-20, 2.74, 2.95], [-15, 2.83, 3.1], [-6, 2.16, 2.53],
-    [1, 2, 2.33], [7, 2.21, 2.64], [14, 2.69, 3.21],
-    [18.3, 2.78, 3.1], [18.7, 1.3, 1.38],
-  ], 16, (v, a) => {
-    const crease = cos(5 * a + v[1] * 0.11)
-    // The free corner sags below the last binding.
-    const loose = ease(-v[1], 21, 28)
-    const corner = loose * Math.max(0, cos(a + 0.46)) ** 3
-    v[0] *= 1 + 0.047 * crease
-    v[2] += 4.7 * corner
-    v[1] -= 2.64 * corner + loose * sin(3 * a)
-    v[3] *= 0.96 + 0.14 * crease
-  })
-  // Folded selvage, two binding tapes and a ferrule.
-  roll.stroke(0x82bc76, [
-    [-1.4, -27.3, -2.61], [-2.02, -24, -2.32], [-2.23, -20, -1.63],
-    [-2.72, -15, -0.74], [-2.19, -6, 0.69], [-1.62, 1, 1.52],
-    [-0.89, 7, 2.4], [-0.35, 14, 3.09], [0.1, 18.3, 3.09],
-  ], 0.24, undefined, 1, 5)
-  for (const y of [-21, 11]) {
-    const w = y < 0 ? 3.02 : 2.62
-    roll.loft(moss, [[y, w, 3.27], [y + 1.6, w, 3.27]], 14)
-    roll.loft(0xc2b16b, [[y + 0.45, w + 0.08, 3.32], [y + 1, w + 0.08, 3.32]], 14)
-  }
-  roll.loft(gold, [[22.1, 1.31, 1.31], [24, 1.34, 1.34], [24.6, 0.38, 0.38]], 10)
+  const waveFlag = signalFlag(roll)
   const near = limbs[0].upper
   // Service bar in gold thread on dark serge.
   box(near, 0x14232b, -4.04, -10, 0, 1.02, 2.94, 6.18)
@@ -1077,6 +1047,7 @@ export function ines(scene, person, scale) {
     lantern.rotation.z = 0.05 * sin(2 * t) + 0.44 * (signal - swing) + 0.14 * sin(PI * answer)
     lantern.position.set(x + 12 * sin(lantern.rotation.z), y - 12 * cos(lantern.rotation.z), z)
     light.intensity = 170 + 105 * signal + 78 * flag
+    waveFlag(t, swing - signal)
     roll.rotation.set(1.72 - 0.082 * answer + 0.03 * (swing - signal), 0.09, -0.018 * answer)
     casework.position.x = -21.25 - 0.14 * answer
     casework.position.y = 31 + 0.36 * sin(t * 2) + 1.12 * answer
