@@ -270,8 +270,15 @@ test('Asta’s six gold sprays fold with the skirt as she sits on the case', () 
   scene.userData.portraitStart = 0
   pose(4.6)
   const point = new Vector3()
+  // At the centre of each spray, individual gold threads must still
+  // have velvet on either side, even on the far side of the skirt.
+  const hue = (i) => color.getY(i) / color.getX(i)
   for (const spray of sprays) {
     assert.ok(spray.length > 30)
+    const threads = spray.filter(([i, v]) =>
+      v.y >= -15 && v.y <= -12 && hue(i) > 0.38 && hue(i - 1) < 0.18 && hue(i + 1) < 0.18,
+    )
+    assert.ok(threads.length >= 12)
     assert.ok(spray.some(([i, v]) => point.fromBufferAttribute(position, i).distanceTo(v) > 1))
   }
   assert.deepEqual(color.array, standing)

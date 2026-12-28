@@ -60,6 +60,37 @@ export function fitCoat(m, name) {
 
 export const edithYoke = (a) => 22.7 - 3.3 * cos(a) ** 2
 
+// Asta's six sprays use 24 columns each. Follow the pointed leaves
+// with the cloth itself so no trim can sink into a fold as she sits.
+function stageWeave(i, d) {
+  const x = ((i + 12) % 24) - 12
+  const k = abs(x)
+  const bud = Math.max(0, 1 - abs(d - 14.6) / 5.1)
+  const leaf = Math.max(0, 1 - abs(d - 14.2) / 3.6)
+  const drop = Math.max(0, 1 - abs(d - 12.1) / 2.6)
+  const spine = 0.54 + 1.68 * bud
+  const band = 0.34 + 0.51 * bud
+  const wing = 3.15 + 3.23 * fade(d, 9, 19) + 0.68 * leaf
+  const width = 0.3 + 1.12 * leaf
+  let offset = k
+  let gold = 0
+  if (k === 0) gold = Math.max(fade(bud, 0.7, 0.98), 1 - fade(abs(d - 22), 0.8, 1.85))
+  if (k >= 1 && k <= 3) {
+    offset = spine + (k - 2) * band
+    if (k === 2) gold = fade(bud, 0, 0.18)
+  }
+  if (k === 4) offset = (spine + band + wing - width) / 2
+  if (k >= 5 && k <= 7) {
+    offset = wing + (k - 6) * width
+    if (k === 6) gold = 0.88 * fade(leaf, 0, 0.25)
+  }
+  if (k === 8) offset = (wing + width + 9) / 2
+  if (k === 11) offset = 11.64 - 1.18 * drop
+  if (k === 12) gold = 0.96 * fade(drop, 0, 0.28)
+  const fit = fade(d, 8, 9.65) * (1 - fade(d, 19.6, 21.6))
+  return [Math.sign(x) * (offset - k) * fit, gold]
+}
+
 // Design in cloth coordinates, before folds or animation. Repeat counts
 // are integral around the circumference, so both ends meet at the seam.
 function scallop(name, a) {
@@ -134,18 +165,10 @@ function textile(name, base, hem) {
       const strength = Math.max(1 - fade(abs(border), 0.32, 0.64), 1 - fade(abs(border + 1.44), 0.14, 0.46))
       const ground = blend(dark, fabric, fade(border, -0.4, 0.36))
       if (velvet && d < 31) {
-        // Six sprays, each spanning two scallops. Leave a sliver of
-        // velvet between the central diamond and the two flanking plumes.
-        const across = abs(sin(3 * a))
-        const plumes = abs(d - 9.8 - 8 * across) * 0.42 + abs(across - 0.46) * 2.9
-        const diamond = abs(d - 14.8) * 0.19 + across * 3.7
-        const eye = abs(d - 14.8) * 0.52 + across * 6.9
-        const bead = abs(d - 22) * 0.43 + 6.3 * across
-        const tip = abs(d - 12.1) * 0.48 + 3.4 * abs(cos(3 * a))
-        const center = (1 - fade(diamond, 0.69, 1.07)) * fade(eye, 0.65, 1.28)
-        ground.lerp(velvet, 0.74 * (1 - fade(d, 9, 28)))
-        ground.lerp(gold, Math.max(0.64 * center, 0.58 * (1 - fade(plumes, 0.49, 1.12)),
-          0.96 * (1 - fade(Math.min(bead, tip), 0.41, 1.13))))
+        // Leave wine-coloured velvet visible through the open goldwork.
+        const inset = abs(d - 14.6) * 0.14 + abs(sin(3 * a)) * 2.2
+        const dye = 0.76 * (1 - fade(d, 9, 28))
+        ground.lerp(velvet, dye + (1 - dye) * (1 - fade(inset, 0.42, 1.52)))
       }
       if (wine && d < 32) {
         // Garnet at the turn of the hem. Eight pairs of leaves follow
@@ -359,7 +382,8 @@ export function garment(m, c, rows, detail, sculpt) {
         )
     }
   }
-  const cols = Math.max(pleats ? 144 : plain ? 68 : 96, detail)
+  const cols = name === 'Arden' && pleats ? 6 * 24 : Math.max(pleats ? 144 : plain ? 68 : 96, detail)
+  const silk = name === 'Arden' && pleats && new Color(0xffc76a)
   const pattern = textile(name, c, edge)
   const start = m.vertices.length
   // Bands are cut on the same folded surface. Retain its indices only
@@ -372,6 +396,12 @@ export function garment(m, c, rows, detail, sculpt) {
     cols,
     (r, i, a) => {
       const [h, width, depth, offset, value, order] = grid[r]
+      let thread = 0
+      if (silk && h - edge > 8 && h - edge < 25) {
+        const [shift, weight] = stageWeave(i, h - edge)
+        a += shift * (2 * Math.PI / cols)
+        thread = weight
+      }
       // Bend the rows with the waves so their edges follow the knit.
       const surf = name === 'Gus' ? -1.5 * sin(6 * a) * fade(h, -1, 3) * (1 - fade(h, 10, 14)) : 0
       const drift = pleats
@@ -428,7 +458,8 @@ export function garment(m, c, rows, detail, sculpt) {
           0.28 * ripple +
           0.145 * tension)
       point[3] *= shade * (1 - 0.29 * neck - 0.36 * join + 0.3 * welt)
-      return m.vertex(trim ? lining : pattern(a, h + drift, h), ...point)
+      const dye = trim ? lining : pattern(a, h + drift, h)
+      return m.vertex(thread ? dye.lerp(silk, thread) : dye, ...point)
     },
     true,
     true,
