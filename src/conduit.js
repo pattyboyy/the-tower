@@ -188,6 +188,43 @@ export const pipeSplash = `
   a=fade*max(.87*wet,white);
 `
 
+// Backlight the recessed meter and its three existing lenses. The
+// nearest jet drives the needle just before the cloud reaches the dial.
+export const pipeMeter = `
+  vec2 p=q-vec2(364.1,210.14);
+  p.y+=.38*p.x;
+  vec2 dial=p/vec2(3.18,2.67);
+  vec2 edge=abs(dial);
+  float glass=1.-smoothstep(.9,1.,max(edge.x,edge.y));
+  float phase=3.36*t+17.4+.83*sin(1.5*t+17.4);
+  float pulse=.5+.5*sin(phase-.18);
+  vec2 d=dial-vec2(0.,.71);
+  float r=length(d);
+  float arc=atan(d.x,-d.y+1e-6);
+  float angle=.74*(pulse-.5)+.024*sin(8.1*t);
+  float tick=1.-smoothstep(.18,.54,abs(sin(arc*19.)));
+  float span=1.-smoothstep(.69,.75,abs(arc));
+  float marks=span*(bell((r-1.21)*20.)+tick*bell((r-1.34)*7.8));
+  float pin=bell((arc-angle)*17.*r)*smoothstep(.01,.2,r)*(1.-smoothstep(1.35,1.5,r));
+  vec3 base=paint(q);
+  vec3 plate=vec3(1.,.78,.4)*(.82-.23*dot(dial,dial));
+  plate*=1.-vec3(.16,.65,.8)*span*smoothstep(.34,.46,arc)*smoothstep(1.16,1.25,r);
+  plate=mix(plate,vec3(.14,.065,.03),clamp(max(1.-smoothstep(.12,.21,r),marks+pin),0.,1.));
+  plate+=vec3(.18,.2,.16)*bell((dial.x+.48*dial.y+.49)*6.);
+  vec3 bulb=vec3(0.);
+  for(int i=0;i<3;i++){
+    float x=i==0?-.54:i==1?.98:2.88;
+    vec2 led=vec2(p.x-x,p.y-14.12);
+    float lens=length(led);
+    vec3 hue=i==0?vec3(1.,.14,.04):i==1?vec3(1.,.59,.09):vec3(.15,.92,.66);
+    float power=i==0?.4+.42*pulse:i==1?.78:.23;
+    bulb+=power*hue*(1.13*bell(1.8*lens)+.21*bell(.35*lens));
+  }
+  vec3 glow=vec3(.19,.12,.04)*bell(.17*length(p));
+  rgb=mix(base+bulb+glow,plate,glass);
+  a=fade*(1.-smoothstep(7.,11.,min(length(p),length(p-vec2(1.,14.12)))));
+`
+
 // Each jet starts on a pipe collar. Transport the pressure pulse up the
 // pipe wall with the vapour so the whole column never flashes in unison.
 export const steamJets = `

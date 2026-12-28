@@ -903,6 +903,7 @@ export const environments = {
   },
   tunnel({ plume, glint, lamp, shaft, patch, rect }) {
     // Three vents in the print feed a shared cloud below the overhead pipe.
+    patch('pipeMeter', rect(364, 217, 26, 37), gold, 1, 1, 0, 0)
     patch('steamJets', rect(315, 233, 94, 112), ice, 1, 1, 0, 0)
     patch('steamBank', rect(329, 187, 120, 107), 0xffedd3, 1, 1, 0, 0)
     plume(511, 216, 123, 67, sun, 0.36, 1.45, 0.3)

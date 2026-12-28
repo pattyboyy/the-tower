@@ -14,7 +14,7 @@ import { loftUniforms, loftGlass, loftPipes, loftBoards } from './organ-light.js
 import { bookSpines, libraryDesk } from './stack-light.js'
 import { penthouseFragments } from './penthouse.js'
 import { eastSill, eastGlass, eastCycle, paperSun } from './east-hall.js'
-import { pipeFall, pipeSplash, sillLight, steamJets, steamBank } from './conduit.js'
+import { pipeFall, pipeSplash, sillLight, pipeMeter, steamJets, steamBank } from './conduit.js'
 import { cafeProjection, cafeGlass, cafeTiles, cafeUrns, cafeDoors } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
@@ -1539,6 +1539,7 @@ const fragments = {
   eastGlass,
   eastCycle,
   paperSun,
+  pipeMeter,
   steamJets,
   steamBank,
   pipeFall,

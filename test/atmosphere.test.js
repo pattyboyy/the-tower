@@ -2268,17 +2268,19 @@ test('Runoff lands inside the pool with room for the spray and its secondary rin
   }
 })
 
-test('Steam, runoff and splashes in the Service Tunnel share a clock and stop with reduced motion', () => {
+test('The pressure dial, steam and runoff in the Service Tunnel share a clock and stop with reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'tunnel', locations.tunnel)
   const fall = scene.getObjectByName('Atmosphere • pipeFall')
   const pool = scene.getObjectByName('Atmosphere • pipeSplash')
+  const dial = scene.getObjectByName('Atmosphere • pipeMeter')
   const jets = scene.getObjectByName('Atmosphere • steamJets')
   const bank = scene.getObjectByName('Atmosphere • steamBank')
   const clock = fall.material.uniforms.time
+  assert.ok(dial.renderOrder < jets.renderOrder)
   assert.ok(bank.renderOrder > jets.renderOrder)
   assert.equal(scene.getObjectsByProperty('name', 'Atmosphere • vapor').length, 1)
-  for (const m of [fall, pool, jets, bank]) {
+  for (const m of [fall, pool, dial, jets, bank]) {
     const { uniforms } = m.material
     assert.equal(uniforms.time, clock)
     assert.equal(uniforms.phase.value, 0)
