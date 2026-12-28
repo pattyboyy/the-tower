@@ -130,6 +130,57 @@ test('Vera keeps the red sleeve inside each cuff while she raises and lowers the
   }
 })
 
+test('Vera’s curls flex below the bow and settle back after the cut', () => {
+  const { scene, update } = cinemaSeat()
+  const tail = scene.getObjectByName('Ponytail')
+  const { geometry } = tail
+  const torso = tail.parent.parent
+  const { position, normal } = geometry.attributes
+  const rest = position.array.slice()
+  const point = new Vector3()
+  const pose = (time, held = false) => update(time, 1 / 30, { x: 433, y: 464, h: 0 }, false, {}, held)
+  let left = 0, right = 0
+  const previous = rest.slice()
+  const check = (continuous) => {
+    scene.updateMatrixWorld(true)
+    const local = torso.matrixWorld.clone().invert().multiply(tail.matrixWorld)
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i)
+      const dx = x - rest[3 * i]
+      if (rest[3 * i + 1] >= -5) assert.equal(dx, 0)
+      if (continuous) assert.ok(Math.abs(x - previous[3 * i]) < 1.85)
+      assert.ok(geometry.boundingSphere.containsPoint(point.fromBufferAttribute(position, i)))
+      point.applyMatrix4(local)
+      if (point.y >= 22 && point.y < 34)
+        assert.ok((point.x / 17.6) ** 2 + ((point.z - 0.26) / 12.1) ** 2 > 1, 'curl inside the yoke')
+      assert.ok(Number.isFinite(normal.getY(i)))
+      left = Math.min(left, dx)
+      right = Math.max(right, dx)
+    }
+    previous.set(position.array)
+  }
+  for (let frame = 0; frame <= 90; frame++) {
+    pose(6 + frame / 30)
+    check(true)
+  }
+  assert.ok(left < -3 && right > 3)
+  assert.deepEqual(position.array, rest)
+  pose(6.68)
+  assert.notDeepEqual(position.array, rest)
+  pose(6.69, true)
+  const still = position.array.slice()
+  pose(7.32, true)
+  assert.deepEqual(position.array, still)
+  for (const start of [5.46, 28.8]) {
+    scene.userData.boothKeyAt = start
+    for (let frame = 0; frame <= 150; frame++) {
+      scene.userData.offer = Math.max(0, 1 - frame / 20)
+      pose(start + frame / 30)
+      check(false)
+    }
+  }
+})
+
 test('Vera braces the carton through the laugh and reaches over its rim', () => {
   const { scene, update } = cinemaSeat()
   const hands = scene.getObjectsByProperty('name', 'Fingers')

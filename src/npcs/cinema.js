@@ -101,14 +101,16 @@ function halfBelt(body) {
 export function ponytail(head, part, hair) {
   const tail = part(head, 'Ponytail', 0, 10, -10.62)
   // Locks fan out below the ribbon and curl back into separate tips.
-  const colors = [hair, 0x341f31, 0x412539, 0x201423]
+  const colors = [hair, 0x402338, 0x562d3d, 0x321526]
+  const locks = []
   for (let j = -3; j <= 3; j++) {
+    const first = tail.vertices.length / 3
     const f = j / 3
     const length = 23.5 - 3.96 * f * f + 1.49 * sin(j * 4.17)
     const path = Array.from({ length: 8 }, (_, k) => {
       const t = k / 7
       const w = sin(t * PI)
-      const x = f * (2.42 + 2.32 * w) + 1.74 * sin(5 * t + 0.46 * f) + 1.4 * f * t
+      const x = f * (2.42 + 3.42 * w) + 1.74 * sin(5 * t + 0.46 * f) + 1.89 * f * t
       const z =
         -5.3 * t -
         2.61 * w +
@@ -116,27 +118,60 @@ export function ponytail(head, part, hair) {
         1.03 * (j % 2 === 0 ? 1 : 0) * w +
         1.64 * sin(7 * t + j * 0.53) * t
       const curl = t * t * sin(11 * t + j * 1.82)
-      return [x + 1.41 * curl, -length * t, z - 1.23 * curl, 0.14 + 0.86 * sin(0.43 + 2.68 * t)]
+      return [x + 2.04 * curl, -length * t, z - 1.74 * curl, 0.14 + 0.86 * sin(0.43 + 2.68 * t)]
     })
     tail.stroke(colors[Math.abs(j)], path, 2.08, [0, 0, 1], 0.87, 8)
     tail.stroke(
-      0x704051,
-      path.map(([x, y, z, w], k) => [x + 0.8 * w * sin(k - f), y, z - 1.76 * w, w]),
-      0.169,
+      j % 2 ? 0x854657 : 0x77455b,
+      path.map(([x, y, z, w], k) => [x + 1.34 * w * sin(0.76 * k - f), y, z - 1.84 * w, w]),
+      0.218,
     )
     if (Math.abs(j) === 3) {
       // A loose curl slips around the edge of the bundle.
       tail.stroke(
-        0x462738,
+        0x672e42,
         path.map(([x, y, z, w], k) => [
-          x + f * (1.76 + 0.91 * sin(k * 1.36)) * w,
-          y - 0.049 * k * k,
-          z - 0.97 * sin(1.21 * k),
+          x + f * (2.13 + 1.39 * sin(k * 1.36)) * w,
+          y - 0.056 * k * k,
+          z - 1.67 * sin(1.21 * k) - f * 0.058 * k * k * cos(2.22 * k),
           w,
         ]),
-        0.48,
+        0.51,
       )
     }
+    locks.push({ first, end: tail.vertices.length / 3, f })
+  }
+  // Bend each lock from its original shape. Keep the knot still and
+  // give the finer outside strands another beat to settle.
+  // Turn the ends out above the back of the doubled shoulder yoke.
+  for (let i = 2; i < tail.vertices.length; i += 3) {
+    tail.vertices[i] -= 3.54 * T.MathUtils.smoothstep(-tail.vertices[i - 1], 12, 22)
+  }
+  const rest = new Float32Array(tail.vertices)
+  const weight = new Float32Array(rest.length / 3)
+  for (let i = 0; i < weight.length; i++) weight[i] = (Math.max(0, -rest[3 * i + 1] - 5) / 19) ** 2
+  tail.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, -12, -4), 24)
+  let flexed = false
+  function bend(u, laugh) {
+    const active = u > 6.2 && u < 8.74
+    if (!active && !flexed) return
+    flexed = active
+    const p = tail.geometry.attributes.position
+    for (const { first, end, f } of locks) {
+      const beat = u - 0.107 * f * f - 0.024 * f
+      const flick = windowed(beat, 6.23, 6.49, 6.52, 6.92) - 0.87 * windowed(beat, 6.64, 6.93, 7.02, 7.49)
+      const fall = windowed(beat, 6.43, 6.8, 6.87, 7.39)
+      const wave = laugh * sin(13 * beat - 2.12)
+      const dx = -3.61 * flick + 0.93 * wave + f * 1.54 * fall
+      const dz = -2.87 * fall + 0.7 * wave
+      const lift = 0.04 * (dx * dx + dz * dz)
+      for (let i = first; i < end; i++) {
+        const w = weight[i]
+        p.setXYZ(i, rest[3 * i] + w * dx, rest[3 * i + 1] + w * lift, rest[3 * i + 2] + w * dz)
+      }
+    }
+    p.needsUpdate = true
+    tail.geometry.computeVertexNormals()
   }
   // Fold both loops back through the knot. Narrow the silk at the
   // gathers and roll the two selvedges towards the light.
@@ -191,6 +226,7 @@ export function ponytail(head, part, hair) {
     const u = t % 38.4
     // The tips follow the startle late, overshoot once, then pick up
     // the small repeated movement of her shoulders during the laugh.
+    bend(u, laugh)
     const after = windowed(u, 6.28, 6.57, 6.72, 7.35)
     const swing = windowed(u, 6.54, 6.88, 6.96, 7.52)
     tail.rotation.set(
@@ -207,6 +243,12 @@ export function ponytail(head, part, hair) {
         0.16 * swing +
         0.04 * laugh * sin(t * 13 - 1.49),
     )
+    // When Vera bends to pass the key, the raised shoulder takes the
+    // weight of the hair. Let it slide out as she turns over that arm.
+    const turn = T.MathUtils.clamp((Math.abs(head.rotation.y) - 0.15) / 0.69, 0, 1)
+    const bow = T.MathUtils.clamp((head.rotation.x - 0.045) / 0.18, 0, 1)
+    const support = -0.058 + 0.34 * turn + 0.34 * bow
+    tail.rotation.x = Math.max(tail.rotation.x, support - head.rotation.x)
     for (const [i, end] of ribbons.entries()) {
       const beat = sin(t * 13 - 1.95 - 0.33 * i)
       end.rotation.set(
