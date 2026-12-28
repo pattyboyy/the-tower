@@ -655,18 +655,25 @@ function embroidery(m, name, grid, cols, start, uniform) {
     }
   }
   if (name === 'Oona') {
-    // Sound levels above the chevron.
+    // Work the sound levels in overlapping runs of thread. Catch the
+    // folded fabric at every pass, including the high ridge at the spine.
     const bars = [1.7, 3, 2.2, 4.5, 6, 3.3, 1.6, 3.2, 1.7]
-    bars.forEach((h, i) =>
-      stitch(
-        i === 4 ? cream : gold,
-        [
-          [0.075 * (i - 4), 25 - h * 0.5],
-          [0.075 * (i - 4), 25 + h * 0.5],
-        ],
-        0.28,
-      ),
-    )
+    bars.forEach((h, i) => {
+      const x = (i - 4) * 0.087
+      const path = Array.from({ length: 9 }, (_, j) => [
+        x, 25.23 + (j - 4) * h * 0.144, j === 0 || j === 8 ? 0.63 : 1,
+      ])
+      stitch(i === 4 ? cream : gold, path, 0.37)
+    })
+    // Paired broadcast arcs in the two colours of the chevron.
+    for (let j = 0; j < 2; j++) {
+      const arc = Array.from({ length: 13 }, (_, i) => {
+        const a = (i - 6) / 6
+        return [0.44 + 0.102 * j + (0.11 + 0.038 * j) * cos(1.67 * a),
+          25.74 + a * (2.26 + 0.98 * j), 1 - 0.64 * a ** 4]
+      })
+      mirror(j ? gold : cream, arc, 0.37)
+    }
   }
   if (name === 'Lune') {
     for (let i = 0; i < 3; i++) {

@@ -359,3 +359,29 @@ test('Every crown stitch meets the leather of the monitor band at both ends', ()
     assert.ok(gap < 0.1, 'loose thread at ' + end)
   }
 })
+
+test('The broadcast arcs stay on both shoulders as Oona cues the second microphone', () => {
+  const desk = studio(12)
+  const { position, color } = desk.root.getObjectByName('Torso').geometry.attributes
+  function levels(side) {
+    const cream = [], gold = []
+    for (let i = 0; i < position.count; i++) {
+      const x = side * position.getX(i), y = position.getY(i)
+      if (x < 5.9 || y < 22 || y > 30 || position.getZ(i) > -4 || color.getX(i) < 0.53) continue
+      if (color.getZ(i) > 0.38) cream.push(x)
+      else if (color.getY(i) > 0.24) gold.push(x)
+    }
+    assert.ok(cream.length > 20 && gold.length > 20)
+    assert.ok(Math.max(...gold) > Math.max(...cream) + 0.8)
+  }
+  for (const facts of [{}, { air: 'mark' }, { air: 'live' }]) {
+    desk.run(0.75, facts)
+    levels(-1)
+    levels(1)
+  }
+  desk.resetTravel()
+  desk.run(1 / 60, {}, { reduced: true })
+  const held = position.array.slice()
+  desk.run(0.5, {}, { reduced: true })
+  assert.deepEqual(position.array, held)
+})
