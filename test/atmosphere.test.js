@@ -1325,6 +1325,29 @@ test('The parasol covers ground marks while the actor stencil protects visitors'
   assert.equal(shade.material.stencilRef, 0)
 })
 
+test('The surf covers the returning foam and wet sand behind both players and under the canopy', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'beach', locations.beach)
+  const surf = scene.getObjectByName('Atmosphere \u2022 wash')
+  const parasol = scene.getObjectByName('Atmosphere \u2022 parasol')
+  assert.ok(surf.renderOrder < parasol.renderOrder)
+  assert.equal(surf.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(surf.material.stencilFuncMask, 1)
+  assert.equal(surf.material.stencilRef, 0)
+  assert.equal(surf.material.uniforms.time, parasol.material.uniforms.time)
+  const box = new T.Box2()
+  const p = surf.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(p, i))
+    box.expandByPoint(new T.Vector2(x, y))
+  }
+  // Full retreat plus the width of the breaker, and the upper wet mark.
+  for (let dx = -90; dx <= 90; dx += 5) {
+    const shore = 457 - 0.00119 * dx ** 2 - 0.000000026 * dx ** 4
+    for (const dy of [-18, 10]) assert.ok(box.containsPoint(new T.Vector2(405 + dx, shore + dy)))
+  }
+})
+
 test('Beach light and the foam share a wave clock while shadows turn away from the sun', () => {
   const scene = new T.Scene()
   const actors = ['porter', 'resident'].map((finish) => testFigure(scene, finish))

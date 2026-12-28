@@ -2101,8 +2101,6 @@ export const scenery = {
     rgb=expose(base,tint,1.6,.17);
     a=radial(c)*ray*(.33+g);
   `,
-  // Breaking wave follows the curved edge of the sand. The wet band
-  // stays behind for a moment when the white leading edge pulls back.
   parasol: `
     // Shape the hem round the foreshortened rim in the original print.
     ${parasolEdge}
@@ -2186,6 +2184,7 @@ export const scenery = {
     a=fade*mix(opacity,1.,body);
     rgb=mix(water*opacity,color,body)/max(.0001,mix(opacity,1.,body));
   `,
+  // Follow the same curved strand and swell as the light on the players.
   wash: `
     float x=q.x-405.;
     ${waterline}
@@ -2199,7 +2198,7 @@ export const scenery = {
       gl_FragColor=vec4(0.);
       return;
     }
-    float rough=cloud(q*.16+vec2(.1*t,-.23*t));
+    float rough=cloud(vec2(.16*x,.046*(q.y-shore))+vec2(.1*t,-.23*t));
     ${swell}
     float crest=shore+5.4*swell+1.23*sin(x*.15+t)+5.2*(rough-.5);
     // Split the leading edge round the toes. Leave a narrow scallop
@@ -2217,15 +2216,32 @@ export const scenery = {
     }
     crest-=1.48*apron;
     float d=q.y-crest;
-    float froth=cloud(vec2(q.x*.87,d*.57)+vec2(.27*t,.44*t));
-    float rim=bell((d+.35)*1.32);
-    float foam=rim*.69+bell((d+2.4)*.36)*smoothstep(.28,.71,froth)+1.23*eddy;
-    float wet=smoothstep(shore-4.,shore+1.,q.y)*(1.-smoothstep(shore+3.,shore+10.,q.y));
+    // As the swell turns, a second lace of bubbles drains more slowly
+    // than the crest, exposing a glistening strip of sand between them.
+    float ebb=smoothstep(-.42,.77,-cos(t+.012*x)-.46*cos(t*2.-.05*x));
+    float sand=q.y-shore;
+    float lace=softNoise(vec2(.34*x-.38*t,.71*d+.17*t));
+    vec2 flow=vec2(q.x*.68,d*1.03)+vec2(.27*t,.44*t);
+    float froth=.66*softNoise(flow)+.34*softNoise(1.93*flow+vec2(4.9,2.6));
+    float lip=d+.49+.58*(lace-.5);
+    float rim=bell((1.94+lace)*lip)*(.24+.89*smoothstep(.21,.68,froth));
+    float fringe=bell(2.91*(lip-.68-.78*(froth-.5)))*smoothstep(.33,.77,lace);
+    float back=bell(.31*(d+2.94));
+    float net=bell(9.*(froth+.17*lace-.59));
+    float foam=.86*rim+.66*fringe+back*(.66*net+.83*smoothstep(.49,.76,froth))+1.23*eddy;
+    float high=sand-4.53+1.29*ebb-3.46*(rough-.5)-.81*sin(.26*x);
+    float beads=softNoise(vec2(x*.92,sand*1.81));
+    float pools=ebb*smoothstep(.1,2.,d)*bell(high*.47);
+    foam+=pools*(.63*bell(2.4*high)+.86*smoothstep(.56,.9,beads));
+    float wet=smoothstep(-5.,.1,sand)*(1.-smoothstep(3.,10.,sand));
     vec3 base=paint(q);
     vec3 sea=paint(q+vec2(rough-.54,froth-.41)*2.7);
-    rgb=mix(base*vec3(.69,.71,.77),sea*vec3(.61,.89,.87)+vec3(.04,.13,.12),1.-smoothstep(-5.,0.,d));
-    rgb=mix(rgb,tint,min(.96,foam*(.38+froth)));
-    float coverage=min(1.,.74*foam+.32*wet+.61*bell((d+3.)*.19));
+    vec3 sheen=base*vec3(.46,.59,.61)+vec3(.16,.22,.19)*beads*ebb;
+    vec3 shallow=sea*vec3(.54,.76,.75)+vec3(.02,.13,.14);
+    rgb=mix(sheen,shallow,1.-smoothstep(-2.,1.,d));
+    rgb*=1.-.38*bell((lip-.69)*1.68)-.24*back;
+    rgb=mix(rgb,tint,min(.98,foam));
+    float coverage=min(1.,.93*foam+(.48+.15*ebb)*wet+.89*back+.52*bell(1.26*lip));
     // The ball casts a soft ellipse on the shore. Its umbra shrinks on
     // the ascent and breaks up over the foam, then sharpens at the catch.
     offset.y+=.74*(rough-.5)*(1.-smoothstep(0.,4.,d));
