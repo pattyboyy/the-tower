@@ -933,6 +933,43 @@ export function noor(scene, person, scale) {
     fold,
   )
   stripe(body, 0x472835, 6, 11.48, 8.66, 3.7)
+  // Cut the yoke, pleat and belt keepers from the back of the coat.
+  // Follow the original seam rows so they turn with the shoulders.
+  const { grid, cols, start } = body.bandSurface
+  function back(j, y, lift) {
+    const row = grid.findIndex(([h]) => h >= y)
+    const f = (y - grid[row - 1][0]) / (grid[row][0] - grid[row - 1][0])
+    const k = start + 3 * (cols * row + cols / 2 + j)
+    const at = (axis) => lerp(body.vertices[k - 3 * cols + axis], body.vertices[k + axis], f)
+    return [at(0), y, at(2) - lift]
+  }
+  const across = Array.from({ length: 31 }, (_, i) => i - 15)
+  const hem = (j) => 19.4 + 5.1 * (j / 15) ** 2
+  body.fabric = [0.64, 0, 0.53]
+  body.grid(11, across.length, (r, i) => {
+    const j = across[i], y = lerp(hem(j), 31.4, r / 10)
+    const light = r === 0 ? 0.54 : r === 1 ? 1.12 : 0.96
+    return body.vertex(0x824129, ...back(j, y, 0.68 - 0.023 * r), light)
+  }, false)
+  body.stroke(0xe3a567, across.map(j => back(j, hem(j) + 0.72, 0.76)), 0.17)
+  body.stroke(0x4a2524, across.map(j => back(j, hem(j), 0.53)), 0.31)
+  for (const s of sides) {
+    for (const [a, b] of [[-10.81, 6], [9.65, 19.6]]) {
+      body.grid(13, 5, (r, j) => {
+        const y = lerp(a, b, r / 12)
+        const height = 0.22 + (a < 0 ? (1 - r / 12) : r / 12) * 1.13
+        const lift = 0.12 + [0, 0.71, 1, 0.45, 0][j] * height
+        return body.vertex(shirt, ...back(s * j, y, lift), [0.24, 1.46, 1.13, 0.92, 1][j])
+      }, false)
+    }
+    const dart = [9.4, 12, 14, 16, 18, 21.1].map(y => back(s * 8, y, 0.23))
+    body.stroke(0x683525, dart, 0.19)
+    const tab = [5.12, 6.3, 7.8, 9.48, 10.6].map(y => back(s * 10, y, 0.53))
+    body.stroke(0x5e3123, tab, 0.94)
+    body.stroke(0xb96635, tab, 0.72)
+    body.oval(gold, ...back(s * 10, 7.81, 1.21), 0.62, 0.62, 0.42)
+  }
+  body.fabric = null
   body.oval(gold, 0, 7.8, 8.81, 2.4, 1.48, 0.58)
   lapels(body, 0xc07a43, 0xf1d5a4)
   // Follow the fitted chest between the collar points, including the dart.

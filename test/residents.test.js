@@ -2276,6 +2276,26 @@ test('Reduced motion holds the balance wheel, vise, case and loupe through a con
   }
 })
 
+test('Nora’s back pleat opens under the yoke and lies flat at the belt as she files', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const coat = scene.getObjectByName('Torso')
+  const ray = new Raycaster()
+  const surface = (x, y) => {
+    const origin = coat.localToWorld(new Vector3(x, y, -24))
+    ray.set(origin, new Vector3(0, 0, 1).transformDirection(coat.matrixWorld))
+    const [hit] = ray.intersectObject(coat, false)
+    return coat.worldToLocal(hit.point).z
+  }
+  for (const t of [8.55, 10, 12]) {
+    pose(t)
+    for (const side of [-1, 1]) {
+      assert.ok(surface(0, 17) - surface(side, 17) > 0.5)
+      assert.ok(Math.abs(surface(0, 8) - surface(side, 8)) < 0.2)
+      assert.ok(Math.abs(surface(0, 21) - surface(side, 21)) < 0.2)
+    }
+  }
+})
+
 test('Nora’s kerchief points slide over the blouse while the folds at the brooch stay pinned', () => {
   const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
   const head = scene.getObjectByName('Eyelids').parent
