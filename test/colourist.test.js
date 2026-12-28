@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3, Line3, Raycaster } from 'three'
+import { Color, Scene, Vector3, Line3, Raycaster } from 'three'
 import { Section } from '../src/porter-mesh.js'
 import { apronBow } from '../src/npcs/colourist.js'
 import { locations } from '../src/locations.js'
@@ -298,6 +298,36 @@ test('Klara’s dry brush marks stay on opposite sleeves as she mixes, rinses an
         }
       }
       assert.equal(count, 9)
+    }
+  }
+})
+
+test('The raised piping circles the folded edge of Klara’s beret without breaking at the four seams', () => {
+  const { pose, named } = painter()
+  const head = named('Torso').children.find((m) => m.name === 'Klara Lind')
+  const { position, color } = head.geometry.attributes
+  // Occlusion bakes a different brightness into each fold. Compare hue.
+  const hue = (hex) => new Vector3().fromArray(new Color(hex).toArray()).normalize()
+  const braid = hue(0xe4523e), ridge = hue(0xe84337)
+  const trim = [], seams = []
+  for (let i = 0; i < color.count; i++) {
+    const dye = new Vector3().fromBufferAttribute(color, i).normalize()
+    if (dye.distanceTo(braid) < 1e-5) trim.push(new Vector3().fromBufferAttribute(position, i))
+    if (dye.distanceTo(ridge) < 1e-5) seams.push(new Vector3().fromBufferAttribute(position, i))
+  }
+  assert.equal(trim.length, 64)
+  assert.equal(seams.length, 24)
+  for (const t of [0, 5.4, 11.2, 21.9, 29]) {
+    pose(t)
+    const rim = trim.map((p) => head.localToWorld(p.clone()))
+    const scale = head.getWorldScale(new Vector3()).x
+    for (const [i, p] of rim.entries()) {
+      const step = p.distanceTo(rim[(i + 1) % rim.length]) / scale
+      assert.ok(step > 0.7 && step < 1.6)
+    }
+    for (let i = 0; i < seams.length; i += 6) {
+      const foot = head.localToWorld(seams[i].clone())
+      assert.ok(rim.some((p) => p.distanceTo(foot) < 0.55 * scale))
     }
   }
 })

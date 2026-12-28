@@ -361,6 +361,32 @@ function beret(head) {
     v[2] += 0.32 * cos(a) * fold * ridge
     v[3] *= 1 + 0.095 * ridge * fold
   })
+  // Pin the raised seams to the same rippling rings as the felt.
+  const felt = (row, sector, lift) => {
+    const k = crown + 3 * (row * segments + sector)
+    const a = 2 * PI * sector / segments
+    const up = ease(row, 2, 6)
+    return [
+      head.vertices[k] + lift * (1 - up) * sin(a),
+      head.vertices[k + 1] + lift * up,
+      head.vertices[k + 2] + lift * (1 - up) * cos(a),
+    ]
+  }
+  for (let sector = 5; sector < segments; sector += 16) {
+    head.grid(6, 4, (i, j) => {
+      const row = i + 2
+      const line = felt(row, sector, j === 2 ? 0.12 : 0.062)
+      const next = felt(row, sector + (j < 2 ? -1 : 1), 0.05)
+      const w = [0.35, 0.1, 0.05, 0.32][j]
+      return head.vertex([0x96222d, 0x651522, 0xe84337, 0xad2732][j], ...line.map((p, k) => lerp(p, next[k], w)))
+    }, false)
+  }
+  // The piping follows the roll of the crown all the way around.
+  head.grid(3, segments, (i, j) => {
+    const edge = felt(2, j, [0.05, 0.15, 0.07][i])
+    const next = felt(3, j, 0.07)
+    return head.vertex([0x621328, 0xe4523e, 0x841526][i], ...edge.map((p, k) => lerp(p, next[k], i * 0.22)))
+  })
   head.oval(0x832231, -0.51, 18.15, -2.47, 0.61, 1.14, 0.69, -0.38)
   // Seat the splashes directly on the folds of the last full ring.
   for (const [sector, c, size] of [[9, 0xf0bd32, 0.76], [11, teal, 0.52], [12, cream, 0.37], [14, cream, 0.2]]) {
