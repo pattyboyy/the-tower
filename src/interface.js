@@ -1,3 +1,4 @@
+import { announcementBell } from './announcement.js'
 import { engraving } from './voice-pins.js'
 import { cameraMark, controlGuide, harbour, restartMark } from './control-guide.js'
 import { callDirection, callLamps, floorSign, liftSignal } from './floor-signs.js'
@@ -392,7 +393,7 @@ export function gameUI(view, walk, callCat) {
   function announce(text, chime = true) {
     // Leave room for the portrait and actions below longer announcements.
     toast.classList.toggle('extended', text.length > 190)
-    toast.textContent = text
+    toast.replaceChildren(announcementBell(reduced()), text)
     toast.hidden = false
     clearTimeout(toastTimer)
     toastTimer = setTimeout(() => (toast.hidden = true), 9000)
