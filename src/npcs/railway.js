@@ -490,6 +490,7 @@ export function travellerDetails(head, body, hair) {
   const first = head.vertices.length / 3
   brimmedHat(head, 0x21373a, 0x78442e, 0xb77546, 11.81, 8.68, 11.06, 7.85)
   head.userData.hat = [first, head.vertices.length / 3]
+  hatStub(head)
   const brass = 0xbf8a42
   for (const s of sides) {
     hoop(head, brass, 3.12 * s, 6.37, 7.42, 2.72, 0.168, 2.51)
@@ -529,4 +530,43 @@ function travellingTie(body) {
     for (const u of [0.19, 0.44, 0.69]) body.stroke(0xbd9364, edge(u), 0.071)
     body.stroke(0xf2d3a7, inner, 0.12)
   }
+}
+
+// The clipped stub tucked in the ribbon is separate from the card
+// Malte presents. Curl the paper away from the felt above the band.
+function hatStub(head) {
+  const start = head.vertices.length / 3
+  const print = (dye, u, v, lift = 0) => {
+    const a = -0.93 + (u - 0.34 * v) / 9.15
+    const curl = 0.046 * v * v + 0.046 * u * v + lift
+    return head.vertex(dye, (8.75 + curl) * sin(a), 14.03 + v + 0.28 * u,
+      (9.22 + curl) * cos(a), 0.73 + 0.063 * v - 0.08 * sin(u * 0.94))
+  }
+  // Run a continuous sheet from the punch to the perimeter, leaving
+  // an actual opening through which the dark crown shows.
+  const rim = [[-3.2, 0], [3.2, 0], [3.2, 4.73], [2.65, 5.28], [-1.48, 5.28], [-1.72, 5.01], [-2, 5.28], [-2.9, 5.28], [-3.2, 4.98]]
+  head.fabric = [0.72, 0, 0.32]
+  head.grid(6, rim.length * 8, (row, i) => {
+    const j = Math.floor(i / 8), t = i / 8 - j
+    const [x, y] = rim[j], [r, s] = rim[(j + 1) % rim.length]
+    const u = lerp(x, r, t), v = lerp(y, s, t)
+    const a = Math.atan2(v - 2.79, u + 0.22)
+    const f = Math.max(0, row - 1) / 4
+    const radius = row ? 0.91 : 0.77
+    return print(row ? 0xffdea1 : 0x945730, lerp(radius * cos(a) - 0.22, u, f), lerp(2.79 + radius * sin(a), v, f))
+  })
+  function line(color, left, right, bottom, top) {
+    head.grid(2, 11, (j, i) => print(color, lerp(left, right, i / 10), j ? top : bottom, 0.078), false)
+  }
+  line(0xa73824, -3.18, 3.18, 4.01, 4.67)
+  line(0x245557, -3.18, 3.18, 1.1, 1.56)
+  for (const s of sides) {
+    line(0xb1783e, s * 2.55, s * 2.76, 1.62, 3.83)
+    for (let i = 0; i < 3; i++) {
+      const y = 2 + i * 0.59
+      line(ink, s * 1.29, s * 2.23, y, y + 0.21)
+    }
+  }
+  head.fabric = null
+  head.userData.hatStub = [start, head.vertices.length / 3]
 }

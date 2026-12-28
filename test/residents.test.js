@@ -2938,3 +2938,27 @@ test('Rain beads stay on the crown and both oilskin tabs as Ines signals and loo
     }
   }
 })
+
+test('Malte keeps the clipped stub tucked under the ribbon and the hole open to the felt', () => {
+  const { scene, pose } = model(residentsIn('rotunda')[0])
+  const head = scene.getObjectByName('Eyelids').parent
+  const [first, end] = head.userData.hatStub
+  const [hat, ribbon] = head.userData.hat
+  const vertices = []
+  for (let i = first; i < end; i++) vertices.push(head.getVertexPosition(i, new Vector3()))
+  assert.ok(vertices.some(v => v.y < 14 && Math.hypot(v.x, v.z) < 9))
+  assert.ok(vertices.some(v => v.y > 19))
+  const axis = new Vector3(-0.86, 0, 0.51).normalize()
+  function hit(height) {
+    const eye = new Vector3(0, height, 0).addScaledVector(axis, 18)
+    const ray = new Raycaster(head.localToWorld(eye), axis.clone().negate().transformDirection(head.matrixWorld))
+    return ray.intersectObject(head, false)[0].face.a
+  }
+  for (const t of [2, 8.5, 10.13, 12.8, 22]) {
+    pose(t)
+    const hole = hit(16.75)
+    assert.ok(hole >= hat && hole < ribbon)
+    const strip = hit(18.28)
+    assert.ok(strip >= first && strip < end)
+  }
+})
