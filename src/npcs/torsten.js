@@ -171,7 +171,6 @@ function manager(scene, person, scale, held = false) {
     box(body, 0x75482c, x, y, z, 2.65, 1.94, 0.37)
     box(body, 0x6d2428, x, y, z + 0.18, 1.98, 1.49, 0.23)
     for (const dy of [-0.81, 0, 0.81]) box(body, gold, x, y + dy, z + 0.33, 2.62, 0.26, 0.28)
-    body.oval(gold, s * 6.1, 3.1, body.chest(s * 6.1, 3.1) + 0.98, 0.59, 0.59, 0.24)
     // A stiff collar, open since the stud went missing.
     body.panel(
       0xf4eee0,
@@ -187,6 +186,44 @@ function manager(scene, person, scale, held = false) {
       ),
     )
   }
+  // The braces split into two leather button tabs over the silk waistband.
+  body.fabric = [0.44, 0, 0.75]
+  body.loft(0x342e39, [
+    [-1.69, 11.76, 9.04, 0, 0.48],
+    [-1.32, 11.93, 9.21, 0, 1.32],
+    [-0.91, 11.79, 9.16, 0, 0.66],
+    [2.88, 11.79, 9.19],
+    [3.31, 11.78, 9.26, 0, 1.3],
+    [3.57, 11.59, 8.84],
+  ], 36)
+  const band = (x) => 9.28 * Math.sqrt(1 - (x / 11.8) ** 2)
+  for (const s of sides) {
+    body.fabric = [0.46, 0, 0.25]
+    const rows = [
+      [5.5, 0.48, 0.48], [4.3, 0.53, 0.53], [3.25, 0.77, 0.73], [1.67, 1.78, 0.78],
+      [0.57, 2.03, 0.96], [-0.32, 2.06, 0.65], [-0.61, 2.03, 0.16],
+    ]
+    for (const fork of sides) {
+      body.panel(0x71392b, rows.map(([y, d, w]) =>
+        [-1, -0.66, 0.56, 1].map((u, i) => {
+          const x = s * (6.1 + fork * (d + w * u))
+          const z = y > 4 ? body.chest(x, y) + 0.98 : band(x) + 0.18
+          return [x, y, z - 0.1 * u * u, [y > 4 ? 1 : 0.54, 1.33, 0.95, 0.44][i]]
+        }),
+      ))
+      const x = s * (6.1 + fork * 2.03)
+      body.oval(gold, x, 0.72, band(x) + 0.39, 0.64, 0.66, 0.48)
+      body.oval(0x54444a, x, 0.72, band(x) + 0.76, 0.37, 0.38, 0.16)
+    }
+    body.fabric = [0.27, 0.44, 0.11]
+    body.panel(gold, [5, 5.29, 5.52].map((y, i) =>
+      [-1.14, -0.55, 0, 0.55, 1.14].map((u) => {
+        const x = s * (6.1 + u)
+        return [x, y, body.chest(x, y) + 1.16, [0.52, 1.18, 0.74][i]]
+      }),
+    ))
+  }
+  body.fabric = null
   for (const y of [26, 21, 16, 11]) body.oval(black, 0, y, body.chest(0, y) + 0.42, 0.5, 0.5, 0.3)
   // Gold armbands, to keep his cuffs out of the ink.
   for (const { upper, s } of limbs) {

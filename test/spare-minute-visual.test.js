@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Color, Scene, Texture, Vector3 } from 'three'
+import { Color, Raycaster, Scene, Texture, Vector3 } from 'three'
 import { atmosphere } from '../src/atmosphere.js'
 import { spareMinute } from '../src/npcs/torsten.js'
 import { locations } from '../src/locations.js'
@@ -424,5 +424,44 @@ test('Both ends of the telephone cord stay in their sockets through the recoil',
     const moving = receiver.worldToLocal(wall.localToWorld(center(0)))
     assert.ok(moving.distanceTo(socket) < 0.001)
     assert.ok(center(p.count - 6).distanceTo(fixed) < 0.001)
+  }
+})
+
+test('The four brace buttons sit proud of the trouser band and follow the shirt through each bend', () => {
+  const enamel = new Color(0x54444a)
+  for (const landing of [false, true]) {
+    const { actor, frame, tick } = fixture(landing)
+    const torso = actor.getObjectByName('Torso')
+    const { color, position } = torso.geometry.attributes
+    const enamelAt = (i) => {
+      const c = new Color().fromBufferAttribute(color, i)
+      const k = c.r / enamel.r
+      return k > 0 && Math.abs(c.g - k * enamel.g) < 1e-5 && Math.abs(c.b - k * enamel.b) < 1e-5
+    }
+    const studs = [-8.13, -4.07, 4.07, 8.13].map((x) => {
+      const indices = []
+      for (let i = 0; i < position.count; i++) {
+        if (Math.abs(position.getX(i) - x) < 1 && enamelAt(i)) indices.push(i)
+      }
+      assert.ok(indices.length)
+      return indices
+    })
+    for (const [time, reduced] of [[0, false], [8.4, false], [9, true]]) {
+      if (landing) frame(time, { minute: 'caught', nightKeys: 'signe' }, reduced)
+      else tick(0.4, time ? 'caught' : undefined, true, reduced)
+      torso.updateWorldMatrix(true, false)
+      for (const indices of studs) {
+        const center = new Vector3()
+        for (const i of indices) center.add(new Vector3().fromBufferAttribute(position, i))
+        center.divideScalar(indices.length)
+        const origin = torso.localToWorld(center.clone().setZ(14))
+        const inward = new Vector3(0, 0, -1).transformDirection(torso.matrixWorld)
+        const [hit] = new Raycaster(origin, inward).intersectObject(torso, false)
+        assert.ok(hit)
+        assert.ok(enamelAt(hit.face.a))
+        const depth = torso.worldToLocal(hit.point).z - center.z
+        assert.ok(depth > 0.09 && depth < 0.23)
+      }
+    }
   }
 })
