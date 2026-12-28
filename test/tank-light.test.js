@@ -104,7 +104,9 @@ function stage() {
   const frame = (time, sunrise, reduced = false, fifth = false) =>
     draw(time, point(470, 320), { illuminate() {} }, 1, reduced, { sunrise, fifth })
   const winch = scene.getObjectByName('Atmosphere \u2022 winch').material.uniforms
-  return { cloth, sky, frame, uniforms: cloth.material.uniforms, winch }
+  const arc = scene.getObjectByName('Atmosphere \u2022 sunriseArc')
+  const shaft = scene.getObjectByName('Atmosphere \u2022 sunriseBeam')
+  return { cloth, sky, frame, uniforms: cloth.material.uniforms, winch, arc, shaft }
 }
 
 test('Order 1001 leaves the original cloth in place until the notice or the strike', () => {
@@ -215,4 +217,55 @@ test('The west marker and its reflection share one stretch of water under the pa
   assert.ok(!inside(outline(beam), x, y))
   tick(pass + 12, false)
   assert.equal(axis.z, 0)
+})
+
+test('The arc and the five gels light only during the notice and cool as the cloth reaches gold', () => {
+  const { frame, arc, shaft, uniforms } = stage()
+  const power = arc.material.uniforms.phase
+  for (const mesh of [arc, shaft]) {
+    assert.equal(mesh.material.stencilFuncMask, 1)
+    assert.equal(mesh.material.stencilWriteMask, 0)
+    assert.equal(mesh.material.uniforms.param, uniforms.param)
+    assert.equal(mesh.material.uniforms.speed, uniforms.speed)
+    assert.equal(mesh.material.uniforms.phase, power)
+  }
+  assert.ok(shaft.renderOrder < arc.renderOrder)
+  const cold = () => {
+    assert.equal(power.value, 0)
+    assert.equal(shaft.visible, false)
+    assert.equal(arc.visible, true)
+  }
+  frame(0)
+  cold()
+  frame(1, 'kept')
+  cold()
+  frame(2, 'struck')
+  frame(3, 'struck')
+  cold()
+  frame(4)
+  frame(5, 'notice')
+  cold()
+  frame(6.5, 'notice', false, true)
+  assert.equal(uniforms.speed.value, 1)
+  assert.equal(power.value, 1)
+  assert.ok(shaft.visible)
+  frame(7.9, 'notice')
+  assert.ok(power.value > 0 && power.value < 1)
+  frame(8.2, 'notice')
+  cold()
+})
+
+test('Loading a morning or switching to quiet motion never re-ignites the arc', () => {
+  const { frame, shaft } = stage()
+  frame(1, 'notice')
+  assert.equal(shaft.visible, false)
+  frame(2)
+  frame(3, 'notice')
+  frame(4, 'notice')
+  assert.equal(shaft.visible, true)
+  for (const quiet of [true, false]) {
+    frame(4.1, 'notice', quiet)
+    assert.equal(shaft.visible, false)
+    assert.equal(shaft.material.uniforms.phase.value, 0)
+  }
 })

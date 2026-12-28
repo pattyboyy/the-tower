@@ -1,4 +1,4 @@
-import { skyCurtain } from './tank-sky.js'
+import { skyCurtain, sunriseArc, sunriseBeam } from './tank-sky.js'
 import { Color, MathUtils } from 'three'
 import { sin as pitch, world, point } from './navigation.js'
 
@@ -143,6 +143,8 @@ export const tankReflection = `
 
 export const tankFragments = {
   tankSky: skyCurtain,
+  sunriseArc,
+  sunriseBeam,
   winch: `
     // Cast-iron stand sits on the near edge of the tiled tank.
     vec2 local=q-vec2(412.7,279.51);
