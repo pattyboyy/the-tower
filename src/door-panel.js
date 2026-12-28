@@ -110,19 +110,46 @@ function passage(id) {
   </svg>`
 }
 
+// The slide passes under both guides. Only the inner plug turns against
+// the stop, leaving the bezel and its reflected light upright.
 const bolt = `<svg class="door-engraving" viewBox="0 0 100 80" aria-hidden="true">
-  <g stroke-width="1.2" stroke="#dea568" fill="#341f1e">
-    <path d="M50 3L78 19V60L50 77L22 60V19ZM50 9L73 22V57L50 71L27 57V22Z" fill-rule="evenodd" fill="#855036"/>
-    <path d="M45 33V26Q50 20 55 26V33M34 34V22L50 13L66 22V34"/>
-    <path d="M16 28H26V49H16ZM74 28H84V49H74Z"/>
-    <path d="M2 38H15M85 38H98M35 51V55L50 65L65 55V51"/>
-    <g class="door-bolt">
-      <path d="M18 34H82V43H18Z" fill="#965b39"/>
-      <path d="M20 36H80" stroke="#ffda93"/>
-      <circle cx="50" cy="39" r="11" fill="#e1ad69"/>
-      <path d="M48 40A4 4 0 1 1 52 40L54 46H46Z" fill="#301b18" stroke="none"/>
+  <defs>
+    <linearGradient id="lock-brass" x2=".46" y2="1">
+      <stop stop-color="#a55d31"/><stop offset=".26" stop-color="#ffe6a4"/>
+      <stop offset=".52" stop-color="#d39850"/><stop offset=".83" stop-color="#96502b"/>
+      <stop offset="1" stop-color="#f2bf72"/>
+    </linearGradient>
+    <linearGradient id="lock-enamel" x2=".3" y2="1">
+      <stop stop-color="#4b2825"/><stop offset=".53" stop-color="#201b1e"/>
+      <stop offset="1" stop-color="#74362a"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 5L80 22V60L50 79L20 60V22Z" fill="#150e13"/>
+  <path d="M50 2L80 20V59L50 77L20 59V20Z" fill="url(#lock-brass)" stroke="#e4ab69"/>
+  <path d="M50 7L76 22V57L50 72L24 57V22Z" fill="url(#lock-enamel)" stroke="#552719" stroke-width="2"/>
+  <path d="M50 10L72 23V55L50 68L28 55V23Z" fill="none" stroke="#eabb76"/>
+  <path d="M48 21L50 13L52 21L50 25ZM35 23L44 21L46 25ZM65 23L56 21L54 25Z
+    M39 56L50 62L61 56L50 65Z" fill="#edb56b"/>
+  <path d="M2 40L10 31H90L98 40L90 49H10Z" fill="#693425" stroke="#eeb366"/>
+  <path d="M7 40L12 33H88L93 40L88 47H12Z" fill="#160f15"/>
+  <path d="M7 40H12M88 40H93" stroke="#efa555" stroke-width="2"/>
+  <g class="door-bolt">
+    <path class="lock-bar" d="M16 34H81L84 37V43L81 46H16Z" fill="url(#lock-brass)"/>
+    <path d="M16 36H81" stroke="#ffe7a4" stroke-width="2"/>
+    <path d="M16 43H83" stroke="#74391b" stroke-width="3"/>
+    <circle class="lock-core" cx="50" cy="40" r="15" fill="url(#lock-brass)" stroke="#261417" stroke-width="2"/>
+    <circle cx="50" cy="40" r="12" fill="#884222" stroke="#ffe39a"/>
+    <g class="lock-plug">
+      <circle cx="50" cy="40" r="10.5" fill="#ffdc93"/>
+      <path d="M47.6 40.5A4.8 4.8 0 1 1 52.4 40.5L54 47.5H46Z" fill="#211620"/>
+      <path d="M41 40H43M57 40H59" stroke="#995025" stroke-width="1.6"/>
     </g>
-    <path d="M27 29H35V48H27ZM65 29H73V48H65Z" fill="#5f3730"/>
+  </g>
+  <g fill="url(#lock-brass)" stroke="#3b1e19" stroke-width="1.4">
+    <rect class="lock-guide-left" x="12" y="26" width="10" height="28" rx="2"/>
+    <rect class="lock-guide-right" x="78" y="26" width="10" height="28" rx="2"/>
+    <path d="M17 30V50M83 30V50" stroke="#8c4326" stroke-width="3"/>
+    <path d="M17 33V45M83 33V45" stroke="#ffe4a2"/>
   </g>
 </svg>`
 

@@ -94,8 +94,15 @@
 #panel[data-mode='locked'] .door-plate::before,
 #panel[data-mode='locked'] .door-plate::after {
   content: '';
-  border-block: 1px solid #c98a5377;
-  height: 4px;
+  height: 12px;
+  background:
+    radial-gradient(circle, #ffe4a2 25%, #bd783c 45%, transparent 63%) right center / 7px 7px no-repeat,
+    linear-gradient(90deg, transparent, #dc9b58) right 9px center / calc(100% - 9px) 1px no-repeat,
+    linear-gradient(90deg, transparent, #a75e36) right 15px top 1px / 55% 1px no-repeat,
+    linear-gradient(90deg, transparent, #a75e36) right 15px bottom 1px / 55% 1px no-repeat;
+}
+#panel[data-mode='locked'] .door-plate::after {
+  transform: scaleX(-1);
 }
 #panel:is([data-mode='discovery'], [data-mode='locked']) #paper p {
   margin: 14px var(--pad) 17px;
@@ -169,6 +176,10 @@
   .door-plate.moving .door-leaf { animation: unseal 720ms cubic-bezier(.3,0,.19,1) both; }
   .door-plate.moving .door-light { animation: threshold-light 720ms ease-out both; transform-origin: 50px 60px; }
   .door-plate.moving .door-bolt { animation: latch 350ms ease-out both; }
+  .door-plate.moving .lock-plug {
+    transform-origin: 50px 40px;
+    animation: lock-turn 350ms ease-out both;
+  }
 }
 .door-leaf { --slide: -22px; transform: translateX(var(--slide)); }
 .door-leaf + .door-leaf { --slide: 22px; }
@@ -181,10 +192,15 @@
   70%, 100% { transform: scale(1); opacity: 1; }
 }
 @keyframes latch {
-  from { transform: translateX(-13px); }
-  57% { transform: translateX(0); }
-  72% { transform: translateX(-2px); }
+  from { transform: translateX(-9px); }
+  46% { transform: translateX(0); }
+  59% { transform: translateX(-1.6px); }
   to { transform: translateX(0); }
+}
+@keyframes lock-turn {
+  0%, 28%, 100% { transform: rotate(0); }
+  46% { transform: rotate(27deg); }
+  67% { transform: rotate(-6deg); }
 }
 @media (max-height: 545px), (max-width: 400px) {
   #panel:is([data-mode='discovery'], [data-mode='locked']) { --pad: 16px; max-height: 93dvh; }

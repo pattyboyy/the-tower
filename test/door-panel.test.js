@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { locations } from '../src/locations.js'
@@ -47,6 +48,26 @@ test('A locked passage gives only the original reason, without naming either end
   assert.ok(html.endsWith('<p>' + reason + '</p>'))
   assert.doesNotMatch(html, /passage-end|aria-current|journal|door-light|door-leaf/)
   assert.equal(html.replace(/<[^>]*>/g, '').trim(), 'Look for the key.')
+})
+
+test('The key cylinder clears both guides throughout the locked door animation', () => {
+  const css = readFileSync(new URL('../src/door-panel.css', import.meta.url), 'utf8')
+  const svg = shutDoor('Reason', false)
+  const part = (name) => {
+    const tag = svg.match(new RegExp('<[^>]+class="lock-' + name + '"[^>]*>'))[0]
+    return Object.fromEntries([...tag.matchAll(/(\w+)="([\d.]+)"/g)].map(([, key, n]) => [key, Number(n)]))
+  }
+  const core = part('core')
+  const left = part('guide-left')
+  const right = part('guide-right')
+  const latch = css.split('@keyframes latch {')[1].split('\n}')[0]
+  const stops = [...latch.matchAll(/translateX\((-?[\d.]+)(?:px)?\)/g)].map(([, x]) => Number(x))
+  assert.ok(stops[0] < 0)
+  assert.equal(stops.at(-1), 0)
+  for (const x of stops) {
+    assert.ok(core.cx + x - core.r > left.x + left.width)
+    assert.ok(core.cx + x + core.r < right.x)
+  }
 })
 
 test('Reduced motion keeps the same door artwork and leaves focus to existing controls', () => {
