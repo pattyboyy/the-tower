@@ -1,3 +1,4 @@
+import { Euler, Quaternion, Vector3 } from 'three'
 import { gold, ivory, lapels, sides } from './workshop.js'
 
 // The horn follows the front of the beret. Its bell slopes back with the felt.
@@ -176,7 +177,9 @@ function counterWaves(head, hair) {
 
 export function clerkDetails(head, hair) {
   postHorn(head)
+  const start = head.vertices.length
   readingGlasses(head)
+  const end = head.vertices.length
   head.oval(0x71371f, -4.12, 3.07, 5.38, 0.23, 0.23, 0.16, 0, 7)
   counterWaves(head, hair)
   for (const s of sides) {
@@ -192,6 +195,42 @@ export function clerkDetails(head, hair) {
       4,
     )
   }
+  // The ear pieces are the pivot. Rotate the two rims, bridge, temples and
+  // painted glints together from rest so repeated visits never bend the wire.
+  const body = head.parent
+  const wrist = new Quaternion().setFromEuler(new Euler(2.46, -1.26, 0))
+    .premultiply(new Quaternion().setFromEuler(new Euler(0, 0.61, 0)))
+  const turn = new Quaternion().setFromEuler(new Euler(-2.2, 0, 0.56))
+  const index = new Vector3(-0.27, -5.29, 1.97).applyQuaternion(wrist)
+  const target = new Vector3()
+  const grip = new Quaternion()
+  let rest, normals, previous = 0
+  function adjust(amount) {
+    const angle = amount * 0.123
+    const c = Math.cos(angle), s = Math.sin(angle)
+    if (amount !== previous) {
+      const { position, normal } = head.geometry.attributes
+      rest ??= position.array.slice(start, end)
+      normals ??= normal.array.slice(start, end)
+      for (let i = 0; i < rest.length; i += 3) {
+        const y = rest[i + 1] - 5.63, z = rest[i + 2] + 0.63
+        position.array[start + i + 1] = 5.63 + c * y + s * z
+        position.array[start + i + 2] = -0.63 + c * z - s * y
+        normal.array[start + i + 1] = c * normals[i + 1] + s * normals[i + 2]
+        normal.array[start + i + 2] = c * normals[i + 2] - s * normals[i + 1]
+      }
+      position.needsUpdate = normal.needsUpdate = true
+      previous = amount
+    }
+    // Reach just in front of the brass rivet with the straight index finger.
+    // The head is scaled independently of both the torso and the hand.
+    const y = 6.38 - 5.63, z = 8.52 + 0.63
+    grip.copy(body.quaternion).multiply(head.quaternion).multiply(wrist)
+    return target.set(5.74, 5.63 + c * y + s * z, -0.63 + c * z - s * y)
+      .multiply(head.scale).sub(index).applyQuaternion(head.quaternion).add(head.position)
+      .multiply(body.scale).applyQuaternion(body.quaternion).add(body.position).toArray()
+  }
+  return { adjust, turn, grip }
 }
 
 export function postalCoat(m) {

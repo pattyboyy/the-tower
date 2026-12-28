@@ -345,7 +345,7 @@ export function kat(scene, p, scale) {
   const band = head.vertices.length / 3
   feltBeret(head)
   head.userData.headband = [band, head.vertices.length / 3]
-  clerkDetails(head, hair)
+  const spectacles = clerkDetails(head, hair)
   const stamp = part(root, 'Cancellation stamp')
   // An inked rubber die on a black mount with a brass date band, a
   // brass ferrule and a turned handle under the red knob.
@@ -421,6 +421,7 @@ export function kat(scene, p, scale) {
     const reach = verify ? 0 : extension,
       hit = verify ? 0 : strike
     const glasses = windowed(back, 0.83, 1.58, 2.43, 3.21) * (1 - done)
+    const nudge = windowed(back, 1.91, 2.18, 2.31, 2.92) * (1 - done)
     const point = verify ? windowed(away, 1.12, 1.95, 2.63, 3.32) * (1 - done) : 0
     const greet = windowed(away, -1.56, -0.66, 0.06, 0.67) * (1 - done)
     // Looking at whoever is talking to her, and not at what he is holding out.
@@ -534,7 +535,7 @@ export function kat(scene, p, scale) {
               [7, 78, 30],
               point,
             ),
-            [7, 96, 17],
+            spectacles.adjust(nudge),
             glasses,
           ),
           [20 + 5 * sin(9 * time), 97, 18],
@@ -558,6 +559,11 @@ export function kat(scene, p, scale) {
     free.copy(palm.quaternion)
     palm.rotation.set(-1.69, 0, 0.115)
     palm.quaternion.slerp(free, 1 - steady)
+    if (glasses) {
+      // Turn the palm out before the index arrives, avoiding a flip as the forearm rises.
+      palm.quaternion.slerp(spectacles.turn, ease(glasses, 0, 0.42))
+      palm.quaternion.slerp(spectacles.grip, ease(glasses, 0.26, 0.95))
+    }
     bend = 0.38 * inspect + 0.83 * hit - 0.31 * lift - 0.22 * release
     plait(time, away, verify ? 0 : 1, fold)
     const receipt = windowed(away, 3.42, 3.93, 4.14, 4.89) * (1 - done)
@@ -574,11 +580,10 @@ export function kat(scene, p, scale) {
         bend: 0.14 * hit - 0.1 * release,
       },
       {
-        curl: 0.25 - 0.18 * wave + 0.4 * fold + 0.13 * both,
-        point,
-        pinch: 0.86 * glasses,
+        curl: 0.25 - 0.18 * wave + 0.4 * fold + 0.13 * both + 0.14 * glasses,
+        point: Math.max(point, glasses),
         spread: 0.8 * wave + 0.46 * clear,
-        roll: 0.22 * clear + 0.27 * glasses,
+        roll: 0.22 * clear,
         bend: 0.17 * wave * sin(time * 8),
       },
     ]

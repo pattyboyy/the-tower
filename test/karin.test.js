@@ -73,6 +73,40 @@ test('Karin can look over the upper rims as she turns to the parcel and raises a
   }
 })
 
+test('Karin nudges her glasses at the hinge and releases them without a wrist flip', () => {
+  const { head, stamp, step } = counter()
+  const palm = stamp.parent.getObjectsByProperty('name', 'Fingers')[1]
+  const tip = new Vector3()
+  const previous = palm.quaternion.clone()
+  const { position, normal } = head.geometry.attributes
+  step(12.9)
+  const rest = position.array.slice()
+  const normals = normal.array.slice()
+  const bridge = hits(head, 0, 6.28)[0].face.a
+  previous.copy(palm.quaternion)
+  for (let i = 1; i <= 150; i++) {
+    const t = 12.9 + i / 60
+    step(t)
+    assert.ok(palm.quaternion.angleTo(previous) < 0.32, `wrist at ${t}`)
+    previous.copy(palm.quaternion)
+    if (t < 13.78 || t > 14.48) continue
+    const rise = position.getY(bridge) - rest[3 * bridge + 1]
+    if (t < 14) assert.equal(rise, 0)
+    if (t > 14.31 && t < 14.44) assert.ok(rise > 1 && rise < 1.25)
+    tip.fromBufferAttribute(palm.geometry.attributes.position, palm.userData.tips[3])
+    head.worldToLocal(palm.localToWorld(tip))
+    assert.ok(Math.abs(tip.y - 6.38 - rise) < 0.13)
+    assert.ok(Math.abs(tip.x - 5.73) < 0.25 && tip.z > 8.15 && tip.z < 8.72)
+  }
+  assert.deepEqual(position.array, rest)
+  assert.deepEqual(normal.array, normals)
+  step(14.36)
+  assert.ok(position.getY(bridge) > rest[3 * bridge + 1] + 1)
+  step(14.36, {}, true)
+  assert.deepEqual(position.array, rest)
+  assert.deepEqual(normal.array, normals)
+})
+
 test('The scarf stays outside the collar and the letter stays against the coat through the handoff', () => {
   const { head, parcel, stamp, drawer, pad, step } = counter()
   const coat = head.parent
