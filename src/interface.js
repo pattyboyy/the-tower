@@ -48,7 +48,7 @@ import { coverlet } from './coverlet.js'
 import { claimTicket } from './claim-ticket.js'
 import { tenantDirectory } from './directory.js'
 import { velvetTray } from './pledge.js'
-import { fitting, keepsake } from './keepsakes.js'
+import { deskTray, fitting, keepsake } from './keepsakes.js'
 import { cast, peopleIn, stance } from './npcs/index.js'
 import { contactLabels } from './contact-labels.js'
 import { noteOn, odds, rollCheck, stateOf, tier } from './dialogue.js'
@@ -1435,7 +1435,9 @@ export function gameUI(view, walk, callCat) {
             (progress.knows.boards ? ' A full hand counts against you at the side door.' : '') +
             '</i></p>') +
         (desk.length
-          ? '<div class="label section">Left on your desk in the lobby</div><p>' +
+          ? '<div class="label section">Left on your desk in the lobby</div>' +
+            deskTray(desk) +
+            '<p>' +
             desk.map((id) => items[id].name).join(', ') +
             '.</p>'
           : '') +

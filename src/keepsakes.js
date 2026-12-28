@@ -354,6 +354,24 @@ export function keepsake(id) {
   )
 }
 
+// A brass-bound tray in the inventory. Keep the objects in the same
+// order as the desk list and leave their names in the text below it.
+export function deskTray(ids) {
+  if (!ids.length) return ''
+  const width = 20 + 64 * ids.length
+  const rail = shape(`M2 56L10 40H${width - 10}L${width - 2} 56V66H2Z`, '#693d2b') +
+    shape(`M5 55L12 42H${width - 12}L${width - 5} 55Z`, '#91633a', brass) +
+    pen(`M4 58H${width - 4}M6 64H${width - 6}`, brass, 1.5)
+  const objects = ids.map((id, i) => group(`translate(${10 + 64 * i} -2)`,
+    oval(32, 55, 27, 4, '#462b26', 'none') + (drawings[id] ?? ''),
+  )).join('')
+  const cap = shape('M2 54H14L10 67H2Z', brass) + dot(7, 60, 2, ink) + pen('M3 55H11', gold)
+  return (
+    `<svg aria-hidden="true" focusable="false" class="desk-tray" viewBox="0 -4 ${width} 74" stroke-linecap="round" stroke-linejoin="round">` +
+    rail + objects + cap + group(`translate(${width} 0) scale(-1 1)`, cap) + '</svg>'
+  )
+}
+
 // A tailor's plate for the inventory. It shares the icon palette but
 // shows the garments together, including the pin on the chosen coat.
 export function fitting(worn, facts) {

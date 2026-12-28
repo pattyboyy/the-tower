@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { items } from '../src/items.js'
-import { fitting, keepsake } from '../src/keepsakes.js'
+import { deskTray, fitting, keepsake } from '../src/keepsakes.js'
 
 test('Each wearable, held object and keepsake has a distinct decorative illustration', () => {
   const ids = Object.keys(items)
@@ -45,4 +45,19 @@ test('The inventory illustration follows each garment and the whereabouts of the
   assert.equal(fitting(uniform, { coat: 'left' }), fitting({ ...uniform, coat: 'shirtsleeves' }, {}))
   const gala = { ...uniform, coat: 'dinner-jacket' }
   assert.equal(fitting(gala, { coat: 'left' }), fitting(gala, {}))
+})
+
+test('The desk tray shows the stored belongings in list order without adding controls or labels', () => {
+  assert.equal(deskTray([]), '')
+  const held = Object.keys(items).filter(id => items[id].kind === 'held').reverse()
+  const tray = deskTray(Object.freeze(held))
+  assert.match(tray, /^<svg aria-hidden="true" focusable="false" class="desk-tray"/)
+  assert.doesNotMatch(tray, /NaN|undefined|<text|<title|href=|tabindex=|<image/)
+  let offset = 0
+  for (const id of held) {
+    const drawing = keepsake(id).replace(/^<svg[^>]+>|<\/svg>$/g, '')
+    const start = tray.indexOf(drawing, offset)
+    assert.ok(start >= offset, id)
+    offset = start + drawing.length
+  }
 })
