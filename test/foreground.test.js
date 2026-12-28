@@ -182,6 +182,22 @@ test('The cat and porter can cross the lit rug right up to the sloping TV case',
   assert.equal(mask(390, 865, 45), 0)
 })
 
+test('The kitchen island hides the porter at its painted edge and leaves the aisle to the stove clear', () => {
+  const mask = probe('apartment', true)
+  for (const [x, y] of [[765, 721.5], [781, 714], [815, 698.5], [824, 695], [837, 702], [850, 709]]) {
+    // At the far corner the stove itself occupies the floor behind the island.
+    for (const h of [10, 16, 22, 30]) {
+      assert.equal(mask(x, y - 1, h), 0, `above the counter at ${x}, ${h}`)
+      assert.equal(mask(x, y + 1, h), 1, `behind the counter at ${x}, ${h}`)
+    }
+  }
+  // The jug and pot both break the back edge.
+  for (const [x, y] of [[752, 713.5], [800, 705]]) {
+    assert.equal(mask(x, y - 1, 2), 0)
+    assert.equal(mask(x, y + 1, 2), 1)
+  }
+})
+
 test('the apartment window rail stays behind the stair approach and in front of the gallery', () => {
   const mask = probe('apartment')
   const y = 479 - ((331 - 113) * 99) / 226

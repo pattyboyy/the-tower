@@ -52,7 +52,7 @@ function projection(width, height) {
       false,
     )
   }
-  return { positions, uv, solid, wall, lift, join, face }
+  return { positions, uv, solid, wall, lift, join, face, ring }
 }
 
 // Project the same artwork over each floor, raised object and wall. Depth
@@ -373,7 +373,7 @@ export function corridor(scene, map) {
 
 export function apartment(scene, map) {
   foregroundMeshes(scene, map, 'apartment')
-  const { positions, uv, solid, wall, lift, join } = projection(1024, 1024)
+  const { positions, uv, solid, wall, lift, join, face, ring } = projection(1024, 1024)
   const u = upper
   // Concrete slabs, stairwell, rear walls and returns
   solid([87, 719, 562, 513, 968, 716, 445, 956], -13, 13)
@@ -396,7 +396,14 @@ export function apartment(scene, map) {
   solid([534, 687, 575, 667, 603, 683, 580, 702], 0, 95)
   solid([612, 692, 645, 674, 672, 687, 672, 695, 643, 704, 612, 700], 0, 146)
   solid([672, 687, 675, 637, 742, 610, 937, 700, 902, 740, 745, 661], 0, 68)
-  solid([736, 766, 831, 722, 857, 736, 853, 773, 740, 821], 0, 62)
+  // Keep the depth edge on the painted island, clear of the walk
+  // from the fridge to the stove. The back corner sits below the oven.
+  const island = [738, 734, 823.5, 694.5, 858.25, 713.5, 856, 717, 746, 766, 738, 762]
+  solid(island.map((v, i) => i % 2 ? v + 62 * cos : v), 0, 62)
+  // Only the portions of the jug and pot above the back edge can
+  // interrupt the silhouette of a walker on the kitchen tiles.
+  face(ring([744, 733, 744, 724, 747, 719, 745, 716, 747, 714, 754, 713, 756, 714, 758, 722, 758, 728], 67))
+  face(ring([792, 710, 794, 708, 797, 707, 798, 705, 802, 705, 804, 707, 809, 708, 809, 710], 66))
   solid([851, 579, 888, 569, 934, 587, 898, 617], 98, 54)
   // Dining table, seats, television, ottoman, sofa and side table
   for (const [x, y] of [
