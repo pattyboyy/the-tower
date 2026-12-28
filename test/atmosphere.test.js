@@ -2631,13 +2631,18 @@ test('Winding House gauges, oil, brass, grate and hatch lamp follow one pausable
   const scene = new T.Scene()
   const room = locations.winding
   const draw = atmosphere(scene, new T.Texture(), 'winding', room)
-  const layers = ['relay', 'sightGlass', 'feedPipe', 'oilSpill', 'hatchLight'].map((kind) => {
+  const layers = ['relay', 'sightGlass', 'feedPipe', 'oilSpill', 'galleryLamp', 'hatchLight'].map((kind) => {
     const { material } = scene.getObjectByName('Atmosphere • ' + kind)
     assert.equal(material.stencilFunc, T.EqualStencilFunc)
     assert.equal(material.stencilFuncMask, 1)
     assert.equal(material.stencilRef, 0)
     return material.uniforms
   })
+  const gallery = scene.getObjectByName('Atmosphere • galleryLamp')
+  const bounds = gallery.geometry.attributes.position
+  const low = ground(new T.Vector3().fromBufferAttribute(bounds, 0))
+  const high = ground(new T.Vector3().fromBufferAttribute(bounds, 2))
+  assert.ok(low.x < 688 && low.y < 123 && high.x > 724 && high.y > 248)
   const sample = (time, reduced = false) => {
     draw(time, room.doors[0].arrival, { illuminate() {} }, 1, reduced)
     const { phase, param } = layers[0]

@@ -113,8 +113,10 @@ export function motorLights({ patch, rect, lamp }) {
     patch('sightGlass', rect(217.5, 294, 41, 53), 0xffad47, 0.88, 0),
     patch('feedPipe', rect(203, 342, 50, 60), 0xffbd66, 0.82, 0),
     patch('oilSpill', rect(240, 418, 104, 52, 25), 0xffae55, 0.75, 0),
+    patch('galleryLamp', [658, 103, 721, 103, 749, 261, 641, 247], 0xffbf70, 1, 0),
     patch('hatchLight', rect(112, 416, 88, 132), 0xffbb6c, 1, 0),
   ].map((mesh) => mesh.material.uniforms)
+  lamp(694, 188, 58, 0xffce8a, 0.24, () => 1 - 0.33 * panel.material.uniforms.param.value)
   return (time) => {
     const age = (time + 0.16) % 3.2
     const pressure = Math.min(1, age / 0.18) ** 2 * Math.exp(-2.55 * Math.max(0, age - 0.18))
@@ -133,6 +135,34 @@ const headlights = `
     float entering=smoothstep(0.,.8,mod(time,9.));`
 
 export const crosswind = {
+  galleryLamp: `
+    vec3 b=paint(q);
+    vec2 d=q-vec2(688.,123.1);
+    float power=1.-.33*param;
+    float sway=.04*param*sin(phase*17.);
+    float x=d.x-(.16+sway)*d.y;
+    float bulb=bell(d.x*.19)*bell((d.y+.04*d.x*d.x)*1.36);
+    float halo=bell(d.x*.077)*bell(d.y*.093);
+    float down=smoothstep(-.3,2.,d.y);
+    float cone=down*(1.-smoothstep(7.+.21*d.y,11.+.41*d.y,abs(x)));
+    float mist=cone*bell(d.y*.019);
+    // The grate turns across the light, so its holes stay dark.
+    float sill=d.y-86.-.41*d.x;
+    float bars=smoothstep(.016,.115,lum(b));
+    float pool=bell((x+7.+.53*sill)*.034)*bell((sill-11.)*.057);
+    float wet=pool*bars;
+    float steel=cone*bell(x*.048)*bell((d.y-40.)*.022);
+    // Light grazes the rivets but leaves the inset inspection window cool.
+    vec2 pane=q-vec2(704.,148.3);
+    pane.y-=.41*pane.x;
+    float window=1.-smoothstep(.85,1.05,max(abs(pane.x)/4.7,abs(pane.y)/5.7));
+    float energy=.58*halo+.34*mist+.67*steel+2.25*wet;
+    energy*=1.-.87*window;
+    rgb=expose(b,tint,power*energy,.14);
+    rgb+=vec3(.16,.31,.36)*window*bell((pane.x+.27*pane.y+2.+8.*sway)*.85);
+    rgb+=vec3(1.,.78,.42)*bulb*power;
+    a=fade*max(smoothstep(0.,.12,energy),max(window,bulb));
+  `,
   hatchLight: `
     // The filament dips as the winding motor takes the load. The return
     // glances along the rim of the black shade and the wet threshold.
