@@ -25,6 +25,17 @@ test('Meet Signe, resume after reload, hand over the keys and revisit her', asyn
       expect(await face.evaluate((img) => img.naturalWidth)).toBeGreaterThan(100)
       expect(await size()).toEqual(firstSize)
     }
+    // The portrait and the speech bubble share a compartment. Neither
+    // should run into the first letter, including during keyboard focus.
+    const resting = await size()
+    await contact.focus()
+    await expect(contact).toBeFocused()
+    expect(await size()).toEqual(resting)
+    const gap = await contact.evaluate((el) => {
+      const icon = el.querySelector('img.painted') || el.querySelector('svg')
+      return el.querySelector('span').getBoundingClientRect().left - icon.getBoundingClientRect().right
+    })
+    expect(gap).toBeGreaterThanOrEqual(4)
     await contact.click()
     await expect(panel.locator('h2')).toHaveText('Signe Lindholm', { timeout: 15000 })
     await expect.poll(() => panel.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(100)
