@@ -1314,26 +1314,36 @@ export function tom(scene, person, scale) {
   watch.oval(gold, 0, 0, 0, 5.54, 5.54, 1.17)
   watch.oval(0x4a3a2c, 0, 0, -0.95, 4.75, 4.75, 0.5)
   hoop(watch, 0xf7d58c, 0, 0, -1, 5.05, 0.36)
-  for (const [x, y, w, c] of [
-    [-1.7, 1.5, 1.9, 0xd59337],
-    [1.8, 1.3, 1.45, 0xe7b55a],
-    [0.3, -2, 2.05, 0xc98a2e],
-  ]) {
-    hoop(watch, c, x, y, -1.5, w, 0.27)
-    for (let j = 0; j < 2; j++) {
-      const a = j * 1.57 + x
-      watch.stroke(
-        c,
-        [
-          [x - w * cos(a), y - w * sin(a), -1.5],
-          [x + w * cos(a), y + w * sin(a), -1.5],
-        ],
-        0.17,
-      )
+  // Both wheels use the same tooth spacing. Narrow the tips and
+  // recess the roots so the bevels clear each other as they turn.
+  const gear = (name, x, y, teeth, metal) => {
+    const cog = part(watch, name, x, y, -1.56)
+    const pitch = teeth * 0.13
+    cog.fabric = [0.36, 0.47, 0.26]
+    cog.grid(5, teeth * 4, (row, j, a) => {
+      const tip = j % 4 === 1 || j % 4 === 2
+      const outer = pitch + (tip ? 0.13 : -0.21)
+      const angle = a + [0.04, 0.06, -0.06, -0.04][j % 4] * PI / teeth
+      const radius = [pitch - 0.61, pitch - 0.52, outer - 0.09, outer, outer][row]
+      const z = [0.04, -0.075, -0.075, 0.02, 0.15][row]
+      const shade = [0.53, 1.24, 1, 0.86, 0.4][row]
+      return cog.vertex(metal, radius * cos(angle), radius * sin(angle), z, shade)
+    })
+    for (let j = 0; j < 3; j++) {
+      const a = j * PI / 3
+      const dx = (pitch - 0.36) * cos(a), dy = (pitch - 0.36) * sin(a)
+      cog.stroke(metal, [[-dx, -dy, 0], [dx, dy, 0]], 0.105, undefined, 1, 5, 1)
     }
-    watch.oval(0xf7d58c, x, y, -1.55, 0.42, 0.42, 0.3)
-    watch.oval(0xb23a3a, x, y, -1.75, 0.2, 0.2, 0.16)
+    cog.oval(0xffdd91, 0, 0, -0.08, 0.46, 0.46, 0.15, 0, 10)
+    cog.fabric = null
+    cog.oval(0xc1203a, 0, 0, -0.22, 0.32, 0.32, 0.15, 0, 8)
+    cog.oval(0xffe2bb, -0.09, 0.12, -0.35, 0.11, 0.07, 0.04, 0, 6)
+    return cog
   }
+  const barrel = gear('Barrel wheel', -1.74, 1.67, 15, 0xd9893f)
+  const winding = gear('Winding wheel', 1.72, 1.08, 12, 0xffd88e)
+  const line = Math.atan2(winding.position.y - barrel.position.y, winding.position.x - barrel.position.x)
+  hoop(watch, 0xc78537, 0.3, -2, -1.97, 2.05, 0.23)
   watch.stroke(
     0x1c1d21,
     Array.from({ length: 25 }, (_, i) => {
@@ -1463,6 +1473,10 @@ export function tom(scene, person, scale) {
     // Solve from the tip so the pin remains seated as the barrel turns.
     const approach = grip(watch, 1.72, 1.08, -1.93)
     const twist = sin(7 * t) * wind * (1 - aside)
+    // At rest a tooth on the barrel faces a gap in the winding wheel.
+    const drive = 0.97 * twist * ease(wind * (1 - aside), 0.91, 1)
+    winding.rotation.z = line + PI / 48 + drive
+    barrel.rotation.z = line - PI / 20 - drive * 12 / 15
     tool.rotation.set(-0.29 + 0.44 * aside, 0.97 * twist, -0.85 + 0.14 * twist - 0.17 * aside)
 
     const tip = blend(approach, [18, 42, 21], aside)

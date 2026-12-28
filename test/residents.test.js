@@ -2240,9 +2240,32 @@ test('The vise turns on the movement, lifting off before the watch reaches the l
   pose(6.4)
   assert.ok(gap() > 14)
 })
+test('The pin drives the winding wheel and its larger neighbour only while seated', () => {
+  const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
+  const winding = scene.getObjectByName('Winding wheel')
+  const barrel = scene.getObjectByName('Barrel wheel')
+  const tool = scene.getObjectByName('Pin vise')
+  pose(0)
+  const start = winding.rotation.z, rest = barrel.rotation.z
+  for (const t of [1.1, 1.5, 2, 2.5, 3, 3.6]) {
+    pose(t)
+    const tip = winding.worldToLocal(tool.localToWorld(new Vector3(0, -6, 0)))
+    assert.ok(tip.distanceTo(new Vector3(0, 0, -0.37)) < 1e-5)
+    const turn = winding.rotation.z - start
+    assert.ok(Math.abs(turn - tool.rotation.y) < 1e-5)
+    assert.ok(Math.abs(12 * turn + 15 * (barrel.rotation.z - rest)) < 1e-5)
+  }
+  for (const t of [0.5, 4.6, 6.4, 12]) {
+    pose(t)
+    assert.equal(winding.rotation.z, start)
+    assert.equal(barrel.rotation.z, rest)
+  }
+})
 test('Reduced motion holds the balance wheel, vise, case and loupe through a conversation', () => {
   const { scene, pose } = model(residentsIn('watch').find((p) => p.profile === 'Tom'))
-  const parts = ['Balance', 'Pin vise', 'Open escapement', 'Eye loupe'].map((s) => scene.getObjectByName(s))
+  const parts = ['Balance', 'Barrel wheel', 'Winding wheel', 'Pin vise', 'Open escapement', 'Eye loupe'].map(
+    (s) => scene.getObjectByName(s),
+  )
   let previous
   pose(12)
   for (const time of [1, 2, 5, 11, 14, 21]) {
