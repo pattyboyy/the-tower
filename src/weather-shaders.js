@@ -437,6 +437,35 @@ const fragments = {
     rgb=mix(rgb,vec3(.71,.65,.48),fold);
     a=fade*(1.-smoothstep(-aa,aa,edge))*smoothstep(.13,.45,wear+.1*tooth);
   `,
+  passageNeon: `
+    vec2 p=q-vec2(658.55,265.1);
+    p.y-=.345*p.x;
+    float aa=clamp(.51*fwidth(p.y),.12,.85);
+    vec2 box=abs(p)-vec2(9.55,6.25);
+    float rim=max(max(box.x,box.y),box.x+box.y+1.);
+    float line=1.-smoothstep(.2-aa,.2+aa,abs(rim+.73));
+    float n=noiseAt(1.8*q);
+    rgb=vec3(.095,.068,.094)*(.76+.41*n);
+    rgb+=vec3(.81,.53,.22)*line*(.74+.3*n);
+    // Four bent tubes, including a single continuous loop for the O.
+    float j=clamp(floor(p.x/3.96)+2.,0.,3.);
+    vec2 v=p-vec2((j-1.5)*3.96,-.14);
+    vec2 d=abs(v)-vec2(1.21,2.55);
+    float glyph;
+    if(j==1.) glyph=min(max(abs(v.x+1.21),d.y),max(d.x,min(abs(d.y),abs(v.y))));
+    else if(j==2.) glyph=abs(length(max(d+.93,vec2(0.)))+min(max(d.x,d.y)+.93,0.)-.93);
+    else glyph=max(min(abs(d.x),abs(v.x-.475*v.y)),d.y);
+    float hot=1.-smoothstep(.34-aa,.34+aa,glyph);
+    float light=.93+.06*sin(t*1.84);
+    rgb+=vec3(1.,.12,.18)*(.48*bell(1.19*glyph)+.11*bell(.37*p.y))*light;
+    rgb+=vec3(1.,.71,.49)*hot*light;
+    // A little of the tube colour leaks into the frosted glass.
+    float panel=1.-smoothstep(-aa,aa,rim);
+    float halo=bell(.29*length(max(box,vec2(0.))));
+    vec3 wash=paint(q)+vec3(.23,.022,.034)*halo*light;
+    rgb=mix(wash,rgb,panel);
+    a=fade*max(panel,1.-smoothstep(3.2,6.7,rim));
+  `,
   galleryHoods: `
     // Work along the top rail of each frame. The shade projects a
     // shallow fan over the varnish and leaves the bottom in shadow.

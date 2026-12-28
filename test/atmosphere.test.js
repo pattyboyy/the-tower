@@ -4736,3 +4736,27 @@ test('The eight half suns follow the Claims Hall arches in a single draw and res
   draw(4, point(359, 264), { illuminate() {} }, 1, true)
   assert.equal(time.value, 1.6)
 })
+
+test('The Neon Passage sign stays on the frosted pane and pauses with the gallery', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'gallery', locations.gallery)
+  const sign = scene.getObjectByName('Atmosphere • passageNeon')
+  const { time } = sign.material.uniforms
+  const corners = sign.geometry.attributes.position
+  const at = (i) => ground(new T.Vector3().fromBufferAttribute(corners, i))
+  const a = at(0), b = at(1), c = at(2)
+  const door = locations.gallery.doors.find((d) => d.to === 'neon').area
+  const x = (a.x + c.x) / 2
+  const y = (a.y + c.y) / 2
+  assert.ok(x - 9.55 > door.x && x + 9.55 < door.x + door.width)
+  assert.ok(y - 10 > door.y && y + 10 < door.y + door.height)
+  assert.ok(Math.abs((b.y - a.y) / (b.x - a.x) - 0.345) < 0.001)
+  assert.equal(sign.material.stencilFuncMask, 1)
+  assert.equal(sign.material.stencilRef, 0)
+  const update = (t, reduced) => draw(t, { x: 597, y: 339, h: 0 }, { illuminate() {} }, 1.39, reduced)
+  update(2, false)
+  update(4, true)
+  assert.equal(time.value, 2)
+  update(6, false)
+  assert.equal(time.value, 6)
+})

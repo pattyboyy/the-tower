@@ -806,6 +806,7 @@ export const environments = {
     for (const [x, y] of [[126.3, 155.6], [199.3, 118.2]]) {
       lamp(x, y, 102, 0xffa04e, 0.36, 'warm', 'galleryGlass')
     }
+    patch('passageNeon', rect(658.55, 265.1, 34, 28, 5.865), 0xffffff, 1).renderOrder = -101
     // The two gilt frames flank the tall window.
     quadBatch('galleryHoods', [
       rect(453.6, 169.8, 42, 98, 7.25),
