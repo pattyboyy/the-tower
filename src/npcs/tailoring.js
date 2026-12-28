@@ -425,6 +425,16 @@ export function sleeve(upper, lower, s, o, relative = false) {
   // Evenly spaced ribs cut into the turned cuff. Woven coats use
   // a flat facing with a pressed edge and a recessed button instead.
   function facing(v, a) {
+    if (name === 'Lune') {
+      // Eight shells echo the skirt. Keep the bound edge straight.
+      const shell = 0.5 + 0.5 * cos(8 * a)
+      const flare = MathUtils.smoothstep(-v[1], 15.1, 16.85)
+      v[1] -= 0.73 * shell * flare
+      v[0] *= 1 + flare * (0.025 + 0.07 * shell)
+      v[2] *= 1 + flare * (0.025 + 0.07 * shell)
+      v[3] *= 1 + flare * (0.33 * shell - 0.19)
+      return
+    }
     const rib = cos(18 * a)
     const r = knit ? 1 + 0.025 * rib : 1 + 0.009 * cos(6 * a)
     v[0] *= r
@@ -614,6 +624,11 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [10.6, 3.56, 3.81], [10.81, 3.63, 3.85], [11.51, 3.61, 3.8],
       [11.68, 3.51, 3.72], [12.52, 3.45, 3.67], [12.72, 3.52, 3.72],
       [13.84, 3.49, 3.71], [14, 3.38, 3.61])
+  }
+  if (name === 'Lune') {
+    // The rigid cuff turns with the wrist. Round off the velvet below
+    // the second stripe so even a quarter turn keeps it inside the trim.
+    rows.splice(-2, 2, [14.27, 3.17, 2.99], [14.55, 3.04, 2.85], [16.48, 2.88, 2.71, 0, 0.78])
   }
   const bend = tube(upper, lower, relative ? 18 : 19.7, short ? skin : shirt, rows, b, short, relative, s)
   upper.fabric = lower.fabric = null

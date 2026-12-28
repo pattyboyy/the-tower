@@ -21,6 +21,7 @@ function skater() {
     return {
       ribbon: scene.getObjectByName('Ivory ribbon'),
       sprays: scene.getObjectsByProperty('name', 'Shoulder pearls'),
+      wrists: scene.getObjectsByProperty('name', 'Forearm'),
       boots: scene.getObjectsByProperty('name', 'Shoe'),
       knees: scene.getObjectsByProperty('name', 'Shin'),
       pose: (t, quiet = false) => update(t, 1 / 60, liv.look, false, {}, quiet),
@@ -254,6 +255,34 @@ test('The leather heel and sole meet both blade plates and clear the arch on eit
       assert.ok(ball >= -5.92 && ball < -5.48)
       assert.ok(underside(x, 2.2) > ball + 0.55)
       assert.ok(underside(x, 12.8) > ball + 0.12)
+    }
+  }
+})
+
+test('Liv’s velvet stays inside both ivory cuffs through takeoff, spin and landing', () => {
+  const { sprays, wrists, pose } = skater()
+  assert.equal(wrists.length, 2)
+  const v = new Vector3()
+  for (const t of [0, 3.02, 4.71, 7.42, 8, 8.8, 9.4, 10.3, 14]) {
+    pose(t, t === 14)
+    for (const [side, wrist] of wrists.entries()) {
+      const upper = sprays[side].parent
+      const sleeve = upper.geometry.attributes.position
+      const cuff = wrist.geometry.attributes.position
+      const lip = Array.from({ length: 56 }, (_, i) => cuff.getY(i))
+      assert.ok(Math.max(...lip) - Math.min(...lip) > 0.6)
+      upper.updateWorldMatrix(true, false)
+      wrist.updateWorldMatrix(true, false)
+      const intoCuff = wrist.matrixWorld.clone().invert().multiply(upper.matrixWorld)
+      // The sleeve grid starts at the wrist. The upper arm can also
+      // cross this plane when she folds her hands against her chest.
+      for (let i = 0; i < 2 * 28; i++) {
+        v.fromBufferAttribute(sleeve, i).applyMatrix4(intoCuff)
+        assert.ok(v.y < -14.42)
+        // The narrowest section under the piping is an ellipse.
+        assert.ok(Math.hypot(v.x / (3.44 * 0.9), v.z / 3.74) < 1, `Velvet outside cuff at ${t}s`)
+        assert.ok(v.y > -17.1)
+      }
     }
   }
 })
