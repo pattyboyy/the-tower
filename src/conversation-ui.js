@@ -9,6 +9,7 @@ import { conversation, passive, tier } from './dialogue.js'
 import { items, voices } from './items.js'
 import { play, tempo, tone } from './sound.js'
 import { headline } from './tasks.js'
+import { noticeMark } from './task-marks.js'
 
 export const signed = (n) => (n > 0 ? '+' : '−') + Math.abs(n)
 export const cap = (word) => word[0].toUpperCase() + word.slice(1)
@@ -25,7 +26,7 @@ const moved = {
 // A voice that had to pass a check to speak carries the result in brackets.
 export const said = ({ who, text, kind, tag }, cls = '') =>
   `<p class="said ${kind} ${cls}"><b class="who">${who}</b>${tag ? ` <span class="tag">${tag}</span>` : ''} <span class="dash">–</span> ${text}</p>`
-export const notice = (text, kind = '') => `<p class="notice ${kind}">${text}</p>`
+export const notice = (text, kind = '') => `<p class="notice ${kind}">${noticeMark(kind)}${text}</p>`
 // What his own head adds to a page: the lines, then the notices.
 export const inward = (within) =>
   (within?.lines ?? []).map(([who, text]) =>

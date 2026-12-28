@@ -148,3 +148,22 @@ export function objectMark(id) {
   if (!Object.hasOwn(objectCuts, id)) return ''
   return `<svg class="object-cut" aria-hidden="true" viewBox="0 0 30 30"><path d="${objectCuts[id]}"/></svg>`
 }
+
+// Small ink marks in the transcript. Keep the announcement itself as
+// plain text for the conversation history and screen readers.
+const impressions = {
+  task: 'M2 4Q6 3 10 5Q14 3 18 4V16Q14 15 10 17Q6 15 2 16ZM10 5V17M5 8H7M13 8H15',
+  'task open': 'M4 18V3M4 4C9 1 11 7 17 4L15 8L17 12C11 15 9 9 4 12',
+  'task done': 'M17 10V17H3V3H12M7 9L10 12L18 4',
+  'task lost': 'M3 3H17V17H3ZM7 7L13 13M13 7L7 13',
+  item: 'M3 7H17V16H3ZM7 7V4H13V7M3 10H17M9 10V12H11V10',
+  mind: 'M1 10Q10 -2 19 10Q10 22 1 10ZM10 7A3 3 0 1 0 10.01 7',
+  good: 'M10 1L19 10L10 19L1 10ZM6 10H14M10 6V14',
+  bad: 'M10 1L19 10L10 19L1 10ZM6 10H14',
+}
+
+export function noticeMark(kind) {
+  const key = kind.startsWith('mind ') ? 'mind' : kind
+  if (!Object.hasOwn(impressions, key)) return ''
+  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${impressions[key]}"/></svg>`
+}

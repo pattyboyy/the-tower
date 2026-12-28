@@ -510,6 +510,23 @@
 .conversation .notice.task {
   color: #e6b56a;
 }
+.conversation .notice:has(> svg) {
+  position: relative;
+  border-left: none;
+  --mark-width: 22px;
+  padding-left: var(--mark-width);
+  letter-spacing: .11em;
+}
+.conversation .notice > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.conversation .notice.task.done { color: #c5d899; }
+.conversation .notice.task.lost { color: #ef9e7d; }
 .conversation .notice.mind {
   color: #c9b3e6;
 }
@@ -1623,7 +1640,7 @@ svg.throws {
   #panel.conversation:has(.recital-tv, .dinner-note, .rain-glass, .porcelain, .post-rack, .dag-wall, .scarf-tag, .ice-score, .quay-lamp, .tasting-glass, .cask-bill, .isle-rail, .swan-rack, .ninth-table, .black-lapel, .silver-tray, .counter-rings, .hive-veil, .worn-marble, .spring-cup, .brass-door, .coverlet) .notice {
     display: inline-block;
     margin-right: 11px;
-    padding-left: 6px;
+    padding-left: var(--mark-width, 6px);
   }
 }
 
