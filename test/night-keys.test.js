@@ -247,3 +247,35 @@ test('Signe’s wound hair stays clear of the back of the coat when she reads an
     }
   }
 })
+
+test('The porter coat has two bound shoulder tabs that stay on the moving sleeves', () => {
+  const { coat, step } = fixture()
+  const { position, color } = coat.geometry.attributes
+  const ray = new Raycaster()
+  const arms = coat.children.filter((m) => m.name === 'Sleeve')
+  for (const s of [-1, 1]) {
+    const edge = []
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) * s
+      if (x > 11 && x < 14 && position.getY(i) > 32 && color.getX(i) > color.getZ(i))
+        edge.push(i)
+    }
+    assert.ok(edge.some((i) => position.getZ(i) > 2))
+    assert.ok(edge.some((i) => position.getZ(i) < -1.5))
+    for (const t of [0, 5, 14, 19]) {
+      for (let i = 0; i < 30; i++) step(t)
+      for (const i of edge) {
+        const point = new Vector3().fromBufferAttribute(position, i)
+        ray.ray.origin.copy(point)
+        ray.ray.origin.y += 5
+        coat.localToWorld(ray.ray.origin)
+        ray.ray.direction.set(0, -1, 0).transformDirection(coat.matrixWorld)
+        const [hit] = ray.intersectObjects(arms, false)
+        assert.ok(hit)
+        const gap = point.y - coat.worldToLocal(hit.point).y
+        // Allow the welt to sink into the cloth by its diameter, or rise by the depth of the fold.
+        assert.ok(gap > -0.38 && gap < 2.25, 'loose or buried piping')
+      }
+    }
+  }
+})

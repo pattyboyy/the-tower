@@ -282,8 +282,27 @@ function jacket(coat) {
       ],
       0.18,
     )
-    coat.oval(lapel, s * 10, 31.55, 0, 5.59, 1.27, 3.06, -s * 0.2)
-    coat.oval(gold, s * 7.36, 32.75, 1, 0.89, 0.41, 0.86)
+    // Fold a bound shoulder tab over the crown of each sleeve.
+    // Keep it on the coat so the button rises with the shoulder.
+    const tab = (t, u, lift = 0) => {
+      const x = 6.68 + 9.96 * t + 0.82 * Math.abs(u) * (1 - t)
+      const y = 33.92 - 0.16 * (x - 7) + 1.04 * Math.sin(Math.PI * t) - 2.12 * t ** 5
+      return [s * x, y - 0.54 * u * u + lift, 0.84 + u * (1.98 + 1.12 * t) - 0.74 * t]
+    }
+    const trim = [navy, seam, gold, navy, lapel, navy, gold, seam, navy]
+    const widths = [-0.87, -1, -0.89, -0.78, 0, 0.78, 0.89, 1, 0.87]
+    coat.grid(13, widths.length, (i, j) => {
+      const t = i / 12
+      const fold = j === 0 || j === widths.length - 1
+      return coat.vertex(trim[j], ...tab(t, widths[j], fold ? -2.1 : 0), 0.92 + 0.14 * Math.sin(7 * t))
+    }, false)
+    for (const edge of [-1, 1])
+      coat.stroke(gold, Array.from({ length: 13 }, (_, i) => tab(i / 12, edge * 0.92)), 0.145)
+    coat.grid(2, 5, (i, j) => coat.vertex(seam, ...tab(1 - i * 0.13, j / 2 - 1, -2.7 * i)), false)
+    coat.stroke(seam, [-1, 0, 1].map((u) => tab(0.99, u)), 0.34)
+    coat.oval(seam, ...tab(0.19, 0, 0.06), 1.15, 0.31, 1.17)
+    coat.oval(gold, ...tab(0.19, 0, 0.26), 0.96, 0.41, 1)
+    coat.oval(0xffe4a2, ...tab(0.19, -0.12, 0.61), 0.54, 0.13, 0.5)
   }
   coat.loft(silk, [
     [25, 1.3, 1.4, 9.41],
