@@ -99,6 +99,7 @@ export function dryingLine({ patch, rect }) {
   const tiles = patch('dryingLight', rect(378, 351, 292, 181), 0xfff8d8, 1, 1, 0, 0)
   const window = patch('linenGlass', rect(524, 184, 84, 108), 0xdfeac9, 1, 1, 0, 0)
   const cloth = towels.map((towel, i) => drape(patch, towel, i))
+  const gauge = patch('pressGauge', rect(251, 166, 65, 68), 0xe8c57a, 1, 1, 0, 0)
   const valve = patch('pressSteam', rect(396.5, 103.5, 102, 108), 0xfff5d6, .87, 1, 0, 0)
   patch('pressLinen', rect(533, 299, 110, 110), 0xfff8df, 1, 1, 0, 0)
   const roll = patch('pressSteam', rect(549, 243, 119, 89, 30), 0xfff8df, .54, 1, 1, 0)
@@ -112,12 +113,66 @@ export function dryingLine({ patch, rect }) {
     for (const panel of cloth) edge = panel(t)
     tiles.material.uniforms.param.value = window.material.uniforms.param.value = edge
     const age = t % 11.2 - 6
+    // Release pressure as the valve opens, then let the spring settle
+    // before the next slow climb. Keep the reading when motion stops.
+    const elapsed = age < 0 ? age + 11.2 : age
+    if (!reduced) {
+      const load = 1 - T.MathUtils.smoothstep(elapsed, 0, 1.17)
+        + T.MathUtils.smoothstep(elapsed, 1.35, 11.2)
+      const bounce = elapsed - 1.17
+      const kick = bounce > 0 ? .14 * Math.exp(-3.7 * bounce) * Math.sin(13 * bounce) : 0
+      gauge.material.uniforms.param.value = 3.34 * load - 1.62 - kick
+    }
     valve.visible = !reduced && age >= 0 && age < 3
     roll.visible = !reduced
   }
 }
 
 export const washFragments = {
+  pressGauge: `
+    // Rectify the dial to the plane of the tiled wall.
+    vec2 v=q-vec2(254.6,172.5);
+    vec2 d=vec2(v.x/.81,v.y+.41*v.x);
+    float r=length(d);
+    float aa=clamp(fwidth(r)*.58,.21,1.28);
+    float back=length(d+vec2(4.1,4.));
+    float stem=abs(v.x+3.2);
+    float height=v.y+.23*(v.x+3.2);
+    float joiner=smoothstep(-27.,-25.5,height)*(1.-step(-9.,height));
+    float nut=smoothstep(-26.,-25.,height)*(1.-smoothstep(-21.,-20.,height));
+    float pipe=joiner*(1.-smoothstep(2.3-aa,2.3+aa,stem-1.42*nut));
+    float shadow=bell(length((d+vec2(7.,-.4))*.055));
+    vec3 metal=vec3(.69,.43,.19);
+    vec3 base=paint(q)*(1.-.72*shadow);
+    float patina=softNoise(q*1.1);
+    vec3 neck=metal*(.24+.51*bell((v.x+2.)*.95)+.18*nut);
+    neck*=.36+.46*smoothstep(-26.,-21.,height)+.42*bell(height+22.);
+    vec3 casework=metal*(.17+.09*sin(.57*v.y)+.29*bell((v.y+11.)*.25)+.06*patina);
+    rgb=mix(base,neck,pipe);
+    rgb=mix(rgb,casework,1.-smoothstep(15.-aa,15.+aa,back));
+    float angle=atan(d.x,-d.y+.001);
+    float shine=.5+.5*cos(angle-.56);
+    vec3 rim=metal*(.21+.31*shine+.37*bell((r-14.)*2.1));
+    rim+=vec3(.47,.43,.32)*bell((r-14.2)*1.4)*pow(shine,14.);
+    rim*=.42+.62*smoothstep(10.9,12.6,r);
+    float band=1.-smoothstep(2.1,2.2,abs(angle));
+    float ticks=band*pow(.5+.5*cos(30.*angle),3.)*smoothstep(8.1,9.,r);
+    vec3 enamel=vec3(.7,.65,.48)*(.92-.4*smoothstep(7.,11.5,length(d-vec2(.2,1.4))));
+    enamel*=1.-.8*ticks;
+    enamel*=1.-.48*band*bell((r-7.3)*3.5);
+    enamel=mix(enamel,vec3(.58,.14,.07),band*smoothstep(1.5,1.57,angle)*smoothstep(7.1,8.,r));
+    vec2 hand=vec2(sin(param),-cos(param));
+    float needle=length(d-hand*clamp(dot(d,hand),-2.45,8.4));
+    enamel=mix(enamel,vec3(.14,.082,.058),1.-smoothstep(.66-aa,.66+aa,needle));
+    enamel=mix(enamel,metal*.43,1.-smoothstep(1.1,1.92,r));
+    enamel+=vec3(.2,.23,.24)*bell((d.x+.41*d.y-.037*d.y*d.y+6.2)*.78);
+    enamel+=vec3(.36,.26,.16)*bell(length(d-vec2(.49,-.64))*1.55);
+    vec3 dial=mix(rim,enamel,1.-smoothstep(10.8-aa,10.8+aa,r));
+    rgb=mix(rgb,dial,1.-smoothstep(15.-aa,15.+aa,r));
+    rgb*=1.+(.22*patina-.11)*(1.-smoothstep(15.,17.,r));
+    a=fade;
+  `,
+
   pressLinen: `
     // Unfold the sheet about the painted table lip. One coordinate follows
     // the weft on both faces so the selvage bends over the same edge.

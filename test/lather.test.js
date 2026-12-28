@@ -85,3 +85,30 @@ test('The hotel sheet runs behind the porter and holds its place when motion sto
     assert.equal(time.value, expected)
   }
 })
+
+test('The Linen Room gauge unloads with the valve and keeps its reading in reduced motion', () => {
+  const { find, update } = laundry()
+  const [gauge] = find('pressGauge')
+  const [valve] = find('pressSteam')
+  const { time, param } = gauge.material.uniforms
+  assert.equal(time, valve.material.uniforms.time)
+  assert.equal(gauge.material.stencilFunc, EqualStencilFunc)
+  assert.equal(gauge.material.stencilFuncMask, 1)
+  assert.equal(gauge.material.stencilRef, 0)
+  assert.equal(laundry('laundry').find('pressGauge').length, 0)
+  for (const start of [6, 17.2]) {
+    update(start - .01)
+    assert.ok(param.value > 1.7 && !valve.visible)
+    update(start + .6)
+    assert.ok(Math.abs(param.value) < .1 && valve.visible)
+    const held = param.value
+    update(start + 1.1, true)
+    assert.equal(param.value, held)
+    update(start + 1.3)
+    assert.ok(param.value < -1.62 && valve.visible)
+    update(start + 2.7)
+    assert.ok(param.value > -1.62 && param.value < -1.3)
+    update(start + 7)
+    assert.ok(param.value > 0 && param.value < .8 && !valve.visible)
+  }
+})
