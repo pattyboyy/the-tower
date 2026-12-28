@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3, Line3 } from 'three'
+import { Scene, Vector3, Line3, Raycaster } from 'three'
 import { Section } from '../src/porter-mesh.js'
 import { apronBow } from '../src/npcs/colourist.js'
 import { locations } from '../src/locations.js'
@@ -273,4 +273,31 @@ test('The brush clears the indigo wrap as the loose corners fall and settle', ()
   const still = cloth.array.slice()
   pose(22, true)
   assert.deepEqual(cloth.array, still)
+})
+
+test('Klara’s dry brush marks stay on opposite sleeves as she mixes, rinses and raises the brush', () => {
+  const { scene, pose } = painter()
+  const sleeves = scene.getObjectsByProperty('name', 'Shoulder')
+  assert.equal(sleeves.length, 2)
+  const ray = new Raycaster()
+  for (const t of [0, 5.4, 11.2, 21.9, 23.5, 29]) {
+    pose(t)
+    for (const [i, arm] of sleeves.entries()) {
+      const pigment = arm.geometry.attributes.color
+      let count = 0
+      for (const y of [-3, -4, -5]) {
+        for (const a of [2.11, 2.24, 2.36]) {
+          const n = new Vector3((2 * i - 1) * Math.sin(a), 0, Math.cos(a))
+          ray.set(arm.localToWorld(n.clone().multiplyScalar(9).setY(y)),
+            n.negate().transformDirection(arm.matrixWorld))
+          const [hit] = ray.intersectObject(arm, false)
+          assert.ok(hit)
+          const k = hit.face.a
+          const ratio = pigment.getX(k) / pigment.getZ(k)
+          if (i ? ratio > 4 : ratio < 0.4) count++
+        }
+      }
+      assert.equal(count, 9)
+    }
+  }
 })

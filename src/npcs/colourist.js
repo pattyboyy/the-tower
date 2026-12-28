@@ -167,6 +167,30 @@ export function workClothes(body, limbs, head, hair) {
       [red, 1.19, -4.5, 0.057, 0.65, 0],
     ])
       stain(upper, cuff, c, a * s, y, w, h, k * s)
+    // She tests the brush on the sleeve. Follow the turned cotton around
+    // the arm, splitting into individual bristle marks at the dry end.
+    const [dark, mid, light] = s > 0 ? [0xa53020, 0xe05326, 0xffb24a] : [0x203c66, 0x20578d, 0x51a4ba]
+    const dry = (a, y, lift) => {
+      const [x, h, z] = cuff(a * s, y)
+      return [x + s * lift * sin(a), h, z + lift * cos(a)]
+    }
+    const brush = (a, y) => dry(a, y, .04)
+    stain(upper, brush, dark, 2.25, -4.34, .32, 3.26, .18)
+    stain(upper, brush, mid, 2.74, -5.16, .098, 1.28, .16)
+    stain(upper, brush, light, 2.73, -3.44, .062, .51)
+    stain(upper, brush, dark, 2.38, -8.56, .057, .49)
+    stain(upper, brush, mid, 1.46, -1.82, .105, .69, -.08)
+    stain(upper, brush, cream, 2.67, -7.47, .073, .54)
+    // Lift the bristles in small groups instead of ending the swipe in a line.
+    const bristle = (a, y) => dry(a, y, .105)
+    for (const [a, y, w, h, k, pigment] of [
+      [2.04, -4.36, .087, 1.85, .26, mid],
+      [2.31, -3.81, .13, 2.63, .24, mid],
+      [2.19, -5.32, .059, 1.34, .18, mid],
+      [2.46, -3.61, .054, 2.14, .11, light],
+      [2.41, -6.32, .053, .65, .07, mid],
+      [1.93, -3.48, .042, .62, .04, light],
+    ]) stain(upper, bristle, pigment, a, y, w, h, k)
   }
   body.grid(
     8,
