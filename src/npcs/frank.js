@@ -117,6 +117,40 @@ export function fieldJacket(body) {
 // the lens comes up. The flash and the fingers have their own timing.
 export function cameraStrap(root, body, cam, part) {
   const leather = part(root, 'Camera strap')
+  // Carry both ends around the high collar. A broad leather pad over
+  // the nape narrows to the strap as it rolls forward on each shoulder.
+  const facing = [
+    [-1, -0.21, 0x2f1917], [-0.91, 0.11, 0x61321e], [-0.8, 0.17, 0xd09655],
+    [-0.66, 0.24, 0x6b3522], [0.47, 0.32, 0x713a25], [0.73, 0.19, 0x663826],
+    [0.83, 0.16, 0xbf8853], [1, -0.06, 0x45231c], [0.72, -0.41, 0x39221c],
+    [-0.8, -0.48, 0x321b13],
+  ]
+  const hide = [0.48, 0.04, 0.26]
+  body.fabric = hide
+  body.grid(41, facing.length, (i, j) => {
+    const a = (i / 20 - 1) * 1.79
+    const [u, rise, color] = facing[j]
+    const back = Math.max(0, Math.cos(a))
+    const width = 0.91 + 1.12 * back
+    const y = 34.1 - 0.78 * back + width * u
+    const radial = rise - 0.35 * u
+    return body.vertex(color, (7.44 + radial) * Math.sin(a), y, -(7.19 + radial) * Math.cos(a))
+  }, true, true)
+  // Doubled leather and a pair of brass studs at the strap returns.
+  for (const side of sides) {
+    const loop = (u, dy, lift) => {
+      const a = side * (1.04 + u)
+      return [(7.44 + lift) * Math.sin(a), 33.71 + dy, -(7.19 + lift) * Math.cos(a)]
+    }
+    body.panel(0x4c251c, [-1.24, -0.87, 0.72, 1.32].map(h =>
+      [-0.19, -0.14, 0.08, 0.16].map((u, i) =>
+        [...loop(u, h, 0.45 - 0.24 * h), [0.49, 1.27, 1, 0.66][i]]),
+    ))
+    body.fabric = [0.3, 0.54, 0.08]
+    for (const u of [-0.1, 0.075]) body.oval(0xe7b05f, ...loop(u, 0.01, 0.51), 0.36, 0.39, 0.36, 0, 6)
+    body.fabric = hide
+  }
+
   const rows = 26
   const seam = [
     [-1, 0, 0x301d19], [-0.87, 0.26, 0xaa7242], [-0.71, 0.3, 0x583229],
@@ -125,7 +159,7 @@ export function cameraStrap(root, body, cam, part) {
   ]
   leather.fabric = [0.54, 0.08, 0.28]
   for (const side of sides) {
-    body.stroke(0x392420, [
+    body.stroke(0x643627, [
       [side * 5.8, 34, -3.1, 0.6], [side * 7.13, 34.1, 1.4],
       [side * 8.36, 32, 6.7], [side * 8.65, 29.31, 8.68],
     ], 1.24, [0, 0.36, 1], 0.48)
@@ -137,6 +171,7 @@ export function cameraStrap(root, body, cam, part) {
       return leather.vertex(brass ? 0xd19e57 : color, side * 8 + x, 30 - i, z)
     })
   }
+  body.fabric = null
   const start = new Vector3(), end = new Vector3(), bend = new Vector3()
   const point = new Vector3(), tangent = new Vector3(), normal = new Vector3(), width = new Vector3()
   const axis = new Vector3(), local = new Vector3()

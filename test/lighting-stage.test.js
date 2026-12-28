@@ -348,6 +348,35 @@ test('Frank carries both ends of the strap behind the plate as he raises and win
   assert.deepEqual(pos.array, held)
 })
 
+test('The padded camera strap wraps the high collar with two seated studs on each return', () => {
+  const { pose, parts } = performer(1)
+  const [coat] = parts('Torso')
+  const ray = new Raycaster()
+  const depth = (angle, y = 34.1) => {
+    const axis = new Vector3(Math.sin(angle), 0, -Math.cos(angle))
+    ray.ray.origin.copy(axis).multiplyScalar(20).setY(y).applyMatrix4(coat.matrixWorld)
+    ray.ray.direction.copy(axis).negate().transformDirection(coat.matrixWorld)
+    const [hit] = ray.intersectObject(coat, false)
+    return coat.worldToLocal(hit.point).dot(axis)
+  }
+  for (const time of [3.91, 6.5, 10, 17]) {
+    pose(time)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 8; i++) {
+        const pad = depth(side * i / 10)
+        assert.ok(pad > 7.2 && pad < 7.7, 'Gap or bulge in the leather around the neck')
+      }
+      for (const a of [0.94, 1.115]) {
+        // The shoulder rises with the breath. Sample the crown across its travel.
+        const stud = Math.max(...[33.64, 33.86, 34.08, 34.3].map(y =>
+          depth(side * a, y) - depth(side * 1.02, y),
+        ))
+        assert.ok(stud > 0.2 && stud < 0.52, 'Brass should sit just proud of the leather tab')
+      }
+    }
+  }
+})
+
 test('The two action pleats and half belt stay just above the checks when Frank raises and lowers the camera', () => {
   const { pose, parts } = performer(1)
   const [coat] = parts('Torso')
