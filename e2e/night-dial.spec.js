@@ -68,3 +68,37 @@ test('The night dial keeps the time of the last investigation and both gauges st
   await page.locator('#settings').tap()
   await expect(page.locator('#panel time')).toHaveText('22:20')
 })
+
+for (const motion of ['no-preference', 'reduce']) {
+  test('The last morale point and the recovered point stay distinct with motion ' + motion, async ({ page }) => {
+    test.setTimeout(120000)
+    await page.emulateMedia({ reducedMotion: motion })
+    await page.addInitScript(() => {
+      localStorage.setItem('apartment-4b.v1', JSON.stringify({ morale: 1, thoughts: { 'arvids-boy': {} } }))
+    })
+    await page.goto('/')
+    const gauge = page.locator('#morale')
+    await expect(gauge).toHaveAttribute('title', 'Morale 1/4', { timeout: 30000 })
+    await expect(gauge.locator('i.last')).toHaveCount(1)
+    // Check during the update, even on a slow renderer where the glint
+    // could finish before the next frame.
+    await gauge.evaluate((stat) => {
+      window.cells = [...stat.querySelectorAll('.bar i')]
+      window.lit = []
+      new MutationObserver(() => {
+        window.lit.push(...window.cells.flatMap((el, i) => el.getAnimations().length ? [i] : []))
+      }).observe(stat, { attributeFilter: ['title'] })
+    })
+    await page.keyboard.press('0')
+    await page.getByRole('button', { name: 'Portable television', exact: true }).dblclick()
+    await page.locator('#panel .choice').first().tap({ timeout: 45000 })
+    await expect(gauge).toHaveAttribute('title', 'Morale 2/4')
+    await expect(gauge.locator('i.last')).toHaveCount(0)
+    await expect(gauge.locator('i.shut')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('c')
+    await expect(page.locator('.condition .row').last()).toHaveText('Morale 2 / 4')
+    expect(await gauge.evaluate(stat => [...stat.querySelectorAll('.bar i')].every((el, i) => el === window.cells[i]))).toBe(true)
+    expect(await page.evaluate(() => window.lit)).toEqual(motion === 'reduce' ? [] : [1])
+  })
+}

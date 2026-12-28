@@ -371,12 +371,17 @@ kbd {
   gap: 3px;
   transform: skewX(-10deg);
 }
+/* Cut glass set into the same five sockets on the HUD and the sheet. */
 .bar i {
-  background: linear-gradient(160deg, #fff5ca55, transparent 52%, #340b0638), currentColor;
+  position: relative;
   width: clamp(15px, 1.34vw, 24px);
   height: 10px;
-  border: 1px solid transparent;
-  border-color: #ffebc25c transparent #200d093d;
+  background:
+    linear-gradient(125deg, transparent 29%, #fff8ce4d 30% 37%, transparent 38%),
+    conic-gradient(from 45deg at 57% 43%, #35192155 0 25%, #1b0b1838 25% 50%, #fff2c622 50% 75%, #fff2c65e 75%),
+    currentColor;
+  border: 1px solid;
+  border-color: #ffedc181 #2b162342 #1a0e1594 #fff5cb61;
   box-shadow: inset 0 -1px #180c092e, 0 1px 2px #000;
 }
 .bar i.empty {
@@ -389,6 +394,20 @@ kbd {
   border-color: transparent;
   opacity: 0.74;
   box-shadow: none;
+}
+/* A steady glint on the last point remains legible without motion. */
+.bar i.last {
+  border-color: #ffeab6 currentColor currentColor #ffeab6;
+  box-shadow: inset 0 0 1px #fff2ba, 0 0 4px currentColor;
+}
+.bar i.last::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  width: min(6px, 75%);
+  margin: auto;
+  background: linear-gradient(115deg, #f8cc85 27%, #fff9d2 29% 63%, #edbf7b 65%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .actions {
   right: var(--inset);

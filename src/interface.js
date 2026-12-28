@@ -284,6 +284,35 @@ const endings = {
       (p.knows.ticketSpent ? 'They were the refundable kind.' : 'They are the refundable kind.'),
   ],
 }
+// Keep the enamel in place between turns. The sheet copies the settled
+// markup, while a gain or loss travels only along the live gauge.
+function gauge(stat, value, limit, reduced) {
+  const bar = stat.querySelector('.bar')
+  const points = bar.children
+  const initial = !points.length
+  if (initial) bar.innerHTML = '<i></i>'.repeat(5)
+  const previous = bar.querySelectorAll('i:not(.empty)').length
+  for (let i = 0; i < points.length; i++) {
+    const cell = points[i]
+    const state = i >= limit ? 'empty shut' : i >= value ? 'empty' : value === 1 ? 'last' : ''
+    if (cell.className === state) continue
+    cell.className = state
+    if (initial) continue
+    for (const effect of cell.getAnimations()) effect.cancel()
+    const changed = i >= Math.min(previous, value) && i < Math.max(previous, value)
+    if (reduced || i >= limit || !changed) continue
+    const gain = value > previous
+    const order = gain ? i - previous : previous - 1 - i
+    const light = gain ? '#ffe8ae' : 'currentColor'
+    const start = gain ? 'inset -24px 0 #090c0f' : 'inset 24px 0 currentColor'
+    cell.animate([
+      { boxShadow: start },
+      { boxShadow: 'inset 0 0 3px ' + light + ', 0 0 4px ' + light, filter: 'brightness(1.26)', offset: .42 },
+      { filter: 'brightness(1)' },
+    ], { duration: 400, delay: order * 48, fill: 'backwards', easing: 'ease-out' })
+  }
+}
+
 export function gameUI(view, walk, callCat) {
   let saved
   try {
@@ -401,8 +430,15 @@ export function gameUI(view, walk, callCat) {
   }
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   const reduced = () => progress.reducedMotion ?? motionPreference.matches
-  view.reduceMotion(reduced())
-  motionPreference.addEventListener('change', () => view.reduceMotion(reduced()))
+  function applyMotion() {
+    view.reduceMotion(reduced())
+    if (reduced()) {
+      for (const bar of document.querySelectorAll('#character .bar'))
+        for (const effect of bar.getAnimations({ subtree: true })) effect.cancel()
+    }
+  }
+  applyMotion()
+  motionPreference.addEventListener('change', applyMotion)
   let room = 'apartment'
   const buttons = []
   // Only what is in this room, and only while it is there.
@@ -498,9 +534,11 @@ export function gameUI(view, walk, callCat) {
         stat = el(id)
       // A thought can put the last point of Morale out of his reach.
       const most = id === 'morale' ? Math.max(v, ceiling(progress)) : 5
-      stat.querySelector('.bar').innerHTML =
-        '<i></i>'.repeat(v) + '<i class="empty"></i>'.repeat(most - v) + '<i class="empty shut"></i>'.repeat(5 - most)
-      stat.title = id[0].toUpperCase() + id.slice(1) + ' ' + v + '/' + most
+      const title = id[0].toUpperCase() + id.slice(1) + ' ' + v + '/' + most
+      if (stat.title !== title) {
+        gauge(stat, v, most, reduced())
+        stat.title = title
+      }
     }
     setClock(progress.minutes)
     view.setFacts(progress.facts)
@@ -1762,7 +1800,7 @@ export function gameUI(view, walk, callCat) {
           reduced() ? 'Enable ambient motion' : 'Reduce ambient motion',
           () => {
             progress.reducedMotion = !reduced()
-            view.reduceMotion(reduced())
+            applyMotion()
             sync()
             settings()
           },
