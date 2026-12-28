@@ -5,7 +5,6 @@ import {
   Float32BufferAttribute,
   Mesh,
   ShaderMaterial,
-  MeshBasicMaterial,
   DoubleSide,
 } from 'three'
 import { hushed } from '../cues.js'
@@ -526,6 +525,7 @@ function iceCuts(root, sample, lasts, period, name) {
 // as the start of it, from the mark to where the ice runs out.
 function scored(root) {
   const positions = [],
+    profile = [],
     indices = []
   const from = 1.14,
     to = 5.42,
@@ -536,23 +536,53 @@ function scored(root) {
     const { x, z } = edge(-1, m)
     const line = [m.x + x * cos(m.yaw) + z * sin(m.yaw), m.z - x * sin(m.yaw) + z * cos(m.yaw)]
     const along = entry.yaw + bearing(u),
-      width = 0.86 * windowed(i / count, 0, 0.04, 0.72, 1)
-    for (const k of sides)
+      width = 2.08 * windowed(i / count, 0, 0.04, 0.72, 1)
+    for (const k of sides) {
+      profile.push(k, i)
       positions.push(line[0] + k * width * cos(along), 0.24, line[1] - k * width * sin(along))
+    }
     const base = 2 * i
     if (i) indices.push(base - 2, base - 1, base, base, base - 1, base + 1)
   }
   const geo = new BufferGeometry()
   geo.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geo.setAttribute('score', new Float32BufferAttribute(profile, 2))
   geo.setIndex(indices)
   const line = new Mesh(
     geo,
-    new MeshBasicMaterial({
-      color: 0x0b1c2b,
+    new ShaderMaterial({
       transparent: true,
-      opacity: 0.86,
       depthWrite: false,
       side: DoubleSide,
+      forceSinglePass: true,
+      vertexShader: `
+        attribute vec2 score;
+        varying vec2 edge;
+        void main(){
+          edge=score;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader: `
+        varying vec2 edge;
+        void main(){
+          // The blade leaves a dark hollow and a broken ridge of frost.
+          float x=edge.x;
+          // At room scale the whole cut can be narrower than a pixel.
+          // Keep its outline continuous when the lip is too fine to resolve.
+          float span=fwidth(x);
+          float detail=1.-smoothstep(.31,.74,span);
+          float width=mix(.47,.39,detail);
+          float aa=clamp(.38*span,.07,.43);
+          float grit=fract(52.982*fract(floor(2.*edge.y)*.06711));
+          float grain=mix(grit,.42,smoothstep(.18,.68,fwidth(edge.y)));
+          float hollow=1.-smoothstep(width-aa,width+aa,abs(x));
+          float lip=1.-smoothstep(.08,.28+aa,abs(x-.58));
+          float chips=smoothstep(.57,.94,grain)*(1.-smoothstep(.08,.28+aa,abs(x+.51)));
+          float snow=detail*max(chips*.48,lip*(.63+.36*grain));
+          vec3 ink=mix(vec3(.005,.015,.032),vec3(.84,.97,1.),smoothstep(.05,.86,snow));
+          gl_FragColor=vec4(ink,max((.79+.18*grain)*hollow,snow));
+          #include <colorspace_fragment>
+        }`,
     }),
   )
   line.name = 'The rest of the figure'

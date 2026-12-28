@@ -552,6 +552,30 @@ test('Liv Åström goes through the mark, and the line she cuts stays in the ice
   assert.ok(heard() > 0)
 })
 
+test('Both sides of the final cut taper together and keep the same frost after a motion change', () => {
+  const room = studio('rink', 'liv')
+  const line = room.find('The rest of the figure')
+  const { position, score } = line.geometry.attributes
+  assert.equal(position.count, score.count)
+  const width = (i) => new Vector3().fromBufferAttribute(position, i)
+    .distanceTo(new Vector3().fromBufferAttribute(position, i + 1))
+  for (let i = 0; i < score.count; i += 2) {
+    assert.equal(score.getX(i), -1)
+    assert.equal(score.getX(i + 1), 1)
+    assert.equal(score.getY(i), score.getY(i + 1))
+    if (i) assert.ok(score.getY(i) > score.getY(i - 2))
+  }
+  assert.equal(width(0), 0)
+  assert.equal(width(score.count - 2), 0)
+  assert.ok(width(60) > 0)
+  const profile = score.array.slice()
+  const facts = { figure: 'finished' }
+  room.run(0.2, facts, undefined, { reduced: true, most: Infinity })
+  assert.equal(line.geometry.drawRange.count, line.geometry.index.count)
+  room.run(0.2, facts, undefined, { most: Infinity })
+  assert.deepEqual(score.array, profile)
+})
+
 test('Shavings come from loaded edges, settle before the spin and leave no spray in reduced motion', () => {
   const room = studio('rink', 'liv')
   const round = room.find('Blade tracings')
