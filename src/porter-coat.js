@@ -1,6 +1,54 @@
+// Lay the embroidery on the same two triangles as each fold. The diagonal
+// splits the square at u = v, so a stitch keeps its place as the silk bends.
+function embroidery(silk, thread, stride) {
+  const bindings = []
+  function stitch(c, column, row, shade) {
+    const i = Math.floor(column), j = Math.floor(row)
+    const u = column - i, v = row - j
+    const a = j * stride + i, b = a + (u > v ? 1 : stride), d = a + stride + 1
+    const p = 1 - Math.max(u, v), q = Math.abs(u - v), t = Math.min(u, v)
+    bindings.push([3 * a, 3 * b, 3 * d, p, q, t])
+    const at = k => silk.vertices[3 * a + k] * p + silk.vertices[3 * b + k] * q + silk.vertices[3 * d + k] * t
+    return thread.vertex(c, at(0), at(1), at(2) - 0.06, shade)
+  }
+  const gold = 0xffb957, wine = 0x7a1718, ember = 0xff7234
+  const band = (color, centre, half, wave) => {
+    thread.grid(2, 33, (r, i) => {
+      const x = i / 4 + 1
+      return stitch(color, x, centre + (2 * r - 1) * half + wave * (Math.abs(x - 5) - 2), 0.67 + r * 0.49)
+    }, false)
+  }
+  for (const s of [-1, 1]) {
+    band(wine, 5.41 + s * 0.49, 0.076, -s * 0.108)
+    band(gold, 5.41 + s * 0.66, 0.046, -s * 0.108)
+  }
+  band(ember, 6.31, 0.048, -0.08)
+  for (const x of [2.2, 5, 7.8]) {
+    const span = x === 5 ? 1.7 : 0.86
+    thread.grid(2, 9, (r, i) => {
+      const u = (i - 4) / 4
+      return stitch(x === 5 ? gold : ember, x + span * u, 5.41 + (2 * r - 1) * span * 0.17 * (1 - 0.97 * Math.abs(u)), r ? 1.23 : 0.62)
+    }, false)
+  }
+  return () => {
+    const { position, normal } = silk.geometry.attributes
+    const target = thread.geometry.attributes
+    for (let i = 0; i < bindings.length; i++) {
+      const [a, b, d, p, q, t] = bindings[i]
+      for (let k = 0; k < 3; k++) {
+        const n = normal.array[a + k] * p + normal.array[b + k] * q + normal.array[d + k] * t
+        const x = position.array[a + k] * p + position.array[b + k] * q + position.array[d + k] * t
+        target.position.array[3 * i + k] = x - 0.06 * n
+        target.normal.array[3 * i + k] = n
+      }
+    }
+    target.position.needsUpdate = target.normal.needsUpdate = true
+  }
+}
+
 // A narrow end of the scarf hangs over one shoulder, providing a
 // recognizable patch of red even when the player faces away.
-export function scarfEnd(silk) {
+export function scarfEnd(silk, trim) {
   const folds = [
     [-0.7, -31, -2.6, 1.06],
     [-0.55, -30.21, -2.6, 0.73],
@@ -61,7 +109,7 @@ export function scarfEnd(silk) {
       )
     }, true, true)
   }
-  return { count: 8, stride, at }
+  return { count: 8, stride, at, sew: embroidery(silk, trim, stride) }
 }
 
 const ochre = 0xc28a4b,

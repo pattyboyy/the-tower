@@ -1367,3 +1367,37 @@ test('The stitched binding stays close to both moving greatcoat hems as the port
     }
   }
 })
+
+test('Scarf embroidery follows the silk through a sprint, a turn and the return to rest', (t) => {
+  const { scene, player } = model(t, 1, 'hall')
+  const scarf = scene.getObjectByName('Scarf')
+  const thread = scarf.getObjectByName('Scarf embroidery')
+  const cloth = scarf.geometry.attributes.position
+  const trim = thread.geometry.attributes.position
+  const rest = trim.array.slice()
+  const triangle = new T.Triangle(), p = new T.Vector3(), hit = new T.Vector3()
+  const start = point(420, 414)
+  let travel = 0
+  for (let frame = 0; frame < 156; frame++) {
+    const run = frame < 100
+    const goal = frame < 52 ? point(512, 357) : point(312, 390)
+    player.update(start, run ? goal : null, run ? 3.6 : 0, run, frame / 60, 1 / 60)
+    if (frame % 5) continue
+    for (let i = 0; i < trim.count; i += 3) {
+      p.fromBufferAttribute(trim, i)
+      travel = Math.max(travel, Math.abs(p.z - rest[3 * i + 2]))
+      let gap = Infinity
+      const index = scarf.geometry.index.array
+      for (let j = 0; j < 13 * 10 * 6; j += 3) {
+        triangle.a.fromBufferAttribute(cloth, index[j])
+        triangle.b.fromBufferAttribute(cloth, index[j + 1])
+        triangle.c.fromBufferAttribute(cloth, index[j + 2])
+        gap = Math.min(gap, triangle.closestPointToPoint(p, hit).distanceTo(p))
+      }
+      assert.ok(gap < 0.061, 'detached stitch ' + i)
+    }
+  }
+  assert.ok(travel > 5)
+  player.update(start, null, 0, false, 3, 0.5)
+  assert.deepEqual(trim.array, rest)
+})

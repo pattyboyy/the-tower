@@ -126,7 +126,8 @@ class PorterPart extends Section {
 
 // Work from the collar to the hem, then carry each tassel with the last row.
 // The grid is built once. Only positions and normals change during a step.
-function scarfMotion(silk, { count, stride, at }) {
+function scarfMotion(silk, { count, stride, at, sew }) {
+  sew()
   const fringe = silk.geometry.attributes.position
   const restingScarf = fringe.array.slice()
   let bow = 0,
@@ -235,6 +236,7 @@ function scarfMotion(silk, { count, stride, at }) {
     }
     fringe.needsUpdate = true
     silk.geometry.computeVertexNormals()
+    sew()
   }
 }
 
@@ -307,7 +309,7 @@ export function porter(scene, room, scale, navigation) {
   const eyes = joint(head, 'Eyes', 0, 6.45, 0)
   const keys = joint(body, 'Porter keys', -9.72, 4.27, 5.46)
   const silk = joint(body, 'Scarf', 4.36, 42.39, -6.95)
-  const weave = scarfEnd(silk)
+  const weave = scarfEnd(silk, joint(silk, 'Scarf embroidery', 0, 0, 0))
   const { express, ruffle } = portrait(head, eyes)
   overcoat(body)
   let fasten = lapel(body)
