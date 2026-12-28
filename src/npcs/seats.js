@@ -299,8 +299,8 @@ function pinnedBun(head) {
         -8.24 + .57 * r * sin(a) - .82 * across,
       ]
     })
-    head.stroke(silver[strand], wrap(0), 1.02, undefined, 1, 6)
-    head.stroke(0xf7e6d3, wrap(.93), .13, undefined, 1, 3)
+    head.stroke(silver[strand], wrap(0), 1.02, undefined, 1, 6, 80)
+    head.stroke(0xf7e6d3, wrap(.93), .13, undefined, 1, 3, 80)
   }
   for (const s of sides) {
     const coil = (ridge) => Array.from({ length: 16 }, (_, i) => {
@@ -343,6 +343,29 @@ function pinnedBun(head) {
     ], .31)
   }
   head.stroke(0xdc9f52, [[8.36, 15.46, -10.77], [4.41, 14.61, -10.58], [-5.4, 10.21, -8.08, .21]], .31)
+  // Set three garnets in a spray around the head of the pin. The gold
+  // edge and the facets share a rim, so the stones stay seated on a turn.
+  const mount = (u, v, h) => [
+    8.36 + .71 * u - .3 * v + .64 * h,
+    15.46 + .91 * v + .42 * h,
+    -10.77 + .71 * u + .3 * v - .64 * h,
+  ]
+  const setting = [
+    [.08, -.31, 0x4a1b14], [1, -.16, 0x864422], [1, .07, 0xffd27f],
+    [.79, .17, gold], [.74, .18, 0x470f21], [.52, .41, 0xaa203b], [.08, .52, 0x610e26],
+  ]
+  for (const s of [-1, 0, 1]) {
+    const a = s * .94 - .54
+    const length = s ? 1.38 : 1.73
+    const leaf = (x, y, h) => mount(x * cos(a) + y * sin(a), y * cos(a) - x * sin(a), h)
+    head.grid(setting.length, 10, (i, j, t) => {
+      const [r, h, color] = setting[i]
+      const x = .87 * r * sin(t) * (1 - .33 * cos(t) ** 2)
+      const y = .27 + length * (1 + r * cos(t))
+      return head.vertex(color, ...leaf(x, y, h), .88 + .27 * cos(t - a))
+    }, true, true)
+    head.oval(0xffe0bf, ...leaf(.18, length * 1.45, .49), .14, .23, .13, 0, 6)
+  }
   head.oval(gold, 8.36, 15.46, -10.77, .79, .8, .78, 0, 9)
   head.oval(0xffefcc, 8.7, 15.69, -11.24, .21, .24, .19, 0, 6)
 }

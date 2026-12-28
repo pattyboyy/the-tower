@@ -308,6 +308,33 @@ test('Edith’s pin holds while the garnets swing with her turn to the mittens',
     if (pin < 0 || position.getX(i) > position.getX(pin)) pin = i
   }
   assert.ok(pin >= 0 && position.getX(pin) > 8)
+  // Check each garnet separately from the curls and the two swinging
+  // earrings. Adjacent facets belong to the same stone.
+  const rim = new Color(0x470f21)
+  const facets = new Set()
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) <= 14 || position.getZ(i) >= -6) continue
+    // Use the dark girdle. The cap has a separate set of normals.
+    if (Math.abs(color.getX(i) / color.getY(i) - rim.r / rim.g) < 0.01) facets.add(i)
+  }
+  const neighbours = new Map([...facets].map((i) => [i, []]))
+  const triangles = head.geometry.index.array
+  for (let i = 0; i < triangles.length; i += 3) {
+    const face = triangles.subarray(i, i + 3)
+    for (const j of face) if (facets.has(j)) neighbours.get(j).push(...face)
+  }
+  const tips = []
+  while (facets.size) {
+    const leaf = new Set([facets.values().next().value])
+    for (const i of leaf) {
+      facets.delete(i)
+      for (const j of neighbours.get(i)) if (facets.has(j)) leaf.add(j)
+    }
+    const farthest = [...leaf].reduce((a, b) => at(a).distanceTo(at(pin)) > at(b).distanceTo(at(pin)) ? a : b)
+    assert.ok(at(farthest).distanceTo(at(pin)) < 7)
+    tips.push(farthest)
+  }
+  assert.equal(tips.length, 3)
   const stones = head.userData.drops.map(([start, end]) => {
     let tip = -1
     for (let i = start; i < end; i++) {
@@ -324,6 +351,7 @@ test('Edith’s pin holds while the garnets swing with her turn to the mittens',
   let swing = 0
   room.run(11, facts, () => {
     assert.equal(travel(pin), 0)
+    for (const tip of tips) assert.equal(travel(tip), 0)
     swing = Math.max(swing, Math.min(...stones.map(travel)))
   })
   assert.ok(swing > 0.05 && swing < 1)
