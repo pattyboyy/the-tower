@@ -185,7 +185,7 @@ export function nightShift(name, room, fx) {
       break
     case 'luggage': {
       const period = 16, draft = 5
-      paper(316, 326, 361, 392, 126, 13, period, draft)
+      flyingLetter(patch, [318.7, 326], [361, 392], 114, 15.6, period, -draft / period, 'case')
       patch('claimStub', rect(480, 349, 29, 30), 0xffde97, 1, 1 / period, 0, -draft / period)
       scurry = floorMouse(fx, room.playerScale, 413, 383, 214, 47)
       break

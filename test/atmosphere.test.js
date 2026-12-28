@@ -4206,6 +4206,37 @@ test('The upstairs washbasin keeps one-second time and holds the bead and ripple
   assert.equal(frame(3.25), 3.25)
 })
 
+test('The envelope slips from the green case on the paper cue and lands inside the floor mask', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'luggage', locations.luggage)
+  const layers = scene.children.filter(m => m.material?.defines?.CASE_LETTER)
+  assert.deepEqual(layers.map(m => m.material.uniforms.param.value), [1, -1, 0])
+  const clock = scene.getObjectByName('Atmosphere • claimStub').material.uniforms.time
+  for (const { material, geometry } of layers) {
+    const { time, origin, landing, param, speed, phase } = material.uniforms
+    assert.equal(time, clock)
+    assert.equal(speed.value, 1 / 16)
+    assert.equal(-phase.value / speed.value, 5)
+    assert.equal(material.stencilFuncMask, param.value > 0 ? 5 : 1)
+    assert.equal(material.stencilRef, param.value > 0 ? 4 : 0)
+    assert.ok(geometry.parameters.heightSegments >= 8)
+    const point = origin.value
+    assert.ok(Math.abs(point.x + 512 - 318.7) < 0.1)
+    assert.ok(Math.abs(point.z * sin + 700 - point.y * cos - 222.8) < 0.2)
+    assert.equal(landing.value.x + 512, 361)
+    assert.ok(Math.abs(landing.value.z * sin + 700 - 392) < 1e-6)
+  }
+  const sounds = []
+  for (const t of [5, 21]) playCues('luggage', t - .001, t + .001, (_, kind) => sounds.push(kind))
+  assert.deepEqual(sounds, ['paper', 'paper'])
+  const frame = (t, reduced) => draw(t, locations.luggage.doors[0].arrival, { illuminate() {} }, 2, reduced)
+  frame(6.7, false)
+  frame(10, true)
+  assert.equal(clock.value, 6.7)
+  frame(11.5, false)
+  assert.equal(clock.value, 11.5)
+})
+
 test('The torn luggage label catches the paper draft and holds at the handle in reduced motion', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'luggage', locations.luggage)

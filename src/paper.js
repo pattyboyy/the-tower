@@ -41,6 +41,39 @@ const vertex = `
       float rise=across*sin(bank)+up*cos(bank)+width*.042*position.x*position.x;
       vec3 pos=center+vec3(side*cos(yaw)+back*sin(yaw),rise,back*cos(yaw)-side*sin(yaw));
       float bankLight=abs(cos(lean)*cos(bank));
+    #elif defined(CASE_LETTER)
+      // The long edge slides out of the gap above the green suitcase.
+      // Keep it pinned there while the exposed flap catches the draft.
+      float elapsed=fract(time*speed+phase)/speed;
+      float clock=elapsed>11. ? elapsed-1./speed : elapsed;
+      float reveal=.23*smoothstep(-1.46,-1.13,clock)+.77*smoothstep(-.78,0.,clock);
+      float release=max(clock,0.);
+      float along=max(0.,p.y+reveal-1.);
+      p.y=1.-reveal+along;
+      float freeEnd=smoothstep(0.,.46,release);
+      float s=min(release/3.21,1.);
+      float drift=smoothstep(0.,1.,s);
+      float gust=sin(3.14159*s);
+      float wave=release*5.6;
+      float settle=max(0.,release-3.21);
+      float recoil=sin(min(settle*13.,3.14159));
+      vec3 center=mix(origin,landing,drift);
+      center.x+=gust*(10.*sin(wave)-3.);
+      center.z+=gust*12.*cos(.72*wave);
+      center.y+=gust*(2.1*cos(2.*wave)-2.8)+.5*recoil;
+      float yaw=.82+3.04*drift+.58*gust*sin(.67*wave);
+      float bank=gust*1.43*sin(.8*wave-1.5)+.059*recoil;
+      float pitch=mix(-.08-.5*along*reveal,1.15*gust*cos(.81*wave+.96),freeEnd);
+      pitch+=gust*.26*sin(wave+3.*along)-.05*recoil;
+      float across=width*position.x;
+      float reach=.64*width*(along-.5*freeEnd);
+      float back=reach*cos(pitch);
+      float up=reach*sin(pitch)+width*position.x*position.x*(.052+.23*gust*sin(wave));
+      float side=across*cos(bank)-up*sin(bank);
+      float rise=across*sin(bank)+up*cos(bank);
+      vec3 pos=center+vec3(side*cos(yaw)+back*sin(yaw),rise,back*cos(yaw)-side*sin(yaw));
+      if(param<0.)pos+=vec3(.5,-.28,.54)*(1.+along*1.7);
+      float bankLight=abs(cos(bank)*cos(pitch));
     #elif defined(TICKET)
       // Let the teeth pull the stock in two strokes. Until it tears,
       // the back edge stays inside the slot on the painted counter.
@@ -125,18 +158,16 @@ const vertex = `
 `
 export function flyingLetter(patch, from, to, height, width, period, phase, feed = null) {
   const ground = ([x, y], h) => new T.Vector3(x - 512, h, (y - 700) / 0.425)
-  // The ticket casts a short shadow on the sill before the floor
-  // catches it. Only the ground projection uses the floor stencil.
-  const layers = feed === 'ticket' ? [1, -1, 0] : [1, 0]
+  // The sill and the suitcase catch a short shadow before release.
+  // Only the ground projection uses the floor stencil.
+  const segments = { case: [10, 12], ticket: [16, 4], roller: [4, 12] }[feed] ?? [12, 1]
+  const layers = feed === 'ticket' || feed === 'case' ? [1, -1, 0] : [1, 0]
   for (const shadow of layers) {
     const mesh = patch('letter', [0, 0, 1, 0, 1, 1, 0, 1], 0xffedc9, 1, 1 / period, shadow, phase)
     mesh.geometry.dispose()
-    mesh.geometry = feed === 'ticket'
-      ? new T.PlaneGeometry(1, 1, 16, 4)
-      : feed === 'roller'
-        ? new T.PlaneGeometry(1, 1, 4, 12)
-        : new T.PlaneGeometry(1, 1, 12, 1)
+    mesh.geometry = new T.PlaneGeometry(1, 1, ...segments)
     mesh.frustumCulled = false
+    if (feed === 'case') mesh.material.defines.CASE_LETTER = 1
     if (feed === 'ticket') mesh.material.defines.TICKET = 1
     if (feed === 'roller') mesh.material.defines.TYPEWRITER = 1
     if (feed === 'slot') mesh.material.defines.MAIL_SLOT = 1

@@ -1145,6 +1145,36 @@ export const scenery = {
       stock+=vec3(.76,.77,.48)*stripeText;
       stock*=1.-.66*ring-.54*dots-.49*rule-.82*type*(.71+.29*seed);
       if(!gl_FrontFacing) stock=mix(stock,vec3(.94,.48,.29),.33);
+    #elif defined(CASE_LETTER)
+      float clock=seconds>11. ? seconds-1./speed : seconds;
+      vec2 paper=c*vec2(1.,.64);
+      float border=min(1.-abs(paper.x),.64-abs(paper.y));
+      float aa=clamp(.52*fwidth(border),.01,.12);
+      // Worn buff stock with a narrow vermilion rule on both faces.
+      vec3 stock=mix(vec3(.86,.48,.26),vec3(1.,.835,.59),smoothstep(.0,.22,border));
+      stock*=1.-vec3(.19,.6,.67)*bell((border-.092)/(.016+aa));
+      if(gl_FrontFacing){
+        float row=floor(9.*p.y);
+        float ink=bell((fract(9.*p.y)-.5)*3.9)*step(.21,p.y)*step(p.y,.64)
+          *step(.19,p.x)*step(p.x,.5+.26*hash(row))*smoothstep(.12,.62,seed);
+        vec2 die=paper-vec2(.58,-.26);
+        float stamp=1.-smoothstep(.16-aa,.16+aa,max(abs(die.x),.78*abs(die.y)));
+        stock=mix(stock,vec3(.07,.32,.28)*(.81+.48*seed),stamp);
+        float cancel=bell((length(die+vec2(.21,-.01))-.166)/(.022+aa));
+        stock*=1.-.77*ink-.57*cancel;
+      }else{
+        float flap=paper.y+.66*abs(paper.x)-.08;
+        float seam=bell(flap/(.026+aa))+.72*step(0.,flap)*bell((paper.y-.57*abs(paper.x)+.51)/(.019+aa));
+        stock*=.87+.16*smoothstep(-.054,.01,flap)-.57*seam;
+        // A brass impression in an uneven pool of oxblood wax.
+        vec2 wax=paper-vec2(0.,.085);
+        float r=length(wax)+.012*sin(37.*wax.x)*cos(45.*wax.y);
+        stock*=1.-.38*bell(6.*length(wax-vec2(.038,.042)));
+        vec3 seal=vec3(.57,.069,.034)*(.82-.23*sin(27.*wax.y)+.23*seed);
+        seal+=vec3(.54,.27,.08)*bell((r-.133)/(.014+aa))*(.67-3.*wax.y);
+        seal+=vec3(.87,.54,.19)*bell(22.*length(wax+vec2(.024,.019)));
+        stock=mix(stock,seal,1.-smoothstep(.18-aa,.18+aa,r));
+      }
     #elif defined(MAIL_SLOT)
       // Unevenly cut airmail stock with diagonal red and blue edging.
       vec2 paper=c*vec2(1.,.68);
@@ -1198,6 +1228,15 @@ export const scenery = {
     rgb=stock*(.46+.33*facing+.11*seed)*(.67+.62*bounce);
     #ifdef TYPEWRITER
     a=smoothstep(-1.34,-1.,clock)*(1.-smoothstep(4.7,6.4,clock));
+    #elif defined(CASE_LETTER)
+    float clear=smoothstep(-.35,.59,clock);
+    rgb=stock*(.52+.37*facing+.14*seed)*(.76+.59*bounce);
+    rgb*=mix(.51+.36*p.y,1.,clear);
+    a=smoothstep(-1.46,-1.26,clock)*(1.-smoothstep(4.7,6.4,clock));
+    if(param<0.){
+      rgb=vec3(.12,.05,.014);
+      a*=.61*(1.-smoothstep(0.,.28,clock))*smoothstep(0.,.1,border);
+    }
     #elif defined(TICKET)
     float lamp=1.-smoothstep(.02,.72,clock);
     float table=smoothstep(1.64,2.14,clock);
