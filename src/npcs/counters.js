@@ -68,34 +68,36 @@ export function petra(scene, person, scale) {
   const looseLock = coil(head, hair, part)
   const boot = part(root, 'Rental no. 26', 0, 54, 21)
   boot.rotation.y = 0.18
-  // A figure blade: a rockered runner that turns up into toe picks,
-  // on two stanchions with plates screwed to the sole and the heel.
-  boot.stroke(
-    0xc6e0ed,
-    [
-      [-10.9, 1.5, 0],
-      [-9.6, 0.75, 0],
-      [-4, 0.62, 0],
-      [4, 0.62, 0],
-      [8.6, 0.8, 0],
-      [10.5, 1.5, 0],
-      [11, 2.5, 0],
-    ],
-    0.55,
-    [0, 0, 1],
-    0.55,
-    8,
-  )
-  for (const [x, y] of [
-    [10.15, 0.95],
-    [10.6, 1.45],
-    [10.9, 2],
-  ])
-    boot.oval(0xa8c3d3, x, y, 0, 0.34, 0.3, 0.3, -0.9)
-  box(boot, 0xa8c3d3, 5.6, 2.05, 0, 3, 1.9, 0.6)
-  box(boot, 0xa8c3d3, 5.6, 2.95, 0, 7.4, 0.24, 4.6)
-  box(boot, 0xa8c3d3, -6.2, 1.5, 0, 2.2, 0.9, 0.6)
-  box(boot, 0xa8c3d3, -6.2, 1.92, 0, 4.6, 0.24, 4.2)
+  // Rockered steel with a hollow-ground edge. The two bright bevels
+  // catch the window at different angles as she rolls the boot.
+  const rocker = [
+    [-11.1, 1.21, 0.66], [-10.6, 0.81, 0.81], [-9.03, 0.17, 1],
+    [-6, -0.06, 1], [-3, -0.14, 1], [0, -0.16, 1], [3, -0.13, 1],
+    [6, -0.05, 1], [8.3, 0.16, 1], [9.6, 0.61, 1], [10.43, 1.19, 1], [11.12, 2.42, 0.54],
+  ]
+  const section = [
+    [-0.29, 0, 1.86], [-0.3, 0.41, 1.53], [-0.28, 0.53, 0.64], [-0.27, 1.13, 0.93],
+    [0, 1.23, 1.54], [0.27, 1.13, 0.93], [0.28, 0.53, 0.64], [0.3, 0.41, 1.53],
+    [0.29, 0, 1.86], [0, 0.14, 0.52],
+  ]
+  boot.fabric = [0.22, 0.18, 0.09]
+  boot.grid(rocker.length, section.length, (i, j) => {
+    const [x, y, scale] = rocker[i], [z, h, light] = section[j]
+    const colour = h < 0.5 ? 0xf4ffff : 0x94b7cf
+    return boot.vertex(colour, x, y + h * scale, z, light * (i === 4 || i === 9 ? 1.55 : 1))
+  }, true, true)
+  for (let i = 0; i < 3; i++) {
+    const x = 9.97 + i * 0.47, y = 0.93 + i * 0.55
+    boot.stroke(0xe4f7ff, [[x, y, 0], [x + 0.5, y - 0.46, 0, 0.17]], 0.33)
+  }
+  for (const [x, y, width] of [[5.6, 3, 7.4], [-6.2, 2, 4.6]]) {
+    box(boot, 0xc8dae6, x, y - 0.13, 0, width, 0.28, 4.21)
+    boot.loft(0xaccde4, [
+      [0.81, 1.82, 0.34, 0, 0.76, x], [1.19, 1.17, 0.32, 0, 1.38, x],
+      [y - 0.54, 1.17, 0.34, 0, 0.66, x], [y - 0.19, 1.91, 0.73, 0, 1.31, x],
+    ], 12)
+  }
+  boot.fabric = null
   boot.loft(0x3a262b, [
     [2, 3.3, 3.2, 0, 0.85, -6.3],
     [3.1, 3.7, 3.8, 0, 1, -6.1],
@@ -114,7 +116,26 @@ export function petra(scene, person, scale) {
     [16.9, 4.7, 4.05, 0, 0.9, -5],
     [16.6, 4.3, 3.7, 0, 0.55, -5],
     [14.2, 4, 3.4, 0, 0.24, -5],
-  ])
+  ], 48, (v, a, row) => {
+    // A polished band around the toe, a soft crease over the instep
+    // and a dark turn under the collar. Keep the cloth contact unchanged.
+    const side = Math.abs(cos(a))
+    const toe = ease(sin(a), 0.26, 0.79)
+    const highlight = Math.exp(-80 * (side - 0.71) ** 2)
+    const polish = [0.68, 1.27, 1.04, 0.64][row]
+    if (row < 4) v[3] *= lerp(1, polish + (row === 1 ? 0.85 * highlight : 0), toe)
+    if (row === 5) v[3] *= 1.34
+  })
+  // Roll the scalloped facing around both sides of the ankle.
+  const seam = [
+    [-9.08, 7.89, 1.76], [-8.09, 8.44, 2.63], [-6.04, 8.93, 3.7],
+    [-4.71, 8.51, 3.84], [-3.44, 8.8, 3.91], [-2.24, 10.13, 3.6],
+    [-2.18, 12.13, 3.44], [-2.22, 14.35, 3.26], [-2.36, 15.62, 3.69],
+  ]
+  for (const s of sides) {
+    boot.stroke(0x895449, seam.map(([x, y, z]) => [x, y, s * z]), 0.19)
+    boot.stroke(0xffe9ae, seam.map(([x, y, z]) => [x, y + 0.17, s * (z + 0.06)]), 0.105)
+  }
   // The leather turns in over a shadowed lining, in place of a flat
   // lid, under a padded collar.
   boot.stroke(

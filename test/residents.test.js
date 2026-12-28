@@ -2701,6 +2701,26 @@ test('Petra carries a red crayon and pencil inside the stitched pocket as she wo
   }
 })
 
+test('Petra’s skate has a rockered runner with two edges below the hollow', () => {
+  const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
+  const boot = scene.getObjectByName('Rental no. 26')
+  const ray = new Raycaster()
+  const edge = (x, z) => {
+    ray.set(boot.localToWorld(new Vector3(x, -5, z)), new Vector3(0, 1, 0).transformDirection(boot.matrixWorld))
+    const [hit] = ray.intersectObject(boot, false)
+    return boot.worldToLocal(hit.point).y
+  }
+  for (const t of [1, 4.5, 19.8]) {
+    pose(t)
+    for (const side of [-0.26, 0.26]) {
+      const centre = edge(0, side)
+      assert.ok(centre + 0.09 < edge(0, 0))
+      assert.ok(centre + 0.2 < edge(-9, side))
+      assert.ok(centre + 0.2 < edge(8.3, side))
+    }
+  }
+})
+
 test('The polishing cloth folds around no. 26 and clears the waxed lace as Petra reverses the stroke', () => {
   const { scene, pose } = model(residentsIn('skates').find((p) => p.profile === 'Petra'))
   const cloth = scene.getObjectByName('Suede polishing cloth')
