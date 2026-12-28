@@ -186,6 +186,34 @@ export function messengerCap(head) {
 
 const strapEnd = (side, u) => [-10.2 + 1.68 * u, 6.4, side * 6.38 - 0.26]
 
+function breastPocket(body, at) {
+  // The folded flap echoes the sealed envelopes in the sorting hall.
+  // Follow the roll of the tunic, easing the pocket out at its centre.
+  const pocket = (u, y, lift) =>
+    at(6.75 + 3.93 * u, y + 0.28 * u, lift + 0.26 * (1 - u * u))
+  const across = [-1, -0.5, 0, 0.5, 1]
+  const bottom = (u) => pocket(u, 15.23 + 1.29 * u * u, 0.19)
+  body.panel(0x20444c, [
+    across.map(bottom),
+    ...[17.8, 20.5, 22.6, 23.6].map((y) => across.map((u) => pocket(u, y, 0.31))),
+  ])
+  const pocketEdge = (u) => [23.6, 20.5, 17.8].map((h) => pocket(u, h, 0.27))
+  const welt = [...pocketEdge(-1), ...across.map(bottom), ...pocketEdge(1).reverse()]
+  body.stroke(0x537474, welt, 0.14, undefined, 1, 4, 16)
+  const point = (u) => pocket(u, 20.44 + 1.95 * Math.abs(u), 0.71)
+  body.panel(0x32616b, [
+    across.map(point),
+    across.map((u) => pocket(u, 23.52, 0.73)),
+    across.map((u) => pocket(u, 24.14, 0.31)),
+  ])
+  body.stroke(0xe0ad69, across.map(point), 0.19, undefined, 1, 5)
+  body.stroke(0xa98146, across.map((u) => pocket(u, 23.56, 0.76)), 0.16, undefined, 1, 5)
+  const [x, y, z] = pocket(0, 21.19, 0.87)
+  body.oval(0xb57639, x, y, z, 0.99, 1.06, 0.26, 0, 10)
+  body.oval(0xaa3028, x, y, z + 0.18, 0.82, 0.84, 0.34, 0, 10)
+  body.oval(0xffb475, x - 0.21, y + 0.33, z + 0.48, 0.27, 0.14, 0.08, 0.43, 6)
+}
+
 export function postalTunic(body) {
   const at = (x, y, d = 0.28) => [x, y, body.chest(x, y) + d]
   // The overlap runs all the way from the belt to the throat.
@@ -234,6 +262,7 @@ export function postalTunic(body) {
     body.oval(0xc28137, 0, y, z + 0.25, 0.83, 0.87, 0.45, 0, 10)
     body.oval(gold, -0.18, y + 0.27, z + 0.64, 0.36, 0.21, 0.09, 0.28, 6)
   }
+  breastPocket(body, at)
   // Braid and a dark tab on the free shoulder.
   const shoulder = [
     [6.33, 34.12],

@@ -121,3 +121,21 @@ test('The post horn stays above the folded cloth from the mouthpiece to the bell
     assert.ok(visible, 'cap hides the badge at ' + [x, y])
   }
 })
+
+test('The wax-red fastening and folded pocket stay clear of the tunic as Benjamin turns', () => {
+  const { step, head } = counter()
+  const coat = head.parent
+  const { color } = coat.geometry.attributes
+  for (const t of [0, 6.41, 11.81, 12.17, 18.47, 20.12]) {
+    step(t)
+    const [button] = hits(coat, 6.75, 21.19)
+    assert.ok(color.getX(button.face.a) > 4 * color.getY(button.face.a))
+    // On either side of the fastening the flap stands proud of the
+    // pocket, with a second, narrower gap above the body of the coat.
+    for (const x of [4.32, 8.91]) {
+      const layers = hits(coat, x, 22.87).map(({ point }) => coat.worldToLocal(point).z)
+      assert.ok(layers[0] - layers[1] > 0.18 && layers[0] - layers[1] < 0.69)
+      assert.ok(layers[1] - layers[2] > 0.12 && layers[1] - layers[2] < 0.9)
+    }
+  }
+})
