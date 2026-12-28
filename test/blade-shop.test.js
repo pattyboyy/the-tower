@@ -89,6 +89,34 @@ test('The bristles of Otto’s moustache lift with both cheeks, clear of the len
   assert.ok(lift.every((value) => value > 0.3))
 })
 
+test('The two reading lenses turn into the bench light below Otto’s eyes and hold still at rest', () => {
+  const { head, pose } = shop()
+  const glass = head.getObjectByName('Bench reflection')
+  assert.equal(glass.parent, head)
+  assert.equal(glass.material.depthWrite, false)
+  assert.ok(glass.material.transparent && glass.material.forceSinglePass)
+  const { position, uv } = glass.geometry.attributes
+  const sides = new Set()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i)
+    sides.add(Math.sign(x))
+    assert.ok(Math.hypot((Math.abs(x) - 3.13) / 2.61, (y - 5.12) / 2.24) < 0.93)
+    assert.ok(Math.abs(position.getZ(i) - (8.82 - 0.45 * (Math.abs(x) - 3.13) / 2.61)) < 0.05)
+    assert.ok(Math.hypot(uv.getX(i), uv.getY(i)) < 1.001)
+  }
+  assert.equal(sides.size, 2)
+  const camera = new Vector3(0, sin, Math.sqrt(1 - sin * sin))
+  const view = (t, quiet = false) => {
+    pose(t, quiet)
+    return [-1, 1].map((s) => new Vector3(0.17 * s, 0, 1).transformDirection(glass.matrixWorld).dot(camera))
+  }
+  assert.ok(view(2.1).every((d) => d < 0.03))
+  assert.ok(view(11).every((d) => d > 0.24))
+  const held = view(12, true)
+  view(19.8)
+  assert.deepEqual(view(20, true), held)
+})
+
 test('A single straight span keeps both end rings and the full height of a file tooth', () => {
   const path = [[-0.98, -0.43, 5.9], [0.98, -0.43, 7]]
   function tooth(steps) {

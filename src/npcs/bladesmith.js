@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, Vector3 } from 'three'
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, MathUtils, Matrix4, Vector3 } from 'three'
 import { apron } from './rounds.js'
 import { ease, PI, sides, gold, ink, stripe, windowed } from './workshop.js'
 
@@ -169,17 +169,75 @@ export function silverLocks(head) {
 
 // Small brass readers ride below the brows, with a dark lower rim.
 export function readers(head) {
-  const brass = 0xb78a54
+  const brass = 0xb47f47
+  head.fabric = [0.24, 0.53, 0.13]
   for (const s of sides) {
-    const rim = (angle) => [s * (3.13 + 2.61 * cos(angle)), 5.12 + 2.24 * sin(angle), 8.82 - 0.45 * cos(angle)]
-    const arc = (a, b) => Array.from({ length: 7 }, (_, i) => rim(lerp(a, b, i / 6)))
-    head.stroke(0x543320, arc(-Math.PI, 0), 0.25, undefined, 1, 4)
-    head.stroke(brass, arc(0, Math.PI), 0.23, undefined, 1, 4)
-    head.stroke(0xffe0a0, arc(0.59, 1.48), 0.26, undefined, 1, 4)
-    head.stroke(0x724d2c, [rim(0), [6.74 * s, 6.23, 4.86], [7.29 * s, 7.07, 0.25]], 0.23)
-    head.oval(brass, s * 5.79, 5.28, 8.45, 0.36, 0.44, 0.38, 0, 7)
+    const rim = (a, lift = 0) => [s * (3.13 + 2.61 * cos(a)), 5.12 + 2.24 * sin(a), 8.82 - 0.45 * cos(a) + lift]
+    const arc = (a, b, lift = 0) => Array.from({ length: 9 }, (_, i) => rim(lerp(a, b, i / 8), lift))
+    head.stroke(0x442c24, arc(-PI, 0), 0.29, undefined, 1, 7, 19)
+    head.stroke(brass, arc(0, PI), 0.27, undefined, 1, 7, 19)
+    head.stroke(0xd4a565, arc(-2.77, -0.21, 0.22), 0.095, undefined, 1, 5, 13)
+    head.stroke(0xf8d597, arc(0.37, 1.68, 0.14), 0.15, undefined, 1, 6, 12)
+    // Turn the arms out around the temples and tuck the dark tips
+    // behind the ear. The hinge barrel sits outside the glass.
+    head.stroke(0x4c3026, [rim(0), [s * 6.41, 5.47, 7.69], [s * 7.21, 6.45, 4.43],
+      [s * 7.62, 7.08, 1.29], [s * 7.55, 6.87, -0.65], [s * 7.19, 5.39, -1.65, 0.61]], 0.29)
+    head.stroke(brass, [[s * 6.11, 5.53, 8.29], [s * 6.62, 5.88, 7.74],
+      [s * 7.42, 6.57, 4.48], [s * 7.81, 7.22, 1.42, 0.32]], 0.168)
+    head.oval(brass, s * 5.95, 5.31, 8.4, 0.5, 0.63, 0.44, 0, 9)
+    head.oval(0xffdda1, s * 6.27, 5.46, 8.56, 0.25, 0.24, 0.26, 0, 7)
   }
-  head.stroke(brass, [[-0.69, 5.4, 9.24], [0, 5.88, 9.45], [0.69, 5.4, 9.24]], 0.21)
+  head.stroke(brass, [[-0.76, 5.4, 9.24], [0, 6.1, 9.45], [0.76, 5.4, 9.24]], 0.24)
+  head.fabric = null
+
+  // Both panes catch the same strip of work light. Keep it low in
+  // the readers so the inspection wink stays visible over the rims.
+  const xyz = [], uv = [], indices = []
+  for (const s of sides) {
+    const start = xyz.length / 3
+    xyz.push(s * 3.13, 5.12, 8.85)
+    uv.push(0, 0)
+    for (let i = 0; i < 20; i++) {
+      const a = PI * i / 10
+      const x = cos(a), y = sin(a)
+      xyz.push(s * (3.13 + 2.39 * x), 5.12 + 1.99 * y, 8.85 - 0.412 * x)
+      uv.push(s * x, y)
+      indices.push(start, start + i + 1, start + (i + 1) % 20 + 1)
+    }
+  }
+  const glass = new BufferGeometry()
+  glass.setAttribute('position', new Float32BufferAttribute(xyz, 3))
+  glass.setAttribute('uv', new Float32BufferAttribute(uv, 2))
+  glass.setIndex(indices)
+  const lenses = new Mesh(glass, new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    vertexShader: `
+      varying vec2 pane;
+      varying float facing;
+      void main(){
+        pane=uv;
+        vec3 n=normalize(normalMatrix*vec3(.17*sign(position.x),0.,1.));
+        facing=n.z;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 pane;
+      varying float facing;
+      void main(){
+        float side=smoothstep(.03,.54,facing);
+        float edge=1.-smoothstep(.68,1.,length(pane));
+        float h=pane.y+.74-.49*side-.35*pane.x-.21*pane.x*pane.x;
+        float streak=1.-smoothstep(.035,.11+min(.21,fwidth(h)),abs(h));
+        float light=streak*edge*side*(1.-.47*smoothstep(.37,.59,facing));
+        gl_FragColor=vec4(mix(vec3(.4,.59,.63),vec3(1.,.92,.78),streak),
+          .075*edge*side+.56*light);
+      }`,
+  }))
+  lenses.name = 'Bench reflection'
+  lenses.material.forceSinglePass = true
+  head.add(lenses)
 }
 
 export function shopBoot(foot, s) {
