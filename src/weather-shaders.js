@@ -182,6 +182,18 @@ const common = `
   vec3 paint(vec2 a) {
     return sRGBTransferOETF(texture2D(plate,vec2(a.x,dimensions.y-a.y)/dimensions)).rgb;
   }
+  #ifdef GATE_LIGHT
+  // The grille recedes to the right. Use the cool gaps in the original
+  // painting as a mask to keep the iron stiles and diagonal braces dark.
+  float gateSill(float x){return 298.6-.57*(x-306.);}
+  float gateBeam(vec2 pt,vec3 col){
+    float height=gateSill(pt.x)-pt.y;
+    float centre=336.-.23*height;
+    float beam=bell((pt.x-centre)*.064)+.47*bell((pt.x-centre+11.)*.18);
+    float sky=smoothstep(.017,.092,col.b-col.r)*smoothstep(.09,.24,lum(col));
+    return beam*sky*smoothstep(0.,5.,height)*(1.-smoothstep(46.,68.,height));
+  }
+  #endif
   void main() {
     float t = time * speed + phase;
     vec2 c = 2.*p-1.;
@@ -1415,6 +1427,11 @@ const fragments = {
     rgb=mix(b*vec3(.39,.47,.59),warm,spill);
     a=fade*reach*span*stone*2.58;
   `,
+  sluiceGate: `
+    vec3 iron=paint(q);
+    rgb=expose(iron,tint,1.73*gateBeam(q,iron),.28);
+    a=fade;
+  `,
   junctionRelay: `
     // The red repeater above the tunnel door shares the lamp's exposure.
     vec2 d=q-vec2(114.32,346.8);
@@ -2239,6 +2256,19 @@ const fragments = {
       float reach=1.-smoothstep(11.,34.,length((q-vec2(119.,176.))*vec2(1.,1.69)));
       float depth=.29+.71*smoothstep(.08,.43,edgeLight);
       rgb=expose(rgb,vec3(1.,.85,.54),1.84*arc*reach*depth,.25);
+    #endif
+    #ifdef GATE_LIGHT
+      float depth=q.y-gateSill(q.x);
+      if(depth>0.){
+        vec2 source=vec2(q.x,q.y-2.*depth);
+        // Fine cross-ripples break the long bars between the larger swells.
+        float broken=softNoise(q*vec2(.19,.73)+vec2(t*.48,-t*1.18))-.5;
+        source+=(vec2(3.8,6.)*n+vec2(3.55,6.1)*broken)*smoothstep(0.,24.,depth);
+        float stripe=gateBeam(source,blurPaint(source,1.51));
+        float chop=smoothstep(.05,.72,n.y+grainWave*.43);
+        float reach=1.-smoothstep(23.,57.,depth);
+        rgb=expose(rgb,tint,stripe*(.51+1.05*chop+.75*broken)*reach,.24);
+      }
     #endif
     ${tankReflection}
     #ifdef FLOOD_EDGE

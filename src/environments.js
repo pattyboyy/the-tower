@@ -918,7 +918,7 @@ export const environments = {
     // The walk passes behind the concrete pier. Cut its silhouette out
     // of the water stencil only, keeping the wet footstep boundary intact.
     const west = floods.junction[0]
-    water([...west.slice(0, 8), 400, 289, 382, 282, 368, 290, 368, 324, ...west.slice(10)], 0.68)
+    water([...west.slice(0, 8), 400, 289, 382, 282, 368, 290, 368, 324, ...west.slice(10)], 0.68).material.defines.GATE_LIGHT = 1
     water(floods.junction[1], 0.69)
     for (const [x, y] of [
       [335, 318],
@@ -935,6 +935,7 @@ export const environments = {
     door.material.uniforms.amount = signal
     const bars = patch('boilerGrille', rect(648, 172, 115, 113), 0xffb459, 1)
     bars.material.uniforms.amount = furnace
+    patch('sluiceGate', rect(334, 248, 58, 72, -16.53), ice, 1, 0, 0, 0).material.defines.GATE_LIGHT = 1
     patch('toolRail', rect(551, 315, 24, 22, 6.48), ice, 1, 0, 0, 0)
   },
   boiler(fx) {

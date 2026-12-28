@@ -2069,6 +2069,35 @@ test('The warning light above the tunnel door and its wet reflection share one p
   assert.ok(Math.abs(amount.value - peak) < 1e-6)
 })
 
+test('Only the west flood reflects the sloping gate, on the water clock behind the porter', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
+  const gate = scene.getObjectByName('Atmosphere • sluiceGate')
+  const pools = scene.children.filter((mesh) => mesh.name.endsWith('• water'))
+  const [west, east] = pools
+  for (const mesh of [gate, west]) {
+    assert.equal(mesh.material.defines.GATE_LIGHT, 1)
+    assert.equal(mesh.material.stencilRef & 1, 0)
+    assert.equal(mesh.material.stencilFuncMask, 1)
+  }
+  assert.equal(west.material.stencilWriteMask, 2)
+  assert.equal(east.material.defines.GATE_LIGHT, undefined)
+  const corners = gate.geometry.attributes.position
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(corners, i))
+    assert.ok(Math.abs(Math.abs(y - 248 + 0.57 * (x - 334)) - 36) < 0.001)
+  }
+  const clock = west.material.uniforms.time
+  assert.equal(gate.material.uniforms.time, clock)
+  assert.equal(gate.material.uniforms.speed.value, 0)
+  const step = (t, quiet) => draw(t, point(339, 333), { illuminate() {} }, 1, quiet)
+  step(1, false)
+  step(5, true)
+  assert.equal(clock.value, 1)
+  step(6, false)
+  assert.equal(clock.value, 6)
+})
+
 test('The junction water stops at the concrete but a hidden boot still touches water', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'junction', locations.junction)
