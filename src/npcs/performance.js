@@ -183,6 +183,14 @@ export function expressionMotion(head, phase) {
     sway.setX(i, 2.05 * free)
     trail.setZ(i, 1.21 * free)
   }
+  // Gustav's loose crown follows a turn and lifts with the catch.
+  if (head.userData.crown !== undefined) {
+    for (let i = head.userData.crown; i < head.userData.fringe; i++) {
+      const free = Math.max(smooth(Math.abs(p.getX(i)), 7, 11), smooth(p.getY(i), 16, 20))
+      sway.setX(i, 0.86 * free)
+      trail.setXYZ(i, 0, -1.14 * free, -0.49 * free)
+    }
+  }
   // The tips over Gustav's brow lift as his head dips on a catch.
   if (head.userData.fringe !== undefined) {
     for (let i = head.userData.fringe; i < p.count; i++) {

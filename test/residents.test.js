@@ -948,6 +948,39 @@ test('Gustav’s folded sunglasses pivot at the collar and settle between volley
   assert.ok(sample(16, null, true).equals(rest))
 })
 
+test('Gustav’s curls lift on a catch without shifting the roots or touching the ball', () => {
+  const [a, b] = residentsIn('beach').map(model)
+  const clock = beachVolley(a.scene)
+  b.scene.userData.volley = a.scene.userData.volley
+  const ball = a.scene.getObjectByName('Beach ball')
+  const head = b.scene.getObjectByName('Eyelids').parent
+  const { crown, fringe } = head.userData
+  const rest = head.geometry.attributes.position
+  const p = new Vector3(), q = new Vector3()
+  const toBall = ball.matrixWorld.clone()
+  let lift = 0, roots = 0
+  assert.ok(crown < fringe)
+  for (let i = 0; i <= 378; i++) {
+    const reduced = i === 378
+    clock(i / 60, null, reduced)
+    a.pose(i / 60, reduced)
+    b.pose(i / 60, reduced)
+    toBall.copy(ball.matrixWorld).invert().multiply(head.matrixWorld)
+    for (let j = crown; j < fringe; j++) {
+      head.getVertexPosition(j, p)
+      q.fromBufferAttribute(rest, j)
+      if (Math.abs(q.x) < 6 && q.y < 15) {
+        roots++
+        assert.ok(p.equals(q))
+      }
+      if (reduced) assert.ok(p.equals(q))
+      lift = Math.max(lift, Math.abs(p.y - q.y))
+      assert.ok(p.applyMatrix4(toBall).length() > 11.2)
+    }
+  }
+  assert.ok(roots && lift > 0.3)
+})
+
 test('Gustav rolls a caught ball onto one fingertip, retaining its spin through release', () => {
   const [a, b] = residentsIn('beach').map(model)
   const clock = beachVolley(a.scene)
