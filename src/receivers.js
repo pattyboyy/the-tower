@@ -72,9 +72,9 @@ export function shadowPass(renderer) {
   })
   return (scene, room, name) => {
     const strength = { value: 0 }
-    // The Bathhouse floor continues behind the tiled column and benches.
+    // The bathhouse column and the ballroom chairs stand over the floor.
     // Let their painted depth stop both the shadow and its floor stencil.
-    const depthTest = !!classic[name] || name === 'bathhouse'
+    const depthTest = !!classic[name] || name === 'bathhouse' || name === 'ballroom'
     const projection = name === 'gallery' ? '#define GALLERY_SHADOW\n'
       : name === 'transmitter' ? '#define RELAY_SHADOW\n'
       : name === 'promenade' ? '#define PALM_SHADOW\n' + tileEdge : ''

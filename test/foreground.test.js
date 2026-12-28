@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { shadowPass } from '../src/receivers.js'
 import { tower } from '../src/tower.js'
 import { locations } from '../src/locations.js'
 import { towerRoom, apartment, poolRoom, amenities } from '../src/room.js'
@@ -392,4 +393,33 @@ test('The sheet in the archive roller hides the legs and leaves the space above 
   assert.equal(mask(368, 300, 72), 0)
   assert.equal(mask(361, 300, 26), 0)
   assert.equal(mask(368, 297, 26), 0)
+})
+
+test('The porter passes behind the seats on the way from the Suite to the ballroom floor', () => {
+  const mask = probe('ballroom')
+  for (const [x, y] of [[644, 349], [616, 334], [584, 345], [565, 366], [536, 381], [508, 397]]) {
+    assert.equal(mask(x, y, 7), 1, 'seat at ' + x)
+    assert.equal(mask(x, y, 36), 0, 'in front at ' + x)
+    assert.equal(mask(x, y - 8, 11), 0, 'above seat at ' + x)
+    assert.equal(mask(x - 4, y + 13, 2), 0, 'between legs at ' + x)
+  }
+  // A sleeve stays visible inside the curved loop. The near and far
+  // uprights pass in front of the sleeve as the porter moves along.
+  assert.equal(mask(539, 369, 22), 1)
+  assert.equal(mask(542.5, 372, 18), 1)
+  assert.equal(mask(544, 369, 22), 0)
+  assert.equal(mask(549, 369, 22), 1)
+  assert.equal(mask(611, 331, 6), 1)
+  assert.equal(mask(607, 330, 6), 0)
+  assert.equal(mask(626, 346, 3), 1)
+  assert.equal(mask(616, 346, 3), 0)
+  assert.equal(mask(670, 362, 0), 0)
+  assert.equal(mask(490, 385, 0), 0)
+})
+
+test('The ballroom seats interrupt the floor stencil and the moving shadow', () => {
+  const scene = new T.Scene()
+  shadowPass({})(scene, locations.ballroom, 'ballroom')
+  for (const name of ['Floor coverage', 'Light-space shadow'])
+    assert.equal(scene.getObjectByName(name).material.depthTest, true)
 })
