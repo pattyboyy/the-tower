@@ -1747,9 +1747,9 @@ export function hemMotion(body, limbs, hip, pivot) {
       const flare = w * (0.086 + 0.017 * sin(2 * t + v.x * 0.29))
       a.x *= 1 + flare
       a.z *= 1 + flare
-      if (sit) {
-        // Let the back panels rest on the case lid. Work in the case's
-        // frame so leaning or turning cannot push them through the rim.
+      // Asta's hem already reaches the lid while she stands for the
+      // photograph. Keep contact in the case frame even at zero sit.
+      if (sit !== undefined) {
         a.applyQuaternion(body.quaternion).add(body.position)
         const beyond = Math.max(0, a.z + 16.1)
         const gather = 0.32 * sin(v.x * 1.13 + v.z * 0.62)

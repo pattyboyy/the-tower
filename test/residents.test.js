@@ -533,6 +533,45 @@ test('Cloth deforms continuously and returns to the same reduced pose', () => {
   }
 })
 
+test('Asta clears the case through the flash and settles on the inset lid without moving her shoes', () => {
+  const { scene, pose } = model(residentsIn('lighting').find(p => p.profile === 'Arden'))
+  const trunk = scene.getObjectByName('Lighting case')
+  const dress = scene.getObjectByName('Torso')
+  const shoes = scene.getObjectsByProperty('name', 'Shoe')
+  pose(0)
+  const fixed = [trunk, ...shoes].map(mesh => mesh.matrixWorld.clone())
+  assert.equal(shoes.length, 2)
+  const hit = (origin, direction) => {
+    const ray = new Raycaster(trunk.localToWorld(origin), direction.transformDirection(trunk.matrixWorld))
+    const [surface] = ray.intersectObject(trunk, false)
+    assert.ok(surface)
+    return trunk.worldToLocal(surface.point)
+  }
+  for (const s of [-1, 1]) {
+    const depth = y => s * hit(new Vector3(s * 30, y, 0), new Vector3(-s, 0, 0)).x
+    assert.ok(depth(16.6) - depth(11) > 1, 'recess behind the grip')
+    const grip = depth(8.84)
+    assert.ok(grip > depth(16.6) && grip < 25.5)
+  }
+  const seat = hit(new Vector3(0, 32, 0), new Vector3(0, -1, 0)).y
+  assert.ok(Math.abs(seat - 25.17) < 0.01)
+  const point = new Vector3()
+  for (let frame = 0; frame <= 78; frame++) {
+    if (frame === 36) scene.userData.portraitStart = 6
+    if (frame === 78) scene.userData.portraitStart = -Infinity
+    pose(frame / 6, frame === 78)
+    for (const [i, mesh] of [trunk, ...shoes].entries()) assert.ok(mesh.matrixWorld.equals(fixed[i]))
+    const local = trunk.matrixWorld.clone().invert().multiply(dress.matrixWorld)
+    let lowest = Infinity
+    for (let i = 0; i < dress.geometry.attributes.position.count; i++) {
+      dress.getVertexPosition(i, point).applyMatrix4(local)
+      if (Math.abs(point.x) < 24.9 && Math.abs(point.z) < 14.96) lowest = Math.min(lowest, point.y)
+    }
+    assert.ok(lowest >= seat, 'hem inside the lid at frame ' + frame)
+    if (frame >= 55) assert.ok(lowest < seat + 0.5, 'gap above the seat')
+  }
+})
+
 test('Asta’s plume flexes from the pin and comes to rest after she sits', () => {
   const { scene, pose } = model(residentsIn('lighting')[0])
   const position = scene.getObjectByName('Ostrich plume').geometry.attributes.position
