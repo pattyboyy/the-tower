@@ -410,6 +410,8 @@ export function atmosphere(scene, map, name, room) {
     const sink = patch('kitchenSink', rect(530, 254, 65, 44), 0xfff8cf, 1, 1, 0, 0)
     // Share the telephone's release time, including completed saves.
     sink.material.uniforms.param = scene.userData.breakfastTime ??= { value: 0 }
+    const steam = patch('heldSteam', rect(596, 249, 63, 76), 0xffe6c3, 1, 1, 0, 0)
+    steam.material.uniforms.param = sink.material.uniforms.param
   }
   if (name === 'twelve') {
     // Keep the phases of the original lamps and sweep by adding these last.

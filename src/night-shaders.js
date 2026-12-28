@@ -349,6 +349,35 @@ export const night = {
     }
     a*=fade*(1.-smoothstep(1.19,2.08,age));
   `,
+  heldSteam: `
+    // A ribbon of vapour over the black pan. It shares the suspended
+    // drop's clock and unravels once, with no drift during the hold.
+    vec2 d=q-vec2(605.3,279.45);
+    float age=max(0.,param-.09);
+    float rise=24.*age+4.5*age*age;
+    float h=-d.y;
+    vec2 advect=vec2(d.x,h-rise);
+    float twist=softNoise(advect*.084+4.)-.5;
+    float fray=softNoise(advect*.23+twist)-.5;
+    float crossflow=smoothstep(3.,48.,h);
+    float x=d.x+crossflow*(7.+8.5*sin(advect.y*.145+.41));
+    x+=2.3*twist+crossflow*(8.9*twist+3.7*fray);
+    float density=0.;
+    for(int i=0;i<3;i++){
+      float f=float(i);
+      float offset=(f-1.)*4.6+3.26*sin(.181*advect.y+2.1*f);
+      float width=1.08+crossflow*(1.42+.91*f)+.66*twist;
+      float wave=.64+.36*sin(.29*advect.y+f*3.);
+      density+=wave*bell((x+offset)/width);
+    }
+    float core=smoothstep(-1.,3.9,h)*(1.-smoothstep(27.,63.,h));
+    float tail=smoothstep(-3.,6.,h-.63*rise);
+    vec3 base=paint(q);
+    vec3 vapour=mix(vec3(1.,.82,.58),vec3(.68,.85,1.),smoothstep(7.,43.,h));
+    rgb=base+(1.-base)*vapour;
+    a=fade*core*tail*(.42*density+.076*bell(x/9.))*(.86+.53*fray);
+    a*=1.-smoothstep(2.4,2.91,param);
+  `,
   kitchenSink: `
     // The cold window breaks into bands on the brushed steel. Keep
     // the reflection inside the basin, behind the two painted cups.

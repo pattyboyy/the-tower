@@ -74,12 +74,15 @@ test('Both sets of brass links stay fitted to the sleeves on the landing and ove
   }
 })
 
-test('The drop over the enamel cup stays suspended until the minute ends and falls only once', () => {
+test('Droplet and steam share the same hold and release, skipping playback on re-entry and reduced motion', () => {
   for (const outcome of ['caught', 'let', 'broken']) {
     const { tick, scene } = fixture()
     atmosphere(scene, new Texture(), 'minute', locations.minute)
     const tap = scene.getObjectByName('Atmosphere • kitchenSink')
+    const steam = scene.getObjectByName('Atmosphere • heldSteam')
     const age = tap.material.uniforms.param
+    assert.equal(steam.material.uniforms.param, age)
+    assert.equal(steam.material.stencilFuncMask, 1)
     assert.equal(tap.material.stencilFuncMask, 1)
     tick(20)
     assert.equal(age.value, 0)
@@ -96,6 +99,7 @@ test('The drop over the enamel cup stays suspended until the minute ends and fal
     const { tick, scene } = fixture()
     atmosphere(scene, new Texture(), 'minute', locations.minute)
     const age = scene.getObjectByName('Atmosphere • kitchenSink').material.uniforms.param
+    assert.equal(scene.getObjectByName('Atmosphere • heldSteam').material.uniforms.param, age)
     if (reduced) tick(2)
     if (reduced) tick(0.01, 'caught', true, true)
     else tick(0.01, 'caught', false)
