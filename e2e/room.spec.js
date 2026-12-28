@@ -58,3 +58,27 @@ test('An object caption stays inside the screen without shifting its diamond', a
   expect(center).toBeLessThan(box.x + box.width)
   expect(box.y + box.height).toBeLessThan(target.y)
 })
+
+test('The cat call points at the moving cat and leaves with the other highlights', async ({ page }) => {
+  test.setTimeout(120000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/?open')
+  await page.locator('#eye').click({ timeout: 45000 })
+  const call = page.getByRole('button', { name: /Call cat/i })
+  await expect(call).toBeInViewport({ ratio: 1, timeout: 30000 })
+  const pointer = await call.evaluate(button => {
+    const box = button.getBoundingClientRect()
+    const tip = getComputedStyle(button, '::after')
+    const x = box.left + button.clientLeft + parseFloat(tip.left) + parseFloat(tip.width) / 2
+    return Math.abs(x - parseFloat(button.style.left))
+  })
+  expect(pointer).toBeLessThan(1)
+  await page.keyboard.press('k')
+  await page.keyboard.press('Tab')
+  await expect(call).toBeHidden()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('#eye').click()
+  await expect(page.locator('#eye')).toHaveAttribute('aria-pressed', 'true')
+  await expect(call).toBeHidden()
+})

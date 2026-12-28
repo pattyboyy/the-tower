@@ -1916,6 +1916,11 @@ export function gameUI(view, walk, callCat) {
     catLabel.hidden = !cat
     if (cat) {
       const [x, y] = view.pixel(cat.position.x, cat.position.y - 31 * locations[room].playerScale)
+      // Hang the call sign away from the player's face. Limit its travel
+      // near the edges so the pointer still lands above the cat.
+      const [playerX] = view.pixel(p.x, p.y)
+      const shift = Math.max(68 - x, Math.min(innerWidth - 68 - x, 2 * (x - playerX)))
+      catLabel.style.setProperty('--shift', Math.max(-44, Math.min(44, shift)) + 'px')
       catLabel.style.left = x + 'px'
       catLabel.style.top = y + 'px'
     }

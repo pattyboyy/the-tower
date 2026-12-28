@@ -115,14 +115,37 @@ button.passage {
 .cat-hint {
   position: absolute;
   transform: translate(-50%, -100%);
+  margin-top: -28px;
+  margin-left: var(--shift, 0px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
   color: var(--paper);
   font: 600 13px var(--small);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 4px 8px;
-  background: #171411ed;
-  border: 1px solid #cfac70ad;
+  padding: 4px 10px 4px 5px;
+  background: linear-gradient(165deg, #773f2b, #331f1d 70%);
+  border: 1px solid #deb476;
+  box-shadow: inset 0 0 0 2px #271413, inset 0 0 0 3px #c28c5f66, 0 3px 8px #0009;
+}
+.cat-hint::before {
+  content: '';
+  width: 24px;
+  height: 22px;
+  background: url('./cat-call.svg') center / contain no-repeat;
+}
+.cat-hint::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px - var(--shift, 0px));
+  width: 10px;
+  height: 22px;
+  background: #e5bf82;
+  clip-path: polygon(0 0, 100% 0, 57% 25%, 57% 70%, 80% 82%, 50% 100%, 20% 82%, 43% 70%, 43% 25%);
+  pointer-events: none;
 }
 #game.immersive .cat-hint {
   display: none;
