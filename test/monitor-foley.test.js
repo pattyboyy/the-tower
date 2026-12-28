@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Mesh, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
 import { locations } from '../src/locations.js'
+import { Section } from '../src/porter-mesh.js'
+import { garment } from '../src/npcs/patterns.js'
 import { peopleIn } from '../src/npcs/index.js'
 
 function recordist() {
@@ -119,6 +121,28 @@ test('The headphone lead follows the socket down to the collar and back, anchore
   const still = pos.array.slice()
   pose(29, null, true, stopped)
   assert.deepEqual(pos.array, still)
+})
+
+test('Twelve open diamonds sit between two ochre borders on the folded yoke', () => {
+  const scene = new Scene()
+  scene.userData.profile = 'Leon'
+  const shirt = new Section(scene)
+  garment(shirt, 0x581c2a, [[-5, 13, 9], [20, 13, 9], [27, 14, 9], [34, 5, 5]], 24)
+  const { grid, cols } = shirt.bandSurface
+  // Compare green with red so shading on the wool cancels out.
+  function dye(j, offset) {
+    const y = 26.1 - 2.7 * Math.cos(2 * Math.PI * j / cols) ** 2 + offset
+    const row = grid.reduce((best, [h], i) => Math.abs(h - y) < Math.abs(grid[best][0] - y) ? i : best, 0)
+    const at = 3 * (row * cols + j)
+    return shirt.pigment[at + 1] / shirt.pigment[at]
+  }
+  for (let j = 0; j < cols; j++) {
+    assert.ok(dye(j, -4) > 0.4 && dye(j, 3.78) > 0.4)
+    const phase = 12 * j / cols % 1
+    if (phase === 0) assert.ok(dye(j, 0) > 0.5, 'ochre centre')
+    if (phase === 0.25 || phase === 0.75) assert.ok(dye(j, 0) < 0.2, 'burgundy sides')
+    if (phase === 0.5) assert.ok(dye(j, 0) > 0.7, 'ivory gap')
+  }
 })
 
 test('Both of Leon’s bands are knitted into each sleeve from the shoulder to the elbow', () => {

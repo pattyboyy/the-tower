@@ -228,10 +228,20 @@ function textile(name, base, hem) {
       const depth = y + 2.7 * cos(a) ** 2 - 26.1
       const d = abs(depth)
       const rib = 0.92 + 0.09 * cos(34 * a)
-      const diamond = d + 3.9 * abs(sin(6 * a))
-      const stitch = blend(dark, wool, fade(diamond, 2.05, 2.73))
-      const stripe = blend(stitch, fabric, fade(d, 2.49, 2.93))
-      return stripe.lerp(honey, 0.88 * peak((depth + 4.01) / 0.44)).multiplyScalar(rib)
+      // Eight knit columns per repeat. A straight diagonal leaves room
+      // for the ochre stitch enclosed by each burgundy diamond.
+      const repeat = 6 * a / Math.PI
+      const column = abs(repeat - Math.round(repeat))
+      const diamond = d + 5.16 * column
+      const stitch = blend(dark, wool, fade(diamond, 1.94, 2.49))
+      stitch.lerp(honey, 1 - fade(diamond, 0.37, 1.08))
+      const stripe = blend(stitch, fabric, fade(d, 2.54, 2.99))
+      stripe.lerp(honey, 0.88 * peak((depth + 4.01) / 0.44))
+      stripe.lerp(honey, 0.59 * peak((depth - 3.78) / 0.42))
+      // Ribbing gathers the hem into a deep waistband.
+      const band = 1 - fade(y - hem, 3.66, 4.37)
+      stripe.lerp(dark, band * (0.41 - 0.39 * cos(32 * a)))
+      return stripe.multiplyScalar(rib)
     }
   }
   if (motley.includes(name))
