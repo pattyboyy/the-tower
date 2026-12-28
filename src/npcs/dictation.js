@@ -7,6 +7,7 @@ export function livery(head, body, hair) {
     braid = 0xc78440,
     midnight = 0x351726
   const crown = head.vertices.length
+  const padding = [0, 0, 0.19, 0.32, 0.37, 0.48, 0.83, 1, 0.82, 0.54, 0.3]
   head.loft(
     wine,
     [
@@ -16,34 +17,43 @@ export function livery(head, body, hair) {
       [15.25, 8.71, 9.36],
       [16.15, 8.64, 9.21],
       [16.48, 8.19, 8.74],
-      [16.67, 5, 5.7],
-      [16.94, 1.51, 1.6],
+      [16.64, 7.04, 7.51],
+      [16.81, 5.36, 5.72],
+      [16.92, 3.18, 3.4],
+      [16.76, 1.51, 1.6],
+      [16.52, 0.86, 0.92],
     ],
-    32,
+    48,
+    (v, a, row) => {
+      // Press six seams into the velvet. The padding rounds up between
+      // them and draws back down under the brass button.
+      const seam = (0.5 - 0.5 * cos(6 * a)) ** 6
+      const fullness = padding[row]
+      v[3] *= 1 + fullness * (0.22 * cos(6 * a) - 0.35 * seam)
+      if (row >= 5) v[1] += fullness * (0.14 - 0.36 * seam)
+      if (row >= 9) v[3] *= 0.64
+    },
   )
   stripe(head, midnight, 10.11, 8.25, 9.02, 1.67)
   stripe(head, gold, 10, 8.26, 9.07, 0.38)
-  stripe(head, braid, 11.7, 8.29, 9.01, 0.27)
+  stripe(head, braid, 11.7, 8.41, 9.09, 0.24)
   stripe(head, gold, 15.62, 8.78, 9.42, 0.53)
-  for (let i = 0; i < 6; i++) {
-    const x = sin(((i + 0.5) * PI) / 3),
-      z = cos(((i + 0.5) * PI) / 3)
-    head.stroke(
-      0x4b1325,
-      [
-        [x * 8.23, 11.95, z * 8.89],
-        [x * 8.58, 15.35, z * 9.26],
-        [x * 7.64, 16.52, z * 8.17],
-        [x * 4, 16.82, z * 4.35],
-        [0, 17, 0],
-      ],
-      0.14,
-      [0, 1, 0],
-      1,
-      5,
-    )
+  head.oval(midnight, 0, 16.87, 0, 1.52, 0.36, 1.52)
+  head.oval(braid, 0, 17.12, 0, 1.31, 0.39, 1.31)
+  head.oval(gold, 0, 17.36, 0, 0.92, 0.38, 0.92)
+  // A double cord slung between the two studs below the badge.
+  for (const s of sides) {
+    const path = Array.from({ length: 35 }, (_, i) => {
+      const a = (i - 17) * 0.05
+      const coil = 0.125 * s
+      return [
+        8.48 * sin(a),
+        10.91 + 1.08 * a * a + coil * cos(i * 2.16),
+        (9.29 + coil * sin(i * 2.16)) * cos(a),
+      ]
+    })
+    head.stroke(s < 0 ? braid : gold, path, 0.14, undefined, 1, 5, 48)
   }
-  head.oval(gold, 0, 16.98, 0, 1.09, 0.37, 1.09)
   head.oval(midnight, 0, 13.42, 9.17, 2.26, 2.05, 0.47)
   hoop(head, gold, 0, 13.37, 9.63, 1.78, 0.2, 1.78)
   head.stroke(

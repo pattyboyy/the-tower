@@ -172,6 +172,29 @@ test('The six seams follow the tilted crown when Magnus bows to the pad', () => 
   assert.deepEqual(shape(), rest)
 })
 
+test('Six panels dip at the seams around the raised button of the lobby cap', () => {
+  const { part } = desk()
+  const p = part('Torso').getObjectByName('Magnus Falk').geometry.attributes.position
+  const rises = []
+  let centre = -Infinity
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    const height = p.getY(i) - 1.05 - 0.221 * z + 0.054 * x
+    if (height < 16) continue
+    if (Math.hypot(x, z) < 1) centre = Math.max(centre, height)
+    if (Math.abs(Math.hypot(x / 5.36, z / 5.72) - 1) < 0.001) {
+      rises.push({ angle: Math.atan2(x / 5.36, z / 5.72), height })
+    }
+  }
+  rises.sort((a, b) => a.angle - b.angle)
+  const folds = rises.filter(({ height }, i) => height < 16.7 && rises.at(i - 1).height >= 16.7)
+  assert.equal(folds.length, 6)
+  for (let i = 1; i < folds.length; i++) {
+    assert.ok(Math.abs(folds[i].angle - folds[i - 1].angle - Math.PI / 3) < 0.01)
+  }
+  assert.ok(centre > Math.max(...rises.map((p) => p.height)) + 0.4)
+})
+
 test('Both gold bands run all the way around each sleeve on the bending cloth', () => {
   const { arms } = desk()
   assert.equal(arms.length, 2)
