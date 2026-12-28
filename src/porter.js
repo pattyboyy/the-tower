@@ -545,7 +545,9 @@ export function porter(scene, room, scale, navigation) {
     calm = false,
     engaged = false,
     examining = false,
+    focus = 0,
     ponder = 0,
+    handLag = 0,
     pushed = 9,
     rapped = 9,
     rap = null
@@ -610,7 +612,22 @@ export function porter(scene, room, scale, navigation) {
     weight += (space * weightAt(idle) - weight) * ease(9)
     carry += (space * weightAt(idle - 0.22) - carry) * ease(9)
     const wander = calm || engaged || examining ? 0 : 1
-    ponder += ((examining && !calm ? 1 : 0) - ponder) * ease(5)
+    // Eyes, arm, then wrist. Integrate three successive eases at the same
+    // rate so closing the panel mid-reach preserves momentum at any FPS.
+    const study = examining ? 1 : 0
+    if (calm || dt >= 0.25) {
+      focus = ponder = handLag = calm ? 0 : study
+    } else if (focus !== study || handLag !== study || ponder !== study) {
+      const step = 9.6 * dt
+      const decay = Math.exp(-step)
+      const lead = (focus - study) * step
+      handLag = study + (handLag - study + (ponder - study + 0.5 * lead) * step) * decay
+      ponder = study + (ponder - study + lead) * decay
+      focus = study + (focus - study) * decay
+      if (Math.abs(handLag - study) + Math.abs(ponder - study) + Math.abs(focus - study) < 1e-6) {
+        focus = ponder = handLag = study
+      }
+    }
     look += (wander * lookAt(idle - 1.3) - look) * ease(11)
     const since = (idle - 13) % 38
     const checking =
@@ -803,7 +820,7 @@ export function porter(scene, room, scale, navigation) {
     const scan = listen * (smoothstep(check, 1.3, 1.4) - smoothstep(check, 1.95, 2.1))
     focusEyes(
       calm ? 0 : clamp(lead + 0.37 * gaze + 0.22 * reply * toward + 0.24 * read - 0.13 * scan, -0.45, 0.45),
-      calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * read - 0.17 * think,
+      calm ? 0 : 0.09 * listen - 0.23 * scan - 0.32 * read - 0.17 * rest * focus,
       calm ? 0 : lid,
     )
     // The eyebrows lead his answering nod. Let the smile arrive a
@@ -908,19 +925,23 @@ export function porter(scene, room, scale, navigation) {
         hand.rotation.set(lerp(hand.rotation.x, -0.2, watch) + 0.145 * reachAcross, lerp(hand.rotation.y, -0.13, watch), hand.rotation.z)
       }
       if (s < 0 && think > 0.001) {
-        arm.rotation.x = lerp(arm.rotation.x, POSE.arm[0], think)
-        arm.rotation.y = lerp(arm.rotation.y, POSE.arm[1], think)
-        arm.rotation.z = lerp(arm.rotation.z, POSE.arm[2], think)
+        // Fold the elbow first on the way up. On the way down the elbow
+        // swings wider and the palm rolls open. Both arcs meet at the chin.
+        const arc = 4 * think * (1 - ponder)
+        const sweep = 1.3 * arc * (ponder - handLag)
+        arm.rotation.x = lerp(arm.rotation.x, POSE.arm[0], think) + 0.14 * arc + 0.26 * sweep
+        arm.rotation.y = lerp(arm.rotation.y, POSE.arm[1], think) + 0.25 * sweep
+        arm.rotation.z = lerp(arm.rotation.z, POSE.arm[2], think) - 0.18 * arc + 0.29 * sweep
         forearm.rotation.set(
           // Keep the knuckles outside the net while studying an object.
-          lerp(forearm.rotation.x, POSE.forearm[0] + (veil?.visible ? 0.33 : 0), think),
+          lerp(forearm.rotation.x, POSE.forearm[0] + (veil?.visible ? 0.33 : 0), think) - 0.19 * arc - 0.32 * sweep,
           lerp(forearm.rotation.y, POSE.forearm[1], think),
           lerp(forearm.rotation.z, POSE.forearm[2], think),
         )
         hand.rotation.set(
-          lerp(hand.rotation.x, POSE.hand[0], think),
-          lerp(hand.rotation.y, POSE.hand[1], think),
-          lerp(hand.rotation.z, POSE.hand[2], think),
+          lerp(hand.rotation.x, POSE.hand[0], think) + 0.38 * sweep,
+          lerp(hand.rotation.y, POSE.hand[1], think) - 0.91 * sweep,
+          lerp(hand.rotation.z, POSE.hand[2], think) - 0.13 * arc,
         )
       }
       if (s < 0 && reach > 0.001) {
@@ -972,7 +993,7 @@ export function porter(scene, room, scale, navigation) {
         arm.rotation.x += 0.21 * push + 0.24 * ear
         forearm.rotation.x -= 0.1 * push + 0.13 * ear
       }
-      const closed = s < 0 ? Math.max(reach, 0.61 * think) : fist
+      const closed = s < 0 ? Math.max(reach, think * (0.61 + 0.68 * (ponder - handLag))) : fist
       const point = s < 0 ? Math.max(reach * (1 - 0.11 * jab), 0.47 * think) : 0
       leg.flex(closed, point, 0.1 + 0.31 * amount + 0.22 * sprint * amount + 0.52 * (s > 0 ? watch : 0), palm)
       climb?.(leg)

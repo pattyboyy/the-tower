@@ -581,6 +581,60 @@ test('The beekeeper’s veil follows the head and comes off without changing the
   assert.equal(scene.getObjectsByProperty('name', 'Straw hat').length, 1)
 })
 
+test('Elias eases into an inspection and lowers his hand in a wider arc', (t) => {
+  const { scene, player } = model(t, 1)
+  const p = point(404, 851)
+  const torso = scene.getObjectByName('Elias').parent
+  const hand = scene.getObjectsByProperty('name', 'Hand')[0]
+  let time = 0
+  function advance(frames, fps = 60) {
+    for (let i = 0; i < frames; i++) {
+      time += 1 / fps
+      player.update(p, null, 0, false, time, 1 / fps)
+    }
+    return torso.worldToLocal(hand.getWorldPosition(new T.Vector3()))
+  }
+  const rest = advance(1, 2)
+  player.study(true)
+  const first = advance(1)
+  const second = advance(1)
+  assert.ok(first.distanceTo(rest) < 1 && second.distanceTo(first) > first.distanceTo(rest))
+  const lifting = advance(8)
+  const held = advance(80)
+  assert.ok(held.y > lifting.y + 15)
+  player.study(false)
+  assert.ok(advance(1).distanceTo(held) < 1)
+  const lowering = advance(10)
+  assert.ok(Math.abs(lowering.y - lifting.y) < 4 && lowering.x < lifting.x - 3)
+  assert.ok(advance(80).distanceTo(rest) < 1)
+})
+
+test('An interrupted inspection keeps its momentum across frame rates and stops on reduced motion', (t) => {
+  function sequence(fps) {
+    const { scene, player } = model(t, 1)
+    const p = point(404, 851)
+    const hand = scene.getObjectsByProperty('name', 'Hand')[0]
+    const step = (frame) => player.update(p, null, 0, false, frame / fps, 1 / fps)
+    player.update(p, null, 0, false, 0, 0.5)
+    player.study(true)
+    const points = []
+    for (let i = 1; i <= fps / 2; i++) {
+      step(i)
+      if (i % (fps / 30) === 0) points.push(hand.getWorldPosition(new T.Vector3()))
+      if (i === fps * 2 / 15) player.study(false)
+      if (i === fps * 4 / 15) player.study(true)
+    }
+    player.reduceMotion(true)
+    step(fps / 2 + 1)
+    assert.ok(Math.abs(hand.parent.parent.rotation.x) < 0.1)
+    return points
+  }
+  const slow = sequence(30)
+  const fast = sequence(60)
+  assert.ok(slow[4].y > slow[3].y && slow[7].y < slow[5].y)
+  slow.forEach((point, i) => assert.ok(point.distanceTo(fast[i]) < 0.05))
+})
+
 test('The study gesture leaves space for the net and returns to the chin when bareheaded', (t) => {
   const { scene, player } = model(t, 1)
   const p = point(449, 781)
