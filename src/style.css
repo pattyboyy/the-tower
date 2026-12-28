@@ -517,9 +517,7 @@ kbd {
 .caption {
   position: absolute;
   bottom: 115%;
-  white-space: nowrap;
   opacity: 0;
-  background: #191614f7;
   color: var(--paper);
   padding: 6px 12px 7px;
   letter-spacing: 0.1em;
@@ -527,9 +525,54 @@ kbd {
   transition:
     opacity 0.2s,
     transform 0.2s;
-  border-bottom: 1px solid var(--gold);
   pointer-events: none;
   box-shadow: 0 4px 10px #0005;
+}
+.mark.offscreen .caption {
+  visibility: hidden;
+}
+/* Keep the point over the object when the plate slides away from an edge. */
+.mark .caption {
+  --trim: var(--gold);
+  --shift: clamp(8px - var(--mark-x), -50%, 100vw - 8px - var(--mark-x) - 100%);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  translate: var(--shift) 0;
+  background: linear-gradient(110deg, #302419fa, #191614fa 68%);
+  border: 1px solid #b7884da8;
+  border-bottom-color: var(--trim);
+}
+.mark.done .caption {
+  --trim: #98d8da;
+  background: linear-gradient(110deg, #183233fa, #121d1dfa 68%);
+}
+.mark .caption::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: clamp(8px, calc(-1 * var(--shift)), 100% - 8px);
+  width: 7px;
+  height: 7px;
+  background: #211910;
+  border-right: 1px solid var(--trim);
+  border-bottom: 1px solid var(--trim);
+  transform: translateX(-50%) rotate(45deg);
+}
+.mark.done .caption::after {
+  background: #152727;
+}
+.mark.below .caption {
+  top: 115%;
+  bottom: auto;
+}
+.mark.below .caption::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
 }
 .mark:hover .caption,
 .mark:focus-visible .caption,

@@ -1859,10 +1859,15 @@ export function gameUI(view, walk, callCat) {
   })
   sync()
   changeRoom('apartment')
-  function locate(dom, x, y) {
+  function locate(dom, x, y, marker = false) {
     const [left, top] = view.pixel(x, y)
     dom.style.left = left + 'px'
     dom.style.top = top + 'px'
+    if (marker) {
+      dom.style.setProperty('--mark-x', left + 'px')
+      dom.classList.toggle('below', top < 64)
+      dom.classList.toggle('offscreen', left < -18 || left > innerWidth + 18)
+    }
   }
   function render(p, dest) {
     hour()
@@ -1922,7 +1927,7 @@ export function gameUI(view, walk, callCat) {
       btn.style.width = right - left + 'px'
       btn.style.height = bottom - top + 'px'
     })
-    for (const obj of everything) if (obj.room === room) locate(obj.markEl, ...obj.mark)
+    for (const obj of everything) if (obj.room === room) locate(obj.markEl, ...obj.mark, true)
     if (dest) locate(el('destination'), dest.x, dest.y)
     el('destination').style.display = dest ? 'block' : 'none'
   }

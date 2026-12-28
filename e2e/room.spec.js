@@ -38,3 +38,23 @@ test('Walk, investigate, change floors, solve the phrase and reload', async ({ p
   await expect(panel).toContainText('Two tickets')
   expect(errors).toEqual([])
 })
+
+test('An object caption stays inside the screen without shifting its diamond', async ({ page }) => {
+  test.setTimeout(120000)
+  await page.setViewportSize({ width: 375, height: 669 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?open')
+  const mark = page.getByRole('button', { name: 'Green refrigerator', exact: true })
+  await expect(mark).toBeInViewport({ timeout: 45000 })
+  await mark.hover({ timeout: 45000 })
+  const label = mark.locator('.caption')
+  await expect(label).toHaveCSS('opacity', '1')
+  const target = await mark.boundingBox()
+  const box = await label.boundingBox()
+  const center = target.x + target.width / 2
+  expect(box.x).toBeGreaterThanOrEqual(7)
+  expect(box.x + box.width).toBeLessThanOrEqual(368)
+  expect(center).toBeGreaterThan(box.x)
+  expect(center).toBeLessThan(box.x + box.width)
+  expect(box.y + box.height).toBeLessThan(target.y)
+})
