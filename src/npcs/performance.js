@@ -223,11 +223,11 @@ export function expressionMotion(head, phase) {
       trail.setXYZ(i, 0, 2.86 * free, -1.36 * free)
     }
   }
-  // Let the wisps at the temples lag a turn while the roots stay
-  // tucked under the band. Use the same damped response as the earrings.
-  for (const [start, end] of head.userData.tendrils ?? []) {
+  // Let loose curls lag a turn. The roots stay pinned six units above
+  // the free tips, lower at the nape than at the temples.
+  for (const [start, end, tipY = 4.5] of head.userData.tendrils ?? []) {
     for (let i = start; i < end; i++) {
-      const free = 1 - smooth(p.getY(i), 4.5, 10.5)
+      const free = 1 - smooth(p.getY(i), tipY, tipY + 6)
       sway.setX(i, 0.55 * free)
       trail.setZ(i, 0.54 * free)
     }

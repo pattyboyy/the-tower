@@ -1054,6 +1054,44 @@ export function noor(scene, person, scale) {
     }
     head.stroke(0x48241c, [[7.1 * s, 0.5, -7.7, 0.64], [9.04 * s, -2.51, -8.57],
       [9.4 * s, -4.39, -7.24], [8.24 * s, -6.39, -6.36, 0.62], [6.87 * s, -6.4, -6.13, 0.07]], 1.12)
+    // Loose waves escape the kerchief at the nape. Keep a thin curl
+    // in front of the turned hem and another across the coat shoulder.
+    const first = head.vertices.length / 3
+    const nape = [
+      [s * 7.1, 1.34, -6.28, 0.39],
+      [s * 9.69, -0.73, -5.68, 1.12],
+      [s * (10.72 + 0.58 * s), -3.2, -5.8, 1.08],
+      [s * 9.44, -5.29, -6.89, 0.94],
+      [s * 8.37, -7.26, -7.26, 0.68],
+      [s * 9.27, -8.83 + s, -7.36, 0.35],
+      [s * 11.1, -8.09 + s, -6.38, 0.04],
+    ]
+    head.stroke(0x492719, nape, 1.41, [s, 0, -1], 0.71, 8)
+    head.stroke(0x985531, nape.map(([x, y, z, w]) => [x + 0.69 * s * w, y, z - 0.74 * w, w]), 0.19)
+    const wisp = [
+      [s * 8.7, -1.02, -7.55, 0.26],
+      [s * 9.43, -3.89, -8.72, 0.86],
+      [s * 7.38, -5.63, -10.41, 1.16],
+      [s * 5.31, -7.05, -10.67, 0.78],
+      [s * 5.82, -8.58 - 0.61 * s, -9.81, 0.46],
+      [s * 7.33, -8.36 - 0.74 * s, -8.72, 0.04],
+    ]
+    head.stroke(0x3c201b, wisp, 0.62, [0, 0, 1], 0.83)
+    head.stroke(0x96512e, wisp.map(([x, y, z, w]) => [x, y + 0.23 * w, z - 0.49 * w, w]), 0.11)
+    const split = head.vertices.length / 3
+    const cheek = [
+      [s * 5.91, 10.92, 4.97, 0.13],
+      [s * 6.94, 8.23, 5.64, 0.84],
+      [s * 6.49, 5.83, 5.91, 1.04],
+      [s * 5.74, 3.76, 6.47, 0.79],
+      [s * 6.34, 1.73, 6.46, 0.69],
+      [s * 6.17, 0.12 + s, 6.79, 0.47],
+      [s * 4.36, -0.86 + s, 6.42, 0.07],
+    ]
+    head.stroke(0x3e211c, cheek, 0.89, [0, 0, 1], 0.79)
+    head.stroke(0x8c5031, cheek.map(([x, y, z, w]) => [x + w * s * 0.18, y, z + w * 0.68, w]), 0.16)
+    head.userData.tendrils ??= []
+    head.userData.tendrils.push([first, split, -7.5], [split, head.vertices.length / 3])
     head.fabric = null
     // Halfway down the bridge so she can look over the wire.
     hoop(head, ink, 3.07 * s, 5.19, 8.06, 2.47, 0.185, 1.72)

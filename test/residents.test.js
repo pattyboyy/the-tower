@@ -2479,6 +2479,38 @@ test('Nora’s kerchief covers the ears but leaves the wire rims clear through t
   }
 })
 
+test('Nora turns with loose curls pinned under the kerchief and clear of the lenses', () => {
+  const { scene, pose } = model(residentsIn('archive').find((p) => p.profile === 'Noor'))
+  const head = scene.getObjectByName('Eyelids').parent
+  const p = head.geometry.attributes.position
+  const vertex = new Vector3()
+  const sample = () => head.userData.tendrils.map(([first, end, tipY = 4.5]) => {
+    let tip = first
+    let anchored = false
+    for (let i = first; i < end; i++) {
+      head.getVertexPosition(i, vertex)
+      if (p.getY(i) >= tipY + 6) {
+        assert.ok(vertex.distanceTo(new Vector3().fromBufferAttribute(p, i)) < 1e-5)
+        anchored = true
+      }
+      if (p.getY(i) < p.getY(tip)) tip = i
+      if (tipY > 0) assert.ok(vertex.z < 8 && Math.abs(vertex.x) > 3.7)
+      else assert.ok(vertex.z < -3)
+    }
+    assert.ok(anchored && p.getY(tip) < tipY)
+    return head.getVertexPosition(tip, new Vector3())
+  })
+  pose(5.06)
+  const start = sample()
+  assert.equal(start.length, 4)
+  pose(8.2)
+  sample().forEach((v, i) => assert.ok(v.distanceTo(start[i]) > 0.01))
+  pose(9, true)
+  const still = sample()
+  pose(13, true)
+  assert.deepEqual(sample(), still)
+})
+
 test('Nora looks over the rims at her visitor, then resumes reading without moving the card', () => {
   const visitor = { x: 327, y: 381, h: 0 }
   const take = (speaking) => {
