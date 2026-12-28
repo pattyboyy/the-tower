@@ -775,6 +775,38 @@ export const night = {
     rgb=expose(stone,tint,shine*1.8,.21)+.12*max(vein,0.)*tint;
     a=fade*min(.94,shine+.27*sheen)*(.12+.84*dark);
   `,
+  stairFans: `
+    // Catch the reflected light on each bevel. Keep the mullions dark.
+    vec3 pane=paint(q);
+    float grain=softNoise(2.8*q);
+    float gleam=bell((q.x-243.-118.*sin(t)-12.*p.y)*.028);
+    float flute=bell(3.4*sin(12.56637*p.x+.08*grain));
+    float sheen=(.11+.22*flute)*gleam*smoothstep(.13,.49,lum(pane));
+    rgb=pane+sheen*tint;
+    a=fade*.86*gleam;
+    // The spokes meet at a half sun on the sloping transom rail.
+    if(p.y<.212){
+      vec2 v=vec2((p.x-.5)*26.,(.212-p.y)*100.);
+      float r=length(v);
+      float theta=atan(v.x,v.y);
+      float spoke=sin(9.*theta)*r/9.;
+      float ring=min(abs(r-5.34),abs(r-13.7));
+      float line=min(abs(spoke),ring);
+      float ray=1.-smoothstep(.21,.52,line);
+      float edge=1.-smoothstep(.49,.89,line);
+      float fan=smoothstep(.13,.68,v.y)*(1.-smoothstep(15.,20.3,r));
+      float disk=1.-smoothstep(3.8,4.17,r);
+      float facet=.5+.5*sin(9.*theta);
+      vec3 glass=mix(vec3(.41,.146,.05),vec3(.95,.58,.22),facet);
+      glass+=vec3(.29,.24,.12)*gleam*(.28+.93*grain);
+      vec3 metal=mix(vec3(.18,.078,.037),tint,.48+.43*grain+.49*gleam);
+      vec3 sun=mix(vec3(.94,.48,.16),vec3(1.,.91,.61),.21+.28*grain+.48*gleam+.22*v.y);
+      vec3 lead=mix(vec3(.164,.066,.02),metal,ray);
+      vec3 motif=mix(mix(glass,lead,edge),sun,disk);
+      rgb=mix(rgb,motif,fan*(.52+.45*max(edge,disk)));
+      a=max(a,fan*smoothstep(0.,.09,min(p.x,1.-p.x)));
+    }
+  `,
   opalBulb: `
     // Each wick is registered against one socket on the printed brass rim.
     vec2 dir=(p-.5)*vec2(26.,30.);

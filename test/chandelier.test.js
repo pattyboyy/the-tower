@@ -46,6 +46,36 @@ test('The lobby bulbs share one draw above the glass and preserve actor coverage
   assert.ok(centers.has(386))
 })
 
+test('The four stair fans follow the curved bay without covering the pilasters or the porter', () => {
+  const { scene, find, update } = lobby()
+  const pane = find('stairFans')
+  assert.equal(scene.children.filter((m) => m.name === pane.name).length, 1)
+  const { material, geometry } = pane
+  assert.equal(material.stencilFunc, EqualStencilFunc)
+  assert.equal(material.stencilFuncMask & 1, 1)
+  assert.equal(material.stencilRef & 1, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(geometry.index.count, 24)
+  const { position, uv } = geometry.attributes
+  const bays = [[156, 181], [202, 230], [257, 286], [314, 342]]
+  for (const [bay, [left, right]] of bays.entries()) {
+    const corners = new Set(geometry.index.array.slice(bay * 6, bay * 6 + 6))
+    assert.equal(corners.size, 4)
+    for (const i of corners) {
+      const { x, y } = ground(new Vector3().fromBufferAttribute(position, i))
+      assert.ok(x > left && x < right)
+      assert.ok(uv.getX(i) ? x > right - 2 : x < left + 2)
+      assert.ok(uv.getY(i) ? y > 220 && y < 250 : y > 120 && y < 150)
+    }
+  }
+  const { time } = material.uniforms
+  assert.equal(time, find('leadGlass').material.uniforms.time)
+  const player = { illuminate() {} }
+  update(3, { x: 317, y: 302, h: 186 }, player, 1, false)
+  update(8, { x: 229, y: 444, h: 78 }, player, 1, true)
+  assert.equal(time.value, 3)
+})
+
 test('Reduced motion holds the shared glass and floor clock while the side door still responds', () => {
   const { find, update } = lobby()
   const clock = find('opalBulb').material.uniforms.time

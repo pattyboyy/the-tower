@@ -412,6 +412,14 @@ export function atmosphere(scene, map, name, room) {
     Object.assign(marble.material, { stencilFuncMask: 5, stencilRef: 4 })
     // Add the letters last to keep the chandelier and sweep in phase.
     patch('collectorPost', rect(581, 472, 28, 23), 0xffe3a1, 1, 1, 0, 0)
+    // The four transoms turn with the bay. Register each fan with the
+    // sloping brass rail beneath it, leaving the stone jambs uncovered.
+    quadBatch('stairFans', [
+      [157, 148.9, 180, 140.1, 180, 239.9, 157, 248.7],
+      [203, 131.3, 228.6, 127.9, 228.6, 227.7, 203, 231.1],
+      [258, 125, 285.2, 124.6, 285.2, 224.4, 258, 224.8],
+      [315.4, 127.5, 341.4, 131.3, 341.4, 231.1, 315.4, 227.3],
+    ], 0xffcc75, 0.94, 0.53)
   }
   if (hemLight) {
     patch('teaRings', rect(490, 228, 40, 26), 0x984521, 0.99, 1, 0, 0)
