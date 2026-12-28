@@ -182,6 +182,43 @@ test('Soup kitchen flames and windows share the chapel clock without adding aisl
   assert.equal(clock.value, 4)
 })
 
+test('The six nave lights and two roses share the aisle clock behind the visitor', () => {
+  const { parts, step } = fixture('chapel')
+  const [glass] = parts('naveGlass')
+  const [aisle] = parts('lancets')
+  const { material, geometry } = glass
+  const { time, speed, phase } = material.uniforms
+  assert.equal(time, aisle.material.uniforms.time)
+  assert.equal(speed.value, aisle.material.uniforms.speed.value)
+  assert.equal(phase.value, aisle.material.uniforms.phase.value)
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.ok(parts('naveAir').every(shaft => glass.renderOrder < shaft.renderOrder))
+  const vertex = i => ground(new Vector3().fromBufferAttribute(geometry.attributes.position, i))
+  // The two roses sit above the same sloping line. Keep the uprights
+  // clear of one another and their feet above the votive shelves.
+  const centres = [307, 320, 336, 402, 416, 431, 321, 416]
+  for (const [i, x] of centres.entries()) {
+    const a = vertex(4 * i), b = vertex(4 * i + 1), c = vertex(4 * i + 2)
+    assert.ok(Math.abs((a.x + b.x) / 2 - x) < 0.6)
+    assert.ok(b.y < a.y && a.y < c.y)
+    if (i < 6) {
+      if (i) assert.ok(vertex(4 * i - 3).x < a.x)
+      assert.ok(c.y < (i < 3 ? 415 : 360))
+    }
+    for (let j = 0; j < 4; j++) {
+      const p = vertex(4 * i + j)
+      assert.equal(p.y + 0.55 * p.x < 425, i >= 6)
+    }
+  }
+  step(2, 414, 543)
+  step(7, 531, 491, true)
+  assert.equal(time.value, 2)
+  step(8, 531, 491)
+  assert.equal(time.value, 8)
+})
+
 test('The organ returns the nave light under the brass fitting without changing its signal', () => {
   const { parts, step } = fixture('chapel')
   const [nave] = parts('lancets')

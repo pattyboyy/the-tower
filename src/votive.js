@@ -206,6 +206,17 @@ export function lightCandles(fx, lights) {
   ]
   const rank = fx.quadBatch('chapelPipes', pipes.map(row => rect(...row)), 0xffd696, 1, 0.28)
   rank.material.uniforms.phase.value = 1.17
+  // Fit the six lights to the raking sills. Each rose sits higher
+  // than the pointed arches and has its own foreshortened outline.
+  const panes = [
+    rect(307.1, 340.6, 6.8, 148, -1.8), rect(320.4, 332, 10.5, 152, -2.8),
+    rect(335.8, 323.2, 11.1, 153, -3), rect(401.5, 284.6, 10.6, 150, -2.8),
+    rect(415.9, 277, 11.3, 152, -3), rect(431.2, 268.6, 11.5, 153, -3),
+    rect(321.2, 230.6, 24, 34, -6.6), rect(416.1, 176.2, 25, 35, -7),
+  ]
+  const glass = fx.quadBatch('naveGlass', panes, 0xffb535, 1, 0.28)
+  glass.material.uniforms.phase = rank.material.uniforms.phase
+  glass.renderOrder = -101
   // Keep the brass fitting and its glint on top of the pipes.
   rank.renderOrder = -101
   // The candles on either side of the altar pick out the spun gold.
@@ -260,6 +271,10 @@ export const lancetPattern = `
    return vec4(glass,light*clouds*smoothstep(0.,.12,1.-r));
  }
 
+ float lancetCloud(float x,float y,float t){
+   return softNoise(vec2(x*4.+t*.19,y*.75-t*.07));
+ }
+
  vec4 lancetBeam(vec2 c,float t){
    float u=c.x*3.1+c.y*.54;
    float y=c.y-.13*c.x;
@@ -279,13 +294,44 @@ export const lancetPattern = `
    vec3 tone=mix(blue,ruby,smoothstep(-.35,.13,sin(lane*2.2+1.6)));
    tone=mix(tone,amber,border*.69+.09);
    tone=mix(tone,vec3(1.,.91,.61),.87*bell(medallion*5.)+.74*bell((medallion-.28)*32.));
-   float sky=.56+.44*softNoise(vec2(c.x*4.+t*.19,y*.75-t*.07));
+   float sky=.56+.44*lancetCloud(c.x,y,t);
    float aperture=(.06+1.23*open*panes*(.21+.79*smoothstep(.005,.13,bar)))*sky;
    return vec4(tone,radial(c)*aperture);
  }
 `
 
 export const votiveFragments = {
+  naveGlass: `
+    bool east=q.x>370.;
+    bool rose=q.y+.55*q.x<425.;
+    vec3 base=paint(q);
+    float value=lum(base);
+    // Invert the projected lane coordinates. Tall pieces near the
+    // springing cast their colour furthest into the aisle.
+    float lane=floor((q.x-(east?416.:320.))*.067+.5)+(east?1.:-1.);
+    float y=rose?.83:-.8*c.y;
+    float x=(lane+.37*c.x-.54*y)/3.1702;
+    float sky=lancetCloud(x,y,t);
+    float arch=abs(c.x)+.8*smoothstep(.81,1.,-c.y);
+    float frame=rose?radial(c):1.-smoothstep(.82,1.,arch);
+    // Ivy climbs over the low west light, with one spray reaching
+    // the edge of the next opening. Its leaves are lit from behind.
+    if(q.x<318.){
+      float leaves=smoothstep(335.,345.,q.y)*(1.-smoothstep(395.,400.,q.y));
+      frame*=1.-leaves*(1.-smoothstep(315.,318.,q.x));
+    }
+    // Follow the original enamels and let the lead interrupt the light.
+    float lead=smoothstep(.22,.52,value);
+    float amber=smoothstep(.025,.22,base.g-base.b);
+    float red=smoothstep(.06,.27,base.r-base.g);
+    vec3 colour=mix(vec3(.075,.38,1.),tint,amber);
+    colour=mix(colour,vec3(1.,.095,.034),red);
+    // Let the edges of passing clouds pick out small bright facets.
+    float clear=smoothstep(.28,.76,sky);
+    float fire=bell((sky-.62)*12.)*smoothstep(.41,.77,value);
+    rgb=expose(base,colour,.4+2.3*clear+1.4*fire,.085);
+    a=fade*frame*lead;
+  `,
   chapelPipes: `
     vec3 metal=paint(q);
     float value=lum(metal);
