@@ -37,6 +37,7 @@ export function eastLights(scene, { patch, windowLight }, pane) {
   glass.material.uniforms.param = sky
   const cycle = patch('eastCycle', [499, 146, 572, 118, 572, 171, 499, 199], 0xb2e3ff, 1)
   cycle.material.uniforms.param = sky
+  patch('paperSun', [226, 269, 244, 269, 244, 301, 226, 301], 0xe4a853, 1, 1, 0, 0)
   transom.modulated = true
 
   return (time, p, occupancy) => {
@@ -160,4 +161,33 @@ export const eastCycle = `
   float chrome=light+.66*lens+metal*(.18*tube+.64*brass+.88*strip+.73*lever);
   rgb=mix(tint,vec3(1.,.71,.31),min(1.,2.*brass));
   a=fade*chrome*(.18+.93*param);
+`
+
+export const paperSun = `
+  // A folded paper sun hangs from the nursery latch by two strands.
+  float breeze=sin(t*1.87)+.38*sin(t*3.39);
+  vec2 d=q-vec2(236.45,271.25);
+  vec2 v=vec2(d.x-1.04*breeze*d.y/15.,d.y);
+  vec2 u=vec2((v.x+1.14)/(.59+.036*breeze),v.y-15.3-.67*(v.x+1.14));
+  float r=length(u);
+  float theta=atan(u.y,u.x)+.067*breeze;
+  float crease=abs(fract(11.*theta/6.283185+.31)-.5);
+  float cut=9.3-7.4*crease+.35*cos(3.*theta);
+  float aa=clamp(fwidth(r),.28,1.28);
+  float paper=1.-smoothstep(-aa,aa,r-cut);
+  float disc=1.-smoothstep(4.45-aa,4.45+aa,r);
+  float wool=abs(abs(v.x+.11*v.y)-.17*v.y);
+  float thread=(1.-smoothstep(.05,.39,wool))*step(0.,v.y)*(1.-smoothstep(9.,12.,v.y));
+  vec3 dye=mix(vec3(.61,.22,.072),vec3(.96,.59,.18),crease*2.);
+  dye=mix(dye,vec3(.99,.74,.31),disc);
+  float cheeks=length(vec2(abs(u.x)-3.15,u.y-.44));
+  dye=mix(dye,vec3(.87,.29,.14),.86*(1.-smoothstep(.38,1.13,cheeks)));
+  float eye=length(vec2(abs(u.x)-1.79,u.y+.81+.086*u.x));
+  float grin=abs(length(u-vec2(0.,-.32))-2.31)+max(0.,1.13-u.y);
+  dye=mix(dye,vec3(.24,.095,.04),1.-smoothstep(.11,.63,min(eye,grin)));
+  dye*=.73+.32*(noiseAt(q*1.42)-.5)+.026*u.x;
+  float shade=1.-smoothstep(5.,10.,length(u-vec2(-1.27,1.4)));
+  rgb=mix(vec3(.04,.014,.01),vec3(.76,.38,.14),thread);
+  rgb=mix(rgb,dye,paper);
+  a=max(max(paper,thread),.72*shade);
 `

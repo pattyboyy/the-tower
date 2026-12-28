@@ -4239,3 +4239,24 @@ test('The gilt moth stays inside the headboard panel and pauses with the bay lig
   tick(8.4, false)
   assert.equal(time.value, 8.4)
 })
+
+test('The paper sun stays below the nursery plaques and holds its swing with East Hall in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'residential', locations.residential)
+  const [sun] = scene.getObjectsByProperty('name', 'Atmosphere • paperSun')
+  const { material, geometry } = sun
+  assert.equal(material.stencilFuncMask, 1)
+  assert.equal(material.stencilRef, 0)
+  assert.equal(geometry.index.count, 6)
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(geometry.attributes.position, i))
+    assert.ok(x >= 225 && x <= 245 && y >= 268 && y <= 302)
+  }
+  const at = (t, reduced) => {
+    draw(t, { x: 269, y: 306, h: 0 }, { illuminate() {} }, 1, reduced)
+    return material.uniforms.time.value
+  }
+  assert.equal(at(1, false), 1)
+  assert.equal(at(2, true), 1)
+  assert.equal(at(3, false), 3)
+})
