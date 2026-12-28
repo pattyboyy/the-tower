@@ -770,7 +770,7 @@ export function sora(scene, p, scale) {
   const route = stations(root, 0.35, marks, [0, 1, 2, 0, 1, 0, 1, 2, 0, 1, 2, 0, 1, 0, 1, 2])
   const dispenser = part(fixture(marks[2], 'Milk station'), 'Copper urn', 16, 64, 41)
   choux(fixture, part)
-  copperUrn(dispenser)
+  const needle = copperUrn(dispenser, part)
   const refill = part(dispenser, 'Milk tap')
   stripe(refill, ivory, -1, 0.52, 0.52, 1)
   return finish((t, g, r) => {
@@ -828,6 +828,8 @@ export function sora(scene, p, scale) {
       eddy.rotation.y = -4.9 * u
       eddy.scale.setScalar(splash * (0.93 + 0.12 * sin(u * 21)))
     }
+    // Pressure eases off as the valve opens and recovers after shutoff.
+    needle.rotation.z = -0.66 + 0.13 * sin(2.3 * t) + 1.6 * windowed(at(2), 0.93, 1.61, 2.36, 3.49)
     refill.position.set(0, 2, -13)
     thread(refill, at(2), 0.93, 2.36, 0.13, 5.1)
     // The foam subsides on the way back to the pouring mark.

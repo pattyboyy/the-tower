@@ -9,7 +9,7 @@ const iron = 0x30212a
 
 // The urn is fixed across from the windows. Carry two narrow reflections
 // down the turned body, breaking their edges at each change in curvature.
-export function copperUrn(tank) {
+export function copperUrn(tank, part) {
   const copper = 0x8e4226
   const dark = 0x371d1b
   tank.fabric = [0.27, 0.64, 0.28]
@@ -129,7 +129,48 @@ export function copperUrn(tank) {
     0.67,
   )
   tank.oval(brass, 0, 2.46, -13, 1.25, 0.49, 1.25)
+  // An elbow runs up from the back of the boiler. Raise the dial
+  // above Sara's shoulder so the needle stays visible during a refill.
+  tank.stroke(brass, [[6.6, 9, 2], [9.14, 9, 2], [9.14, 18.6, 2]], 0.55)
+  tank.oval(dark, 9.14, 9, 2, 0.89, 0.91, 0.91)
+  tank.oval(brass, 9.14, 17.72, 2, 0.94, 0.71, 0.93)
+  const angle = PI + 0.11
+  const dial = (x, y, z) => [
+    9.14 + z * sin(angle) + x * cos(angle),
+    y + 21,
+    2 + z * cos(angle) - x * sin(angle),
+  ]
+  const bezel = [
+    [-0.99, 0.01, dark], [-0.98, 2.86, dark],
+    [-0.75, 3.34, dark], [0.05, 3.37, dark], [0.2, 3.28, brass], [0.55, 3.26, brass],
+    [0.69, 3.07, 0xffd376], [0.71, 2.94, brass], [0.57, 2.81, iron],
+    [0.45, 2.7, dark], [0.45, 2.6, cream], [0.45, 2.36, cream],
+  ]
+  tank.grid(bezel.length, 36, (i, j, a) => {
+    const [z, r, col] = bezel[i]
+    return tank.vertex(col, ...dial(r * sin(a), r * cos(a), z), 0.89 + 0.21 * cos(a))
+  }, true, true)
+  tank.fabric = [0.62, 0, 0.13]
+  for (let i = -6; i <= 6; i++) {
+    const major = i % 3 === 0
+    tank.grid(2, 2, (k, j) => {
+      const a = 0.36 * i + (j - 0.5) * (major ? 0.13 : 0.08)
+      const r = k ? 2.48 : major ? 1.7 : 2.07
+      return tank.vertex(i > 3 ? 0xb33419 : iron, ...dial(r * sin(a), r * cos(a), 0.5))
+    }, false)
+  }
+  tank.grid(2, 9, (k, j) => {
+    const a = 1.21 + 0.13 * j
+    const r = k ? 2.56 : 2.2
+    return tank.vertex(0xb33419, ...dial(r * sin(a), r * cos(a), 0.51))
+  }, false)
   tank.fabric = null
+  const needle = part(tank, 'Urn pressure needle', ...dial(0, 0, 0.63))
+  needle.rotation.order = 'YXZ'
+  needle.rotation.y = angle
+  needle.stroke(0xc32417, [[0, -0.7, 0], [0, 0.39, 0], [0, 2.08, 0, 0.33]], 0.24, [1, 0, 0], 0.44, 6)
+  needle.oval(iron, 0, 0, 0, 0.39, 0.39, 0.23, 0, 8)
+  return needle
 }
 
 // Pipe the wings and necks onto the individual buns in the painting.

@@ -216,3 +216,24 @@ test('The rolled foot stays open around the stamped flower during the pour', () 
     }
   }
 })
+
+test('The urn gauge unloads during a refill and returns smoothly to pressure', () => {
+  const { tap, pose } = service()
+  const needle = tap.parent.getObjectByName('Urn pressure needle')
+  const pivot = needle.position.clone()
+  let previous, low = 0
+  for (let frame = 15 * 60; frame <= 21 * 60; frame++) {
+    pose(frame / 60)
+    const z = needle.rotation.z
+    assert.ok(needle.position.equals(pivot))
+    if (previous !== undefined) assert.ok(Math.abs(previous - z) < 0.08)
+    if (tap.visible && z > 0.7) low++
+    if (frame < 16 * 60 || frame > 20 * 60) assert.ok(z < -0.5)
+    previous = z
+  }
+  assert.ok(low > 32)
+  pose(17, true)
+  const still = needle.quaternion.clone()
+  pose(18.5, true)
+  assert.ok(needle.quaternion.equals(still))
+})
