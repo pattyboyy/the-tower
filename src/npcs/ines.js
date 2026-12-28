@@ -31,6 +31,24 @@ function pinnedHair(head, hair) {
   }
 }
 
+// Sparse pools on the oilskin. A dark foot, a ridge of reflected sky
+// and a narrow catchlight all move with the same piece of cloth.
+function rainBead(part, x, y, z, r, slope = 0) {
+  part.fabric = [0.2, 0.08, 0.03]
+  part.loft(0x89d0db, [
+    [-0.24, 1.58, 1.83, 0, 0.12],
+    [0.07, 1.04, 1.34, 0, 0.15],
+    [0.39, 0.65, 0.8, 0, 0.56],
+    [0.58, 0.3, 0.37, 0, 1.48],
+  ], 6, (v, a) => {
+    v[1] = y + r * (v[1] + slope * v[0])
+    v[0] = x + r * v[0]
+    v[2] = z + r * v[2] * (1 + 0.32 * sin(2 * z))
+    v[3] *= (0.87 + 0.24 * sin(1.9 * x + z)) * (1 + 0.71 * cos(a - 0.48))
+  })
+  part.fabric = null
+}
+
 export function ferryCap(head, cloth, hair) {
   pinnedHair(head, hair)
   const start = head.vertices.length / 3
@@ -39,11 +57,13 @@ export function ferryCap(head, cloth, hair) {
   const tilt = [0, 0, 0.58, 1.55, 1.66, 1.7, 1.14, 0.25]
   const rise = (a, row) => tilt[row] * cos(a) +
     Math.min(1, tilt[row]) * (0.21 * sin(3 * a + 0.54) - 0.43 * sin(a))
+  head.fabric = [0.27, 0.08, 0.4]
   head.loft(cloth, [
     [9.35, 7.4, 8.1], [10.8, 7.73, 8.27], [13.74, 8.08, 8.66],
     [15.32, 9.3, 10.17, 0.58], [15.92, 9.33, 10.31, 0.66],
     [16.39, 8.92, 9.83, 0.61], [16.64, 6.11, 6.75, 0.49], [16.54, 1.41, 1.53, 0.41],
   ], 32, (v, a, row) => { v[1] += rise(a, row) })
+  head.fabric = null
   const piping = Array.from({ length: 25 }, (_, i) => {
     const a = i * PI / 12
     return [9.33 * sin(a), 15.92 + rise(a, 4), 10.31 * cos(a) + 0.66]
@@ -53,6 +73,16 @@ export function ferryCap(head, cloth, hair) {
   stripe(head, 0xc18e46, 10.05, 8.08, 8.68, 0.89)
   for (const s of sides) head.oval(gold, s * 7.72, 10.33, 1.91, 0.54, 0.76, 0.73, 0, 8)
   head.oval(gold, 0, 12.8, 8.54, 1.69, 1.69, 0.61)
+  // On the raised edge, follow the tilt and the dip of the crown.
+  for (const [i, r, f] of [
+    [-11, .36, .82], [-9, .20, .57], [-8, .63, .35], [-7, .26, .52],
+    [-5, .28, .88], [-4, .55, .48], [-3, .19, .56], [-3, .31, .93], [-4, .18, .09], [-9, .26, .92],
+    [1, .17, .6], [5, .52, .35], [6, .21, .66], [5, .23, .79], [12, .48, .36], [14, .25, .5],
+  ]) {
+    const a = i * PI / 16
+    const y = 16.39 + rise(a, 5) + f * (0.25 + rise(a, 6) - rise(a, 5))
+    rainBead(head, (8.92 - 2.81 * f) * sin(a), y, (9.83 - 3.08 * f) * cos(a) + .61 - .12 * f, r)
+  }
   head.userData.headband = [start, head.vertices.length / 3]
 }
 
@@ -63,6 +93,11 @@ export function rainCollar(body) {
     const rows = [[7.64, 33.35, 1.1], [8.28, 33.65, 2.46], [10.2, 33.31, 2.75],
       [12.8, 32.68, 2.86], [14.4, 31.43, 2.8], [15.53, 30.14, 2.62], [15.77, 28.45, 2.52]]
     const edge = ([x, y, w], u) => [s * x, y - .51 * u * u, .76 + w * u]
+    for (const [i, u, r, slope] of [[2, .56, .2, -.18], [3, -.48, .56, -.45],
+      [3, -.06, .21, -.45], [4, .57, .5, -.85], [4, -.14, .17, -.85]]) {
+      const [x, y, z] = edge(rows[i], u * s)
+      rainBead(body, x, y, z, r, slope * s)
+    }
     const rim = (u) => rows.map(row => edge(row, u))
     // Pad the cap of the sleeve beneath the tab during the lift.
     body.loft(0x213f4a, [

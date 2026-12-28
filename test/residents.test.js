@@ -2906,3 +2906,35 @@ test('Bengt keeps both flannel checks above the braid as he tosses and catches t
     }
   }
 })
+
+test('Rain beads stay on the crown and both oilskin tabs as Ines signals and looks back', () => {
+  const { scene, pose } = model(residentsIn('platform')[0])
+  const cap = scene.getObjectByName('Eyelids').parent
+  const coat = scene.getObjectByName('Torso')
+  const marks = [[cap, -7.93, 0.57], [cap, -5.35, 6.46], [coat, -12.8, 2.13], [coat, 12.8, -0.61]]
+  // Trace from the moving crest as the shoulder rises.
+  const drops = marks.map(([mesh, x, z]) => {
+    const { position, finishKind } = mesh.geometry.attributes
+    let top = -1
+    for (let i = 0; i < position.count; i++) {
+      if (finishKind.getZ(i) > 0.04 || Math.hypot(position.getX(i) - x, position.getZ(i) - z) > 0.28) continue
+      if (top === -1 || position.getY(i) > position.getY(top)) top = i
+    }
+    assert.ok(top >= 0)
+    return [mesh, top]
+  })
+  for (const t of [0, 3.4, 4.2, 27, 29]) {
+    pose(t, t === 29, { x: 344, y: 233, h: 0 })
+    for (const [mesh, top] of drops) {
+      const { finishKind, position } = mesh.geometry.attributes
+      const x = position.getX(top), z = position.getZ(top)
+      const origin = mesh.localToWorld(new Vector3(x, 39, z))
+      const down = new Vector3(0, -1, 0).transformDirection(mesh.matrixWorld)
+      const hits = new Raycaster(origin, down).intersectObject(mesh, false)
+      const cloth = hits.find(({ face }) => finishKind.getZ(face.a) > 0.3)
+      assert.ok(cloth)
+      const height = position.getY(top) - mesh.worldToLocal(cloth.point).y
+      assert.ok(height > 0.1 && height < 0.5, 'drop at ' + x + ' at time ' + t + ' stood ' + height)
+    }
+  }
+})
