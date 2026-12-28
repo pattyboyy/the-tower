@@ -391,6 +391,30 @@ export const scenery = {
     rgb=slab+vec3(.61,.43,.52)*light;
     a=fade;
   `,
+  platformShade: `
+    // Unskew the enamel shades before tracing their rolled brass lips.
+    bool east=q.x>400.;
+    vec2 p=q-(east?vec2(633.65,241.5):vec2(158.1,251.));
+    p.y+=p.x*(east?-.30:.38);
+    float x=p.x/12.85;
+    float bow=sqrt(max(0.,1.-x*x));
+    float y=p.y+4.7*(1.-bow);
+    float rim=(1.-smoothstep(.9,1.,abs(x)))*bell(y*1.55);
+    float glass=bell((x+.12)*1.64)*bell((y-1.)*.8);
+    float body=bell((y+2.)/4.)*bell(x*1.4);
+    float shine=bell((x+.58)*9.)*bell((y+4.)/3.);
+    vec3 base=paint(q);
+    vec3 enamel=vec3(.11,.22,.16)*(body+.86*shine);
+    float bead=bell((y+1.1)*2.9)*(1.-smoothstep(.87,.99,abs(x)));
+    vec3 amber=vec3(1.,.67,.33);
+    float power=.97+.03*sin(1.45*t+(east?.34:0.));
+    vec2 cone=vec2(p.x+(east?-1.:1.)*(3.+.135*p.y),p.y);
+    float fan=1.-smoothstep(6.,14.+.36*max(cone.y,0.),abs(cone.x));
+    fan*=smoothstep(-1.,4.,y)*(1.-smoothstep(6.,67.,cone.y));
+    float flare=bell(p.x/12.)*bell(p.y/6.);
+    rgb=base+enamel+amber*power*(.54*rim+.65*glass+.14*flare+(.094+.74*base)*fan+.25*bead);
+    a=fade;
+  `,
   claimLamp: `
     // The opal glass is crimped into a brass crown. Bow the ribs
     // out towards a scalloped hem and follow the curve of the shade.

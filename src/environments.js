@@ -257,6 +257,8 @@ export const environments = {
     shaft(323, 85, 446, 405, 54, 158, sun, 0.14, 0.33)
     glint(277, 431, 178, 23, sun, 0.18, 0.37, 71)
     lamp(505, 287, 37, gold, 0.27)
+    patch('platformShade', rect(151, 273, 72, 96), gold, 1, 1, 0, 0)
+    patch('platformShade', rect(640, 264, 72, 96), gold, 1, 1, 0, 0)
   },
   winding({ fire, plume, shaft, glint }) {
     fire(556, 362, 8, 7)
