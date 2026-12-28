@@ -499,6 +499,7 @@ export const environments = {
     patch('headlights', rect(447, 727, 480, 250, 92), 0xb6dbff, 0.27, 0.83)
     fx.recital = fx.television()
     scatter(345, 590, 18, 30, 2, sun, 'moth')
+    patch('loftBasin', rect(778, 595, 44, 34), 0xb9e0ec, 1, 1, 0, 0)
     patch('loftRecord', rect(504, 803, 38, 22, 1.1), 0xb6dbff, 1, 0.83, 0, 0)
   },
   hall({ patch, rect, lamp, strip, shaft, glint, scatter }) {

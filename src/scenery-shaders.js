@@ -66,6 +66,40 @@ export const scenery = {
     rgb=mix(base,stock*light,sheet);
     a=fade*max(max(sheet,metal),1.-smoothstep(.77,1.12,shade));
   `,
+  loftBasin: `
+    // One drop at the lip of the mixer, then a second ring in its wake.
+    vec2 d=q-vec2(789.64,591.34);
+    float age=mod(t+.94,3.83);
+    float fall=clamp((age-1.34)/.22,0.,1.);
+    float size=smoothstep(.03,1.34,age);
+    vec2 drop=vec2(d.x,d.y-.8*size-10.55*fall*fall);
+    float bead=length(drop/vec2(.68,1.02+.63*fall));
+    float body=(1.-smoothstep(.71*size,1.26*size+.01,bead))*step(age,1.56);
+    float neck=bell(d.x*3.)*bell(d.y*1.56)*size*(1.-smoothstep(0.,.22,fall));
+    vec3 glass=mix(vec3(.18,.27,.29),vec3(.87,.82,.69),smoothstep(-.15,1.03,drop.y-drop.x));
+    glass+=.79*bell(length(drop-vec2(.26,-.4))*2.7);
+    vec2 water=vec2(d.x,(d.y-11.35)*2.17);
+    float grain=noiseAt(q*1.26);
+    float radius=length(water)+.54*(grain-.5);
+    vec2 sink=(q-vec2(777.6,601.75))/vec2(19.4,9.18);
+    float rim=1.-smoothstep(.82,1.,abs(sink.x)+abs(sink.y));
+    float hit=max(0.,age-1.56);
+    float front=29.*hit;
+    float width=1.7/(1.+1.32*hit);
+    float ring=bell((radius-front)*width)+.49*bell((radius-front+3.1)*width);
+    float dark=bell((radius-front-1.)*width);
+    float wave=rim*smoothstep(0.,.04,hit)*(1.-smoothstep(.18,1.19,hit));
+    float reflection=bell(.84*(water.x+.77*sin(water.y*.56+hit*10.)));
+    vec3 base=paint(q);
+    vec3 pool=expose(base,tint,.27+.41*reflection,.14);
+    pool=mix(pool,vec3(.17,.3,.33),.21);
+    pool+=wave*.36*(paint(q+.49*ring*vec2(.4,1.))-base);
+    pool*=1.-.34*dark*wave;
+    pool+=wave*ring*(.064+.38*reflection+.21*grain)*vec3(1.,.88,.69);
+    float cover=max(body,neck);
+    rgb=mix(pool,glass,cover);
+    a=max(rim*(.54+.43*wave),cover);
+  `,
   loftRecord: `
     // An opened sleeve on the low box. Flatten the top of the box,
     // then turn the paper a few degrees underneath the record.

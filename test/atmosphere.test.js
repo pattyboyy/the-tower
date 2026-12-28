@@ -4260,3 +4260,25 @@ test('The paper sun stays below the nursery plaques and holds its swing with Eas
   assert.equal(at(2, true), 1)
   assert.equal(at(3, false), 3)
 })
+
+test('The apartment tap drains into the left sink and its ripple holds in reduced motion', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'apartment', locations.apartment)
+  const sink = scene.getObjectByName('Atmosphere • loftBasin')
+  assert.equal(sink.material.stencilFuncMask, 1)
+  assert.equal(sink.material.stencilRef, 0)
+  const corners = sink.geometry.attributes.position
+  const box = new T.Box2()
+  for (let i = 0; i < corners.count; i++) {
+    const { x, y } = ground(new T.Vector3().fromBufferAttribute(corners, i))
+    box.expandByPoint(new T.Vector2(x, y))
+  }
+  assert.ok(box.containsPoint(new T.Vector2(789.64, 591.34)))
+  assert.ok(box.containsPoint(new T.Vector2(777.6, 601.75)))
+  assert.ok(!box.containsPoint(new T.Vector2(804, 613)))
+  const time = sink.material.uniforms.time
+  draw(.75, point(727, 681), { illuminate() {} }, 1, false)
+  assert.equal(time.value, .75)
+  draw(3, point(727, 681), { illuminate() {} }, 1, true)
+  assert.equal(time.value, .75)
+})
