@@ -504,6 +504,105 @@ function towelMark(m, width, seam) {
   m.fabric = terry
 }
 
+// Cup the lowest bath sheet. The palms share the load's axes so an
+// elbow swing can't drive the fingertips through the terry.
+export function linenGrip(hand, skin, s) {
+  const starts = hand.userData.digits = []
+  const tips = hand.userData.tips = []
+  const palm = [
+    // Reach, outward offset, rise, width and depth of each cross section.
+    [-2.92, 0.89, 0.35, 0.82, 0.91],
+    [-2.22, 0.73, 0.21, 1.65, 1.63],
+    [-1.14, 0.38, 0.08, 2.08, 2.01],
+    [0, 0, -0.12, 2.29, 1.94],
+    [1.34, -0.41, -0.47, 2.39, 1.48],
+    [2.83, -0.92, -0.76, 2.38, 1.21],
+    [4.08, -1.29, -0.87, 2.12, 0.96],
+    [4.99, -1.42, -0.88, 1.33, 0.73],
+    [5.36, -1.53, -0.94, 0.55, 0.33],
+  ]
+  hand.grid(palm.length, 16, (i, j, a) => {
+    const [z, x, y, w, h] = palm[i]
+    const u = -sin(a)
+    return hand.vertex(skin, s * x + w * u, y + h * cos(a) + 0.36 * s * u,
+      z - 0.33 * s * u, 0.88 + 0.16 * s * u)
+  }, true, true)
+
+  for (let i = 0; i < 4; i++) {
+    const z = 0.85 + 1.26 * i
+    const length = [5.21, 6.12, 6.48, 5.96][i]
+    const end = z + 0.73 + 0.34 * i
+    const r = [0.58, 0.66, 0.7, 0.64][i]
+    // The hem curls a little higher on her left. Fan the pads up
+    // to the underside, with the middle pair taking most of the weight.
+    const rise = [0.49, 0.43, 0.41, 0.49][i] - s * 0.074
+    starts.push(hand.vertices.length / 3)
+    hand.oval(0xefac88, -s * (length - 0.61), -1.41 + rise, end - 0.06, 0.49, 0.14, 0.38, 0.22 * s, 8)
+    hand.stroke(skin, [
+      [-s * 0.53, -0.69, z - 0.63, 1.27],
+      [-s * 2.24, -1.05, z, 1.16],
+      [-s * 3.71, -1.22 + rise * 0.86, z + 0.53, 0.96],
+      [-s * (length - 0.69), -0.97 + rise, end - 0.09, 0.86],
+      [-s * length, -0.74 + rise, end, 0.3],
+    ], r, undefined, 1, 9)
+    tips.push(hand.vertices.length / 3 - 9)
+  }
+
+  // The thumb rises outside the woven tab. Rock it about its base
+  // when she squares the stack, keeping the supporting pads in contact.
+  const thumb = hand.vertices.length / 3
+  starts.push(thumb)
+  hand.stroke(skin, [
+    [s * 0.33, -0.48, 0.34, 1.6],
+    [s * 0.64, 0.62, 1.59, 1.65],
+    [s * 1.12, 2.06, 2.68, 1.02],
+    [s * 1.04, 3.19, 3.78, 0.98],
+    [s * 0.48, 4.04, 4.83, 0.84],
+    [s * 0.08, 4.29, 5.22, 0.33],
+  ], 0.99, undefined, 1, 12, 18)
+  hand.oval(0xf3a482, s * 1.18, 4.17, 4.68, 0.24, 0.53, 0.48, s * 0.61, 9)
+  for (const h of [0, 0.24]) hand.stroke(0x9d553e, [
+    [s * 1.74, 2.57 + h, 3.86, 0.1],
+    [s * 2.03, 2.64 + h, 3.36],
+    [s * 1.89, 2.91 + h, 2.94, 0.1],
+  ], 0.068)
+  let rest, normals, previous
+  return (_, { stack, press }) => {
+    hand.quaternion.copy(stack.quaternion)
+    if (press === previous) return
+    previous = press
+    const { position, normal } = hand.geometry.attributes
+    rest ??= position.array.slice()
+    normals ??= normal.array.slice()
+    // Draw the fingertips back along the underside as the thumb
+    // presses down. Pivot at the knuckles in the plane of the sheet.
+    for (let digit = 0; digit < 4; digit++) {
+      const z0 = 0.85 + 1.26 * digit
+      const curl = -s * (0.11 - 0.012 * digit) * press
+      const c = cos(curl), d = sin(curl)
+      for (let i = starts[digit]; i < starts[digit + 1]; i++) {
+        const k = i * 3
+        const x = rest[k] + 2.24 * s, z = rest[k + 2] - z0
+        position.setX(i, c * x + d * z - 2.24 * s)
+        position.setZ(i, c * z - d * x + z0)
+        normal.setX(i, c * normals[k] + d * normals[k + 2])
+        normal.setZ(i, c * normals[k + 2] - d * normals[k])
+      }
+    }
+    const angle = 0.25 * press
+    const c = cos(angle), d = sin(angle)
+    for (let i = thumb; i < position.count; i++) {
+      const k = i * 3
+      const y = rest[k + 1], z = rest[k + 2]
+      position.setY(i, c * y - d * z)
+      position.setZ(i, d * y + c * z)
+      normal.setY(i, c * normals[k + 1] - d * normals[k + 2])
+      normal.setZ(i, d * normals[k + 1] + c * normals[k + 2])
+    }
+    position.needsUpdate = normal.needsUpdate = true
+  }
+}
+
 export function settleLinen(stack, t, leadTurn, lag, tug, count, bob) {
   for (const [i, sheet] of stack.children.entries()) {
     // The bottom one stays on the palms. Each extra layer gives a little

@@ -7,6 +7,7 @@ import {
   fountainPen,
   pillbox,
   bathSheet,
+  linenGrip,
   settleLinen,
   kerchief,
   apronDetails,
@@ -343,6 +344,7 @@ export function pearl(scene, p, scale) {
     hair,
     shirt,
     skin: 0xd79977,
+    carryingHand: linenGrip,
     mouth: 0xa84940,
     browSize: 0.66,
     pants: 0x444445,
@@ -478,7 +480,7 @@ export function pearl(scene, p, scale) {
     settleLinen(stack, t, leadTurn + sway, lag, tug, count, bob)
     ties(lag, sweep, leadTurn + sway, adjust, tug)
     scarf(lag, sweep, leadTurn + sway, tug)
-    for (const s of sides) pose(s, step(s), grip(stack, s * 11.94, 0.7, 1.6), [s * 0.86, -1, -0.62], 0.81 * s)
+    for (const s of sides) pose(s, step(s), grip(stack, s * 14.12, -0.52, 0.15), [s * 0.86, -1, -0.62])
     // The shared pose solver has added its walking and proximity cues.
     // Let the eyes lead, then give the shoulders time to catch up.
     if (gaze) {
@@ -496,10 +498,7 @@ export function pearl(scene, p, scale) {
       y: (-0.83 * adjust + 0.6 * peek) * (1 - gaze) - 0.86 * down,
       jaw: 0.22 * tug * (1 - gaze) + 0.57 * phrase,
     }
-    r.hands = [
-      { curl: 0.46 + 0.18 * brace, spread: 0.37, roll: 0.1 * adjust },
-      { curl: 0.49 - 0.22 * tug, pinch: 0.76 * tug, spread: 0.3 * (1 - adjust), bend: 0.14 * tug },
-    ]
+    r.hands = [{ stack, press: 0.66 * brace + 0.26 * down }, { stack, press: tug + 0.32 * down }]
   })
   return (time, dt, player, active, facts, reduced, speech) => {
     const holding = active && (planted || reduced)

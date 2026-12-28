@@ -450,6 +450,51 @@ test('Märta’s laundry clogs share a level contact ring and keep the heel stra
   }
 })
 
+test('Both palms carry the bottom sheet while the thumbs square its edges independently', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  const sheet = scene.getObjectByName('Fresh linen').children[0]
+  const hands = scene.getObjectsByProperty('name', 'Fingers')
+  const ray = new Raycaster()
+  const v = new Vector3()
+  const heights = [[], []]
+  for (const t of [0, 1.4, 3.65, 4.1, 6.9, 7.4, 8.2, 10, 12, 13, 14, 16, 20, 24]) {
+    frame(t)
+    const up = new Vector3(0, 1, 0).transformDirection(sheet.matrixWorld)
+    for (const [side, hand] of hands.entries()) {
+      const { position } = hand.geometry.attributes
+      const toSheet = sheet.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+      assert.equal(hand.userData.tips.length, 4)
+      for (const tip of hand.userData.tips) {
+        // The nine vertices of the end cap must sit just under the cotton.
+        let gap = Infinity
+        for (let j = tip; j < tip + 9; j++) {
+          v.fromBufferAttribute(position, j).applyMatrix4(toSheet)
+          assert.ok(Math.abs(v.x) < 10 && v.y < -0.3 && v.z > 1 && v.z < 7)
+          ray.set(sheet.localToWorld(new Vector3(v.x, -5, v.z)), up)
+          const hit = ray.intersectObject(sheet, false)[0]
+          assert.ok(hit)
+          gap = Math.min(gap, sheet.worldToLocal(hit.point).y - v.y)
+        }
+        assert.ok(gap > -0.06 && gap < 0.14, 'pad clearance ' + gap)
+      }
+      let high = 0
+      for (let j = hand.userData.digits[4]; j < position.count; j++) {
+        v.fromBufferAttribute(position, j).applyMatrix4(toSheet)
+        if (v.y > 1.7) assert.ok(Math.abs(v.x) > 13.28)
+        high = Math.max(high, v.y)
+      }
+      heights[side].push(high)
+    }
+  }
+  for (const h of heights) assert.ok(Math.max(...h) - Math.min(...h) > 0.65)
+  assert.ok(heights[0].some((h, i) => Math.abs(h - heights[1][i]) > 0.55))
+  const held = (t) => {
+    frame(t, true, true)
+    return hands.map((h) => h.geometry.attributes.position.array.slice())
+  }
+  assert.deepEqual(held(25), held(30))
+})
+
 test('The turned hems clear both straps and the striped socks stay inside the clogs as the feet roll', () => {
   const { scene, frame } = shift('linen', { x: 442, y: 370, h: 0 })
   const shoes = scene.getObjectsByProperty('name', 'Shoe')
@@ -511,7 +556,7 @@ test('Märta turns on planted feet with both hands under the linen, then returns
           last[j] = shoe.matrixWorld.toArray()
         } else last[j] = null
         const hand = stack.worldToLocal(hands[j].getWorldPosition(new Vector3()))
-        assert.ok(hand.distanceTo(new Vector3(j ? 11.94 : -11.94, 0.7, 1.6)) < 1e-5)
+        assert.ok(hand.distanceTo(new Vector3(j ? 14.12 : -14.12, -0.52, 0.15)) < 1e-5)
       }
       assert.ok(support > 0)
       assert.ok(shoes[0].position.distanceTo(shoes[1].position) > 10)
