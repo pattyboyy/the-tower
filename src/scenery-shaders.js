@@ -15,6 +15,16 @@ const reverseTick = `
     vec2 axis=-vec2(sin(angle),cos(angle));
   `
 
+// Each pair of painted spokes frames a lozenge. The same six panes
+// cast softer, wider patches of colour on the gallery floor.
+const bevels = `
+      float sector=atan(aperture.x,-aperture.y)*1.9098593+3.;
+      float across=fract(sector)-.5;
+      float u=abs(across)*25.;
+      float cut=abs(span-46.)+1.54*u;
+      vec3 gem=mix(vec3(.19,.54,.56),vec3(.94,.42,.10),mod(floor(sector),2.));
+`
+
 const parasolEdge = `
     // The back of the ochre parasol stands in front of the breakers.
     float dx=q.x-400.;
@@ -742,6 +752,23 @@ export const scenery = {
     float cover=a+(1.-a)*mist;
     rgb=mix(pane*vec3(.28,.58,.95),rgb,a/max(.0001,cover));
     a=cover;
+    float span=length(face);
+    float blur=clamp(.43*length(fwidth(face)),.24,1.16);
+    if(span>32. && span<63. && face.y<0.){
+      ${bevels}
+      float arch=abs(span-56.6+.049*u*u);
+      float seam=min(min(arch,abs(cut-8.3)),abs(span-59.7));
+      float lead=1.-smoothstep(.48-blur,.48+blur,seam);
+      float inset=1.-smoothstep(8.-blur,8.+blur,cut);
+      float glint=bell((seam-1.3)*2.)*(1.-haze);
+      float facet=.22*step(0.,across)+.17*step(46.,span);
+      vec3 opal=mix(pane,pane*gem+facet,inset);
+      opal=mix(opal,vec3(.33,.16,.06),lead)+vec3(.14,.11,.06)*glint;
+      float etched=max(max(lead,inset),glint);
+      float fill=glass*etched*(1.-a)*smoothstep(0.,5.,-face.y);
+      rgb=(rgb*a+opal*fill)/max(.00001,a+fill);
+      a+=fill;
+    }
     // Brass seconds wheel behind the fixed collar. Flatten the ellipse
     // with the same basis as the hand, leaving the painted shaft exposed.
     vec2 gear=face-vec2(.64,.31);
@@ -851,6 +878,14 @@ export const scenery = {
     ${dialCloud}
     float thin=smoothstep(.13,.42,lum(ground))*(1.-smoothstep(90.,124.,length(screen)));
     a=max(a,floorMask*thin*haze*.66);
+    float span=length(screen);
+    if(span>32. && span<62. && screen.y<0.){
+      ${bevels}
+      float pool=(1.-smoothstep(3.,14.,cut))*smoothstep(0.,6.,-screen.y);
+      float spill=floorMask*thin*pool*(1.-a)*.62;
+      rgb=(rgb*a+ground*(gem+.27)*spill)/max(.00001,a+spill);
+      a+=spill;
+    }
   `,
   letter: `
     float seconds=fract(t)/speed;

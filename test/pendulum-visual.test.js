@@ -236,3 +236,19 @@ test('Clouds cross the panes, the stones and the coat together and hold on reduc
   update(9.25)
   assert.equal(shader.uniforms.dialTime.value, 9.25)
 })
+
+test('Six coloured panes and their spill on the gallery share the same cuts and cloud clock', () => {
+  const { patch, update } = fixture('twelve')
+  const dial = patch('backwardsHand').material
+  const floor = patch('dialShade').material
+  const bevel = dial.fragmentShader.match(/float sector=atan[^]*?vec3 gem=[^;]+;/)?.[0]
+  assert.ok(bevel && floor.fragmentShader.includes(bevel))
+  assert.match(dial.fragmentShader, /vec2 aperture=face;/)
+  assert.match(floor.fragmentShader, /vec2 aperture=screen;/)
+  assert.match(floor.fragmentShader, /float spill=floorMask\*thin\*pool/)
+  assert.ok(!patch('arborWire').material.fragmentShader.includes(bevel))
+  assert.equal(floor.uniforms.time, dial.uniforms.time)
+  update(5.76)
+  update(8, undefined, true)
+  assert.equal(dial.uniforms.time.value, 5.76)
+})
