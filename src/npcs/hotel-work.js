@@ -624,62 +624,58 @@ export function settleLinen(stack, t, leadTurn, lag, tug, count, bob) {
 }
 
 export function kerchief(head, hair, part) {
-  // The cotton gathers towards the knot. Print the spots directly on
-  // the folds so they stay flat in silhouette as she turns away.
+  // Wrap on the bias. The selvedge clears the brow, sweeps past one
+  // temple and dives into the knot behind the left ear. Bend the print
+  // with the cloth so the spots flatten across each crease.
   head.fabric = [0.71, 0, 0.84]
-  const crown = (a, t, lift = 0) => {
-    const r = cos(t), back = .5 - .5 * cos(a)
-    const fold = cos(8 * a + 1.17 * t) + .42 * sin(13 * a - .54 * t)
-    const tuck = (.17 + .37 * back) * fold * r
+  const cotton = (a, v, lift = 0) => {
+    const side = sin(a), front = cos(a)
+    const gather = .5 - .5 * cos(a - .51)
+    const hem = -.205 + .535 * front + .219 * side + .045 * sin(3 * a + .67)
+    const t = hem + (PI / 2 - hem) * v
+    const r = cos(t), h = sin(t)
+    // Broad diagonal folds narrow into the tie. Keep the crown smooth
+    // and pull the excess to one side.
+    const bias = 4.2 * h + r * (2.9 * side - 1.73 * front)
+    const ripple = sin(2.24 * bias) + .34 * sin(4.48 * bias + .6)
+    const pleat = (.13 + .285 * gather) * ripple * r
+    const turn = v - .065 * sin(a + .3)
+    const roll = .42 * sin(PI * Math.min(1, 5 * v)) + .4 * Math.exp(-380 * (turn - .294) ** 2)
+    const width = 8.61 + .63 * gather + pleat + roll + lift
     return [
-      (9.13 + tuck + lift) * r * sin(a) - 1.19 * sin(t),
-      11.72 + (6.47 + lift) * sin(t) + r * (.77 * sin(a) + .42 * fold - back),
-      (9.74 + tuck + lift) * r * cos(a) - 2.19 - 1.44 * back * r,
-      .84 + r * (.16 * fold + .17 * sin(a)) + .19 * sin(t),
+      width * r * side - .68 * h - .32 * gather * r,
+      11.2 + (6.22 + lift) * h + r * (.49 * side + .44 * pleat) + .26 * roll,
+      (width + .65) * r * front - 1.94 - .98 * gather * r - 1.12 * h,
+      .76 + .17 * h + .59 * pleat + .12 * side * r + .52 * roll,
     ]
   }
-  head.grid(13, 56, (i, j, a) => head.vertex(0x96271f, ...crown(a, -.51 + 2.08 * i / 12)), true, true)
-  for (let row = 0; row < 4; row++) {
-    const n = [16, 14, 10, 5][row], t = .32 + row * .34
+  const rows = [0, .025, .04, .065, .11, .165, .2, .25, .32, .4, .48, .56, .64, .72, .8, .88, .94, 1]
+  const count = 56
+  const cloth = []
+  head.grid(rows.length, count, (i, j, a) => {
+    const dye = i === 0 ? 0x521715 : i === 2 ? 0xe38f59 : i === 6 ? 0x761e1d : 0x8c211c
+    cloth.push(cotton(a, rows[i], .105))
+    return head.vertex(dye, ...cotton(a, rows[i]))
+  }, true, true)
+  // Interpolate on the same diagonal as the cloth triangles. Evaluating
+  // the continuous curve here can put the print inside a tight fold.
+  const print = (a, v) => {
+    const u = count * (1 + a / (2 * PI))
+    const i = Math.floor(u), j = rows.findIndex(edge => edge > v) - 1
+    const x = u - i, y = (v - rows[j]) / (rows[j + 1] - rows[j])
+    const left = j * count + i % count, right = j * count + (i + 1) % count
+    const corner = cloth[x > y ? right : left + count]
+    return cloth[left].map((p, k) => (1 - Math.max(x, y)) * p +
+      Math.abs(x - y) * corner[k] + Math.min(x, y) * cloth[right + count][k])
+  }
+  for (const [row, n] of [17, 16, 13, 10, 6].entries()) {
+    const v = .114 + row * .177
     for (let j = 0; j < n; j++) {
-      const a = (j + row * .52) * PI * 2 / n
+      const a = (j + row * .47) * PI * 2 / n
+      const spread = .77 / n
       head.grid(2, 8, (i, k, angle) =>
-        head.vertex(0xffdfa7, ...crown(a + i * .045 * sin(angle) / cos(t), t + i * .065 * cos(angle), .13)))
+        head.vertex(0xffdfa7, ...print(a + i * spread * sin(angle), v + i * .031 * cos(angle))))
     }
-  }
-  const border = (v, a) => {
-    v[1] += 3.21 * cos(a) + 1.08 * sin(a) + 0.41 * cos(5 * a)
-    v[3] *= 0.86 + 0.14 * cos(5 * a + v[1] * 0.17)
-  }
-  head.loft(
-    0xa12b24,
-    [
-      [9.3, 8.5, 8.94, -1.71, 0.48],
-      [10.06, 9.31, 9.5, -1.7, 0.86],
-      [10.9, 9.56, 9.67, -1.7],
-      [11.31, 9.18, 9.43, -1.7, 0.65],
-      [11.73, 9.43, 9.53, -1.71],
-      [13.2, 9.37, 9.4, -1.72, 1.23],
-      [13.55, 8.61, 8.93, -1.74, 0.9],
-    ],
-    36,
-    border,
-  )
-  head.loft(
-    0xd67552,
-    [
-      [10.34, 9.48, 9.63, -1.7],
-      [10.6, 9.61, 9.75, -1.7],
-    ],
-    36,
-    border,
-  )
-  // Continue the dotted cotton around the folded band.
-  for (let i = 0; i < 17; i++) {
-    const a = i * 2 * PI / 17
-    const p = [9.44 * sin(a), 12.32, 9.6 * cos(a) - 1.71, 1]
-    border(p, a)
-    head.oval(0xffcc98, p[0], p[1], p[2], 0.33, 0.34, 0.32, 0, 6)
   }
   // One end wraps across the bunched cotton before passing under it.
   head.oval(0x76191a, -4.45, 6.51, -9.42, 3.04, 2.31, 2.46, .33)
@@ -692,8 +688,18 @@ export function kerchief(head, hair, part) {
   head.grid(11, 9, (i, j) => head.vertex(0xb83328, ...wrap(j / 4 - 1, i / 10)), false)
   head.grid(11, 2, (i, j) => head.vertex(0xf5b079, ...wrap(.67 + j * .13, i / 10, .12)), false)
   head.fabric = null
-  // Damp ringlets escape along both cheeks and the nape.
+  // Tuck a curl into the open corner above each ear. Its upper edge
+  // disappears inside the fold before it rejoins the cheek ringlets.
   for (const s of sides) {
+    const temple = [
+      [5.47, 12.14, 4.43, .42], [6.95, 11.36, 3.52, .89],
+      [7.46, 10.54, 2.25, 1.14], [7.55, 9.76, .58, 1.16],
+      [7.12, 8.56, -.05, .95], [7.48, 7.83, .77, .76],
+      [7.29, 7.99, 1.95, .45], [6.89, 8.61, 1.36, .08],
+    ].map(([x, y, z, w]) => [s * x, y + .66 * s, z, w])
+    head.stroke(hair, temple, 1.04, [s, .1, 0], .84, 9)
+    head.stroke(0x885137, temple.map(([x, y, z, w]) => [x + .87 * s * w, y, z + .28 * w, w]), .125)
+    // Damp ringlets escape along both cheeks and the nape.
     for (let j = 0; j < 4; j++) {
       const path = Array.from({ length: 11 }, (_, i) => {
         const t = i / 10, a = 12.57 * t + .82 * j + .45 * s

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Color, Matrix4, Raycaster, Scene, Vector3 } from 'three'
+import { Color, Matrix4, Raycaster, Scene, Triangle, Vector3 } from 'three'
 import { residentsIn } from '../src/npcs/residents.js'
 import { foreground } from '../src/foreground.js'
 import { ground, world } from '../src/navigation.js'
@@ -596,6 +596,45 @@ test('Märta counts without looking up unless the porter wears the white dinner 
   assert.ok(head.rotation.x < 0)
   frame(13, true, true, { beat: 'hello' })
   assert.ok(head.rotation.x > 0.4)
+})
+
+test('The cream print sits on the folded cotton from the brow to the nape', () => {
+  const { scene, frame } = shift('linen', { x: 400, y: 390, h: 0 })
+  frame(0)
+  const { geometry } = scene.getObjectByName('Kerchief tails').parent
+  const { position, color, finishKind } = geometry.attributes
+  const cotton = [], dots = []
+  const cream = new Color(0xffdfa7)
+  for (let i = 0; i < position.count; i++) {
+    if (Math.abs(finishKind.getX(i) - .71) > .001 || Math.abs(finishKind.getZ(i) - .84) > .001) continue
+    const p = new Vector3().fromBufferAttribute(position, i)
+    const k = color.getX(i) / cream.r
+    if (Math.abs(color.getY(i) - k * cream.g) < 1e-5 && Math.abs(color.getZ(i) - k * cream.b) < 1e-5)
+      dots.push(p)
+    // The knot is wrapped over the print and can cover some spots.
+    else if (!dots.length) cotton[i] = p
+  }
+  assert.ok(dots.length > 500)
+  const faces = []
+  const indices = geometry.index.array
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = cotton[indices[i]], b = cotton[indices[i + 1]], c = cotton[indices[i + 2]]
+    if (a && b && c) faces.push(new Triangle(a, b, c))
+  }
+  const point = new Vector3(), normal = new Vector3()
+  for (const p of dots) {
+    // Check signed distance at the closest facet, including the creases.
+    let nearest = Infinity, lift
+    for (const face of faces) {
+      if (p.distanceToSquared(face.a) > 16) continue
+      face.closestPointToPoint(p, point)
+      const d = p.distanceToSquared(point)
+      if (d >= nearest) continue
+      nearest = d
+      lift = -point.sub(p).dot(face.getNormal(normal))
+    }
+    assert.ok(lift > .01 && nearest < .15 ** 2, 'print detached at ' + p.toArray())
+  }
 })
 
 test('The two kerchief ends turn independently, clear the neck and settle with the linen', () => {
