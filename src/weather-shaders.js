@@ -2855,27 +2855,46 @@ const fragments = {
     float pleat=fold.x+.09*sin(7.*fold.y+turn)+.12*rise;
     float hem=bend+.13+.19*sin(turn+.7)+.23*bell(pleat*6.7);
     float ridge=bell((pleat-.118)*10.)-.92*bell(pleat*11.);
-    float aa=max(.025,.53*fwidth(hem));
-    float edge=smoothstep(-aa,aa,hem);
-    float trim=bell((hem-.11)/(.027+aa))+.67*bell((hem-.226)/(.019+aa));
     float tuck=sin(14.*bend+1.7*sin(fold.x*4.8+angle));
     vec3 dye=mix(vec3(.12,.35,.42),vec3(.61,.17,.073),smoothstep(-.08,.31,sin(phase*2.)));
-    vec3 towel=mix(vec3(.86,.83,.66),dye,min(.91,.72*trim));
-    float gathered=.54+.23*tuck+.54*crease+.32*bell((hem-.04)*20.)+.29*ridge;
     float fill=smoothstep(-.62,.16,c.y+.28*sin(turn)*c.x+.23*crease);
-    vec3 wet=cloth*(.37+.26*crease)+mix(dye,towel,edge)*gathered*(.09+.43*fill);
-    wet*=1.-.54*bell((hem+.062)*11.);
+    // A folded corner rides up the wall. The two woven lines turn back
+    // at the corner and fall behind the forward fold as the sheet slips.
+    vec2 uv=vec2(pleat+.18*sin(2.*turn),bend+.17*sin(turn+.7));
+    float corner=uv.y+.25-.67*length(vec2(uv.x-.07,.084));
+    float border=min(hem,corner);
+    float pixel=clamp(fwidth(border)*.58,.018,.082);
+    float cover=smoothstep(-pixel,pixel,border);
+    float weave=bell((border-.083)/(.022+pixel))+.83*bell((border-.175)/(.014+pixel));
+    float rolled=bell((border-.017)*26.);
+    float seam=bell((border+.055)*12.);
+    float gather=sin(18.*bend+2.2*sin(5.2*pleat+turn)+3.1*crease);
+    float thread=noiseAt(fold*24.)-.5;
+    float light=.77+.18*gather+.29*ridge+.26*rolled+.15*thread;
+    vec3 deep=dye*(.39+.28*crease+.14*tuck);
+    vec3 linen=mix(vec3(.89,.82,.66),dye,min(1.,weave))*light;
+    vec3 wet=cloth*.34+mix(deep,linen,cover)*(.24+.52*fill);
+    wet*=1.-.62*seam;
     // Wash and foam follow the falling edge, under a fixed pane.
     float level=(toPaint*c).y/length(toPaint[1]);
     float wave=level-.37+.055*rise+.147*sin(phase*7.2)+.104*sin(3.44*t+c.x*3.)+.13*c.x*cos(turn);
     vec2 current=vec2(c.x+.43*cos(turn),wave+.26*t);
     float suds=softNoise(current*vec2(7.6,12.));
-    float froth=bell((wave+.18*(suds-.5))*9.);
-    vec2 cell=fract(current*vec2(9.,10.))-.5;
-    float bead=bell((length(cell)-.26)*8.)*smoothstep(.53,.82,suds);
-    float water=smoothstep(-.08,.14,wave);
-    wet=mix(wet,wet*vec3(.46,.69,.74)+tint*(.024+.15*suds),water);
-    wet+=tint*(froth*(.108+.29*suds)+.27*bead*bell(wave*4.));
+    // A scalloped lip crosses the bundle as it drops. Stagger each
+    // row of bubbles and keep the brightest part of a bead at the top.
+    float lip=wave+.16*(suds-.5);
+    float froth=bell(lip*9.);
+    vec2 lattice=current*vec2(6.2,7.8);
+    lattice.x+=.42*floor(lattice.y);
+    vec2 id=floor(lattice);
+    float seed=hash(id.x*71.+id.y*37.);
+    vec2 jitter=vec2(seed,hash(id.x*11.-id.y*59.))-.5;
+    vec2 cell=fract(lattice)-.5+.38*jitter;
+    float radius=.095+.187*seed;
+    float bead=bell((length(cell)-radius)*11.)*smoothstep(.32,.73,suds);
+    float water=smoothstep(-.04,.11,lip);
+    wet=mix(wet,wet*vec3(.32,.63,.71)+tint*(.012+.128*suds),water);
+    wet+=tint*(froth*(.124+.31*suds)+(.25-.53*cell.y)*bead*bell(wave*4.)+.18*bell((lip+.03)*30.));
     rgb=mix(wet,base,.11+.69*smoothstep(.33,.89,lum(base)));
     // The windows in Linen face the opposite way from the tubes downstairs.
     float side=sign(toPaint[0].y);

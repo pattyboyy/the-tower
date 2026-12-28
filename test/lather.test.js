@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EqualStencilFunc, Scene, Texture, Vector3 } from 'three'
+import { ground } from '../src/navigation.js'
 import { locations } from '../src/locations.js'
 import { atmosphere } from '../src/atmosphere.js'
 
@@ -110,5 +111,29 @@ test('The Linen Room gauge unloads with the valve and keeps its reading in reduc
     assert.ok(param.value > -1.62 && param.value < -1.3)
     update(start + 7)
     assert.ok(param.value > 0 && param.value < .8 && !valve.visible)
+  }
+})
+
+test('The waterline stays level in all ten skewed washer views and the load stays behind the porter', () => {
+  for (const [room, count] of [['linen', 3], ['laundry', 5], ['utility', 2]]) {
+    const ports = laundry(room).find('drum')
+    assert.equal(ports.length, count)
+    for (const { material, geometry } of ports) {
+      assert.equal(material.stencilFunc, EqualStencilFunc)
+      assert.equal(material.stencilFuncMask, 1)
+      assert.equal(material.stencilRef, 0)
+      // Map a horizontal line from the print back into the pane. The two
+      // laundries lean in opposite directions, including through the door.
+      const { position, uv } = geometry.attributes
+      const p = [0, 1, 2, 3].map(i => ground(new Vector3().fromBufferAttribute(position, i)))
+      const slope = p[1].y - p[0].y
+      const height = p[3].y - p[0].y
+      assert.ok((room === 'linen' ? -slope : slope) > 0 && Math.abs(slope) < height)
+      const v = 0.5 + slope / (2 * height)
+      const left = p[0].y + v * height
+      const right = p[1].y + (1 - v) * (p[2].y - p[1].y)
+      assert.ok(Math.abs(left - right) < 0.001)
+      assert.deepEqual([...uv.array], [0, 0, 1, 0, 1, 1, 0, 1])
+    }
   }
 })
