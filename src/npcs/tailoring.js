@@ -25,6 +25,7 @@ function adaSleeve(base, distance, channel) {
 
 // Keep the gold cross threads narrow even on the longest panels.
 // Interpolate between the existing cuts, leaving the cuff rings alone.
+const studioChecks = [-17, -10, -1.5, 6.42]
 const cooperChecks = [-17, -10, -3.1, 3.5, 9.5]
 const travellerChecks = [-17, -10, 0, 9.5]
 function checkRows(rows, checks) {
@@ -36,6 +37,20 @@ function checkRows(rows, checks) {
       rows.splice(i, 0, [d, MathUtils.lerp(w, width, t), MathUtils.lerp(z, depth, t)])
     }
   }
+}
+
+// Carry the jacket check around the bend and mirror the suede elbows.
+function studioSleeve(base, distance, column, side) {
+  const j = side < 0 ? tubeColumns - column : column
+  const edge = Math.hypot((j - 11) / 4, (distance + 0.35) / 5.7)
+  if (edge < 1.1) return edge < 0.85 ? 0x704732 : 0x4a3224
+  if (distance > 10) return base
+  const warp = j % 7 === 1
+  const weft = studioChecks.includes(distance)
+  if (warp && weft) return 0x94825f
+  if (warp || weft) return 0x797450
+  return j % 7 > 3 && (distance < -17 || (distance > -10 && distance < -1.5) || distance > 6.42)
+    ? 0x39493b : base
 }
 
 // Cut the elbow patch on the outside of the same two-bone tube.
@@ -240,6 +255,7 @@ function tube(upper, lower, length, c, rows, width, bare = false, relative = fal
       }
       if (!leg && name === 'Mira') cloth = atlasSleeve(cloth, distance, j, side)
       if (!leg && name === 'Milo') cloth = travellerSleeve(cloth, distance, j, side)
+      if (!leg && name === 'Frank') cloth = studioSleeve(cloth, distance, j, side)
       if (!leg && name === 'Olaf') cloth = cooperSleeve(upper, cloth, distance, j, side)
       if (!leg && name === 'Edith' && distance >= -15.43 && distance <= -9.35) {
         const x = Math.abs((j + 3) % 7 - 3)
@@ -593,6 +609,7 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [-21.6, 4.71, 5.11], [-20.15, 5.01, 5.37], [-17, 4.98, 5.32])
     checkRows(rows, [-18.45, -14.91, -11.45, -8.69, -2.36, 4.2, 7.93, 11.26])
   }
+  if (name === 'Frank') checkRows(rows, studioChecks)
   if (name === 'Olaf') checkRows(rows, cooperChecks)
   if (name === 'Milo') checkRows(rows, travellerChecks)
   if (name === 'Leon') {
@@ -625,18 +642,18 @@ export function sleeve(upper, lower, s, o, relative = false) {
       [11.68, 3.51, 3.72], [12.52, 3.45, 3.67], [12.72, 3.52, 3.72],
       [13.84, 3.49, 3.71], [14, 3.38, 3.61])
   }
-  if (name === 'Lucian') {
-    // Two narrow rows of braid on the tailcoat. A pale thread along
-    // the raised edge catches the light as he turns his partner.
-    const gold = 0xe5a54a, thread = 0xffdb89
+  if (name === 'Lucian' || name === 'Frank') {
+    // Catch the light on the outer edge of each woven band.
+    const braid = name === 'Frank' ? 0xd4b995 : 0xe5a54a
+    const thread = name === 'Frank' ? 0xfff3db : 0xffdb89
     rows.splice(-3, 1,
-      [11.54, 3.49, 3.73], [11.69, 3.57, 3.78, 0, 0.92, gold],
+      [11.54, 3.49, 3.73], [11.69, 3.57, 3.78, 0, 0.92, braid],
       [12.21, 3.55, 3.75, 0, 1, thread], [12.35, 3.44, 3.67],
-      [13.12, 3.37, 3.6], [13.26, 3.46, 3.67, 0, 0.92, gold],
+      [13.12, 3.37, 3.6], [13.26, 3.46, 3.67, 0, 0.92, braid],
       [13.92, 3.42, 3.6, 0, 1, thread], [14.04, 3.32, 3.48])
   }
-  if (name === 'Lucian' || name === 'Lune') {
-    // The rigid cuff turns with the wrist. Round off the velvet below
+  if (name === 'Lucian' || name === 'Frank' || name === 'Lune') {
+    // The rigid cuff turns with the wrist. Round off the cloth below
     // the second stripe so even a quarter turn keeps it inside the trim.
     rows.splice(-2, 2, [14.27, 3.17, 2.99], [14.55, 3.04, 2.85], [16.48, 2.88, 2.71, 0, 0.78])
   }

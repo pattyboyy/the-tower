@@ -413,3 +413,33 @@ test('The loose temple lock follows the head tilt from a fixed root and stays ou
   pose(13, true)
   assert.ok(at().distanceTo(new Vector3().fromBufferAttribute(p, tip)) < 1e-5)
 })
+
+test('Frank keeps two continuous ivory stripes above each cuff during the flash', () => {
+  const { parts, pose } = performer(1)
+  const sleeves = parts('Shoulder'), cuffs = parts('Forearm')
+  assert.equal(sleeves.length, 2)
+  const v = new Vector3()
+  for (const t of [0, 3.29, 4.1, 10.32, 12.83, 15, 18]) {
+    pose(t, t === 18)
+    for (const [side, sleeve] of sleeves.entries()) {
+      const local = cuffs[side].matrixWorld.clone().invert().multiply(sleeve.matrixWorld)
+      const { color, position } = sleeve.geometry.attributes
+      // Trace each meridian up the sleeve from the two rings inside the cuff.
+      for (let j = 0; j < 28; j++) {
+        let bands = 0, ivory = false
+        for (let i = j; i < 11 * 28; i += 28) {
+          v.fromBufferAttribute(position, i).applyMatrix4(local)
+          if (i < 56) {
+            assert.ok(v.y < -14.42 && v.y > -17.1)
+            assert.ok(Math.hypot(v.x / (3.44 * 1.07), v.z / 3.74) < 1)
+          }
+          const thread = color.getX(i) > 0.24
+          if (thread) assert.ok(v.y > -14.42 && v.y < -11)
+          if (thread && !ivory) bands++
+          ivory = thread
+        }
+        assert.equal(bands, 2)
+      }
+    }
+  }
+})

@@ -25,7 +25,7 @@ import {
   blend,
   fold,
 } from './workshop.js'
-import { jacket, pairedWalk, braid, cuff } from './rounds.js'
+import { jacket, pairedWalk, braid } from './rounds.js'
 
 // The model holds each pose until the shutter has closed. The return
 // walk is spent winding the film on to the next frame.
@@ -239,7 +239,6 @@ export function frank(scene, p, scale) {
   fieldJacket(body)
   for (const s of sides) box(body, 0x785135, s * 7, 13, 7.86, 7.2, 7.6, 2)
   photographer(head, hair)
-  for (const { lower } of limbs) cuff(lower)
   const cam = part(root, 'Twin lens camera')
   // A leather-covered box with nickel plates top and bottom, a folded
   // focusing hood and a raised lens board.
