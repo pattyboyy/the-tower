@@ -81,7 +81,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'neon' && m.name === 'Atmosphere • posterGlass') polygons = 3
         if (name === 'dispatch' && m.name === 'Atmosphere • pressureBank') polygons = 8
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 4
-        if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
+        if ((name === 'pool' || name === 'utility') && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
         if (name === 'pool' && m.name === 'Atmosphere • poolGlass') polygons = 8
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
@@ -1617,6 +1617,37 @@ test('The storage beacon drives the glass, coat and flooded aisle from one held 
   assert.equal(frame(period, true), low)
   assert.equal(frame(2 * period, true), low)
   assert.equal(frame(2 * period), peak)
+})
+
+test('Water carries from the duct and laundry onto dry tiles, then clears on pause or rest', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'utility', locations.utility)
+  const marks = scene.getObjectByName('Atmosphere • poolPrint')
+  const slots = marks.material.uniforms.impressions.value
+  const step = (time, footfall, reduced = false) => {
+    draw(time, footfall, { footfall, illuminate() {} }, 1, reduced)
+    return marks.visible
+  }
+  const spill = { x: 188, y: 371, h: 0 }
+  const tile = { x: 217, y: 362, h: 0 }
+  const drain = { x: 577, y: 237, h: 0 }
+  const exit = { x: 550, y: 247, h: 0 }
+  assert.equal(step(1, tile), false)
+  assert.equal(step(1.4, spill), false)
+  assert.equal(step(1.8, tile), true)
+  step(2, tile)
+  assert.equal(slots[1].y, 0)
+  step(2.2, { x: 251, y: 357, h: 0 })
+  assert.ok(slots[0].y > slots[1].y && slots[1].y > 0)
+  assert.equal(step(7, tile), false)
+  assert.equal(step(8, drain), false)
+  assert.equal(step(8.4, exit), true)
+  assert.equal(step(9, exit, true), false)
+  assert.ok(slots.every((mark) => mark.y === 0))
+  assert.equal(step(10, { ...exit }), false)
+  step(11, spill)
+  assert.equal(step(11.2, spill, true), false)
+  assert.equal(step(12, tile), false)
 })
 
 test('Damp soles land once, turn with the boot and dry without crossing onto the rug or gallery', () => {

@@ -239,10 +239,19 @@ export const poolPrint = `
   a=wet*max(film,.81*rim);
 `
 
-// Reuse one batch on the wet deck. The actor, water and exposed edges
-// of the cutaway are excluded by the combined floor and water stencil.
-function deckPrints({ quadBatch, rect }, scale) {
-  const mesh = quadBatch('poolPrint', Array(printCount).fill(rect(512, 700, 1, 1)), 0x9beaff, 1)
+function deckPrints(fx, scale) {
+  const ray = new Vector3()
+  return wetPrints(fx, scale, (contact) => {
+    poolDirection(contact, ray)
+    const wet = ray.length()
+    return wet < 0.08 || inside(poolRug, contact.x, contact.y) ? 0 : Math.sqrt(wet)
+  }, 0x9beaff)
+}
+
+// One reusable batch per wet floor. Exclude actors, open water and
+// exposed edges of the cutaway with the combined floor and water stencil.
+export function wetPrints({ quadBatch, rect }, scale, transfer, tint) {
+  const mesh = quadBatch('poolPrint', Array(printCount).fill(rect(512, 700, 1, 1)), tint, 1)
   mesh.frustumCulled = false
   mesh.material.stencilFuncMask = 7
   mesh.material.stencilRef = 4
@@ -252,7 +261,6 @@ function deckPrints({ quadBatch, rect }, scale) {
   mesh.material.uniforms.impressions = { value: impressions }
   // Each quad occupies a separate unit interval with a gap between slots.
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 2 * Math.floor(i / 4))
-  const ray = new Vector3()
   let last,
     next = 0,
     until = 0
@@ -266,9 +274,8 @@ function deckPrints({ quadBatch, rect }, scale) {
     if (!contact || contact === last) return
     last = contact
     if (reduced || contact.h !== 0) return
-    poolDirection(contact, ray)
-    const wet = ray.length()
-    if (wet < 0.08 || inside(poolRug, contact.x, contact.y)) return
+    const wet = transfer(contact, t)
+    if (!wet) return
     const c = Math.cos(contact.yaw ?? 0),
       s = Math.sin(contact.yaw ?? 0)
     const z = depth(contact)
@@ -278,7 +285,7 @@ function deckPrints({ quadBatch, rect }, scale) {
       position.setXYZ(next * 4 + j, contact.x - 512 + c * u + s * v, 0, z + c * v - s * u)
     }
     position.needsUpdate = true
-    impressions[next].set(t, Math.sqrt(wet))
+    impressions[next].set(t, wet)
     next = (next + 1) % printCount
     until = t + lifetime
     mesh.visible = true

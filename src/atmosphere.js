@@ -10,7 +10,7 @@ import { stackLight } from './stack-light.js'
 import { eastLights } from './east-hall.js'
 import { tunnelLights } from './conduit.js'
 import { cafeLight } from './glissade.js'
-import { poolDirection, poolLight } from './pool-light.js'
+import { poolDirection, poolLight, wetPrints } from './pool-light.js'
 import { espalier } from './espalier.js'
 import { firstTape } from './firsttape.js'
 import { windowClue } from './clef.js'
@@ -568,6 +568,7 @@ export function atmosphere(scene, map, name, room) {
   const departing = name === 'gondola' ? departureLights(fx) : null
   const updateDust = particles(scene, clouds, room.playerScale, map, dimensions)
   const bees = beeLadder(scene, name, room.playerScale, map, dimensions)
+  const tracks = name === 'utility' ? washTracks(fx, room.playerScale) : null
   const wet = hasWetFloor(name)
   const flooded = name === 'storage' || name === 'junction'
   if (wet)
@@ -721,6 +722,7 @@ export function atmosphere(scene, map, name, room) {
       pool.candle(p, reduced)
       pool.prints(clock.value, player.footfall, reduced)
     }
+    tracks?.(clock.value, player.footfall, reduced)
     moveCurtains?.(clock.value)
     candles?.(clock.value, p, reduced)
     pinsetter?.()
@@ -849,6 +851,29 @@ export function atmosphere(scene, map, name, room) {
       (dx + 0.034) / total,
       dy / total,
     )
+  }
+}
+
+// Only the two wet stretches transfer water onto the next tiles.
+// Repeated frames on one planted foot never recharge the track.
+function washTracks(fx, scale) {
+  let water = 0,
+    last = 0
+  const prints = wetPrints(fx, scale, ({ x, y }, t) => {
+    const duct = Math.hypot((x - 177) / 24, (y - 376 + 0.36 * (x - 177)) / 9)
+    const drain = Math.hypot((x - 574 + 0.28 * (y - 232)) / 14, (y - 232) / 37)
+    if (duct < 1 || drain < 1) {
+      last = t
+      water = 0.81
+      return 0
+    }
+    const damp = water * (1 - T.MathUtils.smoothstep(t - last, 1.5, 4.5))
+    water *= 0.72
+    return damp > 0.11 ? damp : 0
+  }, 0xe8fffb)
+  return (t, contact, reduced) => {
+    if (reduced) water = 0
+    prints(t, contact, reduced)
   }
 }
 
