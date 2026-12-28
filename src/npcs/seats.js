@@ -5,7 +5,7 @@ import { Quaternion, Vector3 } from 'three'
 import { point, world } from '../navigation.js'
 import { hushed } from '../cues.js'
 import { brimmedHat } from './millinery.js'
-import { enamel, geranium, reservoir } from './geranium.js'
+import { enamel, geranium, hangingBasket, reservoir } from './geranium.js'
 import { repaint } from './repaint.js'
 import {
   figure,
@@ -1526,6 +1526,7 @@ export function fern(scene, p, scale) {
     [360, 513, -1.89, 8.1],
   ]
   const route = stations(root, 0.362, marks, [0, 1, 2, 3, 2, 1, 2, 1, 0, 1, 2, 3, 2, 3, 2, 1])
+  const sway = hangingBasket(part, fixture([330, 512, 0], 'Landing hook'), scale)
   const plants = [0, 3].map((idx) => geranium(part, fixture(marks[idx], 'Planter'), idx === 3))
   const direction = new Vector3(), vertical = new Vector3(0, 1, 0)
   function pour(u, near) {
@@ -1743,6 +1744,7 @@ export function fern(scene, p, scale) {
     wanted = since !== null
     if (!wanted) settled = false
     else if (since > 500 && !active) settled = true
+    sway(time, reduced)
     moth(time, facts?.moth === 'out', reduced)
     busy = active
     return update(time, dt, player, active, facts, reduced)

@@ -788,3 +788,38 @@ test('Coming back in finds it done, with or without motion', () => {
     assert.ok(table.apart('Pear on toast', table.hands[0]) < 17)
   }
 })
+
+test('The hanging basket pivots under the landing and clears the path even after Frida leaves', () => {
+  const room = studio('greenhouse', 'frida')
+  const basket = room.find('Hanging basket')
+  const vines = basket.getObjectsByProperty('name', 'Trailing fuchsia')
+  const hook = room.where(basket)
+  assert.equal(vines.length, 4)
+  assert.ok(Math.abs(ground(hook).y - 434) < 1)
+  let low = Infinity, high = -Infinity
+  const tip = new Vector3()
+  let frame = 0
+  room.run(5, {}, () => {
+    assert.ok(room.where(basket).distanceTo(hook) < 1e-6)
+    low = Math.min(low, basket.rotation.z)
+    high = Math.max(high, basket.rotation.z)
+    if (frame++ % 10) return
+    for (const vine of vines) {
+      const pos = vine.geometry.attributes.position
+      for (let j = 0; j < pos.count; j++) {
+        tip.fromBufferAttribute(pos, j).applyMatrix4(vine.matrixWorld)
+        assert.ok(tip.y > 50)
+      }
+    }
+  })
+  assert.ok(high - low > 0.04 && high - low < 0.1)
+  const parts = [basket, ...vines]
+  const angles = () => parts.map(part => part.rotation.z)
+  const facts = { frida: 'down' }
+  room.run(1, facts, undefined, { reduced: true })
+  const still = angles()
+  room.run(1, facts, () => {
+    assert.ok(room.seen('Trailing fuchsia'))
+    assert.deepEqual(angles(), still)
+  }, { reduced: true })
+})
