@@ -159,8 +159,20 @@ test('Movement hints leave the character and action shortcuts clear', async ({ p
       hints.boundingBox(),
       page.locator('.actions').boundingBox(),
     ])
-    expect(instructions.x, String(width)).toBeGreaterThan(character.x + character.width)
-    expect(instructions.x + instructions.width, String(width)).toBeLessThan(actions.x)
+    const middle = (box) => box.y + box.height / 2
+    expect(Math.abs(middle(instructions) - middle(character))).toBeLessThan(1)
+    const inset = await hints.evaluate((el) => Math.abs(parseFloat(getComputedStyle(el, '::before').left)))
+    expect(instructions.x - inset).toBeGreaterThan(character.x + character.width)
+    expect(instructions.x + instructions.width + inset).toBeLessThan(actions.x)
+  }
+  await page.setViewportSize({ width: 990, height: 720 })
+  for (const key of ['j', 'Escape']) {
+    await page.keyboard.press(key)
+    await expect(page.locator('#panel')).toBeVisible()
+    await expect(hints).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#panel')).toBeHidden()
+    await expect(hints).toBeVisible()
   }
   for (const [width, height] of [[980, 700], [1100, 650], [360, 782]]) {
     await page.setViewportSize({ width, height })
