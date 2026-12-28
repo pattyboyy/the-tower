@@ -1015,6 +1015,38 @@ test('Skate Hire glass and threshold follow the rink sweep behind the porter and
   assert.ok(Math.abs(beam(18)) < 1e-6)
 })
 
+test('One passer crosses both Cocoa Bar portholes and the ribbed glass below the arch', () => {
+  const scene = new T.Scene()
+  const draw = atmosphere(scene, new T.Texture(), 'skates', locations.skates)
+  const shadow = scene.getObjectByName('Atmosphere • passer')
+  const { material, geometry } = shadow
+  assert.equal(material.defines.HIRE_DOORS, 1)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilRef, 0)
+  const [top, right, , bottom] = Array.from({ length: 4 }, (_, i) =>
+    ground(new T.Vector3().fromBufferAttribute(geometry.attributes.position, i)),
+  )
+  const width = right.x - top.x
+  const height = bottom.y - top.y
+  const { time, phase, param } = material.uniforms
+  const visit = (t, quiet = false) => {
+    draw(t, point(630, 392), { illuminate() {} }, 1, quiet)
+    return shadow.visible
+  }
+  assert.equal(visit(17, true), false)
+  for (const x of [644, 682, 724, 753]) {
+    const u = (x - top.x) / width
+    const age = ((u + 0.04) * param.value - 0.04) / 0.47
+    const brow = top.y + u * (right.y - top.y) + height * (0.224 + 0.013 * Math.cos(10.54 * age))
+    assert.ok(Math.abs(brow - (223 + 0.397 * (x - 682))) < 2)
+    const t = 17 + age - phase.value
+    assert.equal(visit(t), true)
+    assert.equal(visit(26, true), true)
+    assert.equal(time.value, t)
+  }
+  assert.equal(visit(26), false)
+})
+
 test('The Cocoa Bar glass, doors, urns, terrazzo and coat follow the rink light through one turn and a pause', () => {
   const scene = new T.Scene()
   const porter = testFigure(scene, 'porter')

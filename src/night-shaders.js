@@ -1110,6 +1110,32 @@ export const night = {
     rgb=glass*vec3(.22,.27,.30);
   `,
   passer: `
+    #ifdef HIRE_DOORS
+    // The clear roundels and the two fluted sidelights reveal different
+    // parts of one crossing. Keep the oak, metal and posters opaque.
+    float offset=q.y-223.-.397*(q.x-682.);
+    vec2 lens=vec2(min(abs(q.x-682.),abs(q.x-724.)),offset)/vec2(9.1,10.5);
+    float porthole=1.-smoothstep(.89,1.02,length(lens));
+    float left=1.-smoothstep(7.6,9.,abs(q.x-644.));
+    float right=1.-smoothstep(4.55,5.65,abs(q.x-753.));
+    float side=max(left,right)*(1.-smoothstep(65.,70.,offset));
+    if(max(porthole,side)<.001)discard;
+    vec2 pane=p-vec2(.5,0.);
+    pane.y+=.23*(pane.y-.224);
+    pane.x+=side*.017*sin(1.91*q.x+.48*softNoise(q*.11));
+    ${silhouette}
+    vec3 glass=paint(q);
+    float pink=smoothstep(.05,.17,glass.r-glass.g)*smoothstep(.27,.53,glass.r);
+    // The near pane still resolves the forward brim and bridge of the nose.
+    float nose=length((v-vec2(.131,.226))*vec2(.84,1.1))-.023;
+    float brim=length((v-vec2(.163,.173))*vec2(.44,2.1))-.043;
+    shape=min(shape,min(nose,brim));
+    float diffusion=mix(.021,.064,side);
+    a=max(porthole,side)*pink*(1.-smoothstep(-diffusion,diffusion,shape));
+    // Keep reflected bars of the room light on the near surface.
+    float bar=q.x-(q.x<704.?679.:726.)+.15*offset;
+    rgb=glass*vec3(.205,.18,.315)+vec3(.15,.1,.08)*bell(bar*.83)*porthole;
+    #else
     vec2 pane=p;
     ${silhouette}
     vec3 glass=paint(q);
@@ -1117,6 +1143,7 @@ export const night = {
     float diffusion=.047+.05*lum(blurPaint(q,3.));
     a=fade*(1.-smoothstep(-diffusion,diffusion,shape))*smoothstep(.11,.4,value);
     rgb=glass*vec3(.28,.33,.36);
+    #endif
   `,
   flight: `
     // Motion alternates between flapping and short glides. Each bird

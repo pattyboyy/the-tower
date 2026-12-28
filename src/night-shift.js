@@ -27,7 +27,7 @@ export function nightShift(name, room, fx) {
     patch('crystal', rect(x, y, w, h), color, 0.79, rate)
   }
   function figure(x, y, w, h, slope = 0) {
-    patch('passer', rect(x, y, w, h, slope), dark, 0.71, 1, w / h, 0.9)
+    return patch('passer', rect(x, y, w, h, slope), dark, 0.71, 1, w / h, 0.9)
   }
   function birds(x, y, w, h, slope = 0) {
     patch('flight', rect(x, y, w, h, slope), 0x18232a, 0.81, 1, 0, 1.7)
@@ -60,7 +60,7 @@ export function nightShift(name, room, fx) {
   function halo(x, y, w, h, count, color = gold) {
     scatter(x, y, w, h, count, color, 'firefly')
   }
-  let lounge, sidedoor, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz, crossing, papers
+  let lounge, sidedoor, hireGuest, grinder, junctionDrop, scurry, tray, box, reflectedBox, waltz, crossing, papers
   switch (name) {
     case 'apartment':
       storm(197, 337, 320)
@@ -106,7 +106,10 @@ export function nightShift(name, room, fx) {
       plume(246, 240, 32, 65, gold, 0.38, 0.73, 0.19)
       break
     case 'skates':
-      figure(687, 142, 84, 71, 15)
+      // Keep the hat at the level of the two portholes and the feet
+      // on the line of the sill, behind the Cocoa Bar doors.
+      hireGuest = figure(698, 263.6, 166, 124, 33)
+      hireGuest.material.defines.HIRE_DOORS = 1
       sweep(399, 294, 324, 76, 61, lilac)
       break
     case 'blade': {
@@ -407,6 +410,7 @@ export function nightShift(name, room, fx) {
         sheet.visible = t > 0.7 && t < 3.6
       }
     }
+    if (hireGuest) hireGuest.visible = (time + hireGuest.material.uniforms.phase.value) % 17 < 3.34
     if (crossing) crossing.visible = (time + 0.9) % 17 < 2.31
     if (junctionDrop) junctionDrop.visible = !reduced
     if (grinder) grinder.visible = !reduced && (time + 7.6) % 11 < 1.13
