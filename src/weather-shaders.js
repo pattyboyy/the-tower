@@ -18,7 +18,7 @@ import { pipeFall, pipeSplash, sillLight, steamJets, steamBank } from './conduit
 import { cafeProjection, cafeGlass, cafeTiles, cafeUrns, cafeDoors } from './glissade.js'
 import { platformRain, platformSky } from './squall.js'
 import { palmTiles, palmLight } from './promenade.js'
-import { poolPrint, printUniforms, poolCandle, poolReturn, poolLoungers, poolWaves } from './pool-light.js'
+import { poolPrint, printUniforms, poolCandle, poolReturn, poolLoungers, poolGlass, poolWaves } from './pool-light.js'
 import { pearWindow, pearSun, pearGlass, liftBell } from './espalier.js'
 import { wickGlass } from './bedside.js'
 import { reflectedPicture } from './firsttape.js'
@@ -1492,6 +1492,7 @@ const fragments = {
   poolCandle,
   poolReturn,
   poolLoungers,
+  poolGlass,
   liftBell,
   pearGlass,
   pearSun,

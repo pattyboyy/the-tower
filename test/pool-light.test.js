@@ -70,3 +70,38 @@ test('The loungers, deck, pillar, moving coat and basin share a clock and leave 
   tick(8.04, point(470, 830), false)
   assert.equal(time.value, 8.04)
 })
+
+test('Pool condensation stays inside eight separate panes and stops with the water', () => {
+  const scene = new Scene()
+  const draw = atmosphere(scene, new Texture(), 'pool', locations.pool)
+  const water = scene.getObjectByName('Atmosphere • water')
+  const panes = scene.getObjectsByProperty('name', 'Atmosphere • poolGlass')
+  assert.equal(panes.length, 1)
+  const [{ geometry, material }] = panes
+  const { position, uv } = geometry.attributes
+  assert.equal(position.count, 32)
+  assert.equal(geometry.index.count, 48)
+  assert.equal(material.stencilFuncMask, 3)
+  assert.equal(material.stencilWriteMask, 0)
+  assert.equal(material.stencilRef, 0)
+  for (let pane = 0; pane < 8; pane++) {
+    const first = 4 * pane
+    for (let i = 0; i < 6; i++) {
+      const j = geometry.index.getX(6 * pane + i)
+      assert.equal(Math.floor(j / 4), pane)
+      assert.equal(Math.floor(uv.getX(j) / 2), pane)
+    }
+    // Each pane follows the slope of the painted sill and the lean of the frame.
+    assert.ok(position.getZ(first) > position.getZ(first + 1))
+    assert.ok(position.getX(first + 3) > position.getX(first))
+    assert.ok(position.getZ(first + 3) > position.getZ(first))
+  }
+  const { time } = material.uniforms
+  assert.equal(time, water.material.uniforms.time)
+  const tick = (t, still) => draw(t, point(298, 572), { illuminate() {} }, 1, still)
+  tick(3.71, false)
+  tick(7.4, true)
+  assert.equal(time.value, 3.71)
+  tick(8, false)
+  assert.equal(time.value, 8)
+})

@@ -148,6 +148,22 @@ export function poolLight(fx, clock, lamp, scale) {
     fx.rect(866, 795, 156, 128),
   ], 0x91eaff, 1, 0.88)
   beds.material.stencilFuncMask = 3
+  // The winter garden is on the dry side of the glass. Inset from the
+  // painted mullions and leave out the panes behind the foreground leaves.
+  const panes = fx.quadBatch('poolGlass', [
+    [157.6, 409.7, 196.1, 393.9, 199.2, 447.9, 159.5, 466.7],
+    [204.6, 389.3, 234.3, 376.6, 236.2, 432.1, 206.5, 445.9],
+    [236.6, 375.4, 265.5, 361.5, 267.8, 417.4, 238.1, 430.9],
+    [273.2, 359.2, 312.1, 341.5, 314.1, 395.8, 275.5, 413.9],
+    [315.6, 339.9, 356.1, 321.8, 357.6, 376.2, 316.8, 395.1],
+    [208.5, 447.9, 237, 434, 239.7, 499.1, 210, 513.4],
+    [238.5, 433.2, 268.2, 419.3, 270.5, 484.1, 241.2, 498.3],
+    [275.9, 416.3, 314.4, 398.5, 316.4, 461.3, 278.2, 480.2],
+  ], 0xb3e1eb, 1, 0.88)
+  panes.material.stencilFuncMask = 3
+  // Separate integer bands keep each pane's timing constant across both triangles.
+  const uv = panes.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 2 * Math.floor(i / 4))
   return {
     clock,
     direction: { value: new Vector3() },
@@ -269,6 +285,47 @@ function deckPrints({ quadBatch, rect }, scale) {
   }
 }
 const poolRug = [647, 515, 695, 495, 799, 562, 734, 590]
+
+export const poolGlass = `
+  float pane=floor(.5*p.x);
+  vec2 u=vec2(p.x-2.*pane,p.y);
+  vec3 b=paint(q);
+  // Warm reflections from the reading lamp only reach the lower panes.
+  float lamp=bell(length((q-vec2(301.,477.))*vec2(.014,.018)));
+  vec3 gleam=mix(tint,vec3(1.,.85,.56),lamp);
+  vec2 border=vec2(edge(u.x),edge(u.y));
+  float rim=min(border.x,border.y);
+  float film=cloud(q*vec2(.066,.048));
+  float speck=softNoise(q*vec2(1.48,1.25));
+  float cold=1.-smoothstep(.08,.73,length(border*vec2(.71,.8))+.77*(film-.5));
+  float veil=(.12+.91*cold+.41*u.y*u.y)*(.35+1.15*film)*(.62+.67*speck);
+  float sheen=0.;
+  float trails=0.;
+  // The first bead to break loose clears a path for the next.
+  for(int i=0;i<3;i++){
+    float seed=pane*19.+float(i)*6.+1.;
+    float h=hash(seed);
+    float progress=fract((.05+.063*h)*t+hash(seed+1.));
+    float start=.07+.43*hash(seed+2.);
+    // Surface tension holds the drop briefly partway down.
+    float distanceRun=.56*smoothstep(.09,.43,progress)+.44*smoothstep(.49,.83,progress);
+    float y=mix(start,1.03,distanceRun);
+    float x=.089+.822*hash(seed+4.);
+    float dx=36.*(u.x-x)+.34*sin(13.*u.y+seed)+.52*(film-.5);
+    float dy=(u.y-y)*56.;
+    float live=(.52+.48*h)*smoothstep(.0,.12,progress)*(1.-smoothstep(.81,1.,progress));
+    float wake=smoothstep(start-.04,start+.04,u.y)*(1.-smoothstep(-.7,.6,dy))*live;
+    trails=max(trails,wake*bell(dx*1.06));
+    sheen+=wake*(.078+.147*speck)*bell((dx-.45)*2.44);
+    sheen+=live*(.96*bell(length(vec2(dx-.21,dy-.43)*vec2(1.93,1.71)))
+      -.15*bell(length(vec2(dx,dy+.27)*vec2(1.6,.91))));
+  }
+  float dew=smoothstep(.775,.98,speck)*(.24+.76*cold)*(1.-trails);
+  float light=.75+.25*sin(7.*u.x+1.6*t+.071*q.y);
+  rgb=mix(b,gleam,clamp(veil*(.3+.098*light)*(1.-trails),0.,.65));
+  rgb+=gleam*(.31*dew+.96*sheen);
+  a=smoothstep(0.,.075,rim);
+`
 
 export const poolLoungers = `
   vec3 b=paint(q);

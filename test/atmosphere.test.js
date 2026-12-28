@@ -81,6 +81,7 @@ test('All locations have moving scenery and can pause it independently of the pl
         if (name === 'bowling' && m.name === 'Atmosphere • laneScore') polygons = 4
         if (name === 'pool' && m.name === 'Atmosphere • poolPrint') polygons = 12
         if (name === 'pool' && m.name === 'Atmosphere • poolLoungers') polygons = 2
+        if (name === 'pool' && m.name === 'Atmosphere • poolGlass') polygons = 8
         if (name === 'stairs' && m.name === 'Atmosphere • stairPool') polygons = 2
         if (name === 'lighting' && m.name === 'Atmosphere • stageTape') polygons = 3
         if (name === 'gallery' && m.name === 'Atmosphere • galleryHoods') polygons = 2
