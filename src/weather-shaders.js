@@ -201,6 +201,33 @@ const common = `
     vec3 rgb = tint;
     float a = 1.;
 `
+const paperCranes = `
+#define NURSERY_LIGHTS
+uniform vec2 crane[18];
+float penumbra(vec2 q,vec2 root,vec2 tip,float width){
+  vec2 span=tip-root;
+  float u=clamp(dot(q-root,span)/max(.001,dot(span,span)),0.,1.);
+  vec2 d=q-root-u*span;
+  float w=width*(1.-.85*u);
+  return (1.-smoothstep(.41*w,w+1.35,length(d)))*(1.-.21*u);
+}
+float paperShade(vec2 q){
+  float cover=0.;
+  for(int j=0;j<18;j+=6){
+    vec2 centre=crane[j];
+    if(any(greaterThan(abs(q-centre),vec2(32.,21.)))) continue;
+    vec2 shoulder=crane[j+1];
+    float bird=penumbra(q,centre,crane[j+2],4.2);
+    bird=max(bird,penumbra(q,centre,shoulder,4.8));
+    bird=max(bird,penumbra(q,shoulder,crane[j+3],2.8));
+    bird=max(bird,penumbra(q,centre,crane[j+4],3.9));
+    bird=max(bird,penumbra(q,centre,crane[j+5],3.9));
+    cover=max(cover,bird);
+  }
+  return cover;
+}
+`
+
 const drivenRain = `
     vec3 base=paint(q);
     float rain=0.;
@@ -3092,7 +3119,7 @@ export function fragmentShader(kind) {
   const swing = kind === 'wellArc' || kind === 'wellShadow' || kind === 'wellReturn' ? wellProjection : ''
   const kitchen = kind === 'breakfastWindow' ? breakfastProjection : ''
   const utility = kind === 'washSpill' ? '#define UTILITY_LIGHTS\n' : ''
-  const playroom = kind === 'playroom' ? '#define NURSERY_LIGHTS\n' : ''
+  const playroom = kind === 'playroom' ? paperCranes : ''
   const watcher = kind === 'consoleGlow' ? 'uniform vec3 strikes[2];\n'
     : kind === 'recital' ? 'uniform vec2 watcher;\n' : ''
   const score = kind === 'napkin' ? 'uniform sampler2D music;\n' : ''

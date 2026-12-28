@@ -948,6 +948,12 @@ export const night = {
     vec3 shadow=b*vec3(.56,.66,.79);
     rgb=mix(shadow,expose(b,beam.rgb,1.08,.037),beam.w);
     a=surround*fade*(.44+.56*bright);
+    if (q.y>528. && q.y<600. && q.x>410. && q.x<548.) {
+      float light=smoothstep(.04,.46,beam.w);
+      float shade=paperShade(q)*surround*(.44+.56*light);
+      rgb=mix(rgb,b*vec3(.26,.34,.51),shade);
+      a=max(a,shade*fade);
+    }
   `,
   coatPegs: `
     // The two dull tin frames follow the slope of the painted pegs.

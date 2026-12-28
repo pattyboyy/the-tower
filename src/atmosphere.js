@@ -117,6 +117,7 @@ export function atmosphere(scene, map, name, room) {
   const beams = []
   const projections = []
   const wakes = []
+  let craneShadows
   let flood
   let sequence = 0
   let surf, updateShore
@@ -223,6 +224,10 @@ export function atmosphere(scene, map, name, room) {
       }
       if (kind === 'skateLight' || kind === 'dance') spots.push(pattern)
       else projections.push(pattern)
+    }
+    if (kind === 'playroom') {
+      craneShadows = Array.from({ length: 18 }, () => new T.Vector2())
+      material.uniforms.crane = { value: craneShadows }
     }
     material.forceSinglePass = true
     const mesh = new T.Mesh(geo, material)
@@ -467,7 +472,7 @@ export function atmosphere(scene, map, name, room) {
       step()
     }
   }
-  const plane = name === 'daycare' ? biplane(scene) : null
+  const plane = name === 'daycare' ? biplane(scene, craneShadows) : null
   const loft = name === 'organ' ? loftLight(scene, fx) : null
   const hire = name === 'skates' ? hireCounter(scene, patch) : null
   const stacks = name === 'library' ? stackLight(scene, fx) : null

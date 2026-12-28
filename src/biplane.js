@@ -1,10 +1,10 @@
-import { DoubleSide, Float32BufferAttribute, Group, MeshBasicMaterial, MeshStandardMaterial, ReplaceStencilOp } from 'three'
-import { point, world } from './navigation.js'
+import { Vector3, DoubleSide, Float32BufferAttribute, Group, MeshBasicMaterial, MeshStandardMaterial, ReplaceStencilOp } from 'three'
+import { sin, point, world } from './navigation.js'
 import { Section, pigmentMap } from './porter-mesh.js'
 
 // A wooden biplane on a thread in the narrow light between the slide
 // and the painted pillar. The hook stays fixed under the cutaway ceiling.
-export function biplane(scene) {
+export function biplane(scene, shadows) {
   const red = 0xa53621, cream = 0xffdfa6, brass = 0xd99b41, ink = 0x281b1f
   const material = new MeshStandardMaterial({
     vertexColors: true, map: pigmentMap(), side: DoubleSide, roughness: .77,
@@ -92,7 +92,7 @@ export function biplane(scene) {
   prop.finish()
 
   blocks(toys, material)
-  const birds = mobile(toys, material)
+  const birds = mobile(toys, material, shadows)
   // Short pendulum swing, slower twist in the cord and a loose propeller.
   return (t) => {
     birds(t)
@@ -105,7 +105,7 @@ export function biplane(scene) {
 
 // Folded paper over the nap mat. A single spindle turns the whole mobile.
 // Each paper bird can twist on its own thread below the crossbar.
-function mobile(toys, material) {
+function mobile(toys, material, shadows) {
   const bar = new Section(toys, material, 'Nursery mobile')
   bar.position.set(...world(point(609, 327, 225)))
   const brass = 0xe8ad4d, string = 0xc99858
@@ -148,10 +148,12 @@ function mobile(toys, material) {
     }
     const back = [0, 4, 0], keel = [0, -4, 0], breast = [6, 0, 0], rump = [-6, 0, 0]
     const crest = [9, 11, 0], bill = [14, 7, 0], tail = [-15, 9, 0]
+    const outline = [[-3, 0, 0], [5, 0, 0], tail, crest]
     for (const side of [-1, 1]) {
       const hip = [-3, 0, 3 * side], shoulder = [4, 0, 3 * side]
       const neck = [8, 8, .88 * side], spine = [-6, 3, 1.04 * side]
       const tip = [-5, 8, 16 * side]
+      outline.push(tip)
       fold(.85, hip, shoulder, keel)
       fold(1.1, hip, back, shoulder)
       fold(.67, rump, hip, keel)
@@ -173,13 +175,25 @@ function mobile(toys, material) {
     }
     bird.rotation.order = 'ZXY'
     bird.finish()
-    return { bird, angle }
+    const folds = outline.map(([x, y, z]) => new Vector3(x * size, y * size - drop, z * size))
+    return { bird, angle, folds }
   })
+  const tip = new Vector3()
   return (time) => {
     bar.rotation.y = -.29 + .34 * Math.sin(.43 * time)
     for (const { bird, angle } of birds) {
       bird.rotation.z = .057 * Math.sin((1.5 + .05 * angle) * time + angle)
       bird.rotation.y = angle + .42 * Math.sin(.72 * time + angle * 3)
+    }
+    // Cast the folds onto the mat along the same ray as the light
+    // across the porter's coat. The mobile has no independent clock.
+    bar.updateWorldMatrix(true, true)
+    let k = 0
+    for (const { bird, folds } of birds) {
+      for (const fold of folds) {
+        tip.copy(fold).applyMatrix4(bird.matrixWorld)
+        shadows[k++].set(tip.x + 512 - .84 * tip.y, 700 + tip.z * sin + .21 * tip.y)
+      }
     }
   }
 }

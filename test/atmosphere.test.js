@@ -2064,10 +2064,24 @@ test('The Daycare cranes turn on separate threads above head height and pause to
   assert.equal(birds.length, 3)
   const anchor = bar.position.clone()
   const tip = new T.Vector3()
+  const projected = scene.getObjectByName('Atmosphere • playroom').material.uniforms.crane.value
+  assert.equal(projected.length, 6 * birds.length)
+  // Check both wings, head, tail and body against the same window ray
+  // that lights the coat, including the larger bird on the long thread.
+  const folds = [[-3, 0, 0], [5, 0, 0], [-15, 9, 0], [9, 11, 0], [-5, 8, -16], [-5, 8, 16]]
   function pose(t, reduced = false) {
     draw(t, { x: 602, y: 558, h: 0 }, { illuminate() {} }, 2, reduced)
     scene.updateMatrixWorld(true)
     assert.ok(bar.position.equals(anchor))
+    for (const [i, bird] of birds.entries()) {
+      const scale = i === 1 ? 1.21 : 1
+      for (const [j, [x, y, z]] of folds.entries()) {
+        tip.set(x * scale, y * scale - [42, 71, 29][i], z * scale).applyMatrix4(bird.matrixWorld)
+        const spot = projected[i * folds.length + j]
+        assert.ok(Math.abs(spot.x - (tip.x + 512 - .84 * tip.y)) < .001)
+        assert.ok(Math.abs(spot.y - (tip.z * sin + 700 + .21 * tip.y)) < .001)
+      }
+    }
     return birds.map((bird) => bird.matrixWorld.toArray())
   }
   const start = pose(0)
