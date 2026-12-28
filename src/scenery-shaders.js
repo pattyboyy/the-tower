@@ -34,6 +34,51 @@ const parasolEdge = `
 `
 
 export const scenery = {
+  herbSpray: `
+    vec2 d=q-vec2(395.,610.);
+    float aa=clamp(.57*fwidth(d.y),.08,.68);
+    float jet=0.,dew=0.;
+    // Pressure changes reach. A high arc responds first near the rose,
+    // reaching the leaves about three quarters of a second later.
+    for(int i=0;i<5;i++){
+      float k=float(i);
+      float x=max(d.x,0.);
+      float span=30.+4.67*k;
+      float flight=.69+.027*k;
+      float reach=span+4.1*sin(1.42*(t-flight*x/span));
+      float u=x/reach;
+      float fall=34.+1.5*k;
+      float lift=14.+3.3*k;
+      float arc=u*((fall+lift)*u-lift);
+      float delta=d.y-arc;
+      float breakup=sin((u*flight-t)*52.+k*13.)*.5+.5;
+      float width=.082+aa+.151*u;
+      float stream=bell(delta/width);
+      float bead=bell((delta-.8*u*sin(24.*u+3.*k))/width);
+      float body=1.-smoothstep(.13,.73,u);
+      float mist=mix(bead*smoothstep(.45,.96,breakup),stream,body);
+      jet+=mist*smoothstep(-.15,.57,d.x)*(1.-smoothstep(.91,1.,u));
+      dew+=bell((x-reach)*.32)*bell((d.y-fall)*.74)*breakup;
+    }
+    // A curved copper elbow and two collars on the threaded nozzle.
+    vec2 e=vec2(d.x+2.,d.y-1.6);
+    float run=length(min(e,vec2(0.)));
+    float pipe=(1.-smoothstep(.68-aa,.72+aa,abs(run-1.6)))*
+      (1.-smoothstep(7.,10.5,d.y))*(1.-smoothstep(-1.,0.,d.x));
+    float sleeve=abs(e.x-.93)-1.29;
+    float crown=max(sleeve,abs(d.y)-1.-.31*bell((sleeve+.34)*3.4));
+    float collar=max(abs(e.y-2.21)-.69,abs(e.x+1.6)-1.06);
+    float metal=min(crown,collar);
+    float cap=1.-smoothstep(-aa,aa,metal);
+    float head=max(pipe,cap);
+    vec3 copper=vec3(.57,.34,.16)*(.54+.83*bell((run-1.88)*5.));
+    float rib=bell((sleeve+.39)*5.);
+    vec3 brass=vec3(.75,.5,.25)*(.42+.38*rib+.55*bell((d.y+.46)*2.9)+.53*bell((e.y-1.8)*4.));
+    copper=mix(copper,brass,cap)*(1.-.68*smoothstep(4.,10.,d.y))*(.89+.18*noiseAt(q*2.));
+    rgb=mix(tint,copper,head);
+    a=max(head,min(.74,.41*jet+.14*dew));
+  `,
+
   jadeShade: `
     // Follow the rolled edge of the shade, including the slight rake of the desk.
     vec2 d=q-vec2(377.15,286.2);

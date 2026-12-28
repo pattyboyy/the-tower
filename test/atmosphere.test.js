@@ -1519,6 +1519,25 @@ test('The greenhouse extractor stays on the glazing and pauses with the fountain
   assert.notEqual(step(11, false), turning)
 })
 
+test('The seed tray spray covers the nozzle and landing points and pauses with the greenhouse fountain', () => {
+  const scene = new T.Scene()
+  atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)
+  const spray = scene.getObjectByName('Atmosphere • herbSpray')
+  const falls = scene.getObjectByName('Atmosphere • gardenFountain')
+  assert.equal(spray.material.uniforms.time, falls.material.uniforms.time)
+  assert.equal(spray.material.stencilFunc, T.EqualStencilFunc)
+  assert.equal(spray.material.stencilFuncMask, 1)
+  assert.equal(spray.material.stencilRef, 0)
+  assert.equal(spray.material.stencilWriteMask, 0)
+  const { position } = spray.geometry.attributes
+  assert.equal(position.count, 4)
+  const left = position.getX(0) + 512, right = position.getX(1) + 512
+  const top = position.getZ(0) * sin + 700, bottom = position.getZ(3) * sin + 700
+  // The pipe, highest arc and last landing under full pressure all fit.
+  assert.ok(left < 390 && right > 448)
+  assert.ok(top < 607 && bottom > 650)
+})
+
 test('The greenhouse cascade uses the scenery clock and respects the player stencil', () => {
   const scene = new T.Scene()
   const draw = atmosphere(scene, new T.Texture(), 'greenhouse', locations.greenhouse)

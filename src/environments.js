@@ -875,6 +875,7 @@ export const environments = {
     glint(448, 546, 119, 161, sun, 0.3, 0.76)
     patch('gardenVent', rect(294, 305, 28, 37, -7.56), ice, 1, 1, 0, 0)
     patch('gardenFountain', rect(402, 545, 86, 62), 0xe2fff3, 0.89, 1, 0, 0)
+    patch('herbSpray', rect(424, 628, 72, 54), 0xd2fff4, 1, 1, 0, 0)
   },
   neon({ strip, glint, shaft, plume, lamp, quadBatch, patch }) {
     strip(93, 259, 193, 135, 19, 0xff58bf, 0.96, 2.5)
